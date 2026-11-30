@@ -148,7 +148,8 @@ internal sealed class OrderItemFactory
                 chosen.Select(id => new OrderItemModifier(id, options[id].Name, options[id].PriceDelta)),
                 input.IsParcel,
                 packaging,
-                seatCode);
+                seatCode,
+                input.ChairId);
             // Only an item that has more than one portion defined keeps the portion on the line: an item with one price
             // reads exactly as it did before portions existed.
             if (portion is not null && menuItem.Portions.Count > 1)

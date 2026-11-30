@@ -57,6 +57,9 @@
           <TextBlock Text="PAYMENTS ON THIS TERMINAL" Style="{StaticResource Text.Label}" Margin="0,16,0,0" />
           <ItemsControl ItemsSource="{Binding Payments}" ItemTemplate="{StaticResource Line}" Focusable="False" />
 
+          <TextBlock Text="NON-CASH RECONCILIATION" Style="{StaticResource Text.Label}" Margin="0,16,0,0" />
+          <ItemsControl ItemsSource="{Binding Reconciliation}" ItemTemplate="{StaticResource Line}" Focusable="False" />
+
           <StackPanel Visibility="{Binding HasMovements, Converter={StaticResource BoolToVisibility}}">
             <TextBlock Text="CASH MOVEMENTS" Style="{StaticResource Text.Label}" Margin="0,16,0,0" />
             <ItemsControl ItemsSource="{Binding Movements}" ItemTemplate="{StaticResource Line}" Focusable="False" />

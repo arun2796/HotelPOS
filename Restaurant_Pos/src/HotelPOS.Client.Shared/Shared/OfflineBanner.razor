@@ -6,7 +6,10 @@
 
 @if (Realtime.Status is WebConnectionStatus.Reconnecting or WebConnectionStatus.Disconnected)
 {
-    <div class="banner warning offline-banner" role="status" data-testid="offline-banner"><Icon Name="wifi-off" Size="18" /><span>@ChildContent</span></div>
+    <div class="banner warning offline-banner" role="status" data-testid="offline-banner">
+        <Icon Name="wifi-off" Size="18" />
+        <span>@(Realtime.Status == WebConnectionStatus.Reconnecting ? "Connection lost — " : string.Empty)@ChildContent</span>
+    </div>
 }
 else if (_backOnline)
 {

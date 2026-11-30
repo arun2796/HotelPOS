@@ -53,5 +53,35 @@ public sealed class ReservationsController : ApiControllerBase
     [ProducesResponseType<ApiResponse<ReservationDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> MarkNoShow(int id, MarkNoShowRequest request, CancellationToken cancellationToken) =>
         FromResult(await Sender.Send(new MarkNoShowReservationCommand(id, request), cancellationToken), message: "Reservation marked as no-show.");
+
+    [HttpGet("waitlist")]
+    [Authorize(Policy = Permissions.ReservationsView)]
+    [ProducesResponseType<ApiResponse<IReadOnlyList<HotelPOS.Contracts.Floor.WaitlistEntryDto>>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Waitlist(CancellationToken cancellationToken) =>
+        FromResult(await Sender.Send(new ListWaitlistQuery(), cancellationToken));
+
+    [HttpPost("waitlist")]
+    [Authorize(Policy = Permissions.ReservationsManage)]
+    [ProducesResponseType<ApiResponse<HotelPOS.Contracts.Floor.WaitlistEntryDto>>(StatusCodes.Status201Created)]
+    public async Task<IActionResult> AddToWaitlist(HotelPOS.Contracts.Floor.CreateWaitlistRequest request, CancellationToken cancellationToken) =>
+        FromResult(await Sender.Send(new AddToWaitlistCommand(request), cancellationToken), StatusCodes.Status201Created, "Added to waiting list.");
+
+    [HttpPost("waitlist/{id:int}/seat")]
+    [Authorize(Policy = Permissions.ReservationsManage)]
+    [ProducesResponseType<ApiResponse<HotelPOS.Contracts.Floor.WaitlistEntryDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> SeatWaitlist(int id, HotelPOS.Contracts.Floor.SeatWaitlistRequest request, CancellationToken cancellationToken) =>
+        FromResult(await Sender.Send(new SeatWaitlistEntryCommand(id, request), cancellationToken), message: "Guest seated from waiting list.");
+
+    [HttpPost("waitlist/{id:int}/cancel")]
+    [Authorize(Policy = Permissions.ReservationsManage)]
+    [ProducesResponseType<ApiResponse<HotelPOS.Contracts.Floor.WaitlistEntryDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> CancelWaitlist(int id, CancellationToken cancellationToken) =>
+        FromResult(await Sender.Send(new CancelWaitlistEntryCommand(id), cancellationToken), message: "Waiting list entry cancelled.");
+
+    [HttpPost("auto-release")]
+    [Authorize(Policy = Permissions.ReservationsManage)]
+    [ProducesResponseType<ApiResponse<int>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> ProcessAutoRelease(CancellationToken cancellationToken) =>
+        FromResult(await Sender.Send(new ProcessOverdueReservationsCommand(), cancellationToken), message: "Overdue reservations processed.");
 }
 

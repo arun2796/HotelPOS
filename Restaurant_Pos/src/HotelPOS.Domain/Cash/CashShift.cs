@@ -54,6 +54,10 @@ public sealed class CashShift : BaseEntity, IHasRowVersion
     public bool BlindCount { get; private set; }
     public int? HandedOverToShiftId { get; private set; }
     public string? ForcedReason { get; private set; }
+    public decimal? UpiReconciledAmount { get; private set; }
+    public decimal? CardReconciledAmount { get; private set; }
+    public decimal? UpiVariance { get; private set; }
+    public decimal? CardVariance { get; private set; }
     public uint RowVersion { get; set; }
 
     public IReadOnlyCollection<CashShiftCount> Counts => _counts;
@@ -105,6 +109,14 @@ public sealed class CashShift : BaseEntity, IHasRowVersion
         Status = CashShiftStatus.ForceClosed;
     }
 
+    public void RecordNonCashReconciliation(decimal? upiReconciled, decimal netUpi, decimal? cardReconciled, decimal netCard)
+    {
+        UpiReconciledAmount = upiReconciled;
+        UpiVariance = upiReconciled is { } u ? u - netUpi : null;
+        CardReconciledAmount = cardReconciled;
+        CardVariance = cardReconciled is { } c ? c - netCard : null;
+    }
+
     // Back to Open: the closing count, expected cash and variance are cleared and recounted at the next close.
     public void Reopen()
     {
@@ -126,6 +138,10 @@ public sealed class CashShift : BaseEntity, IHasRowVersion
         VarianceReason = null;
         VarianceApprovedBy = null;
         ForcedReason = null;
+        UpiReconciledAmount = null;
+        CardReconciledAmount = null;
+        UpiVariance = null;
+        CardVariance = null;
         _counts.RemoveAll(c => c.Phase == CashCountPhase.Close);
     }
 

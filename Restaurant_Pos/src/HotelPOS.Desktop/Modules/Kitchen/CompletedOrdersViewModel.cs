@@ -5,16 +5,19 @@ using CommunityToolkit.Mvvm.Input;
 using HotelPOS.Contracts.Enums;
 using HotelPOS.Contracts.Kitchen;
 using HotelPOS.Contracts.Print;
+using HotelPOS.Contracts.Security;
 using HotelPOS.Desktop.Modules.Common;
 using HotelPOS.Desktop.Services.Api;
+using HotelPOS.Desktop.Services.Auth;
 using HotelPOS.Desktop.Services.Navigation;
 using HotelPOS.Desktop.Services.Printing;
+using HotelPOS.Desktop.Services.Configuration;
 
 namespace HotelPOS.Desktop.Modules.Kitchen;
 
 public sealed record CompletedTicketRow(KitchenTicketDto Ticket)
 {
-    public string StatusText => Ticket.Status.ToString();
+    public string StatusText => Ticket.Status == KitchenOrderStatus.Completed ? "Picked" : Ticket.Status.ToString();
 
     public string ItemsText => string.Join(", ", Ticket.Items.Where(i => !i.IsCancelled).Select(i => $"{i.Quantity} × {i.Name}"));
 
@@ -34,12 +37,24 @@ public sealed partial class CompletedOrdersViewModel : ViewModelBase, INavigatio
 {
     private readonly IKitchenApi _kitchenApi;
     private readonly IDocumentPrinter _printer;
+    private readonly IAuthSession? _session;
+    private readonly IClientSettingsService? _settings;
 
-    public CompletedOrdersViewModel(IKitchenApi kitchenApi, IDocumentPrinter printer)
+    public CompletedOrdersViewModel(
+        IKitchenApi kitchenApi,
+        IDocumentPrinter printer,
+        IAuthSession? session = null,
+        IClientSettingsService? settings = null)
     {
         _kitchenApi = kitchenApi;
         _printer = printer;
+        _session = session;
+        _settings = settings;
     }
+
+    public bool IsReadOnlyMonitoring => _session?.User is { } user
+        && (!user.Permissions.Contains(Permissions.KitchenOperate)
+            || (user.Roles.Contains(Roles.Admin) && _settings?.Current.DeviceType == DeviceType.Admin));
 
     public ObservableCollection<CompletedTicketRow> Rows { get; } = new();
 

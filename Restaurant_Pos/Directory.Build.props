@@ -16,7 +16,7 @@
   <!-- Production code builds with zero warnings. Test projects are allowed warnings. -->
   <PropertyGroup Condition="$(MSBuildProjectDirectory.Contains('\src\'))">
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <!-- Vulnerable-package advisories stay visible but must not block an offline/LAN build. -->
-    <WarningsNotAsErrors>NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
+    <!-- Low/moderate advisories stay visible without blocking LAN builds; High (NU1903) and Critical (NU1904) fail production builds. -->
+    <WarningsNotAsErrors>NU1901;NU1902</WarningsNotAsErrors>
   </PropertyGroup>
 </Project>

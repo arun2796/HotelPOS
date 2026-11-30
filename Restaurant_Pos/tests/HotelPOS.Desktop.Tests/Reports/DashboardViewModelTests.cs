@@ -330,4 +330,27 @@ public class DashboardViewModelTests
         ActiveOrderQueries.Elapsed(Now.AddMinutes(-75), Now).Should().Be("1 h 15 min");
         ActiveOrderQueries.Elapsed(Now.AddMinutes(5), Now).Should().Be("0 min", "a clock ahead of the server never shows a negative age");
     }
+
+    [Fact]
+    public async Task PaymentsToday_SplitsCashUpiAndCardCollectionsNetOfRefunds()
+    {
+        _reports.GetRowsAsync<PaymentSummaryRowDto>(ReportKeys.Payments, Today, Today, Arg.Any<CancellationToken>())
+            .Returns(ApiResult<List<PaymentSummaryRowDto>>.Ok(new List<PaymentSummaryRowDto>
+            {
+                new() { Method = "UPI", Payments = 4, Amount = 1500m, Refunds = 1, RefundAmount = 200m, Net = 1300m },
+                new() { Method = "Cash", Payments = 3, Amount = 1000m, Refunds = 0, RefundAmount = 0m, Net = 1000m },
+                new() { Method = "Card", Payments = 2, Amount = 700m, Refunds = 0, RefundAmount = 0m, Net = 700m },
+            }));
+
+        var vm = Create();
+        await vm.OnNavigatedToAsync(null);
+
+        vm.HasPayments.Should().BeTrue();
+        vm.PaymentTotal.Should().Be("3K");
+        vm.PaymentSlices.Select(s => (s.Label, s.AmountText)).Should().Equal(
+            ("UPI", "1,300.00"),
+            ("Cash", "1,000.00"),
+            ("Card", "700.00"));
+        vm.Dispose();
+    }
 }

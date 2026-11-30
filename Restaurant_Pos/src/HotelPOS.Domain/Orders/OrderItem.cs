@@ -26,7 +26,8 @@ public sealed class OrderItem : BaseEntity
         IEnumerable<OrderItemModifier> modifiers,
         bool isParcel = false,
         decimal packagingCharge = 0m,
-        string? seatCode = null)
+        string? seatCode = null,
+        int? chairId = null)
     {
         if (quantity is < 1 or > OrderLimits.MaxQuantity)
         {
@@ -46,6 +47,7 @@ public sealed class OrderItem : BaseEntity
         IsParcel = isParcel;
         PackagingCharge = packagingCharge;
         SeatCode = string.IsNullOrWhiteSpace(seatCode) ? null : seatCode.Trim().ToUpperInvariant();
+        ChairId = chairId;
     }
 
     // A parcel's packaging charge is already inside UnitPrice (billing needs no extra line); it is kept apart so
@@ -55,6 +57,13 @@ public sealed class OrderItem : BaseEntity
 
     // "4A": the table code plus the seat letter the dish is for. Null means the whole table.
     public string? SeatCode { get; private set; }
+
+    // HPOS-F007: optional specific ChairId for per-chair item tracking & splitting.
+    public int? ChairId { get; private set; }
+
+    public void SetChair(int? chairId) => ChairId = chairId;
+
+    internal void MoveToOrder(int targetOrderId) => OrderId = targetOrderId;
 
     // The portion the guest ordered ("Half"), frozen with the line. Null for an item that has a single price (the line is
     // then exactly what it was before portions existed). PortionId is cleared if the admin deletes the portion; the

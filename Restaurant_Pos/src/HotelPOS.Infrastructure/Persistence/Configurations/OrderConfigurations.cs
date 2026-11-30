@@ -35,16 +35,19 @@ internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.Property(o => o.RowVersion).IsRowVersion();
 
         var inactive = string.Join(", ", new[] { OrderStatus.Paid, OrderStatus.Completed, OrderStatus.Cancelled }.Select(s => (int)s));
-        builder.HasIndex(o => o.TableId).IsUnique().HasFilter($"\"TableId\" IS NOT NULL AND \"Status\" NOT IN ({inactive})").HasDatabaseName("IX_Orders_TableId_Active");
+        builder.HasIndex(o => o.TableId).IsUnique(false).HasFilter($"\"TableId\" IS NOT NULL AND \"Status\" NOT IN ({inactive})").HasDatabaseName("IX_Orders_TableId_Active");
         builder.HasIndex(o => o.Status);
         builder.HasIndex(o => o.OrderType);
         builder.HasIndex(o => new { o.WaiterId, o.CreatedAt });
 
+        builder.Property(o => o.LockedByWaiterName).HasMaxLength(100);
         builder.Property(o => o.TableId).IsRequired(false);
         builder.HasOne(o => o.Table).WithMany().HasForeignKey(o => o.TableId).IsRequired(false).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<User>().WithMany().HasForeignKey(o => o.WaiterId).OnDelete(DeleteBehavior.Restrict);
         builder.HasMany(o => o.Items).WithOne().HasForeignKey(i => i.OrderId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasMany(o => o.OrderChairs).WithOne(oc => oc.Order).HasForeignKey(oc => oc.OrderId).OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(o => o.Items).UsePropertyAccessMode(PropertyAccessMode.Field);
+        builder.Navigation(o => o.OrderChairs).UsePropertyAccessMode(PropertyAccessMode.Field);
         builder.Ignore(o => o.ActiveItems);
         builder.Ignore(o => o.ApproxSubtotal);
         builder.Ignore(o => o.CurrentBatch);
@@ -68,9 +71,12 @@ internal sealed class OrderItemConfiguration : IEntityTypeConfiguration<OrderIte
         builder.Property(i => i.PortionUnit).HasMaxLength(10);
         builder.Property(i => i.PortionQuantity).HasPrecision(18, 3);
         builder.Property(i => i.SeatCode).HasMaxLength(16);
+        builder.Property(i => i.ChairId).IsRequired(false);
+        builder.HasIndex(i => i.ChairId);
         builder.HasIndex(i => i.OrderId);
         // Deleting a portion keeps the order line: the name, quantity, unit and price are frozen on it.
         builder.HasOne<MenuItemPortion>().WithMany().HasForeignKey(i => i.PortionId).OnDelete(DeleteBehavior.SetNull);
+        builder.HasOne<HotelPOS.Domain.Floor.Chair>().WithMany().HasForeignKey(i => i.ChairId).OnDelete(DeleteBehavior.SetNull);
         builder.Ignore(i => i.DisplayName);
         builder.HasOne<MenuItem>().WithMany().HasForeignKey(i => i.MenuItemId).OnDelete(DeleteBehavior.Restrict);
         builder.HasMany(i => i.Modifiers).WithOne().HasForeignKey(m => m.OrderItemId).OnDelete(DeleteBehavior.Cascade);
@@ -86,5 +92,20 @@ internal sealed class OrderItemModifierConfiguration : IEntityTypeConfiguration<
         builder.ToTable("OrderItemModifiers");
         builder.Property(m => m.Name).HasMaxLength(MenuLimits.NameMaxLength).IsRequired();
         builder.HasOne<ModifierOption>().WithMany().HasForeignKey(m => m.ModifierOptionId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class OrderChairConfiguration : IEntityTypeConfiguration<OrderChair>
+{
+    public void Configure(EntityTypeBuilder<OrderChair> builder)
+    {
+        builder.ToTable("OrderChairs");
+        builder.HasIndex(oc => oc.OrderId);
+        // HPOS-F007: Enforce at PostgreSQL level that a chair belongs to at most one open/active order at a time.
+        builder.HasIndex(oc => oc.ChairId).IsUnique().HasFilter("\"IsActive\" = TRUE").HasDatabaseName("IX_OrderChairs_ChairId_Active");
+        builder.HasOne(oc => oc.Chair)
+            .WithMany()
+            .HasForeignKey(oc => oc.ChairId)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }

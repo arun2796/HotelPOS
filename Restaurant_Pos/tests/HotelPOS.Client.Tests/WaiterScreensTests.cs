@@ -197,7 +197,7 @@ public sealed partial class WaiterScreensTests : TestContext
         page.WaitForAssertion(() => page.Find("[data-testid=quick-new-order]").Should().NotBeNull());
         await Task.Delay(300);
         Services.GetRequiredService<ShellState>().Title.Should().StartWith("Good ").And.EndWith(", Arun");
-        page.FindAll("[data-testid=quick-actions] .quick-action").Select(b => b.TextContent.Trim()).Should().Equal("New order", "My orders", "Tables");
+        page.FindAll("[data-testid=quick-actions] .quick-action").Select(b => b.TextContent.Trim()).Should().Equal("New order", "My orders", "All tables");
 
         await page.InvokeAsync(() => page.Find("[data-testid=quick-new-order]").Click());
 
@@ -274,8 +274,16 @@ public sealed partial class WaiterScreensTests : TestContext
     };
 
     [Fact]
-    public async Task Builder_SeatChips_MultiSeatToggle_AndATakenSeatSelectsItsGroup()
+    public async Task Builder_ChairPicker_RendersExactCountAndShape_AndAllowsMultiChairSelection()
     {
+        var chairs = Enumerable.Range(1, 5).Select(n => new ChairDto
+        {
+            Id = 50 + n,
+            TableId = 5,
+            Number = n,
+            Status = ChairStatus.Free,
+        }).ToList();
+
         var handler = new RouteHandler
         {
             Respond = r => (r.Method.Method, r.RequestUri!.AbsolutePath) switch
@@ -283,49 +291,47 @@ public sealed partial class WaiterScreensTests : TestContext
                 ("GET", "/api/menu") => Menu,
                 ("GET", "/api/tables/5") => new TableDetailDto
                 {
-                    Table = new TableDto { Id = 5, Code = "T05", Status = TableStatus.Occupied, GuestCount = 4, SeatCodes = new[] { "T05A", "T05B", "T05C", "T05D" } },
+                    Table = new TableDto { Id = 5, Code = "B", Status = TableStatus.Available, Capacity = 5, Chairs = chairs },
                 },
                 _ => null,
             },
         };
         var page = await RenderBuilderAsync(handler);
-        IReadOnlyList<AngleSharp.Dom.IElement> Chips() => page.FindAll("[data-testid=seat-chip]");
 
-        // tapping A, then B selects both chairs (multi-seat selection)
-        await page.InvokeAsync(() => Chips()[0].Click());
-        await page.InvokeAsync(() => Chips()[1].Click());
-        Chips().Select(c => c.GetAttribute("aria-pressed")).Should().Equal("true", "true", "false", "false");
+        page.FindAll("[data-testid=seat-chip]").Should().BeEmpty("legacy seat chips were removed");
+        var picker = page.Find("[data-testid=chair-picker]");
+        picker.GetAttribute("data-shape").Should().Be("Round");
+        picker.GetAttribute("data-chair-count").Should().Be("5");
 
-        // tapping B again unselects B
-        await page.InvokeAsync(() => Chips()[1].Click());
-        Chips().Select(c => c.GetAttribute("aria-pressed")).Should().Equal("true", "false", "false", "false");
+        IReadOnlyList<AngleSharp.Dom.IElement> Nodes() => page.FindAll("[data-testid=chair-node]");
+        Nodes().Should().HaveCount(5);
+        Nodes().Select(n => n.GetAttribute("data-chair-number")).Should().Equal("1", "2", "3", "4", "5");
 
-        // tapping A again unselects A, going back to the whole table
-        await page.InvokeAsync(() => Chips()[0].Click());
-        Chips().Select(c => c.GetAttribute("aria-pressed")).Should().Equal("false", "false", "false", "false");
+        // Tapping chair 1, then 3 selects both free chairs for the party
+        await page.InvokeAsync(() => Nodes()[0].Click());
+        await page.InvokeAsync(() => Nodes()[2].Click());
+        Nodes().Select(n => n.GetAttribute("aria-pressed")).Should().Equal("true", "false", "true", "false", "false");
+        Services.GetRequiredService<ShellState>().Title.Should().Be("Table B - Chairs 1,3");
 
-        // a dish for chair A: only A is taken
-        await page.InvokeAsync(() => Chips()[0].Click());
-        await page.InvokeAsync(() => page.FindAll("button.chip-btn").Single(c => c.TextContent == "Breads").Click());
-        await page.InvokeAsync(() => page.FindAll("button.item-card")[0].Click());
-        if (page.FindAll("[data-testid=options-confirm]").FirstOrDefault() is { } confirm)
-        {
-            await page.InvokeAsync(() => confirm.Click());
-        }
-        Chips().Select(c => c.GetAttribute("data-taken")).Should().Equal("true", "false", "false", "false");
-
-        // a free chair can be toggled; clicking taken chair A toggles A
-        await page.InvokeAsync(() => Chips()[2].Click());
-        Chips().Select(c => c.GetAttribute("aria-pressed")).Should().Equal("true", "false", "true", "false");
-        await page.InvokeAsync(() => Chips()[2].Click());
-        await page.InvokeAsync(() => Chips()[0].Click());
-        Chips().Select(c => c.GetAttribute("aria-pressed")).Should().Equal("false", "false", "false", "false");
+        // Tapping chair 3 again unselects it
+        await page.InvokeAsync(() => Nodes()[2].Click());
+        Nodes().Select(n => n.GetAttribute("aria-pressed")).Should().Equal("true", "false", "false", "false", "false");
         await StopRealtimeAsync();
     }
 
     [Fact]
-    public async Task Builder_ActiveTableOrder_DisablesOrderedSeatsAndHidesWholeTable_RequiringAnAvailableSeat()
+    public async Task Builder_ActiveTableOrder_ShowsFormattedHeaderAndOccupiedWaiterDetails()
     {
+        var chairs = new[]
+        {
+            new ChairDto { Id = 1, TableId = 5, Number = 1, Status = ChairStatus.Occupied, ActiveOrderId = 33, ActiveOrderNumber = 33, WaiterId = 7, WaiterName = "Asha" },
+            new ChairDto { Id = 2, TableId = 5, Number = 2, Status = ChairStatus.Occupied, ActiveOrderId = 34, ActiveOrderNumber = 34, WaiterId = 9, WaiterName = "Ravi" },
+            new ChairDto { Id = 3, TableId = 5, Number = 3, Status = ChairStatus.Occupied, ActiveOrderId = 33, ActiveOrderNumber = 33, WaiterId = 7, WaiterName = "Asha" },
+            new ChairDto { Id = 4, TableId = 5, Number = 4, Status = ChairStatus.Free },
+            new ChairDto { Id = 5, TableId = 5, Number = 5, Status = ChairStatus.AwaitingBill, ActiveOrderId = 35, ActiveOrderNumber = 35, WaiterId = 8, WaiterName = "Kiran" },
+            new ChairDto { Id = 6, TableId = 5, Number = 6, Status = ChairStatus.Reserved, ReservationId = 9, ReservationName = "Meera" },
+        };
+
         var handler = new RouteHandler
         {
             Respond = r => (r.Method.Method, r.RequestUri!.AbsolutePath) switch
@@ -335,47 +341,51 @@ public sealed partial class WaiterScreensTests : TestContext
                 {
                     Table = new TableDto
                     {
-                        Id = 5, Code = "01", Status = TableStatus.Preparing, GuestCount = 4, CurrentOrderId = 30,
-                        SeatCodes = new[] { "01A", "01B", "01C", "01D", "01E", "01F" },
+                        Id = 5, Code = "A", Status = TableStatus.Preparing, Capacity = 6, CurrentOrderId = 33, Chairs = chairs,
                     },
                 },
-                ("GET", "/api/orders/30") => new OrderDetailDto
+                ("GET", "/api/orders/33") => new OrderDetailDto
                 {
-                    Id = 30, OrderNumber = 1030, TableId = 5, Status = OrderStatus.Preparing,
-                    SeatGroups = new[] { new SeatGroupStatusDto { SeatCode = "01A+B" } },
+                    Id = 33, OrderNumber = 33, TableId = 5, TableCode = "A", Status = OrderStatus.Preparing, ChairNumbers = new[] { 1, 3 },
                 },
                 _ => null,
             },
         };
-        var page = await RenderBuilderAsync(handler, orderId: 30);
+        var page = await RenderBuilderAsync(handler, orderId: 33);
 
-        page.FindAll("[data-testid=seat-whole]").Should().BeEmpty("Whole table is hidden once seats on the table already have dishes");
-        var chips = page.FindAll("[data-testid=seat-chip]");
-        chips.Select(c => c.GetAttribute("data-seat")).Should().Equal("01A", "01B", "01C", "01D", "01E", "01F");
-        chips.Select(c => c.HasAttribute("disabled")).Should().Equal(true, true, false, false, false, false);
-        chips.Select(c => c.GetAttribute("data-locked")).Should().Equal("true", "true", "false", "false", "false", "false");
+        Services.GetRequiredService<ShellState>().Title.Should().Be("Table A - Chairs 1,3 - Order #33");
+        var picker = page.Find("[data-testid=chair-picker]");
+        picker.GetAttribute("data-shape").Should().Be("Rectangle");
 
-        // Tapping a dish before picking an available seat asks the waiter to choose one instead of silently adding to Whole table.
+        var nodes = page.FindAll("[data-testid=chair-node]");
+        nodes.Should().HaveCount(6);
+        nodes[0].TextContent.Should().Contain("Occupied").And.Contain("#33").And.Contain("Asha");
+        nodes[1].GetAttribute("data-locked").Should().Be("true");
+        nodes[4].TextContent.Should().Contain("Awaiting Bill");
+        nodes[5].TextContent.Should().Contain("Reserved").And.Contain("Meera");
+
+        // Tapping own order chair 1 targets that chair for the next dish
+        await page.InvokeAsync(() => nodes[0].Click());
+        page.FindAll("[data-testid=chair-node]")[0].GetAttribute("data-item-target").Should().Be("true");
         await page.InvokeAsync(() => page.FindAll("button.chip-btn").Single(c => c.TextContent == "Breads").Click());
-        await page.InvokeAsync(() => page.FindAll("button.item-card")[0].Click());
-        page.FindAll("[data-testid=options-confirm]").Should().BeEmpty();
-        Services.GetRequiredService<ToastService>().Items.Should().Contain(t => t.Text.Contains("Select an available seat first"));
-
-        // Selecting an available seat allows adding dishes for that seat, while 01A and 01B stay disabled.
-        await page.InvokeAsync(() => page.FindAll("[data-testid=seat-chip]")[2].Click());
-        page.FindAll("[data-testid=seat-chip]")[2].GetAttribute("aria-pressed").Should().Be("true");
         await page.InvokeAsync(() => page.FindAll("button.item-card")[0].Click());
         if (page.FindAll("[data-testid=options-confirm]").FirstOrDefault() is { } confirm)
         {
             await page.InvokeAsync(() => confirm.Click());
         }
-        Services.GetRequiredService<ToastService>().Items.Should().Contain(t => t.Text.Contains("for seat 01C"));
+        Services.GetRequiredService<ToastService>().Items.Should().Contain(t => t.Text.Contains("for chair 1"));
         await StopRealtimeAsync();
     }
 
     [Fact]
-    public async Task Builder_ActiveTableOrder_WhenAllSeatsOrdered_DisablesAllSeatsAndBlocksAdding()
+    public async Task Builder_WhenAllChairsOccupied_BlocksNewPartyOrderWithMessage()
     {
+        var chairs = new[]
+        {
+            new ChairDto { Id = 1, TableId = 5, Number = 1, Status = ChairStatus.Occupied, ActiveOrderId = 30, ActiveOrderNumber = 1030, WaiterName = "Asha" },
+            new ChairDto { Id = 2, TableId = 5, Number = 2, Status = ChairStatus.Occupied, ActiveOrderId = 30, ActiveOrderNumber = 1030, WaiterName = "Asha" },
+        };
+
         var handler = new RouteHandler
         {
             Respond = r => (r.Method.Method, r.RequestUri!.AbsolutePath) switch
@@ -385,30 +395,19 @@ public sealed partial class WaiterScreensTests : TestContext
                 {
                     Table = new TableDto
                     {
-                        Id = 5, Code = "01", Status = TableStatus.Preparing, GuestCount = 4, CurrentOrderId = 30,
-                        SeatCodes = new[] { "01A", "01B" },
+                        Id = 5, Code = "01", Status = TableStatus.Preparing, Capacity = 2, CurrentOrderId = 30, Chairs = chairs,
                     },
-                },
-                ("GET", "/api/orders/30") => new OrderDetailDto
-                {
-                    Id = 30, OrderNumber = 1030, TableId = 5, Status = OrderStatus.Preparing,
-                    SeatGroups = new[] { new SeatGroupStatusDto { SeatCode = "01A" }, new SeatGroupStatusDto { SeatCode = "01B" } },
                 },
                 _ => null,
             },
         };
         var page = await RenderBuilderAsync(handler);
 
-        page.FindAll("[data-testid=seat-whole]").Should().BeEmpty();
-        var chips = page.FindAll("[data-testid=seat-chip]");
-        chips.Select(c => c.GetAttribute("data-seat")).Should().Equal("01A", "01B");
-        chips.All(c => c.HasAttribute("disabled")).Should().BeTrue();
-        page.Find("[data-testid=no-free-seats]").TextContent.Should().Contain("All seats on this table already have orders until billed");
-
+        page.Find("[data-testid=no-free-chairs]").TextContent.Should().Contain("All chairs on this table already have open orders until billed");
         await page.InvokeAsync(() => page.FindAll("button.chip-btn").Single(c => c.TextContent == "Breads").Click());
         await page.InvokeAsync(() => page.FindAll("button.item-card")[0].Click());
         page.FindAll("[data-testid=options-confirm]").Should().BeEmpty();
-        Services.GetRequiredService<ToastService>().Items.Should().Contain(t => t.Text.Contains("All seats on this table already have orders until billed"));
+        Services.GetRequiredService<ToastService>().Items.Should().Contain(t => t.Text.Contains("All chairs on this table already have open orders until billed"));
         await StopRealtimeAsync();
     }
 
@@ -1031,5 +1030,48 @@ public sealed partial class WaiterScreensTests : TestContext
         banner.WaitForAssertion(() => banner.Find("[data-testid=online-banner]").TextContent.Should().Be("Back online."));
         banner.Markup.Should().NotContainEquivalentOf("sync", "there is no send queue");
         banner.WaitForAssertion(() => banner.Markup.Trim().Should().BeEmpty(), TimeSpan.FromSeconds(5));
+    }
+
+    [Fact]
+    public async Task OfflineBanner_WhenReconnecting_ShowsConnectionLostBanner()
+    {
+        var auth = await WaiterAsync();
+        var realtime = new WebRealtimeClient(_host, auth);
+        realtime.SetStatus(WebConnectionStatus.Reconnecting);
+        Services.AddSingleton(auth);
+        Services.AddSingleton(realtime);
+
+        var banner = RenderComponent<OfflineBanner>(p => p.AddChildContent("Offline."));
+        banner.Find("[data-testid=offline-banner]").TextContent.Should().Contain("Connection lost");
+    }
+
+    [Fact]
+    public async Task Builder_WhenLockedByAnotherWaiter_ShowsLockBannerAndBlocksWrites()
+    {
+        var chairs = new[]
+        {
+            new ChairDto { Id = 1, TableId = 5, Number = 1, Status = ChairStatus.Occupied, ActiveOrderId = 33, ActiveOrderNumber = 33, WaiterId = 9, WaiterName = "Ravi" },
+        };
+        var handler = new RouteHandler
+        {
+            Respond = r => (r.Method.Method, r.RequestUri!.AbsolutePath) switch
+            {
+                ("GET", "/api/menu") => Menu,
+                ("GET", "/api/tables/5") => new TableDetailDto
+                {
+                    Table = new TableDto { Id = 5, Code = "A", Status = TableStatus.Preparing, Capacity = 4, CurrentOrderId = 33, Chairs = chairs },
+                },
+                ("GET", "/api/orders/33") => new OrderDetailDto
+                {
+                    Id = 33, OrderNumber = 33, TableId = 5, TableCode = "A", Status = OrderStatus.Preparing,
+                    ChairNumbers = new[] { 1 }, LockedByWaiterName = "Ravi",
+                },
+                _ => null,
+            },
+        };
+        var page = await RenderBuilderAsync(handler, orderId: 33);
+
+        page.Find("[data-testid=order-lock-banner]").TextContent.Should().Contain("Order in use by Ravi");
+        await StopRealtimeAsync();
     }
 }

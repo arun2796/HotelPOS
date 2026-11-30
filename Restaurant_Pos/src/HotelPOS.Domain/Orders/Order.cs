@@ -8,6 +8,7 @@ namespace HotelPOS.Domain.Orders;
 public sealed class Order : BaseEntity, IHasRowVersion
 {
     private readonly List<OrderItem> _items = new();
+    private readonly List<OrderChair> _orderChairs = new();
 
     private Order()
     {
@@ -73,6 +74,10 @@ public sealed class Order : BaseEntity, IHasRowVersion
     // Guests were seated before the order was opened, so cancelling the order leaves them seated.
     public bool OpenedOnOccupiedTable { get; private set; }
 
+    public int? LockedByUserId { get; private set; }
+    public string? LockedByWaiterName { get; private set; }
+    public DateTime? LockedAtUtc { get; private set; }
+
     public uint RowVersion { get; set; }
 
     // The Idempotency-Key of the request that created this order (unique). The API's key store answers ordinary
@@ -97,6 +102,62 @@ public sealed class Order : BaseEntity, IHasRowVersion
     }
 
     public IReadOnlyCollection<OrderItem> Items => _items;
+    public IReadOnlyCollection<OrderChair> OrderChairs => _orderChairs;
+
+    public void MoveToTable(Table targetTable)
+    {
+        Table = targetTable;
+        TableId = targetTable.Id;
+    }
+
+    public void AcquireEditLock(int userId, string waiterName, DateTime nowUtc)
+    {
+        LockedByUserId = userId;
+        LockedByWaiterName = Clean(waiterName);
+        LockedAtUtc = nowUtc;
+    }
+
+    public void ReleaseEditLock()
+    {
+        LockedByUserId = null;
+        LockedByWaiterName = null;
+        LockedAtUtc = null;
+    }
+
+    public void AttachOrderChair(OrderChair orderChair) => _orderChairs.Add(orderChair);
+
+    public void AbsorbItem(OrderItem item)
+    {
+        item.AssignToBatch(CurrentBatch == 0 ? 1 : CurrentBatch, item.Status);
+        _items.Add(item);
+    }
+
+    public bool ReleaseItem(OrderItem item) => _items.Remove(item);
+
+    public bool ReleaseOrderChair(OrderChair orderChair) => _orderChairs.Remove(orderChair);
+
+    public static Order CreateSplitChild(Order source, int guestCount, DateTime nowUtc)
+    {
+        var child = source.Table is not null
+            ? new Order(source.Table, source.WaiterId, Math.Max(1, guestCount), source.Notes)
+            : new Order(source.OrderType, source.WaiterId, Math.Max(1, guestCount), source.Notes,
+                source.CustomerName, source.CustomerPhone, source.DeliveryAddress, source.DeliveryNotes);
+        child.Status = source.Status;
+        child.SubmittedAt = source.SubmittedAt ?? nowUtc;
+        child.ServedAt = source.ServedAt;
+        return child;
+    }
+
+    public void ReplaceActiveItemsWithSingleLine(int userId, string reason, OrderItem splitLine)
+    {
+        foreach (var item in _items.Where(i => i.Status != OrderItemStatus.Cancelled))
+        {
+            item.Cancel(userId, reason);
+        }
+
+        splitLine.AssignToBatch(CurrentBatch + 1, Status == OrderStatus.Draft ? OrderItemStatus.Draft : OrderItemStatus.Sent);
+        _items.Add(splitLine);
+    }
 
     public int CurrentBatch => _items.Count == 0 ? 0 : _items.Max(i => i.BatchNumber);
 
@@ -131,6 +192,21 @@ public sealed class Order : BaseEntity, IHasRowVersion
         CustomerPhone = Clean(phone);
         DeliveryAddress = Clean(address);
         DeliveryNotes = Clean(notes);
+    }
+
+    public void ReassignWaiter(int waiterId)
+    {
+        if (OrderStateMachine.IsTerminal(Status) || Status == OrderStatus.Paid)
+        {
+            throw new DomainException($"Order {OrderNumber} is {Status} and can no longer be reassigned.", ErrorCodes.OrderLocked);
+        }
+
+        if (waiterId <= 0)
+        {
+            throw new DomainException("Choose a waiter for the order.", ErrorCodes.ValidationError);
+        }
+
+        WaiterId = waiterId;
     }
 
     public void ReplaceDraftItems(IEnumerable<OrderItem> items)

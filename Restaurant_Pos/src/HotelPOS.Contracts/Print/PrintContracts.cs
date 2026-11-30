@@ -87,6 +87,8 @@ public sealed record KitchenTicketDocument
 
     // The tables merged into this one ("T05, T06"); null when the table is not merged.
     public string? MergedWith { get; init; }
+    public IReadOnlyList<int> ChairNumbers { get; init; } = Array.Empty<int>();
+    public string? KotHeader { get; init; }
     public string WaiterName { get; init; } = string.Empty;
     public string StationCode { get; init; } = string.Empty;
     public string StationName { get; init; } = string.Empty;

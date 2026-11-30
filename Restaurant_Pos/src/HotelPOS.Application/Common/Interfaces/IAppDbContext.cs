@@ -32,6 +32,9 @@ public interface IAppDbContext
     DbSet<PaymentMethod> PaymentMethods { get; }
     DbSet<Section> Sections { get; }
     DbSet<Table> Tables { get; }
+    DbSet<Chair> Chairs { get; }
+    DbSet<TableJoin> TableJoins { get; }
+    DbSet<WaitlistEntry> WaitlistEntries { get; }
     DbSet<Reservation> Reservations { get; }
     DbSet<Category> Categories { get; }
     DbSet<Tax> Taxes { get; }
@@ -43,6 +46,7 @@ public interface IAppDbContext
     DbSet<MenuItemModifierGroup> MenuItemModifierGroups { get; }
     DbSet<Order> Orders { get; }
     DbSet<OrderItem> OrderItems { get; }
+    DbSet<OrderChair> OrderChairs { get; }
     DbSet<KitchenOrder> KitchenOrders { get; }
     DbSet<KitchenOrderItem> KitchenOrderItems { get; }
     DbSet<Discount> Discounts { get; }

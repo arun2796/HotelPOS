@@ -328,6 +328,8 @@ public sealed partial class ShiftBarViewModel : ObservableObject, ICashDrawer, I
                 Counts = panel.Sheet.ToCounts(),
                 VarianceReason = reason,
                 Approval = approval,
+                UpiReconciledAmount = panel.UpiReconciledAmount,
+                CardReconciledAmount = panel.CardReconciledAmount,
                 RowVersion = shift.RowVersion,
             }));
         if (CountFailed(panel, closed))

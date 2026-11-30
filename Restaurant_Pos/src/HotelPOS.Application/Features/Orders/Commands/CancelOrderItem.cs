@@ -3,7 +3,9 @@ using HotelPOS.Application.Common;
 using HotelPOS.Application.Common.Cqrs;
 using HotelPOS.Application.Common.Interfaces;
 using HotelPOS.Application.Common.Results;
+using HotelPOS.Application.Features.Billing;
 using HotelPOS.Application.Features.Kitchen;
+using HotelPOS.Contracts.Billing;
 using HotelPOS.Contracts.Enums;
 using HotelPOS.Contracts.Kitchen;
 using HotelPOS.Contracts.Orders;
@@ -40,6 +42,7 @@ internal sealed class CancelOrderItemHandler : ICommandHandler<CancelOrderItemCo
     private readonly OrderEvents _events;
     private readonly KitchenSync _kitchen;
     private readonly OrderStock _stock;
+    private readonly ManagerApprovals _approvals;
 
     public CancelOrderItemHandler(
         IAppDbContext db,
@@ -49,9 +52,11 @@ internal sealed class CancelOrderItemHandler : ICommandHandler<CancelOrderItemCo
         OrderSteps orders,
         OrderEvents events,
         KitchenSync kitchen,
-        OrderStock stock)
+        OrderStock stock,
+        ManagerApprovals approvals)
     {
         _stock = stock;
+        _approvals = approvals;
         _db = db;
         _audit = audit;
         _afterCommit = afterCommit;
@@ -83,6 +88,7 @@ internal sealed class CancelOrderItemHandler : ICommandHandler<CancelOrderItemCo
 
         var tickets = await _kitchen.LoadTicketsAsync(order.Id, cancellationToken);
         var ticket = tickets.First(t => t.Items.Any(i => i.OrderItemId == itemId));
+        int? approverId = null;
         var isOwner = await _orders.IsOwnerAsync(order, cancellationToken);
         var mayCancelAny = _orders.MayCancelAny;
         switch (ticket.Status)
@@ -90,7 +96,24 @@ internal sealed class CancelOrderItemHandler : ICommandHandler<CancelOrderItemCo
             case KitchenOrderStatus.New or KitchenOrderStatus.Accepted when !mayCancelAny && !isOwner:
                 return AppErrors.Forbidden("Only the waiter who took this order or a manager can cancel its items.");
             case KitchenOrderStatus.Preparing when !mayCancelAny:
-                return AppErrors.Forbidden($"{item.DisplayName} is already being prepared. Only a manager can cancel it.");
+                if (request.Approval is null)
+                {
+                    return AppErrors.Forbidden($"{item.DisplayName} is already being prepared. Only a manager can cancel it.");
+                }
+
+                var approval = await _approvals.ApproveAsync(request.Approval, ApprovalActions.Void, $"Cancel preparing item {item.DisplayName}", cancellationToken);
+                if (approval.IsFailure)
+                {
+                    return approval.Error!;
+                }
+
+                approverId = approval.Value;
+                if (string.IsNullOrWhiteSpace(request.Reason))
+                {
+                    return AppErrors.Validation("reason", "Enter the reason for cancelling a dish that is being prepared.");
+                }
+
+                break;
             // Same rule as cancelling a whole order: once the kitchen has started, the reason is required.
             case KitchenOrderStatus.Preparing when string.IsNullOrWhiteSpace(request.Reason):
                 return AppErrors.Validation("reason", "Enter the reason for cancelling a dish that is being prepared.");
@@ -106,7 +129,7 @@ internal sealed class CancelOrderItemHandler : ICommandHandler<CancelOrderItemCo
         var table = order.Table!;
         var change = _kitchen.Recompute(order, tickets, table);
         _audit.Add(AuditActions.OrderItemCancelled, nameof(Order), order.Id.ToString(),
-            newValues: new { order.OrderNumber, ItemName = item.DisplayName, item.Quantity, Ticket = ticket.TicketNumber, request.Reason });
+            newValues: new { order.OrderNumber, ItemName = item.DisplayName, item.Quantity, Ticket = ticket.TicketNumber, request.Reason, ApproverId = approverId });
 
         var result = await _orders.SaveAsync(order, cancellationToken);
         if (result.IsSuccess)

@@ -194,6 +194,10 @@ public sealed class EscPosRenderer
 
             Add(kot.IsAddition ? $"{kot.TicketNumber}  +ADD" : kot.TicketNumber, LineStyle.Center | LineStyle.Large, Wide);
             Duplicate(kot.CopyLabel);
+            if (!string.IsNullOrWhiteSpace(kot.KotHeader))
+            {
+                Add(kot.KotHeader, LineStyle.Center | LineStyle.Bold);
+            }
             Pair($"Table {kot.TableCode}", $"Order #{kot.OrderNumber}");
 
             // The seat group this ticket is for, and the tables merged into it, so the kitchen plates for the right guests.
@@ -262,10 +266,13 @@ public sealed class EscPosRenderer
                 _template.ShowAddress ? invoice.Address : null,
                 _template.ShowPhone ? invoice.Phone : null,
                 _template.ShowGstin ? invoice.Gstin : null);
-            Add("TAX INVOICE", LineStyle.Center | LineStyle.Bold);
+            var isPrePayment = string.IsNullOrWhiteSpace(invoice.InvoiceNumber) && !invoice.IsCancelled;
+            Add(isPrePayment ? "PRE-PAYMENT BILL" : "TAX INVOICE", LineStyle.Center | LineStyle.Bold);
             Duplicate(invoice.CopyLabel);
             Rule();
-            Add($"Invoice {invoice.InvoiceNumber ?? "(not finalized)"}", LineStyle.Bold);
+            Add(isPrePayment
+                ? $"Bill #{invoice.BillNumber} (Payment Pending)"
+                : $"Invoice {invoice.InvoiceNumber ?? "(not finalized)"}", LineStyle.Bold);
             Pair($"Date {DateAndTime(invoice.IssuedAtUtc)}", $"Table {invoice.TableCode}");
             Pair(_template.ShowWaiter ? $"Order #{invoice.OrderNumber}  {invoice.WaiterName}" : $"Order #{invoice.OrderNumber}",
                 _template.ShowGuests ? $"Guests {invoice.GuestCount}" : string.Empty);

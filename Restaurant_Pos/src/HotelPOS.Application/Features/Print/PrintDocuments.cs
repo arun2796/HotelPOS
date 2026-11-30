@@ -64,7 +64,27 @@ internal sealed class PrintDocuments
         _ => document,
     };
 
-    public async Task<Result<KitchenTicketDocument>> KotAsync(int ticketId, TemplateLayout? layout, CancellationToken cancellationToken)
+    public Task<Result<KitchenTicketDocument>> KotAsync(int ticketId, TemplateLayout? layout, CancellationToken cancellationToken) => KotCoreAsync(ticketId, layout, cancellationToken);
+
+    internal static string FormatKotHeader(string tableCode, IReadOnlyList<int> chairNumbers, int orderNumber, string waiterName)
+    {
+        var tablePart = tableCode.StartsWith("Table ", StringComparison.OrdinalIgnoreCase) ? tableCode : $"Table {tableCode}";
+        var parts = new List<string> { tablePart };
+        if (chairNumbers.Count > 0)
+        {
+            parts.Add($"Chairs {string.Join(",", chairNumbers)}");
+        }
+
+        parts.Add($"Order #{orderNumber}");
+        if (!string.IsNullOrWhiteSpace(waiterName))
+        {
+            parts.Add(waiterName);
+        }
+
+        return string.Join(" - ", parts);
+    }
+
+    private async Task<Result<KitchenTicketDocument>> KotCoreAsync(int ticketId, TemplateLayout? layout, CancellationToken cancellationToken)
     {
         var ticket = await _db.KitchenOrders.AsNoTracking()
             .Include(k => k.Order).ThenInclude(o => o!.Table).ThenInclude(t => t!.MergedTables)
@@ -80,10 +100,30 @@ internal sealed class PrintDocuments
             .Where(s => s.Id == ticket.PreparationStationId)
             .Select(s => new { s.Code, s.Name })
             .FirstOrDefaultAsync(cancellationToken);
+        var chairNumbers = await _db.OrderChairs.AsNoTracking()
+            .Where(oc => oc.OrderId == order.Id && oc.IsActive)
+            .OrderBy(oc => oc.Chair!.Number)
+            .Select(oc => oc.Chair!.Number)
+            .ToListAsync(cancellationToken);
+        if (chairNumbers.Count == 0)
+        {
+            var itemChairIds = ticket.Items.Where(i => i.OrderItem?.ChairId != null).Select(i => i.OrderItem!.ChairId!.Value).Distinct().ToList();
+            if (itemChairIds.Count > 0)
+            {
+                chairNumbers = await _db.Chairs.AsNoTracking()
+                    .Where(c => itemChairIds.Contains(c.Id))
+                    .OrderBy(c => c.Number)
+                    .Select(c => c.Number)
+                    .ToListAsync(cancellationToken);
+            }
+        }
+
         var settings = await _sources.SettingsAsync(cancellationToken);
         var template = await TemplateAsync(PrintDocumentType.Kot, layout, cancellationToken);
         var showPrices = template.Layout.KotShowPrices
             ?? string.Equals(settings.GetValueOrDefault(SettingKeys.KotShowPrices), "true", StringComparison.OrdinalIgnoreCase);
+        var tableCode = order.Table?.Code ?? OrderChannels.TableLabel(order.OrderType, order.OrderNumber, null);
+        var waiterName = await _sources.UserNameAsync(order.WaiterId, cancellationToken);
 
         return new KitchenTicketDocument
         {
@@ -94,12 +134,14 @@ internal sealed class PrintDocuments
             OrderNumber = order.OrderNumber,
             BatchNumber = ticket.BatchNumber,
             IsAddition = ticket.BatchNumber > 1,
-            TableCode = order.Table?.Code ?? OrderChannels.TableLabel(order.OrderType, order.OrderNumber, null),
+            TableCode = tableCode,
             SeatGroup = ticket.SeatCode,
+            ChairNumbers = chairNumbers,
+            KotHeader = FormatKotHeader(tableCode, chairNumbers, order.OrderNumber, waiterName),
             MergedWith = order.Table is { MergedTables.Count: > 0 } merged
                 ? string.Join(", ", merged.MergedTables.Select(t => t.Code).OrderBy(c => c, StringComparer.OrdinalIgnoreCase))
                 : null,
-            WaiterName = await _sources.UserNameAsync(order.WaiterId, cancellationToken),
+            WaiterName = waiterName,
             StationCode = station?.Code ?? string.Empty,
             StationName = station?.Name ?? string.Empty,
             GuestCount = order.GuestCount,

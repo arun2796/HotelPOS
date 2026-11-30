@@ -17,7 +17,7 @@ namespace HotelPOS.Application.Features.Billing.Commands;
 
 // Sends an order's bill to the counter. Waiters and the cashier desk: the endpoint gates by role, there is no
 // permission for it; a waiter may only request the bill of their own order unless any waiter may edit orders.
-public sealed record RequestBillCommand(int OrderId, bool SplitBySeat = false) : ICommand<BillDetailDto>, IAuditedCommand, IBusinessDayGuarded
+public sealed record RequestBillCommand(int OrderId, bool SplitBySeat = false, Guid? RequestKey = null) : ICommand<BillDetailDto>, IAuditedCommand, IBusinessDayGuarded
 {
     public BusinessDayScope BusinessDayScope => BusinessDayScope.Today;
 }
@@ -31,6 +31,7 @@ internal sealed class RequestBillHandler : ICommandHandler<RequestBillCommand, B
     private readonly BillSteps _bills;
     private readonly BillEvents _events;
     private readonly TableEvents _tableEvents;
+    private readonly ChairLifecycle _chairs;
 
     public RequestBillHandler(
         IAppDbContext db,
@@ -39,7 +40,8 @@ internal sealed class RequestBillHandler : ICommandHandler<RequestBillCommand, B
         IClock clock,
         BillSteps bills,
         BillEvents events,
-        TableEvents tableEvents)
+        TableEvents tableEvents,
+        ChairLifecycle chairs)
     {
         _db = db;
         _audit = audit;
@@ -48,11 +50,32 @@ internal sealed class RequestBillHandler : ICommandHandler<RequestBillCommand, B
         _bills = bills;
         _events = events;
         _tableEvents = tableEvents;
+        _chairs = chairs;
     }
 
     public async Task<Result<BillDetailDto>> Handle(RequestBillCommand command, CancellationToken cancellationToken)
     {
         var orderId = command.OrderId;
+        var requestKey = command.RequestKey is { } rk && rk != Guid.Empty ? rk : (Guid?)null;
+        if (requestKey is { } key)
+        {
+            var matched = await _db.Bills.AsNoTracking()
+                .Where(b => b.RequestKey == key && b.SplitIndex == 0)
+                .Select(b => new { b.Id, b.OrderId, b.RequestSplitBySeat })
+                .FirstOrDefaultAsync(cancellationToken);
+            if (matched is not null)
+            {
+                if (matched.OrderId != orderId || (matched.RequestSplitBySeat ?? false) != command.SplitBySeat)
+                {
+                    return new HotelPOS.Application.Common.Results.AppError(
+                        HotelPOS.Contracts.Common.ErrorCodes.IdempotencyKeyReused,
+                        "This request key was already used for a different bill request.");
+                }
+
+                return (await _bills.DetailAsync(matched.Id, cancellationToken))!;
+            }
+        }
+
         var order = await _db.Orders.Include(o => o.Table).Include(o => o.Items).ThenInclude(i => i.Modifiers)
             .FirstOrDefaultAsync(o => o.Id == orderId, cancellationToken);
         if (order is null)
@@ -83,9 +106,23 @@ internal sealed class RequestBillHandler : ICommandHandler<RequestBillCommand, B
             order.RequestBill(now, await _db.BoolSettingAsync(SettingKeys.AllowBillBeforeReady, false, cancellationToken));
             var lines = order.ActiveItems
                 .OrderBy(i => i.BatchNumber).ThenBy(i => i.Id)
-                .Select(i => new BillLineInput(i.Id, i.ItemName, i.Quantity, i.UnitPrice, i.Modifiers.Sum(m => m.PriceDelta), i.TaxRatePercent, false, i.SeatCode, i.PortionName, i.PortionQuantity, i.PortionUnit))
+                .Select(i => new BillLineInput(
+                    i.Id,
+                    i.ItemName,
+                    i.Quantity,
+                    i.UnitPrice,
+                    i.Modifiers.Sum(m => m.PriceDelta),
+                    i.TaxRatePercent,
+                    false,
+                    i.SeatCode,
+                    i.PortionName,
+                    i.PortionQuantity,
+                    i.PortionUnit,
+                    i.IsParcel,
+                    i.PackagingCharge,
+                    i.Modifiers.Count == 0 ? null : string.Join(", ", i.Modifiers.Select(m => m.Name))))
                 .ToList();
-            bill = new Bill(order, tableCode, lines, await _bills.RoundOffAsync(cancellationToken));
+            bill = new Bill(order, tableCode, lines, await _bills.RoundOffAsync(cancellationToken), requestKey, command.SplitBySeat);
         }
         catch (DomainException ex)
         {
@@ -97,6 +134,8 @@ internal sealed class RequestBillHandler : ICommandHandler<RequestBillCommand, B
             table.FollowOrder(order.Status);
         }
 
+        await _chairs.MarkAwaitingBillAsync(order, table, cancellationToken);
+
         _db.Bills.Add(bill);
         try
         {
@@ -105,6 +144,31 @@ internal sealed class RequestBillHandler : ICommandHandler<RequestBillCommand, B
         catch (DbUpdateConcurrencyException)
         {
             return AppErrors.Concurrency("order");
+        }
+        catch (DbUpdateException)
+        {
+            if (requestKey is { } retryKey)
+            {
+                var recoveredId = await _db.Bills.AsNoTracking()
+                    .Where(b => b.RequestKey == retryKey && b.SplitIndex == 0 && b.OrderId == orderId)
+                    .Select(b => (int?)b.Id)
+                    .FirstOrDefaultAsync(cancellationToken);
+                if (recoveredId is { } idFound)
+                {
+                    return (await _bills.DetailAsync(idFound, cancellationToken))!;
+                }
+            }
+
+            var liveId = await _db.Bills.AsNoTracking()
+                .Where(b => b.OrderId == orderId && b.Status != BillStatus.Voided)
+                .Select(b => (int?)b.Id)
+                .FirstOrDefaultAsync(cancellationToken);
+            if (liveId is { } existingLiveId)
+            {
+                return AppErrors.InvalidState($"The bill for order {order.OrderNumber} was already requested.", await _bills.DetailAsync(existingLiveId, cancellationToken));
+            }
+
+            throw;
         }
 
         // Guests seated apart (seats 1 and 2 together, seat 3, seat 4): one bill for each seat group, ready at the counter

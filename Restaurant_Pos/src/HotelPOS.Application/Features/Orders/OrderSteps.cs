@@ -32,7 +32,7 @@ internal sealed class OrderSteps
     private bool MayEditAny => _currentUser.HasPermission(Permissions.OrdersEditAny);
 
     public IQueryable<Order> WithItems() =>
-        _db.Orders.Include(o => o.Table).Include(o => o.Items).ThenInclude(i => i.Modifiers);
+        _db.Orders.Include(o => o.Table).Include(o => o.OrderChairs).ThenInclude(oc => oc.Chair).Include(o => o.Items).ThenInclude(i => i.Modifiers);
 
     public async Task<(Order? Order, AppError? Error)> LoadForChangeAsync(int id, CancellationToken cancellationToken)
     {
@@ -209,6 +209,8 @@ internal sealed class OrderSteps
                     IsParcel = i.IsParcel,
                     PackagingCharge = i.PackagingCharge,
                     SeatCode = i.SeatCode,
+                    ChairId = i.ChairId,
+                    ChairNumber = i.ChairId is { } cid ? order.OrderChairs.FirstOrDefault(oc => oc.ChairId == cid)?.Chair?.Number : null,
                     Modifiers = i.Modifiers.Select(m => new OrderItemModifierDto(m.ModifierOptionId, m.Name, m.PriceDelta)).ToList(),
                     LineTotal = i.LineTotal,
                     TicketId = ticketOf.GetValueOrDefault(i.Id)?.Id,
@@ -243,6 +245,20 @@ internal sealed class OrderSteps
                 .ToList(),
             ApproxSubtotal = order.ApproxSubtotal,
             CanModify = canModify && OrderStateMachine.IsActive(order.Status),
+            Chairs = order.OrderChairs.Where(oc => oc.IsActive).OrderBy(oc => oc.Chair?.Number ?? int.MaxValue).Select(oc => new HotelPOS.Contracts.Floor.OrderChairDto
+            {
+                Id = oc.Id,
+                OrderId = oc.OrderId,
+                ChairId = oc.ChairId,
+                ChairNumber = oc.Chair?.Number ?? 0,
+                TableId = oc.Chair?.TableId ?? order.TableId ?? 0,
+                TableCode = order.Table?.Code ?? string.Empty,
+                IsActive = oc.IsActive,
+                AssignedAtUtc = oc.AssignedAtUtc,
+                ReleasedAtUtc = oc.ReleasedAtUtc,
+            }).ToList(),
+            ChairNumbers = order.OrderChairs.Where(oc => oc.IsActive && oc.Chair != null).Select(oc => oc.Chair!.Number).OrderBy(n => n).ToList(),
+            LockedByWaiterName = order.LockedByWaiterName,
             RowVersion = RowVersions.Encode(order.RowVersion),
         };
     }

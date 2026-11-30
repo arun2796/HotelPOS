@@ -70,6 +70,49 @@
         </controls:KpiStrip.ItemTemplate>
       </controls:KpiStrip>
 
+      <!-- HPOS-F001: Waiter My Tables panel (only active tables where this logged-in waiter owns an open order). -->
+      <Border Grid.Row="3" Style="{StaticResource Admin.Panel}" Margin="0,0,0,16"
+              Visibility="{Binding IsWaiterView, Converter={StaticResource BoolToVisibility}}">
+        <StackPanel>
+          <Grid Margin="0,0,0,10">
+            <StackPanel>
+              <TextBlock Text="My Tables" Style="{StaticResource Admin.PanelTitle}" />
+              <TextBlock Text="{Binding MyTablesSummary}" Style="{StaticResource Text.Caption}" />
+            </StackPanel>
+            <Button Content="Open My Tables view" Style="{StaticResource Button.Link}" Command="{Binding OpenAllMyTablesCommand}"
+                    HorizontalAlignment="Right" VerticalAlignment="Top" />
+          </Grid>
+          <controls:EmptyState Icon="table" Title="No active tables" Message="Tables where you open or receive an assigned order appear here automatically."
+                               Margin="0,12,0,0" Visibility="{Binding HasMyTables, Converter={StaticResource InverseBoolToVisibility}}" />
+          <DataGrid ItemsSource="{Binding MyTables}" IsReadOnly="True" SelectionMode="Single" HorizontalScrollBarVisibility="Auto"
+                    VerticalScrollBarVisibility="Auto" MaxHeight="360"
+                    Visibility="{Binding HasMyTables, Converter={StaticResource BoolToVisibility}}"
+                    AutomationProperties.Name="My tables">
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="TABLE" Binding="{Binding TableLabel}" Width="110" FontWeight="SemiBold" />
+              <DataGridTextColumn Header="SECTION" Binding="{Binding SectionName}" Width="120" />
+              <DataGridTextColumn Header="GUESTS" Binding="{Binding GuestsText}" Width="88" />
+              <DataGridTextColumn Header="ORDERS" Binding="{Binding OrdersText}" Width="110" />
+              <controls:StatusBadgeColumn Header="STATUS" Binding="{Binding OrderDisplay}" Width="135" />
+              <DataGridTextColumn Header="READY ITEMS" Binding="{Binding ReadyText}" Width="96" />
+              <DataGridTextColumn Header="BILL STATUS" Binding="{Binding BillRequestStatus}" Width="120" />
+              <DataGridTextColumn Header="LAST ACTIVITY" Binding="{Binding LastActivityText}" Width="96" />
+              <DataGridTextColumn Header="AMOUNT" Binding="{Binding AmountText}" Width="96" ElementStyle="{StaticResource Text.GridNumber}" HeaderStyle="{StaticResource DataGrid.NumberHeader}" />
+              <DataGridTextColumn Header="NOTES" Binding="{Binding NoteText}" Width="*" MinWidth="90" />
+              <DataGridTemplateColumn Header="" Width="72">
+                <DataGridTemplateColumn.CellTemplate>
+                  <DataTemplate DataType="{x:Type dashboard:MyTableRow}">
+                    <Button Content="Open" Style="{StaticResource Button.Link}" CommandParameter="{Binding}"
+                            Command="{Binding DataContext.OpenMyTableCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+              </DataGridTemplateColumn>
+            </DataGrid.Columns>
+          </DataGrid>
+        </StackPanel>
+      </Border>
+
       <!-- Live Order Status (A3) and the Active Orders table (A4). -->
       <Grid Grid.Row="3" Visibility="{Binding IsManagerView, Converter={StaticResource BoolToVisibility}}">
         <Grid.ColumnDefinitions>

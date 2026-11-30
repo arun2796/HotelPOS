@@ -10,13 +10,19 @@
 
 <PageTitle>Completed · HotelPOS</PageTitle>
 
-@if (!Auth.Has(Permissions.KitchenOperate))
+@if (!Auth.Has(Permissions.KitchenView) && !Auth.Has(Permissions.KitchenOperate))
 {
     <div class="banner error">You do not have access to the kitchen display.</div>
 }
 else
 {
     <KitchenHeader />
+    @if (!Auth.Has(Permissions.KitchenOperate))
+    {
+        <div class="banner info" data-testid="kds-readonly-banner" style="margin-bottom:10px">
+            Read-only monitoring mode — Admin sessions view picked and cancelled tickets without modifying statuses.
+        </div>
+    }
     @if (_error is not null)
     {
         <ErrorState Message="@_error" OnRetry="RefreshAsync" />

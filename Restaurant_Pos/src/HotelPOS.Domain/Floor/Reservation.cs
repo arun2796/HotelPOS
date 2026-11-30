@@ -19,9 +19,10 @@ public sealed class Reservation : BaseEntity, IHasRowVersion
         DateTime startTimeUtc,
         DateTime endTimeUtc,
         string? notes,
-        DateTime nowUtc)
+        DateTime nowUtc,
+        IEnumerable<int>? chairNumbers = null)
     {
-        ValidateAndApply(tableId, customerName, customerPhone, partySize, startTimeUtc, endTimeUtc, notes);
+        ValidateAndApply(tableId, customerName, customerPhone, partySize, startTimeUtc, endTimeUtc, notes, chairNumbers);
         Status = ReservationStatus.Booked;
         CreatedAt = nowUtc;
     }
@@ -35,10 +36,19 @@ public sealed class Reservation : BaseEntity, IHasRowVersion
     public DateTime EndTimeUtc { get; private set; }
     public ReservationStatus Status { get; private set; }
     public string? Notes { get; private set; }
+    public string? ChairNumbersCsv { get; private set; }
     public DateTime? SeatedAtUtc { get; private set; }
     public DateTime? CancelledAtUtc { get; private set; }
     public string? CancelReason { get; private set; }
     public uint RowVersion { get; set; }
+
+    public IReadOnlyList<int> GetChairNumbers() =>
+        string.IsNullOrWhiteSpace(ChairNumbersCsv)
+            ? Array.Empty<int>()
+            : ChairNumbersCsv.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(int.Parse)
+                .OrderBy(n => n)
+                .ToList();
 
     public void Update(
         int tableId,
@@ -48,14 +58,15 @@ public sealed class Reservation : BaseEntity, IHasRowVersion
         DateTime startTimeUtc,
         DateTime endTimeUtc,
         string? notes,
-        DateTime nowUtc)
+        DateTime nowUtc,
+        IEnumerable<int>? chairNumbers = null)
     {
         if (Status != ReservationStatus.Booked)
         {
             throw new DomainException($"Cannot update reservation in '{Status}' status.", ErrorCodes.InvalidStateTransition);
         }
 
-        ValidateAndApply(tableId, customerName, customerPhone, partySize, startTimeUtc, endTimeUtc, notes);
+        ValidateAndApply(tableId, customerName, customerPhone, partySize, startTimeUtc, endTimeUtc, notes, chairNumbers);
         UpdatedAt = nowUtc;
     }
 
@@ -95,6 +106,18 @@ public sealed class Reservation : BaseEntity, IHasRowVersion
         UpdatedAt = nowUtc;
     }
 
+    public void AutoRelease(DateTime nowUtc)
+    {
+        if (Status != ReservationStatus.Booked)
+        {
+            return;
+        }
+
+        Status = ReservationStatus.AutoReleased;
+        CancelReason = "Auto-released after reservation grace period.";
+        UpdatedAt = nowUtc;
+    }
+
     private void ValidateAndApply(
         int tableId,
         string customerName,
@@ -102,7 +125,8 @@ public sealed class Reservation : BaseEntity, IHasRowVersion
         int partySize,
         DateTime startTimeUtc,
         DateTime endTimeUtc,
-        string? notes)
+        string? notes,
+        IEnumerable<int>? chairNumbers = null)
     {
         if (tableId <= 0)
         {
@@ -138,6 +162,8 @@ public sealed class Reservation : BaseEntity, IHasRowVersion
         StartTimeUtc = startTimeUtc;
         EndTimeUtc = endTimeUtc;
         Notes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim();
+        var cleanedChairs = chairNumbers?.Where(n => n > 0).Distinct().OrderBy(n => n).ToList();
+        ChairNumbersCsv = cleanedChairs is { Count: > 0 } ? string.Join(",", cleanedChairs) : null;
     }
 }
 

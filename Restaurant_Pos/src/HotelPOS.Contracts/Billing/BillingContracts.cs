@@ -96,6 +96,9 @@ public sealed record BillItemDto
     public decimal TaxRatePercent { get; init; }
     public decimal TaxAmount { get; init; }
     public decimal LineTotal { get; init; }
+    public bool IsParcel { get; init; }
+    public decimal PackagingCharge { get; init; }
+    public string? ModifiersSummary { get; init; }
 }
 
 public sealed record TaxBreakupDto
@@ -145,6 +148,14 @@ public sealed record BillDetailDto
     public PaymentStatus PaymentStatus { get; init; }
     public IReadOnlyList<BillItemDto> Items { get; init; } = Array.Empty<BillItemDto>();
     public decimal Subtotal { get; init; }
+    public decimal ParcelCharges { get; init; }
+    public decimal FoodSubtotal { get; init; }
+    public DateOnly? BusinessDay { get; init; }
+    public string? RestaurantName { get; init; }
+    public string? RestaurantAddress { get; init; }
+    public string? RestaurantPhone { get; init; }
+    public string? RestaurantGstin { get; init; }
+    public string CurrencySymbol { get; init; } = "₹";
     public int? DiscountId { get; init; }
     public string? DiscountName { get; init; }
     public DiscountType? DiscountType { get; init; }

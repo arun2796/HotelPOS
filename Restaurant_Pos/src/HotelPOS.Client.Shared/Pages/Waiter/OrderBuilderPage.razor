@@ -43,6 +43,10 @@ else if (_menu is null)
 else
 {
     <OfflineBanner>Offline — your items are kept on this phone until you send them.</OfflineBanner>
+    @if (!string.IsNullOrWhiteSpace(_lockedByOtherWaiter))
+    {
+        <div class="banner warning" data-testid="order-lock-banner" role="alert">Order in use by @_lockedByOtherWaiter (read-only).</div>
+    }
     @if (_restoredDraft)
     {
         <div class="banner info">Unsent items from earlier were restored.</div>
@@ -84,43 +88,34 @@ else
         }
     </div>
 
-    @* Seat and Parcel apply to the dishes tapped next, like the desktop Order Builder; each cart line can still be changed. *@
+    @* Chairs (HPOS-F007) and Parcel apply to the order/dishes tapped next; each cart line can still be changed. *@
     <div class="dish-prefs" data-testid="dish-prefs">
-        @if (ShowSeatPicker)
+        @if (ShowChairPicker && _table is not null)
         {
-            <div class="seat-picker" role="group" aria-label="Seat for the next dishes" data-testid="seat-picker">
-                <span class="seat-picker-label muted small">Seat</span>
-                <div class="chip-row seat-chips">
-                    @if (ShowWholeTable)
-                    {
-                        <button type="button" class="chip-btn @(_seatsOn.Count == 0 ? "on" : null)" data-testid="seat-whole" aria-pressed="@(_seatsOn.Count == 0 ? "true" : "false")" @onclick="_seatsOn.Clear">Whole table</button>
-                    }
-                    @foreach (var code in _seatCodes)
-                    {
-                        var seat = code;
-                        var locked = IsSeatLocked(seat);
-                        var owner = SeatOwners.GetValueOrDefault(seat);
-                        <button type="button" class="chip-btn @(_seatsOn.Contains(seat) ? "on" : null) @(!locked && owner is not null ? "taken" : null) @(locked ? "locked" : null)"
-                                data-testid="seat-chip" data-seat="@seat"
-                                data-taken="@(owner is not null ? "true" : "false")"
-                                data-locked="@(locked ? "true" : "false")"
-                                disabled="@locked"
-                                aria-label="@(locked ? $"Seat {seat}, already ordered (locked until billed)" : owner is null ? $"Seat {seat}, free" : owner == seat ? $"Seat {seat}, already has dishes" : $"Seat {seat}, already has dishes with the group {owner}")"
-                                title="@(locked ? $"Seat {seat} · already ordered (locked until billed)" : owner is null ? $"Seat {seat} · free" : owner == seat ? $"Seat {seat} · already has dishes. Tap to add more." : $"Seat {seat} · taken by the group {owner}. Tap to add to that group.")"
-                                aria-pressed="@(_seatsOn.Contains(seat) ? "true" : "false")" @onclick="() => ToggleSeat(seat)">@seat@(owner is not null ? " ●" : null)</button>
-                    }
-                </div>
-                @if (FreeSeatCodes.Count == 0)
+            <div class="chair-picker-panel" data-testid="chair-picker-panel">
+                <ChairPicker Table="_table"
+                             SelectedChairIds="_selectedChairIds"
+                             SelectedChairIdsChanged="OnSelectedChairsChanged"
+                             ActiveOrderId="EffectiveOrderId"
+                             ActiveItemChairId="_activeItemChairId"
+                             SelectionMode="@(EffectiveOrderId is null)"
+                             OnChairClicked="OnChairClicked"
+                             Busy="_sending" />
+                @if (EffectiveOrderId is null && _freeChairs.Count == 0 && _table.Chairs.Count > 0)
                 {
-                    <div class="muted small seat-hint" data-testid="no-free-seats">All seats on this table already have orders until billed.</div>
+                    <div class="muted small seat-hint" data-testid="no-free-chairs">All chairs on this table already have open orders until billed.</div>
                 }
-                else if (ServerSeatOwners.Count > 0)
+                else if (EffectiveOrderId is null && _table.Chairs.Count > 0 && _selectedChairIds.Count == 0)
                 {
-                    <div class="muted small seat-hint">Select an available seat to order. Greyed-out seats are locked until billed.</div>
+                    <div class="muted small seat-hint" data-testid="chair-select-hint">Select free chair(s) for this party before adding dishes.</div>
                 }
-                else
+                else if (EffectiveOrderId is not null)
                 {
-                    <div class="muted small seat-hint">Tap seats to select one or more. Tap a selected seat again to unselect it. ● Has dishes: tap to add more.</div>
+                    <div class="muted small seat-hint" data-testid="chair-order-hint">
+                        @(ActiveOrderChairNumbers.Count > 0
+                            ? $"Order #{_activeOrderNumber} · Chairs {string.Join(",", ActiveOrderChairNumbers)}. Tap one of this order's chairs to tag a dish."
+                            : _activeOrderNumber is { } ordNo ? $"Order #{ordNo}" : "Adding items to active order.")
+                    </div>
                 }
             </div>
         }
@@ -186,8 +181,8 @@ else
                 <b class="cart-total num-tab">@_cart.ApproxTotal.ToString("N2")</b>
             </div>
             <div class="row">
-                <button type="button" class="btn" data-testid="save-draft" @onclick="SaveDraftAndBackAsync" disabled="@_sending">Save draft</button>
-                <button type="button" class="btn primary lg" data-testid="send" @onclick="SendAsync" disabled="@(_sending || _cart.IsEmpty)">
+                <button type="button" class="btn" data-testid="save-draft" @onclick="SaveDraftAndBackAsync" disabled="@(_sending || IsWriteBlocked)">Save draft</button>
+                <button type="button" class="btn primary lg" data-testid="send" @onclick="SendAsync" disabled="@(_sending || _cart.IsEmpty || IsWriteBlocked)">
                     <Icon Name="send" /> @(_sending ? "Sending…" : IsAppend ? "Send added items" : "Send to kitchen")
                 </button>
             </div>
@@ -233,6 +228,7 @@ else
     [Parameter] public int? TableId { get; set; }
     [Parameter] public int? OrderId { get; set; }
     [SupplyParameterFromQuery] public string? Type { get; set; }
+    [SupplyParameterFromQuery] public string? Chairs { get; set; }
 
     private OrderType _orderType = OrderType.DineIn;
     private string? _customerName;
@@ -259,11 +255,11 @@ else
             _showDeliverySheet = true;
         }
 
-        // Takeaway and delivery have no seats: nothing may still point at one.
-        // Takeaway and delivery also default to parcel for all items.
+        // Takeaway and delivery have no chairs: clear any selected chair tags and default to parcel.
         if (type != OrderType.DineIn)
         {
-            _seatsOn.Clear();
+            _selectedChairIds.Clear();
+            _activeItemChairId = null;
             _parcel = true;
             Change(() =>
             {
@@ -282,83 +278,65 @@ else
         SetTitle();
     }
 
-    // Seats of the table this order is for (its own plus those of tables merged into it); empty for takeaway/delivery.
-    private IReadOnlyList<string> _seatCodes = Array.Empty<string>();
-    private readonly HashSet<string> _seatsOn = new(StringComparer.OrdinalIgnoreCase);
-    private IReadOnlyList<string> _serverSeatGroups = Array.Empty<string>();
+    private TableDto? _table;
+    private readonly HashSet<int> _selectedChairIds = new();
+    private int? _activeItemChairId;
+    private int? _activeOrderNumber;
+    private IReadOnlyList<int> _activeOrderChairNumbers = Array.Empty<int>();
     private bool _parcel;
 
-    private bool ShowSeatPicker => _orderType == OrderType.DineIn && _seatCodes.Count > 0;
+    private bool ShowChairPicker => _orderType == OrderType.DineIn && _table is { Chairs.Count: > 0 };
 
-    // Seats that already have dishes on the server's open order stay locked until the table is billed.
-    private Dictionary<string, string> ServerSeatOwners => BuildSeatOwners(_serverSeatGroups);
+    private IReadOnlyList<ChairDto> _freeChairs =>
+        _table is null
+            ? Array.Empty<ChairDto>()
+            : _table.Chairs.Where(c => c.Status == ChairStatus.Free).OrderBy(c => c.Number).ToList();
 
-    private bool IsSeatLocked(string seat) => !IsEdit && ServerSeatOwners.ContainsKey(seat);
+    private IReadOnlyList<int> ActiveOrderChairNumbers =>
+        _activeOrderChairNumbers.Count > 0
+            ? _activeOrderChairNumbers
+            : EffectiveOrderId is { } oid && _table is not null
+                ? _table.Chairs.Where(c => c.ActiveOrderId == oid).Select(c => c.Number).OrderBy(n => n).ToList()
+                : Array.Empty<int>();
 
-    private bool ShowWholeTable => ServerSeatOwners.Count == 0;
+    private IReadOnlyList<int> SelectedChairNumbers =>
+        _table is null
+            ? Array.Empty<int>()
+            : _table.Chairs.Where(c => _selectedChairIds.Contains(c.Id)).Select(c => c.Number).OrderBy(n => n).ToList();
 
-    private IReadOnlyList<string> FreeSeatCodes =>
-        _seatCodes.Where(s => !IsSeatLocked(s)).ToList();
-
-    // The dishes tapped next are for these seats together ("T01A+B"); nothing tapped means the whole table (only allowed before any seat is locked).
-    private string? ActiveSeat => ShowSeatPicker && _seatsOn.Count > 0 ? SeatSelection.Join(FreeSeatCodes.Where(_seatsOn.Contains)) : null;
-
-    // Which seat group already has dishes for each seat: the dishes in the cart and those already on the order.
-    private Dictionary<string, string> SeatOwners =>
-        BuildSeatOwners(_serverSeatGroups.Concat(_cart.Lines.Select(l => l.SeatCode ?? string.Empty)));
-
-    private static Dictionary<string, string> BuildSeatOwners(IEnumerable<string> rawGroups)
+    private Task OnSelectedChairsChanged(IReadOnlyList<int> ids)
     {
-        var owner = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var raw in rawGroups.Where(g => !string.IsNullOrWhiteSpace(g)))
+        _selectedChairIds.Clear();
+        foreach (var id in ids)
         {
-            var group = SeatSelection.Join(SeatSelection.Parse(raw));
-            foreach (var seat in SeatSelection.Parse(group))
-            {
-                owner.TryAdd(seat, group);
-            }
+            _selectedChairIds.Add(id);
         }
 
-        return owner;
+        if (_table is not null && !IsAppend && _selectedChairIds.Count > 0)
+        {
+            _cart.Guests = Math.Max(FloorLimits.MinGuests, _selectedChairIds.Count);
+        }
+
+        SetTitle();
+        return Task.CompletedTask;
     }
 
-    // Tapping an available seat toggles it (supports multiple seats); locked seats already ordered on this table cannot be tapped until billed.
-    // If an unlocked cart seat belongs to a local group, toggling it toggles that whole group.
-    private void ToggleSeat(string seat)
+    private void OnChairClicked(ChairDto chair)
     {
-        if (IsSeatLocked(seat))
+        if (EffectiveOrderId is { } oid && chair.ActiveOrderId == oid)
         {
-            return;
-        }
-
-        var owners = SeatOwners;
-        var group = owners.GetValueOrDefault(seat);
-        var seatsToToggle = group is not null
-            ? FreeSeatCodes.Where(s => owners.GetValueOrDefault(s) == group).ToList()
-            : new List<string> { seat };
-
-        var allOn = seatsToToggle.All(_seatsOn.Contains);
-        if (allOn)
-        {
-            foreach (var s in seatsToToggle)
-            {
-                _seatsOn.Remove(s);
-            }
-        }
-        else
-        {
-            foreach (var s in seatsToToggle)
-            {
-                _seatsOn.Add(s);
-            }
+            _activeItemChairId = _activeItemChairId == chair.Id ? null : chair.Id;
         }
     }
+
+    private int? ActiveItemChairNumber =>
+        _activeItemChairId is { } cid ? _table?.Chairs.FirstOrDefault(c => c.Id == cid)?.Number : null;
 
     private void ToggleParcel(CartLine line) =>
         Change(() => _cart.SetParcel(line, !line.IsParcel, _menu?.Items.FirstOrDefault(i => i.Id == line.MenuItemId)?.PackagingCharge));
 
     private string AddedText(MenuEntryDto item, MenuItemPortionDto? portion = null) =>
-        $"{(portion is not null && item.Portions.Count > 1 ? ItemDisplayName.Compose(item.Name, portion.Name) : item.Name)} added{(_parcel ? " (parcel)" : null)}{(ActiveSeat is { } seat ? $" for seat {seat}" : null)}.";
+        $"{(portion is not null && item.Portions.Count > 1 ? ItemDisplayName.Compose(item.Name, portion.Name) : item.Name)} added{(_parcel ? " (parcel)" : null)}{(ActiveItemChairNumber is { } ch ? $" for chair {ch}" : null)}.";
 
     private readonly OrderComposer _cart = new();
     private MenuDto? _menu;
@@ -370,7 +348,7 @@ else
     private bool _review;
     private Guid? _pendingKey;
     private OptionsRequest? _options;
-    private IDisposable? _menuSubscription;
+    private readonly List<IDisposable> _subscriptions = new();
 
     private string SearchText { get; set; } = string.Empty;
 
@@ -421,7 +399,35 @@ else
     private void SetTitle()
     {
         var what = IsEdit ? "Edit draft" : IsAppend ? "Add items" : _orderType == OrderType.Takeaway ? "Takeaway" : _orderType == OrderType.Delivery ? "Delivery" : "New order";
-        var title = _tableCode is null ? what : $"{_tableCode} · {what}";
+        string title;
+        if (_orderType == OrderType.DineIn && _tableCode is not null)
+        {
+            var chairs = EffectiveOrderId is not null ? ActiveOrderChairNumbers : SelectedChairNumbers;
+            if (chairs.Count > 0 || _activeOrderNumber is not null)
+            {
+                var parts = new List<string> { $"Table {_tableCode}" };
+                if (chairs.Count > 0)
+                {
+                    parts.Add($"Chairs {string.Join(",", chairs)}");
+                }
+
+                if (_activeOrderNumber is { } ordNo)
+                {
+                    parts.Add($"Order #{ordNo}");
+                }
+
+                title = string.Join(" - ", parts);
+            }
+            else
+            {
+                title = $"{_tableCode} · {what}";
+            }
+        }
+        else
+        {
+            title = _tableCode is null ? what : $"{_tableCode} · {what}";
+        }
+
         var backUrl = TableId.HasValue ? $"tables/{TableId.Value}" : "my-orders";
         Shell.Set(title, IsAppend ? null : TextFormat.Count(_cart.Guests, "guest"), backUrl);
     }
@@ -452,7 +458,13 @@ else
 
         SetTitle();
         await Realtime.StartAsync();
-        _menuSubscription = Realtime.Subscribe<MenuChangedEvent>(HubEvents.MenuChanged, changed => { Api.InvalidateMenu(); _ = InvokeAsync(LoadAsync); });
+        _subscriptions.Add(Realtime.Subscribe<MenuChangedEvent>(HubEvents.MenuChanged, changed => { Api.InvalidateMenu(); _ = InvokeAsync(LoadAsync); }));
+        foreach (var ev in new[] { HubEvents.ChairStatusChanged, HubEvents.OrderUpdated, HubEvents.TableJoined, HubEvents.ReservationChanged })
+        {
+            _subscriptions.Add(Realtime.Subscribe<System.Text.Json.JsonElement>(ev, payload => { _ = InvokeAsync(RefreshTableContextAsync); }));
+        }
+
+        Realtime.Reconnected += RefreshTableContextAsync;
 
         await Favourites.LoadAsync();
         var draft = await Drafts.LoadAsync(DraftKey);
@@ -463,12 +475,10 @@ else
             _restoredDraft = !_cart.IsEmpty;
             if (IsEdit && OrderId is { } restoredEditId)
             {
-                // A held order is saved to the server before it is sent, so the server re-checks every portion and price. That
-                // needs the order's current row version even when the lines come from the draft kept on this phone.
                 var current = await Api.GetOrderAsync(restoredEditId);
                 if (current.Success && current.Data is { } serverOrder)
                 {
-                    _orderRowVersion = serverOrder.RowVersion;
+                    ApplyOrderMetadata(serverOrder);
                 }
             }
         }
@@ -477,7 +487,7 @@ else
             var orderResult = await Api.GetOrderAsync(editId);
             if (orderResult.Success && orderResult.Data is { } order)
             {
-                _orderRowVersion = order.RowVersion;
+                ApplyOrderMetadata(order);
                 _orderType = order.OrderType;
                 if (_orderType != OrderType.DineIn)
                 {
@@ -494,65 +504,115 @@ else
                 }
             }
         }
+        else if (OrderId is { } appendOrderId)
+        {
+            await LoadActiveOrderMetadataAsync(appendOrderId);
+        }
 
         if (TableId.HasValue)
         {
-            var table = await Api.GetTableAsync(TableId.Value);
-            if (table.Success && table.Data is { } detail)
-            {
-                _tableCode = detail.Table.Code;
-                if (!IsEdit && OrderId is null && detail.Table.CurrentOrderId is { } activeOrderId)
-                {
-                    _resolvedOrderId = activeOrderId;
-                }
-
-                if (!IsAppend && draft is null && detail.Table.GuestCount is { } guests)
-                {
-                    _cart.Guests = guests;
-                }
-
-                _seatCodes = await LoadSeatCodesAsync(detail.Table);
-            }
-
-            // Dishes already on the order own their seats too.
-            if (IsAppend && EffectiveOrderId is { } existingId)
-            {
-                await LoadServerSeatGroupsAsync(existingId);
-            }
+            await RefreshTableContextAsync(applyQueryChairs: true);
         }
 
         SetTitle();
         await LoadAsync();
     }
 
-    private async Task LoadServerSeatGroupsAsync(int orderId)
+    private void ApplyOrderMetadata(OrderDetailDto order)
+    {
+        _orderRowVersion = order.RowVersion;
+        _activeOrderNumber = order.OrderNumber;
+        _activeOrderChairNumbers = order.ChairNumbers.Count > 0
+            ? order.ChairNumbers
+            : order.Chairs.Select(c => c.ChairNumber).OrderBy(n => n).ToList();
+        var me = Auth.User?.DisplayName;
+        _lockedByOtherWaiter = !string.IsNullOrWhiteSpace(order.LockedByWaiterName)
+            && !string.Equals(order.LockedByWaiterName, me, StringComparison.OrdinalIgnoreCase)
+            ? order.LockedByWaiterName
+            : null;
+    }
+
+    private string? _lockedByOtherWaiter;
+    private bool IsWriteBlocked => IsConnectionLost || !string.IsNullOrWhiteSpace(_lockedByOtherWaiter);
+    private bool IsConnectionLost => Realtime.Status == WebConnectionStatus.Reconnecting;
+
+    private async Task LoadActiveOrderMetadataAsync(int orderId)
     {
         var existing = await Api.GetOrderAsync(orderId);
         if (existing.Success && existing.Data is { } existingOrder)
         {
-            _serverSeatGroups = existingOrder.SeatGroups.Select(g => g.SeatCode).ToList();
-            _seatsOn.RemoveWhere(ServerSeatOwners.ContainsKey);
+            ApplyOrderMetadata(existingOrder);
+            if (!string.IsNullOrWhiteSpace(existingOrder.TableCode))
+            {
+                _tableCode ??= existingOrder.TableCode;
+            }
         }
     }
 
-    // The table's own seats, then the seats of every table merged into it (one order may use the seats of both). The table
-    // map is only read when something is merged here; a failed read leaves the table's own seats.
-    private async Task<IReadOnlyList<string>> LoadSeatCodesAsync(TableDto table)
+    private Task RefreshTableContextAsync() => RefreshTableContextAsync(applyQueryChairs: false);
+
+    private async Task RefreshTableContextAsync(bool applyQueryChairs)
     {
-        var seats = table.SeatCodes.ToList();
-        if (table.MergedTableCodes.Count > 0)
+        if (!TableId.HasValue)
         {
-            var map = await Api.GetTableMapAsync();
-            if (map.Success && map.Data is { } data)
+            return;
+        }
+
+        var table = await Api.GetTableAsync(TableId.Value);
+        if (table.Success && table.Data is { } detail)
+        {
+            _table = detail.Table;
+            _tableCode = detail.Table.Code;
+
+            if (applyQueryChairs && !string.IsNullOrWhiteSpace(Chairs))
             {
-                foreach (var companion in data.Sections.SelectMany(s => s.Tables).Where(t => t.MergedIntoTableId == table.Id).OrderBy(t => t.Code, StringComparer.OrdinalIgnoreCase))
+                var requestedNumbers = Chairs.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .Select(s => int.TryParse(s, out var n) ? n : 0)
+                    .Where(n => n > 0)
+                    .ToHashSet();
+                foreach (var chair in _table.Chairs.Where(c => requestedNumbers.Contains(c.Number) && c.Status == ChairStatus.Free))
                 {
-                    seats.AddRange(companion.SeatCodes.Where(code => !seats.Contains(code)));
+                    _selectedChairIds.Add(chair.Id);
                 }
+
+                if (_selectedChairIds.Count > 0)
+                {
+                    _cart.Guests = _selectedChairIds.Count;
+                }
+            }
+            else if (!applyQueryChairs && _selectedChairIds.Count > 0)
+            {
+                var takenNow = _table.Chairs.Where(c => _selectedChairIds.Contains(c.Id) && c.Status != ChairStatus.Free).ToList();
+                foreach (var taken in takenNow)
+                {
+                    _selectedChairIds.Remove(taken.Id);
+                    Toasts.Info($"Chair {taken.Number} is no longer free{(string.IsNullOrWhiteSpace(taken.WaiterName) ? "." : $" ({taken.WaiterName}).")}");
+                }
+            }
+
+            if (applyQueryChairs
+                && !IsEdit
+                && OrderId is null
+                && string.IsNullOrWhiteSpace(Chairs)
+                && detail.Table.CurrentOrderId is { } activeOrderId
+                && detail.Table.Chairs.Count == 0)
+            {
+                _resolvedOrderId = activeOrderId;
+            }
+
+            if (applyQueryChairs && !IsAppend && _selectedChairIds.Count == 0 && detail.Table.GuestCount is { } guests)
+            {
+                _cart.Guests = guests;
             }
         }
 
-        return seats;
+        if (EffectiveOrderId is { } effId)
+        {
+            await LoadActiveOrderMetadataAsync(effId);
+        }
+
+        SetTitle();
+        await InvokeAsync(StateHasChanged);
     }
 
     private async Task LoadAsync()
@@ -561,7 +621,6 @@ else
         if (result.Success && result.Data is { } menu)
         {
             _menu = menu;
-            // A loaded draft or order is tied to today's portions (by id, then by name); one that is gone must be chosen again.
             _cart.ResolvePortions(menu);
             if (_orderType != OrderType.DineIn)
             {
@@ -591,7 +650,7 @@ else
     // portion: the one selected on the card of an item with several portions; null adds the item's default portion.
     private void Pick(MenuEntryDto item, MenuItemPortionDto? portion = null)
     {
-        if (!EnsureSeatSelectedBeforeAdding())
+        if (!EnsureChairsSelectedBeforeAdding())
         {
             return;
         }
@@ -600,20 +659,20 @@ else
         _options = new OptionsRequest(item, groups, null, portion);
     }
 
-    private bool EnsureSeatSelectedBeforeAdding()
+    private bool EnsureChairsSelectedBeforeAdding()
     {
-        if (IsEdit || !ShowSeatPicker || ShowWholeTable || ActiveSeat is not null)
+        if (IsEdit || !ShowChairPicker || EffectiveOrderId is not null || _selectedChairIds.Count > 0)
         {
             return true;
         }
 
-        if (FreeSeatCodes.Count == 0)
+        if (_freeChairs.Count == 0)
         {
-            Toasts.Error("All seats on this table already have orders until billed.");
+            Toasts.Error("All chairs on this table already have open orders until billed.");
         }
         else
         {
-            Toasts.Info("Select an available seat first.");
+            Toasts.Info("Select free chair(s) first.");
         }
 
         return false;
@@ -624,8 +683,6 @@ else
             .Where(g => item.ModifierGroupIds.Contains(g.Id) && g.Options.Count >= Math.Max(1, g.MinSelections))
             .ToList();
 
-    // Editing a line reopens the same sheet with its options, quantity and note filled in. An item the menu no longer
-    // lists keeps its options and only quantity and note can change.
     private void EditLine(CartLine line)
     {
         var item = _menu!.Items.FirstOrDefault(i => i.Id == line.MenuItemId)
@@ -638,19 +695,18 @@ else
         _options = null;
         if (request.Line is not { } line)
         {
-            if (!EnsureSeatSelectedBeforeAdding())
+            if (!EnsureChairsSelectedBeforeAdding())
             {
                 return;
             }
 
             var portion = result.Portion ?? request.Portion;
-            Change(() => _cart.Add(request.Item, result.Options, result.Quantity, result.Notes, _parcel, ActiveSeat, portion));
+            Change(() => _cart.Add(request.Item, result.Options, result.Quantity, result.Notes, _parcel, null, portion, _activeItemChairId, ActiveItemChairNumber));
             Toasts.Success(AddedText(request.Item, portion));
             return;
         }
 
         var sameOptions = request.Groups.Count == 0 || result.Options.Select(o => o.Id).OrderBy(i => i).SequenceEqual(line.ModifierOptionIds.OrderBy(i => i));
-        // A different portion is a different dish and price: it replaces the line, like different options do.
         var samePortion = result.Portion is null || (result.Portion.Id == line.PortionId && !line.NeedsPortionChoice);
         Change(() =>
         {
@@ -660,14 +716,13 @@ else
                 _cart.SetNotes(line, result.Notes);
                 if (!samePortion && result.Portion is { } chosen)
                 {
-                    // Only the portion changed: the line keeps its place, notes and flags and takes the new portion and price.
                     _cart.ChoosePortion(line, request.Item, chosen);
                 }
             }
             else
             {
                 _cart.Remove(line);
-                _cart.Add(request.Item, result.Options, result.Quantity, result.Notes, line.IsParcel, line.SeatCode, result.Portion);
+                _cart.Add(request.Item, result.Options, result.Quantity, result.Notes, line.IsParcel, line.SeatCode, result.Portion, line.ChairId, line.ChairNumber);
             }
         });
     }
@@ -740,6 +795,8 @@ else
                 {
                     OrderType = _orderType,
                     TableId = _orderType == OrderType.DineIn ? TableId : null,
+                    ChairIds = _orderType == OrderType.DineIn ? _selectedChairIds.ToList() : Array.Empty<int>(),
+                    ChairNumbers = _orderType == OrderType.DineIn ? SelectedChairNumbers : Array.Empty<int>(),
                     CustomerName = _orderType == OrderType.Delivery ? _customerName : null,
                     CustomerPhone = _orderType == OrderType.Delivery ? _customerPhone : null,
                     DeliveryAddress = _orderType == OrderType.Delivery ? _deliveryAddress : null,
@@ -838,6 +895,8 @@ else
                 {
                     OrderType = _orderType,
                     TableId = _orderType == OrderType.DineIn ? TableId : null,
+                    ChairIds = _orderType == OrderType.DineIn ? _selectedChairIds.ToList() : Array.Empty<int>(),
+                    ChairNumbers = _orderType == OrderType.DineIn ? SelectedChairNumbers : Array.Empty<int>(),
                     CustomerName = _orderType == OrderType.Delivery ? _customerName : null,
                     CustomerPhone = _orderType == OrderType.Delivery ? _customerPhone : null,
                     DeliveryAddress = _orderType == OrderType.Delivery ? _deliveryAddress : null,
@@ -866,15 +925,7 @@ else
                 // Another device changed the table/order. Keep the cart and the pending key (the draft is
                 // already persisted), re-read the server state and let the waiter send again.
                 Toasts.Error(WaiterApi.ConflictMessage);
-                if (IsAppend && EffectiveOrderId is { } appendOrderId)
-                {
-                    await LoadServerSeatGroupsAsync(appendOrderId);
-                }
-
-                if (TableId.HasValue)
-                {
-                    await Api.GetTableAsync(TableId.Value);
-                }
+                await RefreshTableContextAsync(applyQueryChairs: false);
                 await LoadAsync();
             }
             else if (result.IsTransient)
@@ -895,7 +946,14 @@ else
         }
     }
 
-    public void Dispose() => _menuSubscription?.Dispose();
+    public void Dispose()
+    {
+        Realtime.Reconnected -= RefreshTableContextAsync;
+        foreach (var sub in _subscriptions)
+        {
+            sub.Dispose();
+        }
+    }
 
     /// <summary>What the options sheet is open for: a new pick (Line null) or an existing cart line being edited.</summary>
     private sealed record OptionsRequest(MenuEntryDto Item, IReadOnlyList<MenuModifierGroupDto> Groups, CartLine? Line, MenuItemPortionDto? Portion = null);

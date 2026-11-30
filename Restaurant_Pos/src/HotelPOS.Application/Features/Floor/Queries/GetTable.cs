@@ -32,6 +32,7 @@ internal sealed class GetTableHandler : IQueryHandler<GetTableQuery, TableDetail
             .Include(t => t.CurrentOrder)
             .Include(t => t.MergedInto)
             .Include(t => t.MergedTables)
+            .Include(t => t.Chairs)
             .FirstOrDefaultAsync(t => t.Id == request.Id, cancellationToken);
         if (table is null)
         {
@@ -72,9 +73,46 @@ internal sealed class GetTableHandler : IQueryHandler<GetTableQuery, TableDetail
                 .SumAsync(i => (i.UnitPrice + i.Modifiers.Sum(m => m.PriceDelta)) * i.Quantity, cancellationToken);
         }
 
+        var activeLinks = await _db.OrderChairs.AsNoTracking()
+            .Where(oc => oc.IsActive && oc.Chair!.TableId == table.Id)
+            .Select(oc => new
+            {
+                oc.ChairId,
+                oc.OrderId,
+                OrderNumber = oc.Order!.OrderNumber,
+                WaiterId = oc.Order.WaiterId,
+                WaiterName = _db.Users.Where(u => u.Id == oc.Order.WaiterId).Select(u => u.DisplayName).FirstOrDefault() ?? string.Empty,
+            })
+            .ToDictionaryAsync(x => x.ChairId, cancellationToken);
+
+        var chairDtos = table.Chairs.OrderBy(c => c.Number).Select(c =>
+        {
+            var hasOrder = activeLinks.TryGetValue(c.Id, out var holder);
+            return new ChairDto
+            {
+                Id = c.Id,
+                TableId = c.TableId,
+                Number = c.Number,
+                Status = c.Status,
+                ActiveOrderId = hasOrder ? holder!.OrderId : null,
+                ActiveOrderNumber = hasOrder ? holder!.OrderNumber : null,
+                WaiterId = hasOrder ? holder!.WaiterId : null,
+                WaiterName = hasOrder ? holder!.WaiterName : null,
+                ReservationId = c.Status == ChairStatus.Reserved ? upcomingDto?.Id : null,
+                ReservationName = c.Status == ChairStatus.Reserved ? upcomingDto?.CustomerName : null,
+                RowVersion = HotelPOS.Application.Common.RowVersions.Encode(c.RowVersion),
+            };
+        }).ToList();
+
+        var runningTotal = await _db.OrderItems.AsNoTracking()
+            .Where(i => i.Status != OrderItemStatus.Cancelled
+                && _db.Orders.Any(o => o.Id == i.OrderId && o.TableId == table.Id
+                    && o.Status != OrderStatus.Paid && o.Status != OrderStatus.Completed && o.Status != OrderStatus.Cancelled))
+            .SumAsync(i => (i.UnitPrice + i.Modifiers.Sum(m => m.PriceDelta)) * i.Quantity, cancellationToken);
+
         return new TableDetailDto
         {
-            Table = TableMapping.ToDto(table, table.Section?.Name ?? string.Empty, upcomingDto, orderTotal),
+            Table = TableMapping.ToDto(table, table.Section?.Name ?? string.Empty, upcomingDto, orderTotal, chairDtos, runningTotal > 0 ? runningTotal : orderTotal),
             CurrentOrder = currentOrder,
             ServerTimeUtc = serverTime,
         };

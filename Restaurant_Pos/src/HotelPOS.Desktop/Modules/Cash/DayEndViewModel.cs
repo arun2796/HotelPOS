@@ -131,7 +131,7 @@ public sealed partial class DayEndViewModel : ViewModelBase, INavigationAware
         ?? new List<ReportLine>();
 
     public IReadOnlyList<ReportLine> Shifts => Precheck?.Summary.Shifts.Select(s => new ReportLine(
-        $"{s.DeviceName} · {s.CashierName} · {s.Status}",
+        $"{s.DeviceName} · {s.CashierName} · {s.Status} (Cash {Money.Format(s.CashNet)}, UPI {Money.Format(s.UpiNet)}, Card {Money.Format(s.CardNet)})",
         s.Variance is { } v ? (v == 0 ? "no difference" : (v < 0 ? "short " : "over ") + Money.Format(Math.Abs(v))) : "open")).ToList()
         ?? new List<ReportLine>();
 

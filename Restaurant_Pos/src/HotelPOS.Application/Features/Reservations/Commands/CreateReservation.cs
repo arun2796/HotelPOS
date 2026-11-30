@@ -44,25 +44,28 @@ internal sealed class CreateReservationHandler : ICommandHandler<CreateReservati
     private readonly IAuditTrail _audit;
     private readonly IAfterCommit _afterCommit;
     private readonly ReservationEvents _events;
+    private readonly ChairReservationSync _chairSync;
 
     public CreateReservationHandler(
         IAppDbContext db,
         IClock clock,
         IAuditTrail audit,
         IAfterCommit afterCommit,
-        ReservationEvents events)
+        ReservationEvents events,
+        ChairReservationSync chairSync)
     {
         _db = db;
         _clock = clock;
         _audit = audit;
         _afterCommit = afterCommit;
         _events = events;
+        _chairSync = chairSync;
     }
 
     public async Task<Result<ReservationDto>> Handle(CreateReservationCommand command, CancellationToken cancellationToken)
     {
         var input = command.Input;
-        var table = await _db.Tables.Include(t => t.Section)
+        var table = await _db.Tables.Include(t => t.Section).Include(t => t.Chairs)
             .FirstOrDefaultAsync(t => t.Id == input.TableId, cancellationToken);
         if (table is null)
         {
@@ -80,7 +83,17 @@ internal sealed class CreateReservationHandler : ICommandHandler<CreateReservati
             return AppErrors.Validation("startTimeUtc", "The reservation cannot start in the past.");
         }
 
-        if (await ReservationOverlap.HasOverlapAsync(_db, table.Id, input.StartTimeUtc, input.EndTimeUtc, ct: cancellationToken))
+        if (input.ChairNumbers.Count > 0)
+        {
+            var validNums = table.Chairs.Select(c => c.Number).ToHashSet();
+            var invalid = input.ChairNumbers.FirstOrDefault(n => !validNums.Contains(n));
+            if (invalid != 0)
+            {
+                return AppErrors.Validation("chairNumbers", $"Table {table.Code} does not have chair {invalid}.");
+            }
+        }
+
+        if (await ReservationOverlap.HasOverlapAsync(_db, table.Id, input.StartTimeUtc, input.EndTimeUtc, input.ChairNumbers, ct: cancellationToken))
         {
             return AppErrors.Duplicate($"Table {table.Code} is already booked during this time slot.");
         }
@@ -93,13 +106,15 @@ internal sealed class CreateReservationHandler : ICommandHandler<CreateReservati
             input.StartTimeUtc,
             input.EndTimeUtc,
             input.Notes,
-            _clock.UtcNow);
+            _clock.UtcNow,
+            input.ChairNumbers);
 
         _db.Reservations.Add(reservation);
+        await _chairSync.ReserveChairsIfActiveWindowAsync(table, reservation, cancellationToken);
         await _db.SaveChangesAsync(cancellationToken);
 
         _audit.Add(AuditActions.ReservationCreated, nameof(Reservation), reservation.Id.ToString(), null,
-            new { Table = table.Code, reservation.CustomerName, reservation.CustomerPhone, reservation.PartySize, reservation.StartTimeUtc, reservation.EndTimeUtc });
+            new { Table = table.Code, reservation.CustomerName, reservation.CustomerPhone, reservation.PartySize, reservation.StartTimeUtc, reservation.EndTimeUtc, reservation.ChairNumbersCsv });
 
         _afterCommit.Enqueue(() => _events.PublishChangedAsync(reservation, table.Code));
 

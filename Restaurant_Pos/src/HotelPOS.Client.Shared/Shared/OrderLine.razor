@@ -11,10 +11,14 @@
     </span>
     <div class="order-line-main">
         <div class="order-line-name">@Quantity × @DisplayName</div>
-        @if (!string.IsNullOrEmpty(SeatCode) || IsParcel)
+        @if (ChairNumber is { } chairNo || !string.IsNullOrEmpty(SeatCode) || IsParcel)
         {
             <div class="order-line-tags">
-                @if (!string.IsNullOrEmpty(SeatCode))
+                @if (ChairNumber is { } ch)
+                {
+                    <span class="chip info" data-testid="line-chair">Chair @ch</span>
+                }
+                else if (!string.IsNullOrEmpty(SeatCode))
                 {
                     <span class="chip info" data-testid="line-seat">Seat @SeatCode</span>
                 }
@@ -57,6 +61,8 @@
 
     /// <summary>"4A": the seat the dish is for; null/empty = the whole table (nothing shown).</summary>
     [Parameter] public string? SeatCode { get; set; }
+
+    [Parameter] public int? ChairNumber { get; set; }
 
     /// <summary>Shows the "Parcel" chip; the server's " (Parcel)" name suffix is then dropped so it is not said twice.</summary>
     [Parameter] public bool IsParcel { get; set; }

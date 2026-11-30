@@ -86,10 +86,58 @@ public sealed class OrdersController : ApiControllerBase
     public async Task<IActionResult> Cancel(int id, CancelOrderRequest request, CancellationToken cancellationToken) =>
         FromResult(await Sender.Send(new CancelOrderCommand(id, request), cancellationToken), message: "Order cancelled.");
 
+    [HttpPost("{id:int}/transfer")]
+    [Authorize(Policy = Permissions.OrdersCreate)]
+    [ProducesResponseType<ApiResponse<OrderDetailDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Transfer(int id, TransferOrderRequest request, CancellationToken cancellationToken) =>
+        FromResult(await Sender.Send(new TransferOrderCommand(id, request), cancellationToken), message: "Order reassigned.");
+
+    [HttpPost("{id:int}/chairs")]
+    [Authorize(Policy = Permissions.OrdersCreate)]
+    [ProducesResponseType<ApiResponse<OrderDetailDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> AssignChairs(int id, HotelPOS.Contracts.Floor.AssignOrderChairsRequest request, CancellationToken cancellationToken) =>
+        FromResult(await Sender.Send(new AssignOrderChairsCommand(id, request), cancellationToken), message: "Chairs assigned.");
+
+    [HttpPost("{id:int}/split")]
+    [Authorize(Policy = Permissions.OrdersCreate)]
+    [ProducesResponseType<ApiResponse<HotelPOS.Contracts.Floor.SplitOrderResponseDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Split(int id, HotelPOS.Contracts.Floor.SplitOrderRequest request, CancellationToken cancellationToken) =>
+        FromResult(await Sender.Send(new SplitOrderCommand(id, request), cancellationToken), message: "Order split.");
+
+    [HttpPost("merge")]
+    [Authorize(Policy = Permissions.OrdersCreate)]
+    [ProducesResponseType<ApiResponse<OrderDetailDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Merge(HotelPOS.Contracts.Floor.MergeOrdersRequest request, CancellationToken cancellationToken) =>
+        FromResult(await Sender.Send(new MergeOrdersCommand(request), cancellationToken), message: "Orders merged.");
+
+    [HttpPost("{id:int}/move")]
+    [Authorize(Policy = Permissions.OrdersCreate)]
+    [ProducesResponseType<ApiResponse<OrderDetailDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Move(int id, HotelPOS.Contracts.Floor.MoveOrderRequest request, CancellationToken cancellationToken) =>
+        FromResult(await Sender.Send(new MoveOrderCommand(id, request), cancellationToken), message: "Order moved.");
+
+    [HttpPost("{id:int}/lock")]
+    [Authorize(Policy = Permissions.OrdersCreate)]
+    [ProducesResponseType<ApiResponse<OrderDetailDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Lock(int id, CancellationToken cancellationToken) =>
+        FromResult(await Sender.Send(new AcquireOrderLockCommand(id), cancellationToken), message: "Order locked for editing.");
+
+    [HttpPost("{id:int}/unlock")]
+    [Authorize(Policy = Permissions.OrdersCreate)]
+    [ProducesResponseType<ApiResponse<OrderDetailDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Unlock(int id, CancellationToken cancellationToken) =>
+        FromResult(await Sender.Send(new ReleaseOrderLockCommand(id), cancellationToken), message: "Order lock released.");
+
     [HttpPost("{id:int}/request-bill")]
+    [HttpPost("{id:int}/bill")]
     [Idempotent]
     [Authorize(Roles = BillRequesters)]
     [ProducesResponseType<ApiResponse<BillDetailDto>>(StatusCodes.Status200OK)]
-    public async Task<IActionResult> RequestBill(int id, [FromQuery] bool splitBySeat = false, CancellationToken cancellationToken = default) =>
-        FromResult(await Sender.Send(new RequestBillCommand(id, splitBySeat), cancellationToken), message: "Bill sent to the counter.");
+    public async Task<IActionResult> RequestBill(int id, [FromQuery] bool splitBySeat = false, CancellationToken cancellationToken = default)
+    {
+        var key = Guid.TryParse(Request.Headers[PosHeaders.IdempotencyKey], out var parsed) && parsed != Guid.Empty
+            ? parsed
+            : (Guid?)null;
+        return FromResult(await Sender.Send(new RequestBillCommand(id, splitBySeat, key), cancellationToken), message: "Bill sent to the counter.");
+    }
 }

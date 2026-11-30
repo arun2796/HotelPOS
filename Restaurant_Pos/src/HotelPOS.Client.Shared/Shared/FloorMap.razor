@@ -15,8 +15,8 @@
                     title="@TileTitle(t)"
                     @onclick="() => OnOpen.InvokeAsync(t)">
                 <span class="floor-tile-body" style="@CounterRotate(tile.Geometry)">
-                    <span class="table-code">@t.Code</span>
-                    <span class="floor-tile-meta small">@t.Capacity</span>
+                    <span class="table-code">@(t.Chairs.Count > 0 ? t.OccupancyLabel : t.Code)</span>
+                    <span class="floor-tile-meta small">@(t.RunningBillTotal is > 0m ? t.RunningBillTotal.Value.ToString("N0") : t.Capacity.ToString())</span>
                     @if (t.MergedIntoTableId is not null || t.MergedTableCodes.Count > 0)
                     {
                         <span class="floor-tile-merge" data-testid="table-merge-mark" aria-label="@(MergeTitle(t).TrimStart(',', ' '))"><Icon Name="swap" Size="12" /></span>

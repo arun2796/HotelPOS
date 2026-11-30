@@ -35,6 +35,8 @@ public static class HubEvents
     public const string ReservationChanged = "ReservationChanged";
     public const string ExpenseChanged = "ExpenseChanged";
     public const string FloorLayoutChanged = "FloorLayoutChanged";
+    public const string ChairStatusChanged = "ChairStatusChanged";
+    public const string TableJoined = "TableJoined";
 }
 
 public static class HubMethods

@@ -39,6 +39,9 @@ public sealed class AppDbContext : DbContext, IAppDbContext
     public DbSet<PaymentMethod> PaymentMethods => Set<PaymentMethod>();
     public DbSet<Section> Sections => Set<Section>();
     public DbSet<Table> Tables => Set<Table>();
+    public DbSet<Chair> Chairs => Set<Chair>();
+    public DbSet<TableJoin> TableJoins => Set<TableJoin>();
+    public DbSet<WaitlistEntry> WaitlistEntries => Set<WaitlistEntry>();
     public DbSet<Reservation> Reservations => Set<Reservation>();
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<Tax> Taxes => Set<Tax>();
@@ -50,6 +53,7 @@ public sealed class AppDbContext : DbContext, IAppDbContext
     public DbSet<MenuItemModifierGroup> MenuItemModifierGroups => Set<MenuItemModifierGroup>();
     public DbSet<Order> Orders => Set<Order>();
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
+    public DbSet<OrderChair> OrderChairs => Set<OrderChair>();
     public DbSet<KitchenOrder> KitchenOrders => Set<KitchenOrder>();
     public DbSet<KitchenOrderItem> KitchenOrderItems => Set<KitchenOrderItem>();
     public DbSet<Discount> Discounts => Set<Discount>();

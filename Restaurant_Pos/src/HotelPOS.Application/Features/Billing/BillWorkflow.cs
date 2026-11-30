@@ -33,6 +33,7 @@ internal sealed class BillWorkflow
     private readonly BillSteps _bills;
     private readonly BillEvents _events;
     private readonly TableMerges _merges;
+    private readonly ChairLifecycle _chairs;
 
     public BillWorkflow(
         IAppDbContext db,
@@ -45,9 +46,11 @@ internal sealed class BillWorkflow
         TableEvents tableEvents,
         BillSteps bills,
         BillEvents events,
-        TableMerges merges)
+        TableMerges merges,
+        ChairLifecycle chairs)
     {
         _merges = merges;
+        _chairs = chairs;
         _db = db;
         _audit = audit;
         _afterCommit = afterCommit;
@@ -188,11 +191,7 @@ internal sealed class BillWorkflow
             ticket.CloseOnSettle(_bills.UserId, now);
         }
 
-        if (table != null && table.CurrentOrderId == order.Id)
-        {
-            table.DetachOrder(keepGuestsSeated: false);
-            await _merges.ReleaseCompanionsAsync(table, cancellationToken);
-        }
+        await _chairs.ReleaseOrderChairsAsync(order, table, keepGuestsSeated: false, _merges, cancellationToken);
 
         _audit.Add(AuditActions.BillSettled, nameof(Bill), bill.Id.ToString(CultureInfo.InvariantCulture), newValues: new
         {

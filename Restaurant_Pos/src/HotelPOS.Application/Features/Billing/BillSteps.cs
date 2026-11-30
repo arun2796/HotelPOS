@@ -107,6 +107,15 @@ internal sealed class BillSteps
             ? await _db.Devices.AsNoTracking().Where(d => d.Id == deviceId).Select(d => d.Name).FirstOrDefaultAsync(cancellationToken)
             : null;
         var split = await _db.SettingAsync(SettingKeys.TaxSplitDisplay, cancellationToken);
+        var restaurantSettings = await _db.Settings.AsNoTracking()
+            .Where(s => s.Key == SettingKeys.RestaurantName
+                || s.Key == SettingKeys.Address
+                || s.Key == SettingKeys.Phone
+                || s.Key == SettingKeys.Gstin
+                || s.Key == SettingKeys.CurrencySymbol)
+            .ToDictionaryAsync(s => s.Key, s => s.Value, cancellationToken);
+        var parcelCharges = BillCalculator.Money(bill.Items.Sum(i => i.PackagingCharge * i.Quantity));
+        var foodSubtotal = Math.Max(0m, bill.Subtotal - parcelCharges);
         var siblingIds = await _db.Bills.AsNoTracking()
             .Where(b => b.OrderId == bill.OrderId && b.Status != BillStatus.Voided)
             .OrderBy(b => b.SplitIndex).Select(b => b.Id).ToListAsync(cancellationToken);
@@ -147,8 +156,19 @@ internal sealed class BillSteps
                 TaxRatePercent = i.TaxRatePercent,
                 TaxAmount = i.TaxAmount,
                 LineTotal = i.LineTotal,
+                IsParcel = i.IsParcel,
+                PackagingCharge = i.PackagingCharge,
+                ModifiersSummary = i.ModifiersSummary,
             }).ToList(),
             Subtotal = bill.Subtotal,
+            ParcelCharges = parcelCharges,
+            FoodSubtotal = foodSubtotal,
+            BusinessDay = DateOnly.FromDateTime(bill.CreatedAt.ToLocalTime()),
+            RestaurantName = restaurantSettings.GetValueOrDefault(SettingKeys.RestaurantName),
+            RestaurantAddress = restaurantSettings.GetValueOrDefault(SettingKeys.Address),
+            RestaurantPhone = restaurantSettings.GetValueOrDefault(SettingKeys.Phone),
+            RestaurantGstin = restaurantSettings.GetValueOrDefault(SettingKeys.Gstin),
+            CurrencySymbol = restaurantSettings.GetValueOrDefault(SettingKeys.CurrencySymbol) ?? "₹",
             DiscountId = bill.DiscountId,
             DiscountName = discountName,
             DiscountType = bill.DiscountType,

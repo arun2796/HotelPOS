@@ -18,6 +18,29 @@ public sealed class PermissionAuthorizationHandler : AuthorizationHandler<Permis
 {
     protected override Task HandleRequirementAsync(AuthorizationHandlerContext context, PermissionRequirement requirement)
     {
+        if (string.Equals(requirement.Permission, Permissions.KitchenOperate, StringComparison.Ordinal))
+        {
+            if (context.User.HasClaim(c => c.Type == PosClaimTypes.Permission && string.Equals(c.Value, requirement.Permission, StringComparison.Ordinal)))
+            {
+                context.Succeed(requirement);
+            }
+
+            return Task.CompletedTask;
+        }
+
+        if (string.Equals(requirement.Permission, Permissions.KitchenView, StringComparison.Ordinal))
+        {
+            if (context.User.IsInRole(Roles.Admin)
+                || context.User.HasClaim(c => c.Type == PosClaimTypes.Permission
+                    && (string.Equals(c.Value, Permissions.KitchenView, StringComparison.Ordinal)
+                        || string.Equals(c.Value, Permissions.KitchenOperate, StringComparison.Ordinal))))
+            {
+                context.Succeed(requirement);
+            }
+
+            return Task.CompletedTask;
+        }
+
         if (context.User.IsInRole(Roles.Admin))
         {
             context.Succeed(requirement);

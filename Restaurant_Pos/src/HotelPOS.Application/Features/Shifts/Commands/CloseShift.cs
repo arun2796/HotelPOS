@@ -71,9 +71,11 @@ internal sealed class CloseShiftHandler : ICommandHandler<CloseShiftCommand, Shi
         }
 
         var (shift, counts, expected, variance, approvedBy) = counted.Value;
+        var (netUpi, netCard) = await _shifts.NonCashNetAsync(shift, cancellationToken);
         try
         {
             shift.Close(counts, expected, request.VarianceReason, approvedBy, _shifts.UserId, _clock.UtcNow);
+            shift.RecordNonCashReconciliation(request.UpiReconciledAmount, netUpi, request.CardReconciledAmount, netCard);
             await _db.SaveChangesAsync(cancellationToken);
         }
         catch (DomainException ex)

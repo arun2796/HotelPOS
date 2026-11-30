@@ -94,6 +94,11 @@ public sealed class ReportsController : ApiControllerBase
     public Task<IActionResult> Kitchen([FromQuery] ReportQuery query, CancellationToken cancellationToken) =>
         ReportAsync(query, "kitchen", new GetKitchenReportQuery(query), cancellationToken);
 
+    [HttpGet("floor-performance")]
+    [Authorize(Policy = Permissions.ReportsView)]
+    public Task<IActionResult> FloorPerformance([FromQuery] ReportQuery query, CancellationToken cancellationToken) =>
+        ReportAsync(query, "floor-performance", new GetFloorPerformanceReportQuery(query), cancellationToken);
+
     private async Task<IActionResult> ReportAsync<T>(ReportQuery query, string name, IRequest<Result<IReadOnlyList<T>>> report, CancellationToken cancellationToken)
     {
         var result = await Sender.Send(report, cancellationToken);
@@ -115,6 +120,7 @@ public sealed class ReportsController : ApiControllerBase
         ["profit-loss"] = "Profit & Loss (sales minus expenses)",
         ["waiters"] = "Waiter performance",
         ["kitchen"] = "Kitchen performance",
+        ["floor-performance"] = "Floor & chair performance",
     };
 
     // JSON in the usual envelope, the rows as a CSV download, or (Phase 14) an Excel workbook or a PDF with the

@@ -1,0 +1,198 @@
+@using HotelPOS.Contracts.Enums
+@using HotelPOS.Contracts.Floor
+
+<div class="chair-picker-wrap @ShapeClass" data-testid="chair-picker" data-shape="@Shape" data-chair-count="@EffectiveChairs.Count" data-table-code="@Table.Code">
+    <div class="chair-picker-head">
+        <div>
+            <span class="chair-picker-title">Table @Table.Code</span>
+            @if (!string.IsNullOrWhiteSpace(Table.SectionName))
+            {
+                <span class="muted small"> · @Table.SectionName</span>
+            }
+        </div>
+        <span class="chip info num-tab" data-testid="chair-occupancy-badge">@OccupiedCount/@EffectiveChairs.Count occupied</span>
+    </div>
+
+    <div class="chair-legend" aria-label="Chair status legend">
+        <span class="chair-legend-item chair-free">Free</span>
+        <span class="chair-legend-item chair-occupied">Occupied</span>
+        <span class="chair-legend-item chair-awaitingbill">Awaiting Bill</span>
+        <span class="chair-legend-item chair-cleaning">Cleaning</span>
+        <span class="chair-legend-item chair-reserved">Reserved</span>
+    </div>
+
+    <div class="chair-stage @ShapeClass">
+        <div class="chair-table-surface @ShapeClass" aria-hidden="true">
+            <b>@Table.Code</b>
+            <span class="muted small num-tab">@EffectiveChairs.Count chairs</span>
+            @if (Table.RunningBillTotal is > 0m || Table.CurrentOrderTotal is > 0m)
+            {
+                <span class="small bold num-tab" data-testid="chair-table-running-total">@(((Table.RunningBillTotal > 0m ? Table.RunningBillTotal : Table.CurrentOrderTotal) ?? 0m).ToString("N2"))</span>
+            }
+        </div>
+
+        <div class="chair-grid @ShapeClass" role="group" aria-label="Chairs for Table @Table.Code">
+            @foreach (var chair in EffectiveChairs)
+            {
+                var c = chair;
+                var isSelected = SelectedSet.Contains(c.Id);
+                var isOwnOrderChair = ActiveOrderId.HasValue && c.ActiveOrderId == ActiveOrderId.Value;
+                var isItemChair = ActiveItemChairId.HasValue && ActiveItemChairId.Value == c.Id;
+                var isLockedOther = (c.Status == ChairStatus.Occupied || c.Status == ChairStatus.AwaitingBill) && !isOwnOrderChair;
+                var canClick = !Busy && (CanToggle(c, isOwnOrderChair) || OnChairClicked.HasDelegate);
+                <button type="button"
+                        class="chair-node @StatusClass(c.Status) @(isSelected || isOwnOrderChair ? "selected" : null) @(isItemChair ? "item-target" : null)"
+                        data-testid="chair-node"
+                        data-chair-id="@c.Id"
+                        data-chair-number="@c.Number"
+                        data-chair-status="@c.Status"
+                        data-chair-shape="@Shape"
+                        data-selected="@((isSelected || isOwnOrderChair) ? "true" : "false")"
+                        data-item-target="@(isItemChair ? "true" : "false")"
+                        data-locked="@(isLockedOther ? "true" : "false")"
+                        disabled="@(!canClick)"
+                        aria-pressed="@((isSelected || isOwnOrderChair) ? "true" : "false")"
+                        aria-label="@AriaLabelFor(c)"
+                        @onclick="() => HandleClickAsync(c, isOwnOrderChair)">
+                    <span class="chair-number num-tab">@c.Number</span>
+                    <span class="chair-status-label">@ChairDto.StatusLabel(c.Status)</span>
+                    @if (c.ActiveOrderNumber is { } orderNo)
+                    {
+                        <span class="chair-meta num-tab" data-testid="chair-order-info">#@orderNo@(string.IsNullOrWhiteSpace(c.WaiterName) ? null : $" · {c.WaiterName}")</span>
+                    }
+                    else if (c.Status == ChairStatus.Reserved && !string.IsNullOrWhiteSpace(c.ReservationName))
+                    {
+                        <span class="chair-meta" data-testid="chair-reservation-info">@c.ReservationName</span>
+                    }
+                </button>
+            }
+        </div>
+    </div>
+
+    @if (ShowStartOrder)
+    {
+        var selectedChairs = EffectiveChairs.Where(c => SelectedSet.Contains(c.Id) && (c.Status == ChairStatus.Free || (AllowSelectingReserved && c.Status == ChairStatus.Reserved))).ToList();
+        <div class="chair-picker-actions">
+            @if (selectedChairs.Count > 0)
+            {
+                <button type="button" class="btn primary lg block" data-testid="start-chair-order" disabled="@Busy" @onclick="() => OnStartOrder.InvokeAsync(selectedChairs)">
+                    Start order · Chairs @string.Join(",", selectedChairs.Select(c => c.Number))
+                </button>
+            }
+            else
+            {
+                <div class="muted small" data-testid="chair-picker-hint">Tap one or more free chairs, then tap Start order.</div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public TableDto Table { get; set; } = new();
+
+    [Parameter] public IReadOnlyCollection<int> SelectedChairIds { get; set; } = Array.Empty<int>();
+
+    [Parameter] public EventCallback<IReadOnlyList<int>> SelectedChairIdsChanged { get; set; }
+
+    [Parameter] public int? ActiveOrderId { get; set; }
+
+    [Parameter] public int? ActiveItemChairId { get; set; }
+
+    [Parameter] public bool SelectionMode { get; set; } = true;
+
+    [Parameter] public bool AllowSelectingReserved { get; set; }
+
+    [Parameter] public bool ShowStartOrder { get; set; }
+
+    [Parameter] public bool Busy { get; set; }
+
+    [Parameter] public EventCallback<ChairDto> OnChairClicked { get; set; }
+
+    [Parameter] public EventCallback<IReadOnlyList<ChairDto>> OnStartOrder { get; set; }
+
+    private HashSet<int> SelectedSet => SelectedChairIds as HashSet<int> ?? SelectedChairIds.ToHashSet();
+
+    private int ChairCount => Math.Max(1, Table.TotalChairCount);
+
+    private ChairPickerShape Shape => ChairDto.ShapeForCount(ChairCount);
+
+    private string ShapeClass => Shape switch
+    {
+        ChairPickerShape.Round => "shape-round",
+        ChairPickerShape.Long => "shape-long",
+        _ => "shape-rectangle",
+    };
+
+    private IReadOnlyList<ChairDto> EffectiveChairs =>
+        Table.Chairs.Count > 0
+            ? Table.Chairs.OrderBy(c => c.Number).ToList()
+            : Enumerable.Range(1, ChairCount).Select(n => new ChairDto
+            {
+                Id = -n,
+                TableId = Table.Id,
+                Number = n,
+                Status = ChairStatus.Free,
+            }).ToList();
+
+    private int OccupiedCount => EffectiveChairs.Count(c => c.Status == ChairStatus.Occupied || c.Status == ChairStatus.AwaitingBill);
+
+    private bool CanToggle(ChairDto c, bool isOwnOrderChair)
+    {
+        if (!SelectionMode)
+        {
+            return false;
+        }
+
+        if (isOwnOrderChair)
+        {
+            return true;
+        }
+
+        return c.Status == ChairStatus.Free || (AllowSelectingReserved && c.Status == ChairStatus.Reserved);
+    }
+
+    private async Task HandleClickAsync(ChairDto chair, bool isOwnOrderChair)
+    {
+        if (SelectionMode && (chair.Status == ChairStatus.Free || (AllowSelectingReserved && chair.Status == ChairStatus.Reserved)))
+        {
+            var next = SelectedSet;
+            if (!next.Add(chair.Id))
+            {
+                next.Remove(chair.Id);
+            }
+
+            await SelectedChairIdsChanged.InvokeAsync(EffectiveChairs.Where(c => next.Contains(c.Id)).Select(c => c.Id).ToList());
+        }
+
+        if (OnChairClicked.HasDelegate)
+        {
+            await OnChairClicked.InvokeAsync(chair);
+        }
+    }
+
+    private static string StatusClass(ChairStatus status) => status switch
+    {
+        ChairStatus.Free => "chair-free",
+        ChairStatus.Occupied => "chair-occupied",
+        ChairStatus.AwaitingBill => "chair-awaitingbill",
+        ChairStatus.Cleaning => "chair-cleaning",
+        ChairStatus.Reserved => "chair-reserved",
+        _ => "chair-free",
+    };
+
+    private static string AriaLabelFor(ChairDto c)
+    {
+        var label = ChairDto.StatusLabel(c.Status);
+        if (c.ActiveOrderNumber is { } ord)
+        {
+            return $"Chair {c.Number}, {label}, Order #{ord}{(string.IsNullOrWhiteSpace(c.WaiterName) ? string.Empty : $", {c.WaiterName}")}";
+        }
+
+        if (c.Status == ChairStatus.Reserved && !string.IsNullOrWhiteSpace(c.ReservationName))
+        {
+            return $"Chair {c.Number}, {label} for {c.ReservationName}";
+        }
+
+        return $"Chair {c.Number}, {label}";
+    }
+}

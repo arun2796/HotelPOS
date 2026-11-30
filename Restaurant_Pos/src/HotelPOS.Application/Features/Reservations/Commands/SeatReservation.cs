@@ -34,6 +34,7 @@ internal sealed class SeatReservationHandler : ICommandHandler<SeatReservationCo
     private readonly IAfterCommit _afterCommit;
     private readonly ReservationEvents _events;
     private readonly HotelPOS.Application.Features.Floor.TableEvents _tableEvents;
+    private readonly ChairReservationSync _chairSync;
 
     public SeatReservationHandler(
         IAppDbContext db,
@@ -41,9 +42,11 @@ internal sealed class SeatReservationHandler : ICommandHandler<SeatReservationCo
         IAuditTrail audit,
         IAfterCommit afterCommit,
         ReservationEvents events,
-        HotelPOS.Application.Features.Floor.TableEvents tableEvents)
+        HotelPOS.Application.Features.Floor.TableEvents tableEvents,
+        ChairReservationSync chairSync)
     {
         _tableEvents = tableEvents;
+        _chairSync = chairSync;
         _db = db;
         _clock = clock;
         _audit = audit;
@@ -79,9 +82,13 @@ internal sealed class SeatReservationHandler : ICommandHandler<SeatReservationCo
             return AppErrors.TableNotAvailable(reservation.Table.Code);
         }
 
-        // Seating the party takes the table in the same step, so nobody else can open it in between.
+        // Seating the party releases the reservation hold on chairs and takes the table.
+        await _chairSync.ReleaseReservedChairsAsync(reservation.TableId, reservation.GetChairNumbers(), reservation.Table.Code, cancellationToken);
         reservation.Seat(_clock.UtcNow);
-        reservation.Table.Occupy(reservation.PartySize, _clock.UtcNow);
+        if (reservation.GetChairNumbers().Count == 0 || reservation.Table.Status == TableStatus.Available)
+        {
+            reservation.Table.Occupy(reservation.PartySize, _clock.UtcNow);
+        }
         var seatedTable = reservation.Table;
 
         try

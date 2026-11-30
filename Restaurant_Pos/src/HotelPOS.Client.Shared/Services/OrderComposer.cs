@@ -45,6 +45,11 @@ public sealed class CartLine
     /// <summary>"4A" = table code + seat letter; null = the whole table.</summary>
     public string? SeatCode { get; set; }
 
+    /// <summary>HPOS-F007 chair id/number when an item is tagged to a specific chair of a table party.</summary>
+    public int? ChairId { get; set; }
+
+    public int? ChairNumber { get; set; }
+
     /// <summary>The item's packaging charge per unit, added to <see cref="LineTotal"/> only while <see cref="IsParcel"/> is on.</summary>
     public decimal PackagingCharge { get; set; }
 
@@ -52,8 +57,8 @@ public sealed class CartLine
 
     public string DetailText => string.Join(", ", ModifierNames.Concat(string.IsNullOrWhiteSpace(Notes) ? Array.Empty<string>() : new[] { $"“{Notes}”" }));
 
-    /// <summary>Two lines merge when item, portion, options, note, parcel flag and seat are the same — the desktop Order Builder does the same.</summary>
-    public string MergeKey => $"{MenuItemId}|{string.Join(",", ModifierOptionIds.OrderBy(i => i))}|{Notes}|{(IsParcel ? "P" : "-")}|{SeatCode}|{PortionId}";
+    /// <summary>Two lines merge when item, portion, options, note, parcel flag, seat and chair are the same — the desktop Order Builder does the same.</summary>
+    public string MergeKey => $"{MenuItemId}|{string.Join(",", ModifierOptionIds.OrderBy(i => i))}|{Notes}|{(IsParcel ? "P" : "-")}|{SeatCode}|{ChairId}|{PortionId}";
 }
 
 /// <summary>
@@ -95,7 +100,7 @@ public sealed class OrderComposer
 
     // portion: the one chosen on the item card; none means the item's default portion (an item from a server that sends no portions
     // is priced from the item, as before).
-    public void Add(MenuEntryDto item, IReadOnlyList<MenuModifierOptionDto> options, int quantity, string? notes, bool isParcel = false, string? seatCode = null, MenuItemPortionDto? portion = null)
+    public void Add(MenuEntryDto item, IReadOnlyList<MenuModifierOptionDto> options, int quantity, string? notes, bool isParcel = false, string? seatCode = null, MenuItemPortionDto? portion = null, int? chairId = null, int? chairNumber = null)
     {
         var chosen = portion ?? DefaultPortion(item);
         var named = item.Portions.Count > 1 ? chosen : null;
@@ -115,6 +120,8 @@ public sealed class OrderComposer
             ModifierTotal = options.Sum(o => o.PriceDelta),
             IsParcel = isParcel,
             SeatCode = string.IsNullOrWhiteSpace(seatCode) ? null : seatCode.Trim(),
+            ChairId = chairId,
+            ChairNumber = chairNumber,
             PackagingCharge = item.PackagingCharge,
         };
 
@@ -224,9 +231,11 @@ public sealed class OrderComposer
     {
         foreach (var line in _lines.ToList())
         {
-            if (line.SeatCode is not null)
+            if (line.SeatCode is not null || line.ChairId is not null || line.ChairNumber is not null)
             {
                 line.SeatCode = null;
+                line.ChairId = null;
+                line.ChairNumber = null;
                 MergeInto(line);
             }
         }
@@ -260,6 +269,7 @@ public sealed class OrderComposer
             ModifierOptionIds = l.ModifierOptionIds,
             IsParcel = l.IsParcel,
             SeatCode = l.SeatCode,
+            ChairId = l.ChairId,
             PortionId = l.PortionId,
         }).ToList();
 
@@ -282,6 +292,8 @@ public sealed class OrderComposer
             ModifierTotal = l.ModifierTotal,
             IsParcel = l.IsParcel,
             SeatCode = l.SeatCode,
+            ChairId = l.ChairId,
+            ChairNumber = l.ChairNumber,
             PackagingCharge = l.PackagingCharge,
             PortionId = l.PortionId,
             PortionName = l.PortionName,
@@ -307,6 +319,8 @@ public sealed class OrderComposer
             ModifierTotal = l.ModifierTotal,
             IsParcel = l.IsParcel,
             SeatCode = l.SeatCode,
+            ChairId = l.ChairId,
+            ChairNumber = l.ChairNumber,
             PackagingCharge = l.PackagingCharge,
             PortionId = l.PortionId,
             PortionName = l.PortionName,
@@ -334,6 +348,8 @@ public sealed class OrderComposer
             ModifierTotal = i.Modifiers.Sum(m => m.PriceDelta),
             IsParcel = i.IsParcel,
             SeatCode = string.IsNullOrWhiteSpace(i.SeatCode) ? null : i.SeatCode,
+            ChairId = i.ChairId,
+            ChairNumber = i.ChairNumber,
             PackagingCharge = i.PackagingCharge,
             PortionId = i.PortionId,
             PortionName = i.PortionName,

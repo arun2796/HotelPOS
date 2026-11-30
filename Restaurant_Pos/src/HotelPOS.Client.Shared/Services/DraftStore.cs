@@ -26,6 +26,10 @@ public sealed record WebDraftLine
 
     public string? SeatCode { get; init; }
 
+    public int? ChairId { get; init; }
+
+    public int? ChairNumber { get; init; }
+
     public decimal PackagingCharge { get; init; }
 
     /// <summary>Optional, so drafts saved before portions existed still load (they then need a portion chosen on a multi-portion item).</summary>

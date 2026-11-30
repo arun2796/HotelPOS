@@ -148,7 +148,9 @@ public class AuthorizationMatrixTests : IClassFixture<ApiFactory>
         RoleUsers.Select(r => r.Role)
             .Where(role => authorizeData.All(a =>
                 (string.IsNullOrEmpty(a.Roles) || a.Roles.Split(',').Select(r => r.Trim()).Contains(role))
-                && (string.IsNullOrEmpty(a.Policy) || role == Roles.Admin || RolePermissionMap.For(new[] { role }).Contains(a.Policy))))
+                && (string.IsNullOrEmpty(a.Policy)
+                    || (role == Roles.Admin && a.Policy != Permissions.KitchenOperate)
+                    || RolePermissionMap.For(new[] { role }).Contains(a.Policy))))
             .ToHashSet();
 
     private static string SampleUrl(string template) =>

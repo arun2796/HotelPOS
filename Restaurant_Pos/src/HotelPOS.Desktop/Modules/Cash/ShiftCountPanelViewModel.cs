@@ -74,10 +74,27 @@ public sealed partial class ShiftCountPanelViewModel : ObservableObject
 
     public bool IsHandOver => Mode == ShiftCountMode.HandOver;
 
+    public bool ShowNonCashReconciliation => Mode != ShiftCountMode.Open;
+
     public ObservableCollection<CashierDto> Cashiers { get; } = new();
 
     [ObservableProperty]
     private CashierDto? _selectedCashier;
+
+    [ObservableProperty]
+    private string _upiReconciledInput = string.Empty;
+
+    [ObservableProperty]
+    private string _cardReconciledInput = string.Empty;
+
+    public decimal? UpiReconciledAmount => TryMoney(UpiReconciledInput);
+
+    public decimal? CardReconciledAmount => TryMoney(CardReconciledInput);
+
+    private static decimal? TryMoney(string? text) =>
+        decimal.TryParse(text?.Trim(), System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.CurrentCulture, out var val) && val >= 0
+            ? val
+            : null;
 
     [ObservableProperty]
     private string _reason = string.Empty;

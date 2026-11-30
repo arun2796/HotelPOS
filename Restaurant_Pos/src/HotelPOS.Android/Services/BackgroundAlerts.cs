@@ -79,19 +79,22 @@ public sealed class BackgroundAlerts : IBackgroundNotifier
 
             var id = Interlocked.Increment(ref _nextId);
             var tap = PendingIntent.GetActivity(context, id, intent, PendingIntentFlags.UpdateCurrent | PendingIntentFlags.Immutable);
-            var notification = new NotificationCompat.Builder(context, AlertsChannel)
-                .SetSmallIcon(global::Android.Resource.Drawable.IcDialogInfo)
-                .SetContentTitle(draft.Title)
-                .SetContentText(draft.Body)
-                .SetStyle(new NotificationCompat.BigTextStyle().BigText(draft.Message))
-                .SetPriority(draft.Level == NoticeLevel.Info ? NotificationCompat.PriorityDefault : NotificationCompat.PriorityHigh)
-                .SetCategory(NotificationCompat.CategoryEvent)
-                .SetAutoCancel(true)
-                .SetContentIntent(tap)
+            var builder = new NotificationCompat.Builder(context, AlertsChannel)
+                ?.SetSmallIcon(global::Android.Resource.Drawable.IcDialogInfo)
+                ?.SetContentTitle(draft.Title)
+                ?.SetContentText(draft.Body)
+                ?.SetStyle(new NotificationCompat.BigTextStyle().BigText(draft.Message))
+                ?.SetPriority(draft.Level == NoticeLevel.Info ? NotificationCompat.PriorityDefault : NotificationCompat.PriorityHigh)
+                ?.SetCategory(NotificationCompat.CategoryEvent)
+                ?.SetAutoCancel(true)
+                ?.SetContentIntent(tap)
                 // The sound and vibration come from MauiAlertSignal (per kind); the channel itself stays silent.
-                .SetSilent(true)
-                .Build();
-            NotificationManagerCompat.From(context).Notify(id, notification);
+                ?.SetSilent(true);
+            var notification = builder?.Build();
+            if (notification is not null)
+            {
+                NotificationManagerCompat.From(context)?.Notify(id, notification);
+            }
         }
         catch (Exception ex)
         {
@@ -111,7 +114,7 @@ public sealed class BackgroundAlerts : IBackgroundNotifier
 
             var context = AndroidApp.Context;
             var intent = new Intent(context, typeof(AlertForegroundService));
-            if (Build.VERSION.SdkInt >= BuildVersionCodes.O)
+            if (OperatingSystem.IsAndroidVersionAtLeast(26))
             {
                 context.StartForegroundService(intent);
             }
@@ -135,7 +138,7 @@ public sealed class BackgroundAlerts : IBackgroundNotifier
         {
             var context = AndroidApp.Context;
             context.StopService(new Intent(context, typeof(AlertForegroundService)));
-            NotificationManagerCompat.From(context).CancelAll();
+            NotificationManagerCompat.From(context)?.CancelAll();
         }
         catch (Exception ex)
         {
@@ -147,7 +150,7 @@ public sealed class BackgroundAlerts : IBackgroundNotifier
 
     private static void EnsureChannels()
     {
-        if (Build.VERSION.SdkInt < BuildVersionCodes.O)
+        if (!OperatingSystem.IsAndroidVersionAtLeast(26))
         {
             return;
         }
@@ -178,7 +181,7 @@ public sealed class BackgroundAlerts : IBackgroundNotifier
     // excluded from battery optimisation. Asked once; the setting is also reachable from the phone's battery settings.
     private static async Task AskToIgnoreBatteryOptimisationsOnceAsync()
     {
-        if (Build.VERSION.SdkInt < BuildVersionCodes.M || Preferences.Default.Get(BatteryPromptShownKey, false))
+        if (!OperatingSystem.IsAndroidVersionAtLeast(23) || Preferences.Default.Get(BatteryPromptShownKey, false))
         {
             return;
         }
@@ -195,7 +198,7 @@ public sealed class BackgroundAlerts : IBackgroundNotifier
         {
             var intent = new Intent(global::Android.Provider.Settings.ActionRequestIgnoreBatteryOptimizations, global::Android.Net.Uri.Parse("package:" + context.PackageName));
             intent.AddFlags(ActivityFlags.NewTask);
-            if (intent.ResolveActivity(context.PackageManager!) is not null)
+            if (context.PackageManager is { } packageManager && intent.ResolveActivity(packageManager) is not null)
             {
                 context.StartActivity(intent);
             }
@@ -207,7 +210,7 @@ public sealed class BackgroundAlerts : IBackgroundNotifier
 /// The foreground service that keeps the process alive while someone is signed in. It does no work of its own: the
 /// realtime connection and the notification routing live in the shared client, which runs in this same process.
 /// </summary>
-[Service(Exported = false, ForegroundServiceType = ForegroundService.TypeSpecialUse)]
+[Service(Name = "com.hotelpos.staff.AlertForegroundService", Exported = false, ForegroundServiceType = ForegroundService.TypeSpecialUse)]
 public sealed class AlertForegroundService : Service
 {
     public override IBinder? OnBind(Intent? intent) => null;
@@ -216,16 +219,21 @@ public sealed class AlertForegroundService : Service
     {
         var open = PendingIntent.GetActivity(this, 0, new Intent(this, typeof(MainActivity)), PendingIntentFlags.UpdateCurrent | PendingIntentFlags.Immutable);
         var notification = new NotificationCompat.Builder(this, BackgroundAlerts.ConnectionChannel)
-            .SetSmallIcon(global::Android.Resource.Drawable.IcMenuInfoDetails)
-            .SetContentTitle("HotelPOS Staff is listening for orders")
-            .SetContentText("Sign out in the app to stop.")
-            .SetOngoing(true)
-            .SetSilent(true)
-            .SetPriority(NotificationCompat.PriorityMin)
-            .SetContentIntent(open)
-            .Build();
+            ?.SetSmallIcon(global::Android.Resource.Drawable.IcMenuInfoDetails)
+            ?.SetContentTitle("HotelPOS Staff is listening for orders")
+            ?.SetContentText("Sign out in the app to stop.")
+            ?.SetOngoing(true)
+            ?.SetSilent(true)
+            ?.SetPriority(NotificationCompat.PriorityMin)
+            ?.SetContentIntent(open)
+            ?.Build();
 
-        if (Build.VERSION.SdkInt >= BuildVersionCodes.Q)
+        if (notification is null)
+        {
+            return StartCommandResult.NotSticky;
+        }
+
+        if (OperatingSystem.IsAndroidVersionAtLeast(34))
         {
             StartForeground(BackgroundAlerts.ConnectionNotificationId, notification, ForegroundService.TypeSpecialUse);
         }

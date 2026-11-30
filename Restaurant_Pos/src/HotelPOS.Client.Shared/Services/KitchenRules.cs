@@ -66,22 +66,24 @@ public static class KitchenRules
         _ => null,
     };
 
-    /// <summary>Buttons in the order the desktop shows them: NEW → Accept, Start; Accepted → Start; Preparing → Ready; Ready → Done, Recall.</summary>
+    /// <summary>Simplified KDS flow: NEW → Accept (starts preparing); Preparing → Mark ready; Ready → Recall (waiter confirms pickup).</summary>
     public static IReadOnlyList<string> ActionsFor(KitchenOrderStatus status) => status switch
     {
-        KitchenOrderStatus.New => new[] { Accept, Start },
+        KitchenOrderStatus.New => new[] { Accept },
         KitchenOrderStatus.Accepted => new[] { Start },
         KitchenOrderStatus.Preparing => new[] { Ready },
-        KitchenOrderStatus.Ready => new[] { Complete, Recall },
+        KitchenOrderStatus.Ready => new[] { Recall },
         _ => Array.Empty<string>(),
     };
+
+    public static string EndpointAction(string action) => action == Accept ? Start : action;
 
     public static string Label(string action) => action switch
     {
         Accept => "Accept",
         Start => "Start",
         Ready => "Ready",
-        Complete => "Done",
+        Complete => "Picked",
         Recall => "Recall",
         _ => action.ToUpperInvariant(),
     };

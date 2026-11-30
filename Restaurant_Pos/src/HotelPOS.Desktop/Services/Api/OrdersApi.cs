@@ -20,12 +20,18 @@ public interface IOrdersApi
 
     Task<ApiResult<OrderDetailDto>> CancelAsync(int id, CancelOrderRequest request, CancellationToken cancellationToken = default);
 
+    Task<ApiResult<OrderDetailDto>> TransferAsync(int id, TransferOrderRequest request, CancellationToken cancellationToken = default);
+
     Task<ApiResult<OrderDetailDto>> ServeAsync(int id, CancellationToken cancellationToken = default);
+
+    Task<ApiResult<KitchenTicketDto>> ConfirmTicketPickupAsync(int ticketId, CancellationToken cancellationToken = default);
 
     Task<ApiResult<OrderDetailDto>> CancelItemAsync(int id, int itemId, CancelOrderItemRequest request, CancellationToken cancellationToken = default);
 
     // splitBySeat: one bill for each seat group of the table (A, B, C ...).
     Task<ApiResult<BillDetailDto>> RequestBillAsync(int id, Guid idempotencyKey, CancellationToken cancellationToken = default, bool splitBySeat = false);
+
+    Task<ApiResult<BillDetailDto>> GetBillAsync(int billId, CancellationToken cancellationToken = default);
 }
 
 public sealed class OrdersApi : IOrdersApi
@@ -58,12 +64,21 @@ public sealed class OrdersApi : IOrdersApi
     public Task<ApiResult<OrderDetailDto>> CancelAsync(int id, CancelOrderRequest request, CancellationToken cancellationToken = default) =>
         _api.PostAsync<OrderDetailDto>($"api/orders/{id}/cancel", request, cancellationToken);
 
+    public Task<ApiResult<OrderDetailDto>> TransferAsync(int id, TransferOrderRequest request, CancellationToken cancellationToken = default) =>
+        _api.PostAsync<OrderDetailDto>($"api/orders/{id}/transfer", request, cancellationToken);
+
     public Task<ApiResult<OrderDetailDto>> ServeAsync(int id, CancellationToken cancellationToken = default) =>
         _api.PostAsync<OrderDetailDto>($"api/orders/{id}/serve", null, cancellationToken);
+
+    public Task<ApiResult<KitchenTicketDto>> ConfirmTicketPickupAsync(int ticketId, CancellationToken cancellationToken = default) =>
+        _api.PostAsync<KitchenTicketDto>($"api/kitchen/orders/{ticketId}/pickup", null, cancellationToken);
 
     public Task<ApiResult<OrderDetailDto>> CancelItemAsync(int id, int itemId, CancelOrderItemRequest request, CancellationToken cancellationToken = default) =>
         _api.PostAsync<OrderDetailDto>($"api/orders/{id}/items/{itemId}/cancel", request, cancellationToken);
 
     public Task<ApiResult<BillDetailDto>> RequestBillAsync(int id, Guid idempotencyKey, CancellationToken cancellationToken = default, bool splitBySeat = false) =>
         _api.PostAsync<BillDetailDto>($"api/orders/{id}/request-bill" + (splitBySeat ? "?splitBySeat=true" : string.Empty), null, cancellationToken, new ApiRequestOptions { IdempotencyKey = idempotencyKey });
+
+    public Task<ApiResult<BillDetailDto>> GetBillAsync(int billId, CancellationToken cancellationToken = default) =>
+        _api.GetAsync<BillDetailDto>($"api/billing/{billId}", cancellationToken);
 }

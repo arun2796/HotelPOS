@@ -90,8 +90,20 @@ internal sealed class ShiftSteps
 
     public async Task<CashBreakdown> BreakdownAsync(CashShift shift, CancellationToken cancellationToken)
     {
-        var payments = await _db.Payments.AsNoTracking().Where(p => p.CashShiftId == shift.Id).Select(p => p.Amount).ToListAsync(cancellationToken);
+        var payments = await _db.Payments.AsNoTracking()
+            .Where(p => p.CashShiftId == shift.Id && p.Status == PaymentRecordStatus.Completed)
+            .Select(p => p.Amount)
+            .ToListAsync(cancellationToken);
         return ExpectedCash.Of(shift.FloatAmount, payments, shift.Movements);
+    }
+
+    public async Task<(decimal NetUpi, decimal NetCard)> NonCashNetAsync(CashShift shift, CancellationToken cancellationToken)
+    {
+        var map = await ShiftPaymentsByShiftAsync(new[] { shift }, cancellationToken);
+        var rows = map.GetValueOrDefault(shift.Id) ?? Array.Empty<ShiftPaymentRowDto>();
+        return (
+            rows.Where(r => r.MethodCode == PaymentMethodCodes.Upi).Sum(r => r.Net),
+            rows.Where(r => r.MethodCode == PaymentMethodCodes.Card).Sum(r => r.Net));
     }
 
     // Null when no approval is needed; the approver otherwise (a manager approves their own count).
@@ -130,11 +142,29 @@ internal sealed class ShiftSteps
         var deviceIds = shifts.Select(s => s.Shift.DeviceId).Distinct().ToList();
         var users = await _db.Users.AsNoTracking().Where(u => userIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.DisplayName, cancellationToken);
         var devices = await _db.Devices.AsNoTracking().Where(d => deviceIds.Contains(d.Id)).ToDictionaryAsync(d => d.Id, d => d.Name, cancellationToken);
+        var paymentRowsByShift = await ShiftPaymentsByShiftAsync(shifts.Select(s => s.Shift).ToList(), cancellationToken);
         string? Name(int? id) => id is { } u ? users.GetValueOrDefault(u) : null;
 
         return shifts.Select(item =>
         {
             var shift = item.Shift;
+            var hidden = HidesExpected(shift);
+            var rows = paymentRowsByShift.GetValueOrDefault(shift.Id) ?? Array.Empty<ShiftPaymentRowDto>();
+            var visibleRows = hidden ? rows.Where(r => !r.IsCash).ToList() : rows;
+            var cashCol = visibleRows.Where(r => r.IsCash).Sum(r => r.Amount);
+            var cashRef = visibleRows.Where(r => r.IsCash).Sum(r => r.RefundAmount);
+            var upiCol = visibleRows.Where(r => !r.IsCash && r.MethodCode == PaymentMethodCodes.Upi).Sum(r => r.Amount);
+            var upiRef = visibleRows.Where(r => !r.IsCash && r.MethodCode == PaymentMethodCodes.Upi).Sum(r => r.RefundAmount);
+            var cardCol = visibleRows.Where(r => !r.IsCash && r.MethodCode == PaymentMethodCodes.Card).Sum(r => r.Amount);
+            var cardRef = visibleRows.Where(r => !r.IsCash && r.MethodCode == PaymentMethodCodes.Card).Sum(r => r.RefundAmount);
+            var otherCol = visibleRows.Where(r => !r.IsCash && r.MethodCode != PaymentMethodCodes.Upi && r.MethodCode != PaymentMethodCodes.Card).Sum(r => r.Amount);
+            var otherRef = visibleRows.Where(r => !r.IsCash && r.MethodCode != PaymentMethodCodes.Upi && r.MethodCode != PaymentMethodCodes.Card).Sum(r => r.RefundAmount);
+            var payIns = shift.Movements.Where(m => m.Type == CashMovementType.PayIn).Sum(m => m.Amount);
+            var payOuts = shift.Movements.Where(m => m.Type == CashMovementType.PayOut).Sum(m => m.Amount);
+            var tillVouchers = shift.Movements.Where(m => m.Type == CashMovementType.TillVoucher).Sum(m => m.Amount);
+            var totalCol = cashCol + upiCol + cardCol + otherCol;
+            var totalRef = cashRef + upiRef + cardRef + otherRef;
+
             return new CashShiftDto
             {
                 Id = shift.Id,
@@ -149,7 +179,7 @@ internal sealed class ShiftSteps
                 FloatAmount = shift.FloatAmount,
                 ClosedAtUtc = shift.ClosedAt,
                 ClosedByName = Name(shift.ClosedBy),
-                ExpectedCash = HidesExpected(shift) ? null : item.Expected,
+                ExpectedCash = hidden ? null : item.Expected,
                 CountedCash = shift.CountedCash,
                 Variance = shift.Variance,
                 VarianceReason = shift.VarianceReason,
@@ -157,46 +187,43 @@ internal sealed class ShiftSteps
                 BlindCount = shift.BlindCount,
                 HandedOverToShiftId = shift.HandedOverToShiftId,
                 ForcedReason = shift.ForcedReason,
+                CashCollections = cashCol,
+                CashRefunds = cashRef,
+                NetCash = cashCol - cashRef,
+                UpiCollections = upiCol,
+                UpiRefunds = upiRef,
+                NetUpi = upiCol - upiRef,
+                CardCollections = cardCol,
+                CardRefunds = cardRef,
+                NetCard = cardCol - cardRef,
+                OtherCollections = otherCol,
+                OtherRefunds = otherRef,
+                NetOther = otherCol - otherRef,
+                TotalCollections = totalCol,
+                TotalRefunds = totalRef,
+                NetTotalCollections = totalCol - totalRef,
+                PayIns = payIns,
+                PayOuts = payOuts,
+                TillVouchers = tillVouchers,
+                UpiReconciledAmount = shift.UpiReconciledAmount,
+                CardReconciledAmount = shift.CardReconciledAmount,
+                UpiVariance = shift.UpiVariance,
+                CardVariance = shift.CardVariance,
                 RowVersion = RowVersions.Encode(shift.RowVersion),
             };
         }).ToList();
     }
 
     // The X report while the shift is open, the Z report once it is closed. Card and UPI rows are the terminal's
-    // payments during the shift; cash rows are exactly the payments recorded in the shift.
+    // completed payments during the shift; cash rows are the completed payments recorded in the shift.
     public async Task<ShiftReportDto> ReportAsync(CashShift shift, CancellationToken cancellationToken)
     {
         var breakdown = await BreakdownAsync(shift, cancellationToken);
         var dto = await ToDtoAsync(shift, cancellationToken);
         var hidden = HidesExpected(shift);
-        var until = shift.ClosedAt ?? _clock.UtcNow;
-        var methods = await _db.PaymentMethods.AsNoTracking().ToDictionaryAsync(m => m.Id, cancellationToken);
-        var payments = await _db.Payments.AsNoTracking()
-            .Where(p => p.CashShiftId == shift.Id
-                || (p.CashShiftId == null && p.DeviceId == shift.DeviceId && p.PaidAt >= shift.OpenedAt && p.PaidAt <= until))
-            .Select(p => new { p.PaymentMethodId, p.Amount })
-            .ToListAsync(cancellationToken);
-        var rows = payments
-            .GroupBy(p => p.PaymentMethodId)
-            .Select(g =>
-            {
-                var method = methods.GetValueOrDefault(g.Key);
-                var takes = g.Where(p => p.Amount > 0).ToList();
-                var refunds = g.Where(p => p.Amount < 0).ToList();
-                return new ShiftPaymentRowDto
-                {
-                    Method = method?.Name ?? string.Empty,
-                    IsCash = method?.IsCash ?? false,
-                    Payments = takes.Count,
-                    Amount = takes.Sum(p => p.Amount),
-                    Refunds = refunds.Count,
-                    RefundAmount = -refunds.Sum(p => p.Amount),
-                    Net = g.Sum(p => p.Amount),
-                };
-            })
-            .Where(r => !(hidden && r.IsCash))
-            .OrderBy(r => r.IsCash ? 0 : 1).ThenBy(r => r.Method, StringComparer.Ordinal)
-            .ToList();
+        var allRows = (await ShiftPaymentsByShiftAsync(new[] { shift }, cancellationToken))
+            .GetValueOrDefault(shift.Id) ?? Array.Empty<ShiftPaymentRowDto>();
+        var rows = allRows.Where(r => !(hidden && r.IsCash)).ToList();
 
         var movementUsers = shift.Movements.SelectMany(m => new[] { m.CreatedBy ?? 0, m.ApprovedBy ?? 0 }).Where(id => id != 0).Distinct().ToList();
         var names = await _db.Users.AsNoTracking().Where(u => movementUsers.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.DisplayName, cancellationToken);
@@ -219,6 +246,13 @@ internal sealed class ShiftSteps
             ExpectedCash = hidden ? null : shift.IsOpen ? breakdown.Expected : shift.ExpectedCash,
             CountedCash = shift.CountedCash,
             Variance = shift.Variance,
+            TotalCollections = rows.Sum(r => r.Amount),
+            TotalRefunds = rows.Sum(r => r.RefundAmount),
+            NetCollections = rows.Sum(r => r.Net),
+            UpiReconciledAmount = shift.UpiReconciledAmount,
+            CardReconciledAmount = shift.CardReconciledAmount,
+            UpiVariance = shift.UpiVariance,
+            CardVariance = shift.CardVariance,
             Payments = rows,
             Movements = shift.Movements.OrderBy(m => m.CreatedAt).ThenBy(m => m.Id).Select(m => new CashMovementDto
             {
@@ -234,6 +268,63 @@ internal sealed class ShiftSteps
             OpeningCount = Counted(shift, CashCountPhase.Open, denominations),
             ClosingCount = Counted(shift, CashCountPhase.Close, denominations),
         };
+    }
+
+    private async Task<Dictionary<int, IReadOnlyList<ShiftPaymentRowDto>>> ShiftPaymentsByShiftAsync(
+        IReadOnlyList<CashShift> shifts,
+        CancellationToken cancellationToken)
+    {
+        if (shifts.Count == 0)
+        {
+            return new Dictionary<int, IReadOnlyList<ShiftPaymentRowDto>>();
+        }
+
+        var now = _clock.UtcNow;
+        var shiftIds = shifts.Select(s => s.Id).ToList();
+        var deviceIds = shifts.Select(s => s.DeviceId).Distinct().ToList();
+        var minOpened = shifts.Min(s => s.OpenedAt);
+        var maxUntil = shifts.Max(s => s.ClosedAt ?? now);
+
+        var methods = await _db.PaymentMethods.AsNoTracking().ToDictionaryAsync(m => m.Id, cancellationToken);
+        var payments = await _db.Payments.AsNoTracking()
+            .Where(p => p.Status == PaymentRecordStatus.Completed
+                && (shiftIds.Contains(p.CashShiftId ?? 0)
+                    || (p.CashShiftId == null && p.DeviceId != null && deviceIds.Contains(p.DeviceId.Value) && p.PaidAt >= minOpened && p.PaidAt <= maxUntil)))
+            .Select(p => new { p.CashShiftId, p.DeviceId, p.PaidAt, p.PaymentMethodId, p.Amount })
+            .ToListAsync(cancellationToken);
+
+        var result = new Dictionary<int, IReadOnlyList<ShiftPaymentRowDto>>(shifts.Count);
+        foreach (var shift in shifts)
+        {
+            var until = shift.ClosedAt ?? now;
+            var matched = payments.Where(p =>
+                p.CashShiftId == shift.Id
+                || (p.CashShiftId == null && p.DeviceId == shift.DeviceId && p.PaidAt >= shift.OpenedAt && p.PaidAt <= until));
+
+            result[shift.Id] = matched
+                .GroupBy(p => p.PaymentMethodId)
+                .Select(g =>
+                {
+                    var method = methods.GetValueOrDefault(g.Key);
+                    var takes = g.Where(p => p.Amount > 0).ToList();
+                    var refunds = g.Where(p => p.Amount < 0).ToList();
+                    return new ShiftPaymentRowDto
+                    {
+                        Method = method?.Name ?? string.Empty,
+                        MethodCode = method?.Code ?? string.Empty,
+                        IsCash = method?.IsCash ?? false,
+                        Payments = takes.Count,
+                        Amount = takes.Sum(p => p.Amount),
+                        Refunds = refunds.Count,
+                        RefundAmount = -refunds.Sum(p => p.Amount),
+                        Net = g.Sum(p => p.Amount),
+                    };
+                })
+                .OrderBy(r => r.IsCash ? 0 : 1).ThenBy(r => r.Method, StringComparer.Ordinal)
+                .ToList();
+        }
+
+        return result;
     }
 
     private static IReadOnlyList<CountedDenominationDto> Counted(CashShift shift, CashCountPhase phase, IReadOnlyDictionary<int, string> labels) =>

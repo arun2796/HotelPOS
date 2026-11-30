@@ -23,6 +23,7 @@ public static class ReportKeys
     public const string ProfitLoss = "profit-loss";
     public const string Waiters = "staff/waiters";
     public const string Kitchen = "kitchen";
+    public const string FloorPerformance = "floor-performance";
 }
 
 public sealed record ReportQuery
@@ -259,7 +260,32 @@ public sealed record WaiterPerformanceRowDto
     [NoTotal]
     public decimal AverageOrderValue { get; init; }
 
+    [NoTotal]
+    public decimal AverageSpendPerGuest { get; init; }
+
     public int Cancellations { get; init; }
+}
+
+public sealed record FloorPerformanceRowDto
+{
+    public string TableCode { get; init; } = string.Empty;
+    public string SectionName { get; init; } = string.Empty;
+    public int ChairCount { get; init; }
+    public int Orders { get; init; }
+    public int Covers { get; init; }
+    public decimal NetSales { get; init; }
+
+    [NoTotal]
+    public decimal RevenuePerChair { get; init; }
+
+    [NoTotal]
+    public decimal AverageSpendPerGuest { get; init; }
+
+    [NoTotal]
+    public decimal AverageTurnoverMinutes { get; init; }
+
+    [NoTotal]
+    public decimal AverageTimeToServeMinutes { get; init; }
 }
 
 public sealed record KitchenPerformanceRowDto

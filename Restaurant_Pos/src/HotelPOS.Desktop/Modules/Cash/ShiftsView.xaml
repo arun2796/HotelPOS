@@ -14,11 +14,12 @@
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto" />
         <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
         <RowDefinition Height="*" />
         <RowDefinition Height="Auto" />
       </Grid.RowDefinitions>
 
-      <controls:PageHeader Title="{Binding DayText}" Description="Every cash shift of the business day: float, expected, counted and the difference." Margin="0,0,0,12">
+      <controls:PageHeader Title="{Binding DayText}" Description="Every cash shift of the business day: physical cash drawer, UPI, card and reconciliation." Margin="0,0,0,12">
         <StackPanel Orientation="Horizontal">
           <Button Command="{Binding PreviousDayCommand}" Style="{StaticResource Button.Icon}" ToolTip="Previous day" AutomationProperties.Name="Previous day">
             <TextBlock Text="&#xE76B;" Style="{StaticResource Text.Icon}" FontSize="14" />
@@ -30,25 +31,62 @@
         </StackPanel>
       </controls:PageHeader>
 
-      <Border Grid.Row="1" Style="{StaticResource Banner.Error}" Margin="0,0,0,12"
+      <Border Grid.Row="1" Style="{StaticResource Card}" Padding="12" Margin="0,0,0,12">
+        <UniformGrid Columns="7">
+          <StackPanel Margin="0,0,8,0">
+            <TextBlock Text="OPENING CASH" Style="{StaticResource Text.Label}" />
+            <TextBlock Text="{Binding TotalOpeningCashText}" Style="{StaticResource Text.Amount}" FontSize="15" />
+          </StackPanel>
+          <StackPanel Margin="0,0,8,0">
+            <TextBlock Text="CASH NET" Style="{StaticResource Text.Label}" />
+            <TextBlock Text="{Binding TotalCashNetText}" Style="{StaticResource Text.Amount}" FontSize="15" />
+          </StackPanel>
+          <StackPanel Margin="0,0,8,0">
+            <TextBlock Text="UPI NET" Style="{StaticResource Text.Label}" />
+            <TextBlock Text="{Binding TotalUpiNetText}" Style="{StaticResource Text.Amount}" FontSize="15" />
+          </StackPanel>
+          <StackPanel Margin="0,0,8,0">
+            <TextBlock Text="CARD NET" Style="{StaticResource Text.Label}" />
+            <TextBlock Text="{Binding TotalCardNetText}" Style="{StaticResource Text.Amount}" FontSize="15" />
+          </StackPanel>
+          <StackPanel Margin="0,0,8,0">
+            <TextBlock Text="OTHER NET" Style="{StaticResource Text.Label}" />
+            <TextBlock Text="{Binding TotalOtherNetText}" Style="{StaticResource Text.Amount}" FontSize="15" />
+          </StackPanel>
+          <StackPanel Margin="0,0,8,0">
+            <TextBlock Text="TOTAL NET" Style="{StaticResource Text.Label}" />
+            <TextBlock Text="{Binding TotalCollectionsText}" Style="{StaticResource Text.Amount}" FontSize="15" FontWeight="Bold" />
+          </StackPanel>
+          <StackPanel>
+            <TextBlock Text="CASH VARIANCE" Style="{StaticResource Text.Label}" />
+            <TextBlock Text="{Binding TotalCashVarianceText}" Style="{StaticResource Text.Amount}" FontSize="15" />
+          </StackPanel>
+        </UniformGrid>
+      </Border>
+
+      <Border Grid.Row="2" Style="{StaticResource Banner.Error}" Margin="0,0,0,12"
               Visibility="{Binding ErrorMessage, Converter={StaticResource StringToVisibility}}">
         <TextBlock Text="{Binding ErrorMessage}" Style="{StaticResource Text.Error}" />
       </Border>
 
-      <DataGrid Grid.Row="2" ItemsSource="{Binding Shifts}" SelectedItem="{Binding SelectedShift}" HorizontalScrollBarVisibility="Disabled">
+      <DataGrid Grid.Row="3" ItemsSource="{Binding Shifts}" SelectedItem="{Binding SelectedShift}" HorizontalScrollBarVisibility="Auto">
         <DataGrid.InputBindings>
           <MouseBinding Gesture="LeftDoubleClick" Command="{Binding ShowReportCommand}" />
         </DataGrid.InputBindings>
         <DataGrid.Columns>
-          <DataGridTextColumn Header="TERMINAL" Binding="{Binding Shift.DeviceName}" Width="1.2*" MinWidth="110" />
-          <DataGridTextColumn Header="CASHIER" Binding="{Binding Shift.CashierName}" Width="1.4*" MinWidth="120" />
-          <DataGridTextColumn Header="OPENED" Binding="{Binding Opened}" Width="0.7*" MinWidth="70" />
-          <DataGridTextColumn Header="CLOSED" Binding="{Binding Closed}" Width="0.7*" MinWidth="70" />
-          <DataGridTextColumn Header="FLOAT" Binding="{Binding FloatText}" Width="0.9*" MinWidth="90" HeaderStyle="{StaticResource DataGrid.NumberHeader}" ElementStyle="{StaticResource Text.GridNumber}" />
-          <DataGridTextColumn Header="EXPECTED" Binding="{Binding ExpectedText}" Width="0.9*" MinWidth="90" HeaderStyle="{StaticResource DataGrid.NumberHeader}" ElementStyle="{StaticResource Text.GridNumber}" />
-          <DataGridTextColumn Header="COUNTED" Binding="{Binding CountedText}" Width="0.9*" MinWidth="90" HeaderStyle="{StaticResource DataGrid.NumberHeader}" ElementStyle="{StaticResource Text.GridNumber}" />
+          <DataGridTextColumn Header="TERMINAL" Binding="{Binding Shift.DeviceName}" Width="1*" MinWidth="90" />
+          <DataGridTextColumn Header="CASHIER" Binding="{Binding Shift.CashierName}" Width="1.1*" MinWidth="104" />
+          <DataGridTextColumn Header="OPENED" Binding="{Binding Opened}" Width="Auto" MinWidth="68" />
+          <DataGridTextColumn Header="CLOSED" Binding="{Binding Closed}" Width="Auto" MinWidth="68" />
+          <DataGridTextColumn Header="FLOAT" Binding="{Binding FloatText}" Width="Auto" MinWidth="76" HeaderStyle="{StaticResource DataGrid.NumberHeader}" ElementStyle="{StaticResource Text.GridNumber}" />
+          <DataGridTextColumn Header="CASH" Binding="{Binding CashNetText}" Width="Auto" MinWidth="68" HeaderStyle="{StaticResource DataGrid.NumberHeader}" ElementStyle="{StaticResource Text.GridNumber}" />
+          <DataGridTextColumn Header="UPI" Binding="{Binding UpiNetText}" Width="Auto" MinWidth="64" HeaderStyle="{StaticResource DataGrid.NumberHeader}" ElementStyle="{StaticResource Text.GridNumber}" />
+          <DataGridTextColumn Header="CARD" Binding="{Binding CardNetText}" Width="Auto" MinWidth="68" HeaderStyle="{StaticResource DataGrid.NumberHeader}" ElementStyle="{StaticResource Text.GridNumber}" />
+          <DataGridTextColumn Header="TOTAL" Binding="{Binding TotalNetText}" Width="Auto" MinWidth="72" HeaderStyle="{StaticResource DataGrid.NumberHeader}" ElementStyle="{StaticResource Text.GridNumber}" />
+          <DataGridTextColumn Header="EXPECTED" Binding="{Binding ExpectedText}" Width="Auto" MinWidth="84" HeaderStyle="{StaticResource DataGrid.NumberHeader}" ElementStyle="{StaticResource Text.GridNumber}" />
+          <DataGridTextColumn Header="COUNTED" Binding="{Binding CountedText}" Width="Auto" MinWidth="82" HeaderStyle="{StaticResource DataGrid.NumberHeader}" ElementStyle="{StaticResource Text.GridNumber}" />
           <!-- A variance that is not zero is the thing a manager looks for: it reads in the danger colour. -->
-          <DataGridTextColumn Header="VARIANCE" Binding="{Binding VarianceText}" Width="0.9*" MinWidth="90" HeaderStyle="{StaticResource DataGrid.NumberHeader}">
+          <DataGridTextColumn Header="VARIANCE" Binding="{Binding VarianceText}" Width="Auto" MinWidth="82" HeaderStyle="{StaticResource DataGrid.NumberHeader}">
             <DataGridTextColumn.ElementStyle>
               <Style TargetType="TextBlock" BasedOn="{StaticResource Text.GridNumber}">
                 <Style.Triggers>
@@ -90,10 +128,10 @@
           </DataGridTemplateColumn>
         </DataGrid.Columns>
       </DataGrid>
-      <controls:EmptyState Grid.Row="2" Glyph="&#xE8C7;" Title="No shifts on this day" Message="Cashiers open shifts from the bar on their billing terminal."
+      <controls:EmptyState Grid.Row="3" Glyph="&#xE8C7;" Title="No shifts on this day" Message="Cashiers open shifts from the bar on their billing terminal."
                            Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}" />
 
-      <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+      <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
         <Button Content="X / Z report" Command="{Binding ShowReportCommand}" IsEnabled="{Binding HasSelection}" MinHeight="{DynamicResource Size.Control}" Margin="0,0,8,0" />
         <Button Content="Reopen…" Command="{Binding ReopenCommand}" IsEnabled="{Binding CanReopen}" MinHeight="{DynamicResource Size.Control}" Margin="0,0,8,0" />
         <Button Content="Force close…" Command="{Binding ForceCloseCommand}" IsEnabled="{Binding CanForceClose}" Style="{StaticResource Button.Danger}"

@@ -115,6 +115,7 @@ public class KitchenTests : DatabaseTestBase
         AsKitchen(s);
         await SendAsync(new StartKitchenTicketCommand(bar));
         await SendAsync(new MarkKitchenTicketReadyCommand(bar));
+        AsWaiter(s.WaiterA);
         await SendAsync(new CompleteKitchenTicketCommand(bar));
         (await OrderStatusAsync(order.Id)).Should().Be(OrderStatus.Served);
 
@@ -210,8 +211,8 @@ public class KitchenTests : DatabaseTestBase
         AsKitchen(s);
         await SendAsync(new StartKitchenTicketCommand(bar));
         await SendAsync(new MarkKitchenTicketReadyCommand(bar));
-        await SendAsync(new CompleteKitchenTicketCommand(bar));
         AsWaiter(s.WaiterA);
+        await SendAsync(new CompleteKitchenTicketCommand(bar));
         await SendAsync(new CancelOrderItemCommand(order.Id, order.Items.Single(i => i.MenuItemId == s.Biryani).Id, new CancelOrderItemRequest()));
 
         var done = (await SendAsAdminAsync(new ListCompletedKitchenTicketsQuery(null))).Value;

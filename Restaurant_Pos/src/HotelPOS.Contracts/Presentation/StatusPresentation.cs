@@ -81,7 +81,7 @@ public static class StatusPresentation
         KitchenOrderStatus.Accepted => new("Accepted", StatusTone.Info, "check"),
         KitchenOrderStatus.Preparing => new("Preparing", StatusTone.Warning, "flame"),
         KitchenOrderStatus.Ready => new("Ready", StatusTone.Success, "check", StatusFill.Solid),
-        KitchenOrderStatus.Completed => new("Served", StatusTone.Success, "utensils"),
+        KitchenOrderStatus.Completed => new("Picked", StatusTone.Success, "utensils"),
         KitchenOrderStatus.Cancelled => new("Cancelled", StatusTone.Danger, "ban"),
         _ => throw Unmapped(status),
     };

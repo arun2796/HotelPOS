@@ -39,7 +39,8 @@ public sealed class QuestPdfRenderer : IPdfRenderer
 
                 column.Item().Element(c => Letterhead(c, roll, layout, document.LogoPng, document.RestaurantName,
                     layout.ShowAddress ? document.Address : null, layout.ShowPhone ? document.Phone : null, layout.ShowGstin ? document.Gstin : null));
-                column.Item().Element(c => Title(c, "TAX INVOICE", document.CopyLabel, roll));
+                var isPrePayment = string.IsNullOrWhiteSpace(document.InvoiceNumber) && !document.IsCancelled;
+                column.Item().Element(c => Title(c, isPrePayment ? "PRE-PAYMENT BILL" : "TAX INVOICE", document.CopyLabel, roll));
                 column.Item().Element(c => InvoiceFacts(c, document, layout, roll));
                 column.Item().Element(c => ItemTable(c, document, layout, roll));
                 column.Item().Element(c => Totals(c, document, layout, roll));
@@ -148,6 +149,10 @@ public sealed class QuestPdfRenderer : IPdfRenderer
                 }
 
                 column.Item().AlignCenter().Text(document.IsAddition ? $"{document.TicketNumber}  +ADD" : document.TicketNumber).Bold().FontSize(roll ? 14 : 18);
+                if (!string.IsNullOrWhiteSpace(document.KotHeader))
+                {
+                    column.Item().AlignCenter().Text(document.KotHeader).Bold().FontSize(roll ? 10 : 12);
+                }
                 if (document.CopyLabel is not null)
                 {
                     column.Item().AlignCenter().Border(1).BorderColor(Danger).PaddingHorizontal(6).PaddingVertical(2)

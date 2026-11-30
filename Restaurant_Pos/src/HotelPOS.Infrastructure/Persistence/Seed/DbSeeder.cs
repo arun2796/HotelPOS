@@ -67,6 +67,7 @@ public sealed class DbSeeder
         new Setting(SettingKeys.PrintInvoiceCopies, "1", SettingDataType.Int, "Copies printed when an invoice is finalized (1-5).", true),
         new Setting(SettingKeys.KotShowPrices, "false", SettingDataType.Bool, "Print item prices on kitchen tickets.", true),
         new Setting(SettingKeys.DefaultPackagingCharge, "0", SettingDataType.Decimal, "Packing charge added to each parcel item that has no packing charge of its own (0 = none).", true),
+        new Setting(SettingKeys.ReservationGraceMinutes, "15", SettingDataType.Int, "Minutes after reservation start time before reserved chairs auto-release if the guest has not arrived.", true),
         new Setting(SettingKeys.LockoutThreshold, "5", SettingDataType.Int, "Consecutive failed login attempts before account lockout.", true),
         new Setting(SettingKeys.AuditRetentionDays, "0", SettingDataType.Int, "Delete audit entries older than this many days (0 keeps everything).", false),
         new Setting(SettingKeys.BackupEnabled, "true", SettingDataType.Bool, "Take the daily database backup automatically.", false),
@@ -138,25 +139,54 @@ public sealed class DbSeeder
 
         var existing = await _db.Roles.Select(r => r.Name).ToListAsync(cancellationToken);
         var created = Roles.All.Except(existing).Select(name => new Role(name, descriptions[name], isSystem: true)).ToList();
-        if (created.Count == 0)
+        if (created.Count > 0)
         {
-            return;
+            _db.Roles.AddRange(created);
+            await _db.SaveChangesAsync(cancellationToken);
+
+            // Defaults only for roles created just now: on later starts an admin's edits (removals included) must stand.
+            // Databases that had roles before Phase 9 got their defaults from the Phase09_Security migration.
+            foreach (var role in created)
+            {
+                foreach (var permission in RolePermissionMap.For(new[] { role.Name }))
+                {
+                    _db.RolePermissions.Add(new RolePermission(role.Id, permission));
+                }
+            }
+
+            await _db.SaveChangesAsync(cancellationToken);
         }
 
-        _db.Roles.AddRange(created);
-        await _db.SaveChangesAsync(cancellationToken);
-
-        // Defaults only for roles created just now: on later starts an admin's edits (removals included) must stand.
-        // Databases that had roles before Phase 9 got their defaults from the Phase09_Security migration.
-        foreach (var role in created)
+        // HPOS-F002: Ensure Admin cannot mutate kitchen tickets via stale RolePermissions, and grant KitchenView
+        // on existing databases for Admin/Manager/Kitchen roles.
+        var monitorRoles = await _db.Roles
+            .Include(r => r.Permissions)
+            .Where(r => r.Name == Roles.Admin || r.Name == Roles.Manager || r.Name == Roles.Kitchen)
+            .ToListAsync(cancellationToken);
+        var updated = false;
+        foreach (var role in monitorRoles)
         {
-            foreach (var permission in RolePermissionMap.For(new[] { role.Name }))
+            if (role.Name == Roles.Admin)
             {
-                _db.RolePermissions.Add(new RolePermission(role.Id, permission));
+                var stale = role.Permissions.Where(p => p.Permission == Permissions.KitchenOperate).ToList();
+                if (stale.Count > 0)
+                {
+                    _db.RolePermissions.RemoveRange(stale);
+                    updated = true;
+                }
+            }
+
+            if (!role.Permissions.Any(p => p.Permission == Permissions.KitchenView))
+            {
+                _db.RolePermissions.Add(new RolePermission(role.Id, Permissions.KitchenView));
+                updated = true;
             }
         }
 
-        await _db.SaveChangesAsync(cancellationToken);
+        if (updated)
+        {
+            await _db.SaveChangesAsync(cancellationToken);
+        }
     }
 
     private async Task SeedAdminAsync(SeedOptions options, CancellationToken cancellationToken)
@@ -302,21 +332,32 @@ public sealed class DbSeeder
             return;
         }
 
-        var layout = new (string Section, int SortOrder, string[] Codes, int Capacity)[]
+        var layout = new (string Section, int SortOrder, (string Code, int Capacity, int TableSort, bool IsActive)[] Tables)[]
         {
-            ("Ground Floor", 1, new[] { "T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08" }, 4),
-            ("First Floor", 2, new[] { "T11", "T12", "T13", "T14" }, 6),
-            ("Outdoor", 3, new[] { "O01", "O02", "O03", "O04" }, 2),
+            ("Ground Floor", 1, new[] { "T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08" }.Select((c, i) => (c, 4, i + 1, true)).ToArray()),
+            ("First Floor", 2, new[] { "T11", "T12", "T13", "T14" }.Select((c, i) => (c, 6, i + 1, true)).ToArray()),
+            ("Outdoor", 3, new[] { "O01", "O02", "O03", "O04" }.Select((c, i) => (c, 2, i + 1, true)).ToArray()),
+            ("AC", 4, new[]
+            {
+                ("A", 4, 1, true),
+                ("B", 5, 2, true),
+                ("C", 6, 3, true),
+                ("D", 4, 4, true),
+                ("E", 4, 5, false),
+                ("F", 4, 6, false),
+                ("G", 4, 7, false),
+                ("H", 4, 8, false),
+            }),
         };
 
-        foreach (var (name, sortOrder, codes, capacity) in layout)
+        foreach (var (name, sortOrder, tables) in layout)
         {
             var section = new Section(name, sortOrder);
             _db.Sections.Add(section);
             await _db.SaveChangesAsync(cancellationToken);
-            foreach (var code in codes)
+            foreach (var (code, capacity, tableSort, isActive) in tables)
             {
-                _db.Tables.Add(new Table(code, null, section.Id, capacity));
+                _db.Tables.Add(new Table(code, null, section.Id, capacity, tableSort, isActive));
             }
         }
 

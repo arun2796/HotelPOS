@@ -39,6 +39,7 @@ using HotelPOS.Desktop.Modules.Billing;
 using HotelPOS.Desktop.Modules.Customers;
 using HotelPOS.Desktop.Modules.Kitchen;
 using HotelPOS.Desktop.Modules.Orders;
+using HotelPOS.Desktop.Modules.Tables;
 using HotelPOS.Desktop.Services.Orders;
 using HotelPOS.Desktop.Modules.MenuAdmin;
 using HotelPOS.Desktop.Services.Menu;
@@ -74,24 +75,54 @@ public class ScreenRenderingTests
         _output = output;
     }
 
+    private sealed class RenderDiagnostics
+    {
+        private readonly List<(string Screen, long ElapsedMs)> _timings = new();
+        private string _activeScreen = "startup";
+        private string _activePhase = "init";
+        private long _startedTicks = Stopwatch.GetTimestamp();
+
+        public void Enter(string screen, string phase)
+        {
+            _activeScreen = screen;
+            _activePhase = phase;
+            _startedTicks = Stopwatch.GetTimestamp();
+        }
+
+        public void Phase(string phase) => _activePhase = phase;
+
+        public void Record(string screen, long elapsedMs) => _timings.Add((screen, elapsedMs));
+
+        public IReadOnlyList<(string Screen, long ElapsedMs)> Slowest(int count) =>
+            _timings.OrderByDescending(t => t.ElapsedMs).Take(count).ToList();
+
+        public string DescribeTimeout(TimeSpan limit)
+        {
+            var elapsedMs = (long)Stopwatch.GetElapsedTime(_startedTicks).TotalMilliseconds;
+            var slowest = string.Join(", ", Slowest(5).Select(t => $"{t.Screen}={t.ElapsedMs}ms"));
+            return $"Rendering timed out after {limit.TotalSeconds:0}s while executing '{_activeScreen}' (phase '{_activePhase}', active {elapsedMs}ms). Completed {_timings.Count} pass(es); slowest: [{slowest}].";
+        }
+    }
+
     [Fact]
     public void AllScreens_RenderWithoutXamlOrBindingErrors()
     {
         var bindingErrors = new BindingErrorListener();
         var rendered = new List<string>();
         var bodyFontFiles = new List<string>();
+        var diagnostics = new RenderDiagnostics();
 
-        RunOnUiThread(async () =>
+        try
         {
-            PresentationTraceSources.Refresh();
-            PresentationTraceSources.DataBindingSource.Listeners.Add(bindingErrors);
-            PresentationTraceSources.DataBindingSource.Switch.Level = SourceLevels.Error;
+            RunOnUiThread(async () =>
+            {
+                diagnostics.Enter("startup", "app-init");
+                PresentationTraceSources.Refresh();
+                PresentationTraceSources.DataBindingSource.Listeners.Add(bindingErrors);
+                PresentationTraceSources.DataBindingSource.Switch.Level = SourceLevels.Error;
 
-            var app = new App();
-            app.InitializeComponent();
-            // Each screen is rendered in its own window; closing the first one must not shut the application down.
-            app.ShutdownMode = ShutdownMode.OnExplicitShutdown;
-            Directory.CreateDirectory(OutputDirectory);
+                var app = EnsureApp();
+                Directory.CreateDirectory(OutputDirectory);
 
             // The bundled Inter files must back every weight the styles use (no silent fallback to Segoe UI).
             var body = (FontFamily)app.Resources["Font.Body"];
@@ -525,19 +556,99 @@ public class ScreenRenderingTests
                 new PrintJob(PrintDocumentType.Invoice, 1, "Invoice INV-202610-000042", Environment.DemoInvoiceDocument(), invoiceProfile, 1), ModuleRegistry.ClosedBills, true));
             env.Notifications.Error("Invoice INV-202610-000041 was not printed. Printer 192.168.1.50:9100 did not answer.", "Retry", () => { });
             rendered.Add(await RenderScreenAsync(env, setupShell, "39-print-preview"));
-            env.Notifications.Items.Clear();
-            setupShell.Dispose();
-        });
+                env.Notifications.Items.Clear();
+                setupShell.Dispose();
+            }, diagnostics);
+        }
+        finally
+        {
+            PresentationTraceSources.DataBindingSource.Listeners.Remove(bindingErrors);
+        }
 
         foreach (var file in rendered)
         {
             _output.WriteLine(file);
         }
+        _output.WriteLine("Slowest renders: " + string.Join(", ", diagnostics.Slowest(10).Select(t => $"{t.Screen}={t.ElapsedMs}ms")));
 
         bindingErrors.Errors.Should().BeEmpty("every binding in the views must point at an existing property");
         rendered.Should().HaveCount(87);
         // Phase 21: the bundled Inter (Regular/Medium/SemiBold/Bold) is the body font on every Windows version.
         bodyFontFiles.Should().HaveCount(4).And.OnlyContain(f => f.StartsWith("inter-"));
+    }
+
+    [Theory]
+    [InlineData(1280, 720, 96)]
+    [InlineData(1366, 768, 120)]
+    [InlineData(1920, 1080, 144)]
+    public void KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(int width, int height, double dpi)
+    {
+        var bindingErrors = new BindingErrorListener();
+        var diagnostics = new RenderDiagnostics();
+
+        try
+        {
+            RunOnUiThread(async () =>
+            {
+                EnsureApp();
+                Directory.CreateDirectory(OutputDirectory);
+                PresentationTraceSources.Refresh();
+                PresentationTraceSources.DataBindingSource.Listeners.Add(bindingErrors);
+                PresentationTraceSources.DataBindingSource.Switch.Level = SourceLevels.Error;
+
+                var env = new Environment();
+                env.Session.Start(TestData.Login("admin", roles: "Admin"));
+                var adminShell = env.Create<ShellViewModel>();
+                await adminShell.OnNavigatedToAsync(null);
+                await RenderOnceAsync(env, adminShell, $"matrix-admin-{width}x{height}-dpi{dpi:0}", width, height, dpi);
+                await adminShell.NavigateToAsync(ModuleRegistry.Tables, null);
+                await RenderOnceAsync(env, adminShell, $"matrix-tables-{width}x{height}-dpi{dpi:0}", width, height, dpi);
+                if (adminShell.CurrentPage is TableMapViewModel tablesVm)
+                {
+                    tablesVm.ViewMode = TableMapViewModel.MyTablesMode;
+                    await tablesVm.RefreshMyTablesAsync();
+                    await RenderOnceAsync(env, adminShell, $"matrix-mytables-{width}x{height}-dpi{dpi:0}", width, height, dpi);
+
+                    tablesVm.ViewMode = TableMapViewModel.OverviewMode;
+                    await tablesVm.Overview.RefreshAsync();
+                    await RenderOnceAsync(env, adminShell, $"matrix-order-overview-{width}x{height}-dpi{dpi:0}", width, height, dpi);
+
+                    env.Theme.Apply(ThemeService.Dark);
+                    await RenderOnceAsync(env, adminShell, $"matrix-order-overview-dark-{width}x{height}-dpi{dpi:0}", width, height, dpi);
+                    env.Theme.Apply(ThemeService.Light);
+                }
+
+                await adminShell.NavigateToAsync(ModuleRegistry.Orders, null);
+                await RenderOnceAsync(env, adminShell, $"matrix-orders-{width}x{height}-dpi{dpi:0}", width, height, dpi);
+                await adminShell.NavigateToAsync(ModuleRegistry.KitchenDisplay, null);
+                await RenderOnceAsync(env, adminShell, $"matrix-kitchen-{width}x{height}-dpi{dpi:0}", width, height, dpi);
+                env.Theme.Apply(ThemeService.Dark);
+                await RenderOnceAsync(env, adminShell, $"matrix-kitchen-dark-{width}x{height}-dpi{dpi:0}", width, height, dpi);
+                env.Theme.Apply(ThemeService.Light);
+                await adminShell.NavigateToAsync(ModuleRegistry.Shifts, null);
+                await RenderOnceAsync(env, adminShell, $"matrix-shifts-{width}x{height}-dpi{dpi:0}", width, height, dpi);
+                env.Theme.Apply(ThemeService.Dark);
+                await RenderOnceAsync(env, adminShell, $"matrix-shifts-dark-{width}x{height}-dpi{dpi:0}", width, height, dpi);
+                env.Theme.Apply(ThemeService.Light);
+                adminShell.Dispose();
+
+                env.Session.Start(TestData.Login("cashier1", roles: "Cashier"));
+                var cashierShell = env.Create<ShellViewModel>();
+                await cashierShell.OnNavigatedToAsync(null);
+                await cashierShell.NavigateToAsync(ModuleRegistry.Billing, null);
+                await RenderOnceAsync(env, cashierShell, $"matrix-billing-{width}x{height}-dpi{dpi:0}", width, height, dpi);
+                env.Theme.Apply(ThemeService.Dark);
+                await RenderOnceAsync(env, cashierShell, $"matrix-billing-dark-{width}x{height}-dpi{dpi:0}", width, height, dpi);
+                env.Theme.Apply(ThemeService.Light);
+                cashierShell.Dispose();
+            }, diagnostics);
+        }
+        finally
+        {
+            PresentationTraceSources.DataBindingSource.Listeners.Remove(bindingErrors);
+        }
+
+        bindingErrors.Errors.Should().BeEmpty($"all key views must bind cleanly at {width}x{height} ({dpi} DPI)");
     }
 
     // The real Windows ordering screen (the shipped XAML with its bindings, driven through the chips' own automation peers):
@@ -693,6 +804,9 @@ public class ScreenRenderingTests
         return result;
     }
 
+    [ThreadStatic]
+    private static RenderDiagnostics? s_diagnostics;
+
     // Every light screen is also rendered in the dark theme ("-dark"), so both themes are checked for binding errors
     // and can be reviewed side by side.
     private static async Task<string> RenderScreenAsync(Environment env, object screen, string name)
@@ -715,8 +829,10 @@ public class ScreenRenderingTests
         return path;
     }
 
-    private static async Task<string> RenderOnceAsync(Environment env, object screen, string name)
+    private static async Task<string> RenderOnceAsync(Environment env, object screen, string name, int width = Width, int height = Height, double dpi = 96)
     {
+        var started = Stopwatch.GetTimestamp();
+        s_diagnostics?.Enter(name, "window-init");
         env.Main.CurrentScreen = screen;
         var window = new MainWindow { DataContext = env.Main };
         var root = (FrameworkElement)window.Content;
@@ -727,18 +843,25 @@ public class ScreenRenderingTests
         TextElement.SetForeground(host, (Brush)Application.Current.Resources["Brush.TextPrimary"]);
         host.DataContext = env.Main;
 
-        host.Measure(new Size(Width, Height));
-        host.Arrange(new Rect(0, 0, Width, Height));
-        await Dispatcher.Yield(DispatcherPriority.ContextIdle);
+        s_diagnostics?.Phase("measure-arrange");
+        host.Measure(new Size(width, height));
+        host.Arrange(new Rect(0, 0, width, height));
+        s_diagnostics?.Phase("yield-loaded");
+        await Dispatcher.Yield(DispatcherPriority.Loaded);
         host.UpdateLayout();
+        s_diagnostics?.Phase("yield-context-idle");
         await Dispatcher.Yield(DispatcherPriority.ContextIdle);
         host.UpdateLayout();
 
-        var bitmap = new RenderTargetBitmap(Width, Height, 96, 96, PixelFormats.Pbgra32);
+        s_diagnostics?.Phase("render-bitmap");
+        var pixelWidth = (int)Math.Round(width * dpi / 96.0);
+        var pixelHeight = (int)Math.Round(height * dpi / 96.0);
+        var bitmap = new RenderTargetBitmap(pixelWidth, pixelHeight, dpi, dpi, PixelFormats.Pbgra32);
         bitmap.Render(host);
         var encoder = new PngBitmapEncoder();
         encoder.Frames.Add(BitmapFrame.Create(bitmap));
         var path = Path.Combine(OutputDirectory, name + ".png");
+        s_diagnostics?.Phase("save-png");
         await using (var file = File.Create(path))
         {
             encoder.Save(file);
@@ -746,18 +869,58 @@ public class ScreenRenderingTests
 
         host.Child = null;
         window.Close();
+        s_diagnostics?.Record(name, (long)Stopwatch.GetElapsedTime(started).TotalMilliseconds);
         return path;
     }
 
-    private static void RunOnUiThread(Func<Task> body)
+    private static App EnsureApp()
     {
-        Exception? failure = null;
-        var thread = new Thread(() =>
+        if (Application.Current is App existing)
         {
-            var dispatcher = Dispatcher.CurrentDispatcher;
-            SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(dispatcher));
-            dispatcher.InvokeAsync(async () =>
+            return existing;
+        }
+
+        var app = new App();
+        app.InitializeComponent();
+        // Each screen is rendered in its own window; closing the first one must not shut the application down.
+        app.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        return app;
+    }
+
+    // One persistent STA Dispatcher thread hosts WPF Application.Current for every test in this assembly (WPF forbids multiple Application instances per AppDomain).
+    private static readonly WpfUiThread UiThread = new();
+
+    private sealed class WpfUiThread
+    {
+        private readonly Dispatcher _dispatcher;
+
+        public WpfUiThread()
+        {
+            using var ready = new ManualResetEventSlim();
+            Dispatcher? dispatcher = null;
+            var thread = new Thread(() =>
             {
+                dispatcher = Dispatcher.CurrentDispatcher;
+                SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(dispatcher));
+                ready.Set();
+                Dispatcher.Run();
+            });
+            thread.SetApartmentState(ApartmentState.STA);
+            thread.IsBackground = true;
+            thread.Start();
+            ready.Wait();
+            _dispatcher = dispatcher!;
+        }
+
+        public void Run(Func<Task> body, RenderDiagnostics? diagnostics = null)
+        {
+            var timeout = TimeSpan.FromMinutes(3);
+            using var done = new ManualResetEventSlim();
+            Exception? failure = null;
+
+            _dispatcher.InvokeAsync(async () =>
+            {
+                s_diagnostics = diagnostics;
                 try
                 {
                     await body();
@@ -768,23 +931,25 @@ public class ScreenRenderingTests
                 }
                 finally
                 {
-                    dispatcher.InvokeShutdown();
+                    s_diagnostics = null;
+                    done.Set();
                 }
             });
-            Dispatcher.Run();
-        });
-        thread.SetApartmentState(ApartmentState.STA);
-        thread.Start();
-        if (!thread.Join(TimeSpan.FromMinutes(3)))
-        {
-            throw new TimeoutException("Rendering did not finish.");
-        }
 
-        if (failure is not null)
-        {
-            ExceptionDispatchInfo.Capture(failure).Throw();
+            if (!done.Wait(timeout))
+            {
+                throw new TimeoutException(diagnostics?.DescribeTimeout(timeout) ?? "Rendering did not finish.");
+            }
+
+            if (failure is not null)
+            {
+                ExceptionDispatchInfo.Capture(failure).Throw();
+            }
         }
     }
+
+    private static void RunOnUiThread(Func<Task> body, RenderDiagnostics? diagnostics = null) =>
+        UiThread.Run(body, diagnostics);
 
     private sealed class Environment
     {
@@ -872,6 +1037,40 @@ public class ScreenRenderingTests
                 new() { Id = 3, Name = "Outdoor", SortOrder = 3, IsActive = true, TableCount = 3 },
                 new() { Id = 4, Name = "Banquet Hall", SortOrder = 4, IsActive = false, TableCount = 0 },
             }));
+            floorApi.GetMyTablesAsync(Arg.Any<CancellationToken>()).Returns(ApiResult<WaiterTablesOverviewDto>.Ok(new WaiterTablesOverviewDto
+            {
+                Tables = new[]
+                {
+                    new MyTableDto
+                    {
+                        TableId = 1, TableCode = "T01", SectionName = "Ground Floor", TableStatus = TableStatus.Occupied,
+                        GuestCount = 3, ActiveOrderCount = 1, PrimaryOrderId = 101, PrimaryOrderNumber = 1001,
+                        PrimaryOrderStatus = OrderStatus.Ready, ReadyItemCount = 2, ReadyTicketCount = 1,
+                        BillRequestStatus = "Pending", HasBillRequested = false, LastActivityUtc = DateTime.UtcNow.AddMinutes(-4), OrderAmount = 840m,
+                    },
+                },
+                TableCount = 1, TotalGuestCount = 3, ActiveOrderCount = 1, ReadyItemCount = 2, TotalOrderAmount = 840m, ServerTimeUtc = DateTime.UtcNow,
+            }));
+            floorApi.GetTableOverviewAsync(Arg.Any<IReadOnlyCollection<int>?>(), Arg.Any<CancellationToken>())
+                .Returns(ApiResult<TableOrderOverviewDto>.Ok(new TableOrderOverviewDto
+                {
+                    Summary = new TableOverviewSummaryDto
+                    {
+                        SelectedTableCount = 1, ActiveTableCount = 1, GuestCount = 3, ActiveOrderCount = 1,
+                        FoodValue = 800m, GstAmount = 40m, TotalOrderValue = 840m, EstimatedUnbilledValue = 840m, OutstandingAmount = 840m,
+                    },
+                    Tables = new[]
+                    {
+                        new TableOverviewRowDto
+                        {
+                            TableId = 1, TableCode = "T01", SectionId = 1, SectionName = "Ground Floor", Capacity = 4,
+                            TableStatus = TableStatus.Occupied, GuestCount = 3, ActiveOrderCount = 1, PrimaryOrderNumber = 1001,
+                            AssignedWaiterSummary = "Arun", FoodValue = 800m, GstAmount = 40m, EstimatedUnbilledValue = 840m,
+                            TotalOrderValue = 840m, OutstandingAmount = 840m, BillStatusSummary = "Unbilled",
+                        },
+                    },
+                    ServerTimeUtc = DateTime.UtcNow,
+                }));
 
             var services = new ServiceCollection();
             services.AddLogging();

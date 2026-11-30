@@ -24,8 +24,11 @@ public sealed partial class ShiftReportPanelViewModel
         _close = close;
         Drawer = BuildDrawer(report);
         Payments = report.Payments.Select(p => new ReportLine(
-            p.Refunds > 0 ? $"{p.Method} · {p.Payments} paid, {p.Refunds} refunded" : $"{p.Method} · {p.Payments} paid",
+            p.Refunds > 0
+                ? $"{p.Method} · {p.Payments} paid ({Money.Format(p.Amount)}), {p.Refunds} refunded (−{Money.Format(p.RefundAmount)})"
+                : $"{p.Method} · {p.Payments} paid",
             Money.Format(p.Net))).ToList();
+        Reconciliation = BuildReconciliation(report);
         Movements = report.Movements.Select(m => new ReportLine(
             $"{m.CreatedAtUtc.ToLocalTime().ToString("HH:mm", CultureInfo.CurrentCulture)} {ShiftReportLayout.Label(m.Type)} · {m.Reason}",
             (m.Type == CashMovementType.PayIn ? "+" : "−") + Money.Format(m.Amount))).ToList();
@@ -41,6 +44,8 @@ public sealed partial class ShiftReportPanelViewModel
     public IReadOnlyList<ReportLine> Drawer { get; }
 
     public IReadOnlyList<ReportLine> Payments { get; }
+
+    public IReadOnlyList<ReportLine> Reconciliation { get; }
 
     public IReadOnlyList<ReportLine> Movements { get; }
 
@@ -88,9 +93,32 @@ public sealed partial class ShiftReportPanelViewModel
         {
             lines.Add(new ReportLine("Counted cash", Money.Format(counted), IsTotal: true));
             var variance = report.Variance ?? 0m;
-            lines.Add(new ReportLine("Variance", variance == 0m ? "none" : (variance < 0 ? "short " : "over ") + Money.Format(Math.Abs(variance)), IsTotal: true));
+            lines.Add(new ReportLine("Cash variance", variance == 0m ? "none" : (variance < 0 ? "short " : "over ") + Money.Format(Math.Abs(variance)), IsTotal: true));
         }
 
+        return lines;
+    }
+
+    private static IReadOnlyList<ReportLine> BuildReconciliation(ShiftReportDto report)
+    {
+        var lines = new List<ReportLine>
+        {
+            new("Total collections", Money.Format(report.TotalCollections)),
+            new("Total refunds", "−" + Money.Format(report.TotalRefunds)),
+            new("Net collections", Money.Format(report.NetCollections), IsTotal: true),
+            new("UPI POS net", Money.Format(report.Shift.NetUpi)),
+            new("UPI reconciled", report.UpiReconciledAmount is { } u ? Money.Format(u) : "Pending bank verification"),
+            new("Card POS net", Money.Format(report.Shift.NetCard)),
+            new("Card reconciled", report.CardReconciledAmount is { } c ? Money.Format(c) : "Pending bank verification"),
+        };
+        if (report.UpiVariance is { } uv)
+        {
+            lines.Add(new ReportLine("UPI variance", uv == 0m ? "0.00" : (uv < 0 ? "−" : "+") + Money.Format(Math.Abs(uv)), IsTotal: true));
+        }
+        if (report.CardVariance is { } cv)
+        {
+            lines.Add(new ReportLine("Card variance", cv == 0m ? "0.00" : (cv < 0 ? "−" : "+") + Money.Format(Math.Abs(cv)), IsTotal: true));
+        }
         return lines;
     }
 }

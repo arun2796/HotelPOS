@@ -56,6 +56,7 @@ internal sealed class BillConfiguration : IEntityTypeConfiguration<Bill>
 
         // A reopened order gets a new bill, so only one bill per order and split part may be outside Voided.
         builder.HasIndex(b => new { b.OrderId, b.SplitIndex }).IsUnique().HasFilter($"\"Status\" <> {(int)BillStatus.Voided}").HasDatabaseName("IX_Bills_OrderId_Live");
+        builder.HasIndex(b => b.RequestKey).IsUnique().HasFilter("\"RequestKey\" IS NOT NULL AND \"SplitIndex\" = 0").HasDatabaseName("IX_Bills_RequestKey");
         builder.HasIndex(b => new { b.Status, b.CreatedAt });
         builder.HasIndex(b => b.SettledAt);
 
@@ -93,6 +94,8 @@ internal sealed class BillItemConfiguration : IEntityTypeConfiguration<BillItem>
         builder.Property(i => i.PortionName).HasMaxLength(MenuLimits.PortionNameMaxLength);
         builder.Property(i => i.PortionUnit).HasMaxLength(10);
         builder.Property(i => i.PortionQuantity).HasPrecision(18, 3);
+        builder.Property(i => i.PackagingCharge).HasPrecision(18, 2);
+        builder.Property(i => i.ModifiersSummary).HasMaxLength(500);
         builder.Ignore(i => i.DisplayName);
         builder.Property(i => i.SeatCode).HasMaxLength(16);
         builder.HasIndex(i => i.BillId);

@@ -34,19 +34,22 @@ internal sealed class CancelReservationHandler : ICommandHandler<CancelReservati
     private readonly IAuditTrail _audit;
     private readonly IAfterCommit _afterCommit;
     private readonly ReservationEvents _events;
+    private readonly ChairReservationSync _chairSync;
 
     public CancelReservationHandler(
         IAppDbContext db,
         IClock clock,
         IAuditTrail audit,
         IAfterCommit afterCommit,
-        ReservationEvents events)
+        ReservationEvents events,
+        ChairReservationSync chairSync)
     {
         _db = db;
         _clock = clock;
         _audit = audit;
         _afterCommit = afterCommit;
         _events = events;
+        _chairSync = chairSync;
     }
 
     public async Task<Result<ReservationDto>> Handle(CancelReservationCommand command, CancellationToken cancellationToken)
@@ -68,6 +71,7 @@ internal sealed class CancelReservationHandler : ICommandHandler<CancelReservati
         }
 
         reservation.Cancel(_clock.UtcNow, input.Reason);
+        await _chairSync.ReleaseReservedChairsAsync(reservation.TableId, reservation.GetChairNumbers(), reservation.Table?.Code ?? string.Empty, cancellationToken);
 
         try
         {

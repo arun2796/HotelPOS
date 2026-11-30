@@ -12,6 +12,7 @@ using HotelPOS.Desktop.Services.Auth;
 using HotelPOS.Desktop.Services.Configuration;
 using HotelPOS.Desktop.Services.Navigation;
 using HotelPOS.Desktop.Services.Orders;
+using HotelPOS.Desktop.Services.Printing;
 using HotelPOS.Desktop.Services.Realtime;
 using HotelPOS.Desktop.Services.Ui;
 
@@ -84,26 +85,46 @@ public sealed partial class TableMapViewModel : ViewModelBase, INavigationAware,
 
     public const string ListMode = "List";
     public const string MapMode = "Map";
+    public const string MyTablesMode = "My Tables";
+    public const string OverviewMode = "Order Overview";
 
-    public IReadOnlyList<string> ViewModes { get; } = new[] { ListMode, MapMode };
+    public IReadOnlyList<string> ViewModes { get; } = new[] { ListMode, MapMode, MyTablesMode, OverviewMode };
 
-    /// <summary>"List" or "Map", remembered per terminal. A section without placed tables is shown as a list either way.</summary>
+    /// <summary>"List", "Map", "My Tables", or "Order Overview". List/Map choice is remembered per terminal.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsMapMode))]
+    [NotifyPropertyChangedFor(nameof(IsMapMode), nameof(IsStandardFloorMode), nameof(IsMyTablesMode), nameof(IsOverviewMode))]
     private string _viewMode;
 
     public bool IsMapMode => ViewMode == MapMode;
+    public bool IsMyTablesMode => ViewMode == MyTablesMode;
+    public bool IsOverviewMode => ViewMode == OverviewMode;
+    public bool IsStandardFloorMode => !IsMyTablesMode && !IsOverviewMode;
 
     partial void OnViewModeChanged(string value)
     {
-        if (_preferences is not null)
+        if (_preferences is not null && (value == ListMode || value == MapMode))
         {
             _preferences.TableMapMode = value;
+        }
+
+        if (value == MyTablesMode || value == OverviewMode)
+        {
+            SelectedTable = null;
+            IsPickerOpen = false;
         }
 
         foreach (var section in Sections)
         {
             section.Refresh(IsMapMode);
+        }
+
+        if (value == MyTablesMode)
+        {
+            _ = RefreshMyTablesAsync();
+        }
+        else if (value == OverviewMode)
+        {
+            _ = Overview.RefreshAsync();
         }
     }
 
@@ -117,7 +138,8 @@ public sealed partial class TableMapViewModel : ViewModelBase, INavigationAware,
         IDialogService dialogs,
         INotificationService notifications,
         IReservationsApi? reservationsApi = null,
-        IUserPreferences? preferences = null)
+        IUserPreferences? preferences = null,
+        IDocumentPrinter? printer = null)
     {
         _preferences = preferences;
         _viewMode = preferences?.TableMapMode == ListMode ? ListMode : MapMode;
@@ -128,7 +150,8 @@ public sealed partial class TableMapViewModel : ViewModelBase, INavigationAware,
         var isManager = roles.Contains(Roles.Manager) || roles.Contains(Roles.Admin);
         CanTakeOrders = roles.Contains(Roles.Waiter) || roles.Contains(Roles.Cashier) || isManager;
         Details = new TableDetailsViewModel(floorApi, ordersApi, drafts, navigation, dialogs, notifications, ApplyTable, RefreshAsync, CanTakeOrders, isManager,
-            roles.Contains(Roles.Cashier), reservationsApi, () => _tiles.Values);
+            roles.Contains(Roles.Cashier), reservationsApi, () => _tiles.Values, printer);
+        Overview = new TableOrderOverviewViewModel(floorApi, OpenFromOverviewAsync);
     }
 
     public ObservableCollection<TableMapSectionViewModel> Sections { get; } = new();
@@ -136,6 +159,16 @@ public sealed partial class TableMapViewModel : ViewModelBase, INavigationAware,
     public ObservableCollection<SectionFilter> Filters { get; } = new();
 
     public TableDetailsViewModel Details { get; }
+
+    public TableOrderOverviewViewModel Overview { get; }
+
+    public ObservableCollection<HotelPOS.Desktop.Modules.Dashboard.MyTableRow> MyTables { get; } = new();
+
+    [ObservableProperty]
+    private string _myTablesSummary = "No active tables assigned to you.";
+
+    public bool HasMyTables => MyTables.Count > 0;
+    public bool HasNoMyTables => MyTables.Count == 0 && !IsBusy && ErrorMessage is null;
 
     [ObservableProperty]
     private SectionFilter? _selectedFilter;
@@ -166,11 +199,21 @@ public sealed partial class TableMapViewModel : ViewModelBase, INavigationAware,
 
     public async Task OnNavigatedToAsync(object? parameter)
     {
-        _selectAfterLoad = parameter as int?;
+        if (parameter is int tableIdParam)
+        {
+            _selectAfterLoad = tableIdParam;
+        }
+        else if (parameter is string mode && ViewModes.Contains(mode, StringComparer.OrdinalIgnoreCase))
+        {
+            ViewMode = ViewModes.First(m => string.Equals(m, mode, StringComparison.OrdinalIgnoreCase));
+        }
+
         _subscriptions.Add(_realtime.Subscribe<TableStatusChangedEvent>(HubEvents.TableStatusChanged, OnTableStatusChanged));
+        _subscriptions.Add(_realtime.Subscribe<OrderCreatedEvent>(HubEvents.OrderCreated, e => OnOrderChanged(e.OrderId)));
         _subscriptions.Add(_realtime.Subscribe<OrderUpdatedEvent>(HubEvents.OrderUpdated, e => OnOrderChanged(e.OrderId)));
         _subscriptions.Add(_realtime.Subscribe<OrderCancelledEvent>(HubEvents.OrderCancelled, e => OnOrderChanged(e.OrderId)));
         _subscriptions.Add(_realtime.Subscribe<BillUpdatedEvent>(HubEvents.BillUpdated, e => OnOrderChanged(e.OrderId)));
+        _subscriptions.Add(_realtime.Subscribe<RealtimeNotice>(HubEvents.PaymentCompleted, _ => RefreshActiveSecondaryViews()));
         _subscriptions.Add(_realtime.Subscribe<KitchenTicketUpdatedEvent>(HubEvents.KitchenTicketUpdated, e => OnOrderChanged(e.OrderId)));
         foreach (var progress in new[] { HubEvents.OrderAccepted, HubEvents.OrderPreparing, HubEvents.OrderReady, HubEvents.OrderServed })
         {
@@ -208,6 +251,16 @@ public sealed partial class TableMapViewModel : ViewModelBase, INavigationAware,
         {
             await ExecuteAsync(async () =>
             {
+                if (IsMyTablesMode)
+                {
+                    await RefreshMyTablesAsync();
+                }
+
+                if (IsOverviewMode)
+                {
+                    await Overview.RefreshAsync();
+                }
+
                 var result = await _floorApi.GetMapAsync();
                 if (!result.Success || result.Data is null)
                 {
@@ -224,8 +277,72 @@ public sealed partial class TableMapViewModel : ViewModelBase, INavigationAware,
         {
             Interlocked.Exchange(ref _refreshing, 0);
             OnPropertyChanged(nameof(IsEmpty));
+            OnPropertyChanged(nameof(HasMyTables));
+            OnPropertyChanged(nameof(HasNoMyTables));
         }
     }
+
+    public async Task RefreshMyTablesAsync()
+    {
+        var result = await _floorApi.GetMyTablesAsync();
+        if (result is not { Success: true, Data: { } overview })
+        {
+            return;
+        }
+
+        MyTables.Clear();
+        foreach (var t in overview.Tables)
+        {
+            MyTables.Add(HotelPOS.Desktop.Modules.Dashboard.MyTableRow.From(t));
+        }
+
+        MyTablesSummary = overview.TableCount == 0
+            ? "No active tables assigned to you."
+            : $"{Plural.Count(overview.TableCount, "table")} · {Plural.Count(overview.TotalGuestCount, "guest")} · {Plural.Count(overview.ActiveOrderCount, "active order")} · {HotelPOS.Desktop.Modules.Billing.Money.Format(overview.TotalOrderAmount)}";
+        OnPropertyChanged(nameof(HasMyTables));
+        OnPropertyChanged(nameof(HasNoMyTables));
+    }
+
+    [RelayCommand]
+    private async Task OpenMyTableAsync(HotelPOS.Desktop.Modules.Dashboard.MyTableRow? row)
+    {
+        if (row is null)
+        {
+            return;
+        }
+
+        await OpenFromOverviewAsync(row.TableId);
+    }
+
+    private Task OpenFromOverviewAsync(int tableId)
+    {
+        ViewMode = _preferences?.TableMapMode == ListMode ? ListMode : MapMode;
+        if (_tiles.TryGetValue(tableId, out var tile))
+        {
+            SelectedTable = tile;
+        }
+        else
+        {
+            _selectAfterLoad = tableId;
+            return RefreshAsync();
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private void RefreshActiveSecondaryViews()
+    {
+        if (IsMyTablesMode)
+        {
+            _ = RefreshMyTablesAsync();
+        }
+        else if (IsOverviewMode)
+        {
+            _ = Overview.RefreshAsync();
+        }
+    }
+
+    private sealed record RealtimeNotice;
 
     public void ApplyMap(TableMapDto map)
     {
@@ -359,6 +476,8 @@ public sealed partial class TableMapViewModel : ViewModelBase, INavigationAware,
             UpdateSummary();
             Details.OnTableChanged();
         }
+
+        RefreshActiveSecondaryViews();
     }
 
     private void OnOrderChanged(int orderId)
@@ -372,7 +491,10 @@ public sealed partial class TableMapViewModel : ViewModelBase, INavigationAware,
         if (_tiles.Values.Any(t => t.CurrentOrderId == orderId))
         {
             _ = RefreshAsync();
+            return;
         }
+
+        RefreshActiveSecondaryViews();
     }
 
     private void RebuildFilters()

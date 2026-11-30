@@ -33,10 +33,31 @@
 
       <cash:DenominationSheetView Grid.Row="2" DataContext="{Binding Sheet}" />
 
-      <StackPanel Grid.Row="3" Margin="0,12,0,0" Visibility="{Binding NeedsReason, Converter={StaticResource BoolToVisibility}}">
-        <TextBlock Text="{Binding ReasonLabel}" Style="{StaticResource Text.Label}" />
-        <TextBox Text="{Binding Reason, UpdateSourceTrigger=PropertyChanged}" MaxLength="300" AutomationProperties.Name="{Binding ReasonLabel}" />
-      </StackPanel>
+      <Grid Grid.Row="3" Margin="0,12,0,0">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <Grid Visibility="{Binding ShowNonCashReconciliation, Converter={StaticResource BoolToVisibility}}" Margin="0,0,0,10">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="12" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <StackPanel>
+            <TextBlock Text="UPI reconciled total (optional)" Style="{StaticResource Text.Label}" />
+            <TextBox Text="{Binding UpiReconciledInput, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="UPI reconciled total" />
+          </StackPanel>
+          <StackPanel Grid.Column="2">
+            <TextBlock Text="Card reconciled total (optional)" Style="{StaticResource Text.Label}" />
+            <TextBox Text="{Binding CardReconciledInput, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Card reconciled total" />
+          </StackPanel>
+        </Grid>
+        <StackPanel Grid.Row="1" Visibility="{Binding NeedsReason, Converter={StaticResource BoolToVisibility}}">
+          <TextBlock Text="{Binding ReasonLabel}" Style="{StaticResource Text.Label}" />
+          <TextBox Text="{Binding Reason, UpdateSourceTrigger=PropertyChanged}" MaxLength="300" AutomationProperties.Name="{Binding ReasonLabel}" />
+        </StackPanel>
+      </Grid>
 
       <Border Grid.Row="4" Style="{StaticResource Banner.Error}" Margin="0,12,0,0"
               Visibility="{Binding ErrorMessage, Converter={StaticResource StringToVisibility}}">

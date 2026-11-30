@@ -86,6 +86,28 @@ public sealed record CashShiftDto
     public bool BlindCount { get; init; }
     public int? HandedOverToShiftId { get; init; }
     public string? ForcedReason { get; init; }
+    public decimal CashCollections { get; init; }
+    public decimal CashRefunds { get; init; }
+    public decimal NetCash { get; init; }
+    public decimal UpiCollections { get; init; }
+    public decimal UpiRefunds { get; init; }
+    public decimal NetUpi { get; init; }
+    public decimal CardCollections { get; init; }
+    public decimal CardRefunds { get; init; }
+    public decimal NetCard { get; init; }
+    public decimal OtherCollections { get; init; }
+    public decimal OtherRefunds { get; init; }
+    public decimal NetOther { get; init; }
+    public decimal TotalCollections { get; init; }
+    public decimal TotalRefunds { get; init; }
+    public decimal NetTotalCollections { get; init; }
+    public decimal PayIns { get; init; }
+    public decimal PayOuts { get; init; }
+    public decimal TillVouchers { get; init; }
+    public decimal? UpiReconciledAmount { get; init; }
+    public decimal? CardReconciledAmount { get; init; }
+    public decimal? UpiVariance { get; init; }
+    public decimal? CardVariance { get; init; }
     public string RowVersion { get; init; } = string.Empty;
 }
 
@@ -112,6 +134,7 @@ public sealed record AddCashMovementRequest
 public sealed record ShiftPaymentRowDto
 {
     public string Method { get; init; } = string.Empty;
+    public string MethodCode { get; init; } = string.Empty;
     public bool IsCash { get; init; }
     public int Payments { get; init; }
     public decimal Amount { get; init; }
@@ -140,6 +163,13 @@ public sealed record ShiftReportDto
     public decimal? ExpectedCash { get; init; }
     public decimal? CountedCash { get; init; }
     public decimal? Variance { get; init; }
+    public decimal TotalCollections { get; init; }
+    public decimal TotalRefunds { get; init; }
+    public decimal NetCollections { get; init; }
+    public decimal? UpiReconciledAmount { get; init; }
+    public decimal? CardReconciledAmount { get; init; }
+    public decimal? UpiVariance { get; init; }
+    public decimal? CardVariance { get; init; }
     public IReadOnlyList<ShiftPaymentRowDto> Payments { get; init; } = Array.Empty<ShiftPaymentRowDto>();
     public IReadOnlyList<CashMovementDto> Movements { get; init; } = Array.Empty<CashMovementDto>();
     public IReadOnlyList<CountedDenominationDto> OpeningCount { get; init; } = Array.Empty<CountedDenominationDto>();
@@ -151,6 +181,8 @@ public sealed record CloseShiftRequest
     public IReadOnlyList<DenominationCountDto> Counts { get; init; } = Array.Empty<DenominationCountDto>();
     public string? VarianceReason { get; init; }
     public ManagerApprovalDto? Approval { get; init; }
+    public decimal? UpiReconciledAmount { get; init; }
+    public decimal? CardReconciledAmount { get; init; }
     public string RowVersion { get; init; } = string.Empty;
 }
 
@@ -160,6 +192,8 @@ public sealed record HandOverShiftRequest
     public string? VarianceReason { get; init; }
     public ManagerApprovalDto? Approval { get; init; }
     public int NextCashierUserId { get; init; }
+    public decimal? UpiReconciledAmount { get; init; }
+    public decimal? CardReconciledAmount { get; init; }
     public string RowVersion { get; init; } = string.Empty;
 }
 
@@ -173,6 +207,8 @@ public sealed record ForceCloseShiftRequest
 {
     public IReadOnlyList<DenominationCountDto> Counts { get; init; } = Array.Empty<DenominationCountDto>();
     public string Reason { get; init; } = string.Empty;
+    public decimal? UpiReconciledAmount { get; init; }
+    public decimal? CardReconciledAmount { get; init; }
     public string RowVersion { get; init; } = string.Empty;
 }
 
@@ -235,6 +271,13 @@ public sealed record DayEndShiftRowDto
     public decimal? CountedCash { get; init; }
     public decimal? Variance { get; init; }
     public string? VarianceReason { get; init; }
+    public decimal CashNet { get; init; }
+    public decimal UpiNet { get; init; }
+    public decimal CardNet { get; init; }
+    public decimal OtherNet { get; init; }
+    public decimal TotalNet { get; init; }
+    public decimal? UpiVariance { get; init; }
+    public decimal? CardVariance { get; init; }
 }
 
 public sealed record NonTillCollectionDto

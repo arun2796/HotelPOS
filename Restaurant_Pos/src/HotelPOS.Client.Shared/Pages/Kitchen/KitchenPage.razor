@@ -12,7 +12,7 @@
 
 <PageTitle>Kitchen · HotelPOS</PageTitle>
 
-@if (!Auth.Has(Permissions.KitchenOperate))
+@if (!Auth.Has(Permissions.KitchenView) && !Auth.Has(Permissions.KitchenOperate))
 {
     <div class="banner error">You do not have access to the kitchen display.</div>
 }
@@ -20,6 +20,13 @@ else
 {
     <KitchenHeader Stations="_stations" StationId="_stationId" AllCount="_stationId is null ? _tickets?.Count(t => KitchenRules.ColumnOf(t.Status) is not null) : null"
                    OnStation="SetStationAsync" @bind-Search="_search" OnRefresh="RefreshAsync" />
+
+    @if (IsReadOnly)
+    {
+        <div class="banner info" data-testid="kds-readonly-banner" style="margin-bottom:10px">
+            Read-only monitoring mode — Admin sessions view live tickets, timers, delays and picked history without modifying statuses.
+        </div>
+    }
 
     @if (_error is not null)
     {
@@ -67,11 +74,38 @@ else
                     @foreach (var ticket in tickets)
                     {
                         <TicketCard @key="ticket.Id" Ticket="ticket" Now="Now" Warn="_warn" Late="_late" ShowStation="_stationId is null" ShowPictures="_showPictures"
-                                    Busy="_busyTicket == ticket.Id" Selected="_selectedId == ticket.Id" OnOpen="t => _selectedId = t.Id" OnAct="ActAsync" />
+                                    ReadOnly="IsReadOnly" Busy="_busyTicket == ticket.Id" Selected="_selectedId == ticket.Id" OnOpen="t => _selectedId = t.Id" OnAct="ActAsync" />
                     }
                 </section>
             }
         </div>
+        @if (_pickedTickets.Count > 0)
+        {
+            <section class="kds-picked" data-testid="picked-section" style="margin-top:14px">
+                <header class="kds-colhead">
+                    <h2 class="kds-head">PICKED · @_pickedTickets.Count</h2>
+                    <div class="kds-sub muted small">Confirmed by waiter</div>
+                </header>
+                <div class="kds-done">
+                    @foreach (var picked in _pickedTickets)
+                    {
+                        <article class="card kds-picked-card" data-testid="picked-ticket" data-ticket="@picked.Id" data-status="@picked.Status">
+                            <div class="ticket-top">
+                                <div class="ticket-id">
+                                    <span class="ticket-table">@picked.TableCode</span>
+                                    @if (!string.IsNullOrEmpty(picked.StationCode))
+                                    {
+                                        <span class="chip info ticket-station">@picked.StationCode</span>
+                                    }
+                                </div>
+                                <StatusBadge Display="StatusPresentation.For(picked.Status)" />
+                            </div>
+                            <div class="ticket-meta muted">@picked.TicketNumber · #@picked.OrderNumber · @picked.WaiterName</div>
+                        </article>
+                    }
+                </div>
+            </section>
+        }
         @if (SelectedTicket is { } selected)
         {
             <TicketDetailPane Ticket="selected" Now="Now" Late="IsLate(selected)" OnClose="() => _selectedId = null" />
@@ -85,6 +119,7 @@ else
     private readonly HashSet<int> _lateSeen = new();
     private bool _lateBaselined;
     private List<KitchenTicketDto>? _tickets;
+    private List<KitchenTicketDto> _pickedTickets = new();
     private IReadOnlyList<StationDto> _stations = new List<StationDto>();
     private int? _stationId;
     private bool _showPictures;
@@ -103,6 +138,8 @@ else
     private DateTime _updatedAt = DateTime.UtcNow;
 
     private DateTime Now => DateTime.UtcNow + _clockOffset;
+
+    private bool IsReadOnly => !Auth.Has(Permissions.KitchenOperate);
 
     private int? _completedToday;
 
@@ -123,9 +160,9 @@ else
 
     private static string Subtitle(TicketColumn column) => column switch
     {
-        TicketColumn.New => "Waiting to be accepted or started",
+        TicketColumn.New => "Waiting to be accepted",
         TicketColumn.Preparing => "On the stove",
-        _ => "Waiting to be served",
+        _ => "Waiting for waiter pickup",
     };
 
     // Oldest ticket in the column; a Ready ticket is timed from when it became ready, the others from when they were created.
@@ -194,7 +231,13 @@ else
         var completed = await Api.CompletedAsync();
         if (completed.Success && completed.Data is { } done)
         {
-            _completedToday = done.Tickets.Count(t => t.Status == KitchenOrderStatus.Completed);
+            var pickedAll = done.Tickets.Where(t => t.Status == KitchenOrderStatus.Completed).ToList();
+            _completedToday = pickedAll.Count;
+            _pickedTickets = pickedAll
+                .Where(t => _stationId is null || t.StationId == _stationId)
+                .OrderByDescending(t => t.CompletedAtUtc ?? t.CreatedAtUtc)
+                .Take(24)
+                .ToList();
         }
 
         await InvokeAsync(StateHasChanged);
@@ -236,7 +279,7 @@ else
     private async Task ActAsync((KitchenTicketDto Ticket, string Action) request)
     {
         // One action at a time: a second tap while the first is in flight is ignored (the button is disabled as well).
-        if (_busyTicket is not null)
+        if (IsReadOnly || _busyTicket is not null)
         {
             return;
         }
@@ -244,7 +287,7 @@ else
         _busyTicket = request.Ticket.Id;
         try
         {
-            var result = await Api.ActAsync(request.Ticket.Id, request.Action);
+            var result = await Api.ActAsync(request.Ticket.Id, KitchenRules.EndpointAction(request.Action));
             if (!result.Success)
             {
                 Toasts.Error(result.Message);

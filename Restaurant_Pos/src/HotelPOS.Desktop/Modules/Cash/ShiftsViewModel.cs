@@ -29,6 +29,20 @@ public sealed record ShiftRow(CashShiftDto Shift)
 
     public string VarianceText => Shift.Variance is { } v ? (v == 0 ? "0.00" : (v < 0 ? "−" : "+") + Money.Format(Math.Abs(v))) : "—";
 
+    public string CashNetText => Money.Format(Shift.NetCash);
+
+    public string UpiNetText => Money.Format(Shift.NetUpi);
+
+    public string CardNetText => Money.Format(Shift.NetCard);
+
+    public string OtherNetText => Money.Format(Shift.NetOther);
+
+    public string TotalNetText => Money.Format(Shift.NetTotalCollections);
+
+    public string UpiVarianceText => Shift.UpiVariance is { } v ? (v == 0 ? "0.00" : (v < 0 ? "−" : "+") + Money.Format(Math.Abs(v))) : "—";
+
+    public string CardVarianceText => Shift.CardVariance is { } v ? (v == 0 ? "0.00" : (v < 0 ? "−" : "+") + Money.Format(Math.Abs(v))) : "—";
+
     public string StatusText => Shift.Status switch
     {
         CashShiftStatus.HandedOver => "Handed over",
@@ -95,6 +109,14 @@ public sealed partial class ShiftsViewModel : ViewModelBase, INavigationAware, I
 
     public string DayText => Day is { } d ? d.ToString("dddd, dd MMM yyyy", CultureInfo.CurrentCulture) : "Today";
 
+    public string TotalOpeningCashText => Money.Format(Shifts.Sum(s => s.Shift.FloatAmount));
+    public string TotalCashNetText => Money.Format(Shifts.Sum(s => s.Shift.NetCash));
+    public string TotalUpiNetText => Money.Format(Shifts.Sum(s => s.Shift.NetUpi));
+    public string TotalCardNetText => Money.Format(Shifts.Sum(s => s.Shift.NetCard));
+    public string TotalOtherNetText => Money.Format(Shifts.Sum(s => s.Shift.NetOther));
+    public string TotalCollectionsText => Money.Format(Shifts.Sum(s => s.Shift.NetTotalCollections));
+    public string TotalCashVarianceText => Money.Format(Shifts.Sum(s => s.Shift.Variance ?? 0m));
+
     public async Task OnNavigatedToAsync(object? parameter)
     {
         _subscription = _realtime.Subscribe<ShiftChangedEvent>(HubEvents.ShiftChanged, changed =>
@@ -134,6 +156,13 @@ public sealed partial class ShiftsViewModel : ViewModelBase, INavigationAware, I
 
         SelectedShift = Shifts.FirstOrDefault(s => s.Shift.Id == selected);
         OnPropertyChanged(nameof(IsEmpty));
+        OnPropertyChanged(nameof(TotalOpeningCashText));
+        OnPropertyChanged(nameof(TotalCashNetText));
+        OnPropertyChanged(nameof(TotalUpiNetText));
+        OnPropertyChanged(nameof(TotalCardNetText));
+        OnPropertyChanged(nameof(TotalOtherNetText));
+        OnPropertyChanged(nameof(TotalCollectionsText));
+        OnPropertyChanged(nameof(TotalCashVarianceText));
     }
 
     [RelayCommand]
@@ -225,6 +254,8 @@ public sealed partial class ShiftsViewModel : ViewModelBase, INavigationAware, I
         {
             Counts = panel.Sheet.ToCounts(),
             Reason = panel.Reason.Trim(),
+            UpiReconciledAmount = panel.UpiReconciledAmount,
+            CardReconciledAmount = panel.CardReconciledAmount,
             RowVersion = shift.RowVersion,
         });
         if (!result.Success || result.Data is null)

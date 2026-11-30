@@ -9,7 +9,7 @@
 
 <PageTitle>Station · HotelPOS</PageTitle>
 
-@if (!Auth.Has(Permissions.KitchenOperate))
+@if (!Auth.Has(Permissions.KitchenView) && !Auth.Has(Permissions.KitchenOperate))
 {
     <div class="banner error">You do not have access to the kitchen display.</div>
 }

@@ -20,6 +20,8 @@ public sealed record KitchenTicketDto
 
     // The seat group the ticket is for ("T01A+B"); empty for the whole table. A ticket never mixes seat groups.
     public string? SeatCode { get; init; }
+    public IReadOnlyList<int> ChairNumbers { get; init; } = Array.Empty<int>();
+    public string? KotHeader { get; init; }
     public KitchenOrderStatus Status { get; init; }
     public DateTime CreatedAtUtc { get; init; }
     public DateTime? AcceptedAtUtc { get; init; }
@@ -70,4 +72,5 @@ public sealed record KitchenTicketQuery
 public sealed record CancelOrderItemRequest
 {
     public string? Reason { get; init; }
+    public Billing.ManagerApprovalDto? Approval { get; init; }
 }
