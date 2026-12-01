@@ -15,6 +15,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 
 namespace HotelPOS.Api.Tests.Support;
 
@@ -61,12 +62,31 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             services.AddSingleton<HotelPOS.Application.Common.Interfaces.ILicenseTrust, TestLicense.FixedTrust>();
         });
     }
+    // WebApplicationFactory starts the app through the entry point (top-level Program) and finds the host with a
+    // process-wide diagnostics hook. Several factories starting at once (one per test class, plus WithWebHostBuilder
+    // copies) can pick up each other's host, which then fails with "Cannot access a disposed object: IServiceProvider"
+    // in a random class. Host start-up is therefore serialised; the tests themselves still run in parallel.
+    private static readonly object StartGate = new();
+
+    protected override IHost CreateHost(IHostBuilder builder)
+    {
+        lock (StartGate)
+        {
+            return base.CreateHost(builder);
+        }
+    }
+
 
     // The seeded administrator must change the installer's password before anything else works (the API refuses every
     // call outside /api/auth with PASSWORD_CHANGE_REQUIRED). The tests act as that admin everywhere, so the flag is
     // cleared here as if the first sign-in's password change had happened; SecurityApiTests covers the rule itself.
     public async Task InitializeAsync()
     {
+        lock (StartGate)
+        {
+            _ = Services; // starts the host inside the gate (see CreateHost)
+        }
+
         await using var scope = Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE \"Users\" SET \"MustChangePassword\" = FALSE WHERE \"Username\" = 'admin'");

@@ -73,8 +73,8 @@ public class CashApiTests : IClassFixture<ApiFactory>
                 closed.TrySetResult(e);
             }
         });
-        await terminalHub.StartAsync();
-        await managerHub.StartAsync();
+        await terminalHub.StartReadyAsync();
+        await managerHub.StartReadyAsync();
 
         var bill = await ApiScenario.BillForAsync(_factory, "T08");
         var refused = await ApiScenario.PayAsync(cashier, bill, 1);

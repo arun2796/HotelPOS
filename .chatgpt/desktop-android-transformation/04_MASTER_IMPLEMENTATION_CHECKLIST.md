@@ -8,8 +8,8 @@ Statuses: NOT STARTED · ANALYZED · IN PROGRESS · IMPLEMENTED · BUILD VERIFIE
 | P1.3 | Web removal impact analysis (02) | ANALYZED |
 | P1.4 | Re-verify prior audit findings against current source | NOT STARTED |
 | P2.1 | Remove Web project, API wiring, WebAuth, WASM packages, docs | AUTOMATED TEST VERIFIED (Android Debug build OK; Api 262/263 + 1 load-flaky FLK-1; Client 268/268). Device not verified |
-| P3.1–P3.8 | Security items (see 06 SEC-*) | NOT STARTED |
-| P3.9 | CI workflow (build, test, vuln gate) | NOT STARTED |
+| P3.1–P3.8 | Security items SEC-1..8 | AUTOMATED TEST VERIFIED (see 11; GAP-1 open) |
+| P3.9 | CI workflow (build, test, vuln gate) | IMPLEMENTED (not yet run on a runner) |
 | P4 | Design system | NOT STARTED |
 | P5 | Windows adaptive role UI | NOT STARTED |
 | P6 | Android adaptive UI | NOT STARTED |

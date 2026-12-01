@@ -55,7 +55,7 @@ public class OrdersApiTests : IClassFixture<ApiFactory>
         hub.On<OrderUpdatedEvent>(HubEvents.OrderUpdated, e => events.Enqueue($"Updated {e.ChangeType}"));
         hub.On<OrderCancelledEvent>(HubEvents.OrderCancelled, e => events.Enqueue($"Cancelled {e.Reason}"));
         hub.On<TableStatusChangedEvent>(HubEvents.TableStatusChanged, e => events.Enqueue($"Table {e.TableCode} {e.Status}"));
-        await hub.StartAsync();
+        await hub.StartReadyAsync();
 
         var waiter = await _factory.CreateAuthenticatedClientAsync("waiter1", ApiFactory.DemoPassword);
         var table = await FindTableAsync(waiter, "T02");

@@ -86,7 +86,7 @@ public class GstApiTests : IClassFixture<ApiFactory>
         var closed = new TaskCompletionSource<PeriodStatusChangedEvent>(TaskCreationOptions.RunContinuationsAsynchronously);
         var reopened = new TaskCompletionSource<PeriodStatusChangedEvent>(TaskCreationOptions.RunContinuationsAsynchronously);
         waiterHub.On<PeriodStatusChangedEvent>(HubEvents.PeriodStatusChanged, e => (e.Closed ? closed : reopened).TrySetResult(e));
-        await waiterHub.StartAsync();
+        await waiterHub.StartReadyAsync();
         await waiterHub.InvokeAsync<DateTime>(HubMethods.Ping);
 
         // A finished month with no trade closes without Day End.

@@ -39,7 +39,7 @@ public class DayEndApiTests : IClassFixture<ApiFactory>
         var reopenedEvent = new TaskCompletionSource<BusinessDayChangedEvent>(TaskCreationOptions.RunContinuationsAsynchronously);
         waiterHub.On<BusinessDayChangedEvent>(HubEvents.BusinessDayClosed, e => closedEvent.TrySetResult(e));
         waiterHub.On<BusinessDayChangedEvent>(HubEvents.BusinessDayReopened, e => reopenedEvent.TrySetResult(e));
-        await waiterHub.StartAsync();
+        await waiterHub.StartReadyAsync();
 
         var paidBill = await ApiScenario.BillForAsync(_factory, "T01");
         (await ApiScenario.PayAsync(manager, paidBill, 1)).StatusCode.Should().Be(HttpStatusCode.OK);

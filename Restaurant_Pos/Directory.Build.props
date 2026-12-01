@@ -14,9 +14,14 @@
   </PropertyGroup>
 
   <!-- Production code builds with zero warnings. Test projects are allowed warnings. -->
-  <PropertyGroup Condition="$(MSBuildProjectDirectory.Contains('\src\'))">
+  <!-- Path separator independent: a Linux CI runner has /src/, not \src\, and must enforce the same rule. -->
+  <PropertyGroup Condition="$(MSBuildProjectDirectory.StartsWith('$(MSBuildThisFileDirectory)src', System.StringComparison.OrdinalIgnoreCase))">
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <!-- Low/moderate advisories stay visible without blocking LAN builds; High (NU1903) and Critical (NU1904) fail production builds. -->
     <WarningsNotAsErrors>NU1901;NU1902</WarningsNotAsErrors>
+    <!-- Audit direct and transitive packages against the NuGet advisory database on every restore. -->
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <NuGetAuditLevel>low</NuGetAuditLevel>
   </PropertyGroup>
 </Project>

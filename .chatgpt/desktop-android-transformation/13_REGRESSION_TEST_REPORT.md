@@ -25,3 +25,13 @@ Evidence: `evidence/p2-api.log`, `p2-client.log`, `p2-android-build.log`.
 - **BL-1** fixed: `TableChairOrderAcceptanceTests` now expects `Table A - Bill A - Chairs 1,3 - Order #n` (current `/api/print/kot` format).
 - **BL-2** root cause found: `BackupService.Gate` is a process-wide static (correct in production); parallel test hosts collided → "A backup is already running" → Day End 422 (Scenario H) and a cascade of `ObjectDisposedException` in `CashApiTests`. Fixed in tests by `[Collection(BackupCollection.Name)]` on the 5 Day-End/backup classes (`Support/BackupCollection.cs`). No product change.
 - Stale-build trap: `src/HotelPOS.Api/bin/**/*.staticwebassets.*.json` still pointed at `src/HotelPOS.Web/wwwroot` after removal (all tests failed with `DirectoryNotFoundException`). Cleaned the ignored bin/obj outputs; a fresh clone is unaffected.
+
+## Phase 3 gate — 2026-12-02, Debug (suites run one after another)
+Evidence: `evidence/p3-api-run1.log`, `p3-api-run2.log`, `p3-client.log`.
+| Suite | Result |
+|---|---|
+| Api.Tests | **268/268**, twice in a row (before: 262/263 with FLK-1, and random 8–44 failures from ENV-2) |
+| Client.Tests | 290/290 (268 + 22 `ServerAddressTests`) |
+| Desktop.Tests | 515 passed, 2 skipped (508 + 7 `ApiUrl` cases) |
+| Application.Tests | `BillingTests` 20/20 (new RequestBill ownership test); full suite not re-run since baseline 351/351 |
+| Android | Debug build 0 warnings / 0 errors (after the `ServerAddress` move) |

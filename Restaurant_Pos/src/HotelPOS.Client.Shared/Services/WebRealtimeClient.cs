@@ -34,6 +34,9 @@ public sealed class WebRealtimeClient : IAsyncDisposable
     private readonly HashSet<string> _bound = new(StringComparer.Ordinal);
     private HubConnection? _connection;
     private int? _station;
+    // True after the hub was lost or never came up: events published meanwhile were missed, so the next successful
+    // connection must make the pages reload their data (the same as an automatic reconnect does).
+    private bool _needsResync;
 
     public WebRealtimeClient(IClientHost host, WebAuthState auth)
     {
@@ -65,6 +68,7 @@ public sealed class WebRealtimeClient : IAsyncDisposable
         connection.Reconnecting += _ => { SetStatus(WebConnectionStatus.Reconnecting); return Task.CompletedTask; };
         connection.Reconnected += async _ =>
         {
+            await WaitUntilServerReadyAsync(connection);
             SetStatus(WebConnectionStatus.Connected);
             await RejoinStationAsync();
             if (Reconnected is { } handler)
@@ -76,6 +80,7 @@ public sealed class WebRealtimeClient : IAsyncDisposable
         {
             // Closed for good (e.g. the server refused a deactivated device): try again later unless we signed out.
             SetStatus(WebConnectionStatus.Disconnected);
+            _needsResync = true;
             if (_auth.IsSignedIn && _connection is not null)
             {
                 await Task.Delay(TimeSpan.FromSeconds(5));
@@ -235,17 +240,50 @@ public sealed class WebRealtimeClient : IAsyncDisposable
         try
         {
             await connection.StartAsync();
+            await WaitUntilServerReadyAsync(connection);
             SetStatus(WebConnectionStatus.Connected);
             await RejoinStationAsync();
+            if (_needsResync)
+            {
+                _needsResync = false;
+                if (Reconnected is { } handler)
+                {
+                    try
+                    {
+                        await handler();
+                    }
+                    catch (Exception)
+                    {
+                        // a page failing to refresh must not tear down a healthy connection
+                    }
+                }
+            }
         }
         catch (Exception) when (_connection is not null)
         {
+            _needsResync = true;
             SetStatus(WebConnectionStatus.Disconnected);
             _ = Task.Run(async () =>
             {
                 await Task.Delay(TimeSpan.FromSeconds(5));
                 await ConnectAsync();
             });
+        }
+    }
+
+    // The server joins a connection to its role/user/device groups in OnConnectedAsync, which can finish after the
+    // client's StartAsync returned; events published in that gap would be lost. The hub dispatches calls only after
+    // OnConnectedAsync completed, so a round trip proves the groups are in place. Best effort: a failure here is
+    // handled by the normal reconnect path.
+    private static async Task WaitUntilServerReadyAsync(HubConnection connection)
+    {
+        try
+        {
+            await connection.InvokeAsync<DateTime>(HubMethods.Ping);
+        }
+        catch (Exception)
+        {
+            // ignored: see above
         }
     }
 

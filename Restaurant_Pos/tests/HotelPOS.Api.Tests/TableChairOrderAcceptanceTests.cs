@@ -58,7 +58,7 @@ public class TableChairOrderAcceptanceTests : IClassFixture<ApiFactory>
             lock (chairEvents) { chairEvents.Add(e); }
             signal.Release();
         });
-        await hub.StartAsync();
+        await hub.StartReadyAsync();
 
         var waiter = await _factory.CreateAuthenticatedClientAsync("waiter1", ApiFactory.DemoPassword);
         var manager = Client(managerLogin);

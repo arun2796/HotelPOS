@@ -8,3 +8,10 @@
 | Rate limiter | `/api/auth/web/login` entry removed from `LoginRateLimitingMiddleware`; `/api/auth/login` and `/api/auth/approval` still guarded. |
 | Packages | `Microsoft.AspNetCore.Components.WebAssembly`, `.DevServer`, `.WebAssembly.Server` removed from `Directory.Packages.props` and `HotelPOS.Api.csproj`. |
 | Database | **No schema change** in Phase 2. |
+
+## Phase 3 — API/hub behaviour
+| Change | Detail |
+|---|---|
+| Hub `JoinStation` / `LeaveStation` | now throw `HubException` unless the caller is Kitchen, Admin or Manager (previously any authenticated role). Kitchen pages unaffected. |
+| Client behaviour | `WebRealtimeClient` pings after connect and reloads pages after a recovered hub loss. |
+| Database | **No schema change** in Phase 3. |
