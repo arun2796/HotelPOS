@@ -55,6 +55,7 @@ public sealed class Order : BaseEntity, IHasRowVersion
     public OrderType OrderType { get; private set; } = OrderType.DineIn;
     public int? TableId { get; private set; }
     public Table? Table { get; private set; }
+    public string? BillLetter { get; private set; }
     public int WaiterId { get; private set; }
     public int GuestCount { get; private set; }
     public OrderStatus Status { get; private set; }
@@ -108,6 +109,13 @@ public sealed class Order : BaseEntity, IHasRowVersion
     {
         Table = targetTable;
         TableId = targetTable.Id;
+    }
+
+    public void SetBillLetter(string? billLetter)
+    {
+        BillLetter = string.IsNullOrWhiteSpace(billLetter)
+            ? null
+            : billLetter.Trim().ToUpperInvariant();
     }
 
     public void AcquireEditLock(int userId, string waiterName, DateTime nowUtc)

@@ -326,3 +326,19 @@
 .chair-status-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; }
 .chair-meta { font-size: 11px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chair-picker-actions { margin-top: 10px; }
+.bill-letter-section { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+.bill-letter-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.bill-letter-btn { display: inline-flex; align-items: center; gap: 5px; min-width: 44px; min-height: 36px; padding: 6px 12px; border-radius: var(--radius-button); border: 1px solid var(--border-strong); background: var(--surface-alt); color: var(--text); font-weight: 700; cursor: pointer; }
+.bill-letter-btn.bill-free.selected { border-color: var(--primary); background: var(--primary); color: #fff; }
+.bill-letter-btn.bill-mine { border-color: #0D9488; background: #134E4A; color: #99F6E4; }
+.bill-letter-btn.bill-locked { opacity: 0.6; cursor: not-allowed; }
+.bill-letter-tag { font-size: 10px; text-transform: uppercase; opacity: 0.9; }
+.chair-stage.sketch-6 { gap: 10px; padding: 12px; }
+.chair-grid.sketch-6 { display: grid; grid-template-columns: minmax(80px, 110px) repeat(2, minmax(90px, 130px)) minmax(80px, 110px); grid-template-rows: auto auto auto; gap: 10px; justify-content: center; align-items: center; }
+.chair-grid.sketch-6 .sketch-table { grid-column: 2 / 4; grid-row: 2; width: 100%; max-width: none; min-height: 70px; }
+.chair-grid.sketch-6 [data-chair-number="4"] { grid-column: 2; grid-row: 1; }
+.chair-grid.sketch-6 [data-chair-number="5"] { grid-column: 3; grid-row: 1; }
+.chair-grid.sketch-6 [data-chair-number="6"] { grid-column: 1; grid-row: 2; }
+.chair-grid.sketch-6 [data-chair-number="3"] { grid-column: 4; grid-row: 2; }
+.chair-grid.sketch-6 [data-chair-number="1"] { grid-column: 2; grid-row: 3; }
+.chair-grid.sketch-6 [data-chair-number="2"] { grid-column: 3; grid-row: 3; }

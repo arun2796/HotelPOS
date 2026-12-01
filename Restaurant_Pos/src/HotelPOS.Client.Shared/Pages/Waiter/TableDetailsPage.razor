@@ -116,16 +116,20 @@ else
             <ChairPicker Table="table"
                          SelectedChairIds="_selectedChairIds"
                          SelectedChairIdsChanged="OnChairsChanged"
+                         @bind-SelectedBillLetter="_selectedBillLetter"
                          ActiveOrderId="_order?.Id"
                          SelectionMode="@CanTakeOrders"
+                         AllowOpenLockedBills="@CanOpenAnyBill"
                          ShowStartOrder="@(CanTakeOrders && table.Chairs.Any(c => c.Status == ChairStatus.Free))"
                          Busy="_busy"
                          OnChairClicked="HandleChairClickedAsync"
+                         OnBillLetterOpened="OpenBillLetterAsync"
+                         OnLockChairs="LockChairsAsync"
                          OnStartOrder="StartOrderForChairsAsync" />
         </div>
     }
 
-    @if (table is { Status: TableStatus.Available, MergedIntoTableId: null } && CanOperateTables && OrderId is null)
+    @if (table is { Status: TableStatus.Available, MergedIntoTableId: null, Chairs.Count: 0 } && CanOperateTables && OrderId is null)
     {
         <div class="card" style="margin-top:10px">
             <h2>Seat guests</h2>
@@ -144,7 +148,15 @@ else
         @if (_tab == DetailsTab)
         {
             <dl class="detail-list" data-testid="order-details">
-                <div><dt>Table</dt><dd>@order.TableCode@(order.ChairNumbers.Count > 0 ? $" · Chairs {string.Join(",", order.ChairNumbers)}" : null)</dd></div>
+                @if (order.OrderType == OrderType.DineIn)
+                {
+                    var orderSeating = HotelPOS.Contracts.Floor.SeatingLabel.FromOrder(order.OrderType, order.TableCode, order.BillLetter, order.ChairNumbers);
+                    <div><dt>Seating</dt><dd data-testid="order-seating-label">@(string.IsNullOrWhiteSpace(order.SeatingLabel) ? orderSeating.FormatHeader() : order.SeatingLabel)</dd></div>
+                }
+                else
+                {
+                    <div><dt>Channel</dt><dd>@order.TableCode</dd></div>
+                }
                 <div><dt>Guests</dt><dd>@TextFormat.Count(order.GuestCount, "guest")</dd></div>
                 <div><dt>Waiter</dt><dd>@order.WaiterName</dd></div>
                 <div><dt>Ordered at</dt><dd class="num-tab">@((order.SubmittedAtUtc ?? order.CreatedAtUtc).ToLocalTime().ToString("HH:mm, d MMM yyyy"))</dd></div>
@@ -189,7 +201,20 @@ else
                             <div style="font-weight:700" data-testid="unpaid-bill-title">@(bill.InvoiceNumber ?? $"Pre-payment Bill #{bill.BillNumber}")</div>
                             <div class="muted small">
                                 @if (!string.IsNullOrWhiteSpace(bill.RestaurantName)) { <span>@bill.RestaurantName · </span> }
-                                @bill.TableCode · Order #@bill.OrderNumber
+                                @{
+                                    var billSeating = HotelPOS.Contracts.Floor.SeatingLabel.Create(bill.TableCode, bill.BillLetter, bill.ChairNumbers);
+                                }
+                                @if (!billSeating.IsEmpty)
+                                {
+                                    <span class="bold" data-testid="bill-seating-label">@(bill.SeatingLabel ?? billSeating.FormatHeader())</span>
+                                    <span> (@string.Join(" · ", billSeating.FormatDetailRows().Select(r => $"{r.Label}: {r.Value}"))) · </span>
+                                }
+                                else
+                                {
+                                    <span>@bill.TableCode · </span>
+                                }
+                                <span>Order #@bill.OrderNumber</span>
+                                <span> · Guests: @bill.GuestCount</span>
                                 @if (!string.IsNullOrWhiteSpace(bill.WaiterName)) { <span> · @bill.WaiterName</span> }
                                 @if (bill.BusinessDay is { } bd) { <span> · @bd.ToString("dd MMM yyyy")</span> }
                             </div>
@@ -223,7 +248,7 @@ else
                                     <div>
                                         <b>@item.Quantity ×</b> @item.DisplayName
                                         @if (item.IsParcel) { <span class="chip" style="margin-left:4px">Parcel</span> }
-                                        @if (!string.IsNullOrWhiteSpace(item.SeatCode)) { <span class="muted small"> · Seat @item.SeatCode</span> }
+                                        @if (bill.ShowChairColumn && !string.IsNullOrWhiteSpace(item.SeatCode)) { <span class="muted small"> · @item.SeatCode</span> }
                                     </div>
                                     <div class="muted small">
                                         @bill.CurrencySymbol@item.UnitPrice.ToString("0.00")
@@ -299,6 +324,15 @@ else
         else
         {
             <div class="detail-timeline" data-testid="order-timeline">
+                @if (order.OrderType == OrderType.DineIn)
+                {
+                    var tlSeating = HotelPOS.Contracts.Floor.SeatingLabel.FromOrder(order.OrderType, order.TableCode, order.BillLetter, order.ChairNumbers);
+                    var tlText = !string.IsNullOrWhiteSpace(order.SeatingLabel) ? order.SeatingLabel : tlSeating.FormatHeader();
+                    if (!string.IsNullOrWhiteSpace(tlText))
+                    {
+                        <div class="muted small" style="margin-bottom:6px" data-testid="timeline-seating-label">@tlText</div>
+                    }
+                }
                 <OrderTimeline Status="order.Status" ReceivedAtUtc="order.SubmittedAtUtc ?? order.CreatedAtUtc" PreparingAtUtc="_stages.PreparingAtUtc" ReadyAtUtc="_stages.ReadyAtUtc" ServedAtUtc="_stages.ServedAtUtc" />
                 @if (_ticketsLoading)
                 {
@@ -466,13 +500,62 @@ else
     private int _editGuests = 1;
     private string _editNotes = string.Empty;
     private int _guests = 2;
+    private string? _selectedBillLetter;
     private readonly List<int> _selectedChairIds = new();
+
+    private bool CanOpenAnyBill => Auth.IsInRole(Roles.Cashier) || Auth.IsInRole(Roles.Manager) || Auth.IsInRole(Roles.Admin) || Auth.Has(Permissions.OrdersEditAny);
 
     private Task OnChairsChanged(IReadOnlyList<int> ids)
     {
         _selectedChairIds.Clear();
         _selectedChairIds.AddRange(ids);
         return Task.CompletedTask;
+    }
+
+    private async Task LockChairsAsync((string BillLetter, IReadOnlyList<ChairDto> Chairs) args)
+    {
+        if (_detail?.Table is not { } table || args.Chairs.Count == 0 || _busy)
+        {
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            var req = new CreateTableOrderRequest
+            {
+                BillLetter = args.BillLetter,
+                ChairIds = args.Chairs.Select(c => c.Id).Where(id => id > 0).ToList(),
+                ChairNumbers = args.Chairs.Select(c => c.Number).OrderBy(n => n).ToList(),
+                GuestCount = args.Chairs.Count,
+                Submit = false,
+            };
+            var res = await Sender.SendAsync(IdempotentSender.NewKey(), (key, ct) => Api.CreateTableOrderAsync(table.Id, req, key, ct));
+            if (res.Success && res.Data is { } created)
+            {
+                _selectedChairIds.Clear();
+                _selectedBillLetter = null;
+                Toasts.Success($"Locked chairs {string.Join(", ", req.ChairNumbers)} - Bill {args.BillLetter} - Table {table.Code}.");
+                Navigation.NavigateTo($"tables/{table.Id}/order/{created.Id}/add");
+                return;
+            }
+
+            Toasts.Error(res.Message ?? "Could not lock the selected chairs.");
+            _selectedChairIds.Clear();
+            await LoadAsync();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private void OpenBillLetterAsync(BillLetterDto letter)
+    {
+        if (_detail?.Table is { } table && letter.OrderId is { } oid)
+        {
+            Navigation.NavigateTo($"tables/{table.Id}/order/{oid}/add");
+        }
     }
 
     private void StartOrderForChairsAsync(IReadOnlyList<ChairDto> chairs)
@@ -640,8 +723,10 @@ else
 
         _order = order;
         await LoadBillAsync(order?.Bill?.Id);
-        Shell.Set(_order is { } o ? $"Order #{o.OrderNumber}" : _detail.Table.Code,
-            _detail.Table.GuestCount is { } g ? $"{_detail.Table.Code} · {TextFormat.Count(g, "guest")}" : _detail.Table.SectionName, BackHref);
+        var shellSub = _order is { } ord
+            ? (!string.IsNullOrWhiteSpace(ord.SeatingLabel) ? ord.SeatingLabel : _detail.Table.SectionName)
+            : (_detail.Table.GuestCount is { } g ? $"{_detail.Table.Code} · {TextFormat.Count(g, "guest")}" : _detail.Table.SectionName);
+        Shell.Set(_order is { } o ? $"Order #{o.OrderNumber}" : _detail.Table.Code, shellSub, BackHref);
         if (_tab == TimelineTab && _order is not null)
         {
             await LoadTicketsAsync();

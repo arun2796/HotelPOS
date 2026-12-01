@@ -133,6 +133,15 @@ internal sealed class BillWorkflow
         }
 
         var now = _clock.UtcNow;
+        if (string.IsNullOrWhiteSpace(bill.SeatingLabelSnapshot))
+        {
+            var chairs = await _db.OrderChairs.AsNoTracking()
+                .Where(oc => oc.OrderId == order.Id && oc.IsActive)
+                .OrderBy(oc => oc.Chair!.Number)
+                .Select(oc => oc.Chair!.Number)
+                .ToListAsync(cancellationToken);
+            bill.StampSeatingLabel(order.OrderType, scope.Table?.Code ?? bill.TableCode, order.BillLetter, chairs);
+        }
         bill.Finalize(await _invoices.NextAsync(now, cancellationToken), _bills.UserId, now);
         await GstSettings.StampAsync(_db, bill, cancellationToken);
         // The first part to be finalized bills the order; the other parts of a split bill find it already billed.
@@ -158,6 +167,14 @@ internal sealed class BillWorkflow
     {
         var (bill, order, table) = (scope.Bill, scope.Order, scope.Table);
         var now = _clock.UtcNow;
+
+        // Freeze the seating label on the bill right before payment releases the order's chairs.
+        var activeChairs = await _db.OrderChairs.AsNoTracking()
+            .Where(oc => oc.OrderId == order.Id && oc.IsActive)
+            .OrderBy(oc => oc.Chair!.Number)
+            .Select(oc => oc.Chair!.Number)
+            .ToListAsync(cancellationToken);
+        bill.StampSeatingLabel(order.OrderType, table?.Code ?? bill.TableCode, order.BillLetter, activeChairs);
 
         // A split bill: this part is paid, but the table stays seated and the order stays billed until every other
         // part is settled too.

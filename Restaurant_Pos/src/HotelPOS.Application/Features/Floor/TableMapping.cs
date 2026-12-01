@@ -16,7 +16,8 @@ internal static class TableMapping
         ReservationSummaryDto? upcomingReservation = null,
         decimal? orderTotal = null,
         IReadOnlyList<ChairDto>? chairs = null,
-        decimal? runningBillTotal = null) => new()
+        decimal? runningBillTotal = null,
+        IReadOnlyList<BillLetterDto>? billLetters = null) => new()
     {
         Id = table.Id,
         Code = table.Code,
@@ -51,6 +52,9 @@ internal static class TableMapping
             Status = c.Status,
             RowVersion = RowVersions.Encode(c.RowVersion),
         }).ToList(),
+        BillLetters = billLetters ?? BillLetterHelper.LettersForCapacity(table.Capacity)
+            .Select(l => new BillLetterDto { Letter = l, State = BillLetterState.Free })
+            .ToList(),
         RunningBillTotal = runningBillTotal ?? orderTotal,
         RowVersion = RowVersions.Encode(table.RowVersion),
     };

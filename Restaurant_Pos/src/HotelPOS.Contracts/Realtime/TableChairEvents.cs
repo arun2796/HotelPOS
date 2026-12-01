@@ -6,6 +6,8 @@ public sealed record ChairStatusChangedEvent : RealtimeEvent
 {
     public int TableId { get; init; }
     public string TableCode { get; init; } = string.Empty;
+    public string? BillLetter { get; init; }
+    public IReadOnlyList<int> ChairNumbers { get; init; } = Array.Empty<int>();
     public int ChairId { get; init; }
     public int ChairNumber { get; init; }
     public ChairStatus Status { get; init; }

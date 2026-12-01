@@ -2,12 +2,31 @@ using HotelPOS.Contracts.Enums;
 
 namespace HotelPOS.Contracts.Floor;
 
+public enum BillLetterState
+{
+    Free = 0,
+    Mine = 1,
+    Locked = 2,
+}
+
+public sealed record BillLetterDto
+{
+    public string Letter { get; init; } = string.Empty;
+    public BillLetterState State { get; init; }
+    public int? OrderId { get; init; }
+    public int? OrderNumber { get; init; }
+    public int? WaiterId { get; init; }
+    public string? WaiterName { get; init; }
+    public IReadOnlyList<int> ChairNumbers { get; init; } = Array.Empty<int>();
+}
+
 public sealed record ChairDto
 {
     public int Id { get; init; }
     public int TableId { get; init; }
     public int Number { get; init; }
     public ChairStatus Status { get; init; }
+    public string? BillLetter { get; init; }
     public int? ActiveOrderId { get; init; }
     public int? ActiveOrderNumber { get; init; }
     public int? WaiterId { get; init; }
@@ -73,6 +92,7 @@ public sealed record WaitlistEntryDto
 
 public sealed record CreateTableOrderRequest
 {
+    public string? BillLetter { get; init; }
     public IReadOnlyList<int> ChairIds { get; init; } = Array.Empty<int>();
     public IReadOnlyList<int> ChairNumbers { get; init; } = Array.Empty<int>();
     public int GuestCount { get; init; } = 1;

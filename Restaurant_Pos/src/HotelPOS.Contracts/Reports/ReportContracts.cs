@@ -205,6 +205,8 @@ public sealed record CancelledOrderRowDto
 {
     public int OrderNumber { get; init; }
     public string TableCode { get; init; } = string.Empty;
+    public string? Bill { get; init; }
+    public string? Chairs { get; init; }
     public string WaiterName { get; init; } = string.Empty;
     public DateTime CancelledAtUtc { get; init; }
     public string? CancelledBy { get; init; }
@@ -217,6 +219,8 @@ public sealed record DiscountRowDto
 {
     public string? InvoiceNumber { get; init; }
     public string TableCode { get; init; } = string.Empty;
+    public string? Bill { get; init; }
+    public string? Chairs { get; init; }
     public string Discount { get; init; } = string.Empty;
     public string Type { get; init; } = string.Empty;
 

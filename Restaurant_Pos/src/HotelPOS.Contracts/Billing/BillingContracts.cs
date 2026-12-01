@@ -59,6 +59,9 @@ public sealed record BillSummaryDto
     public int OrderId { get; init; }
     public int OrderNumber { get; init; }
     public string TableCode { get; init; } = string.Empty;
+    public string? BillLetter { get; init; }
+    public IReadOnlyList<int> ChairNumbers { get; init; } = Array.Empty<int>();
+    public string? SeatingLabel { get; init; }
     public OrderType OrderType { get; init; } = OrderType.DineIn;
     public string WaiterName { get; init; } = string.Empty;
     public BillStatus Status { get; init; }
@@ -140,6 +143,10 @@ public sealed record BillDetailDto
     public int OrderNumber { get; init; }
     public int? TableId { get; init; }
     public string TableCode { get; init; } = string.Empty;
+    public string? BillLetter { get; init; }
+    public IReadOnlyList<int> ChairNumbers { get; init; } = Array.Empty<int>();
+    public string? SeatingLabel { get; init; }
+    public bool ShowChairColumn { get; init; }
     public OrderType OrderType { get; init; } = OrderType.DineIn;
     public int WaiterId { get; init; }
     public string WaiterName { get; init; } = string.Empty;

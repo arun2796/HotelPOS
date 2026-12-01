@@ -141,6 +141,19 @@ internal sealed class MergeOrdersHandler : ICommandHandler<MergeOrdersCommand, O
             }
         }
 
+        var targetOpenBills = await _db.Bills
+            .Where(b => b.OrderId == target.Id && b.Status == BillStatus.Open)
+            .ToListAsync(cancellationToken);
+        if (targetOpenBills.Count > 0)
+        {
+            var mergedChairNumbers = target.OrderChairs.Where(oc => oc.IsActive && oc.Chair is not null)
+                .Select(oc => oc.Chair!.Number).OrderBy(n => n).ToList();
+            foreach (var openBill in targetOpenBills)
+            {
+                openBill.StampSeatingLabel(target.OrderType, target.Table?.Code, target.BillLetter, mergedChairNumbers);
+            }
+        }
+
         _audit.Add(AuditActions.OrderMerged, nameof(Order), target.Id.ToString(CultureInfo.InvariantCulture),
             newValues: new { TargetOrderNumber = target.OrderNumber, MergedFromOrderNumber = source.OrderNumber, MovedItems = movedItems.Count });
 

@@ -63,9 +63,11 @@ public sealed record TableDto
     public TableShape? Shape { get; init; }
     public int? Rotation { get; init; }
 
-    // HPOS-F007: Table -> Chair -> Order metadata (additive for existing clients).
+    // HPOS-F007 / HPOS-F008: Table -> Bill Letter -> Chair Seating metadata (additive for existing clients).
     public int SortOrder { get; init; }
     public IReadOnlyList<ChairDto> Chairs { get; init; } = Array.Empty<ChairDto>();
+    public IReadOnlyList<BillLetterDto> BillLetters { get; init; } = Array.Empty<BillLetterDto>();
+    public IReadOnlyList<string> AvailableBillLetters => BillLetters.Where(b => b.State == BillLetterState.Free).Select(b => b.Letter).ToList();
     public decimal? RunningBillTotal { get; init; }
     public bool IsJoined => MergedIntoTableId is not null || MergedTableCodes.Count > 0;
     public int OccupiedChairCount => Chairs.Count(c => c.Status is ChairStatus.Occupied or ChairStatus.AwaitingBill);

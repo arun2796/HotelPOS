@@ -124,6 +124,7 @@ internal sealed class PrintDocuments
             ?? string.Equals(settings.GetValueOrDefault(SettingKeys.KotShowPrices), "true", StringComparison.OrdinalIgnoreCase);
         var tableCode = order.Table?.Code ?? OrderChannels.TableLabel(order.OrderType, order.OrderNumber, null);
         var waiterName = await _sources.UserNameAsync(order.WaiterId, cancellationToken);
+        var seating = HotelPOS.Contracts.Floor.SeatingLabel.FromOrder(order.OrderType, tableCode, order.BillLetter, chairNumbers);
 
         return new KitchenTicketDocument
         {
@@ -136,8 +137,10 @@ internal sealed class PrintDocuments
             IsAddition = ticket.BatchNumber > 1,
             TableCode = tableCode,
             SeatGroup = ticket.SeatCode,
-            ChairNumbers = chairNumbers,
-            KotHeader = FormatKotHeader(tableCode, chairNumbers, order.OrderNumber, waiterName),
+            BillLetter = seating.BillLetter,
+            ChairNumbers = seating.Chairs,
+            SeatingLabel = seating.IsEmpty ? null : seating.FormatHeader(),
+            KotHeader = seating.FormatKotHeader(order.OrderType, order.OrderNumber, waiterName, tableCode),
             MergedWith = order.Table is { MergedTables.Count: > 0 } merged
                 ? string.Join(", ", merged.MergedTables.Select(t => t.Code).OrderBy(c => c, StringComparer.OrdinalIgnoreCase))
                 : null,
@@ -185,9 +188,40 @@ internal sealed class PrintDocuments
         }
 
         var order = await _db.Orders.AsNoTracking().Where(o => o.Id == bill.OrderId)
-            .Select(o => new { o.OrderNumber, o.GuestCount })
+            .Select(o => new { o.OrderNumber, o.GuestCount, o.BillLetter, o.OrderType })
             .FirstAsync(cancellationToken);
+        var useSnapshot = bill.Status is BillStatus.Finalized or BillStatus.Settled || !string.IsNullOrWhiteSpace(bill.SeatingLabelSnapshot);
+        IReadOnlyList<int> chairNumbers;
+        string? billLetter;
+        if (useSnapshot)
+        {
+            billLetter = bill.BillLetter ?? order.BillLetter;
+            chairNumbers = HotelPOS.Contracts.Floor.SeatingLabel.ParseChairsCsv(bill.ChairNumbersCsv);
+        }
+        else
+        {
+            billLetter = order.BillLetter;
+            chairNumbers = await _db.OrderChairs.AsNoTracking()
+                .Where(oc => oc.OrderId == bill.OrderId && oc.IsActive)
+                .OrderBy(oc => oc.Chair!.Number)
+                .Select(oc => oc.Chair!.Number)
+                .ToListAsync(cancellationToken);
+            if (chairNumbers.Count == 0)
+            {
+                chairNumbers = await _db.OrderChairs.AsNoTracking()
+                    .Where(oc => oc.OrderId == bill.OrderId)
+                    .OrderBy(oc => oc.Chair!.Number)
+                    .Select(oc => oc.Chair!.Number)
+                    .Distinct()
+                    .ToListAsync(cancellationToken);
+            }
+        }
+        var invoiceSeating = HotelPOS.Contracts.Floor.SeatingLabel.FromOrder(order.OrderType, bill.TableCode, billLetter, chairNumbers);
+        var invoiceSeatingText = useSnapshot && !string.IsNullOrWhiteSpace(bill.SeatingLabelSnapshot)
+            ? bill.SeatingLabelSnapshot
+            : invoiceSeating.IsEmpty ? null : invoiceSeating.FormatHeader();
         var settings = await _sources.SettingsAsync(cancellationToken);
+        var showChairColumn = bool.TryParse(settings.GetValueOrDefault(SettingKeys.ShowChairColumnOnBill), out var scc) && scc;
         var template = await TemplateAsync(PrintDocumentType.Invoice, layout, cancellationToken);
         var methods = await _db.PaymentMethods.AsNoTracking().ToDictionaryAsync(m => m.Id, m => m.Name, cancellationToken);
         var discountName = bill.DiscountId is { } discountId
@@ -211,6 +245,10 @@ internal sealed class PrintDocuments
             Gstin = PrintSources.Blank(settings.GetValueOrDefault(SettingKeys.Gstin)),
             CurrencySymbol = settings.GetValueOrDefault(SettingKeys.CurrencySymbol) ?? string.Empty,
             TableCode = bill.TableCode,
+            BillLetter = billLetter,
+            ChairNumbers = chairNumbers,
+            SeatingLabel = invoiceSeatingText,
+            ShowChairColumn = showChairColumn,
             OrderNumber = order.OrderNumber,
             WaiterName = await _sources.UserNameAsync(bill.WaiterId, cancellationToken),
             GuestCount = order.GuestCount,
@@ -266,7 +304,23 @@ internal sealed class PrintDocuments
         }
 
         var bill = await _db.Bills.AsNoTracking().FirstAsync(b => b.Id == payment.BillId, cancellationToken);
-        var orderNumber = await _db.Orders.AsNoTracking().Where(o => o.Id == bill.OrderId).Select(o => o.OrderNumber).FirstAsync(cancellationToken);
+        var order = await _db.Orders.AsNoTracking().Where(o => o.Id == bill.OrderId)
+            .Select(o => new { o.OrderNumber, o.OrderType, o.BillLetter })
+            .FirstAsync(cancellationToken);
+        var useSnapshot = bill.Status is BillStatus.Finalized or BillStatus.Settled || !string.IsNullOrWhiteSpace(bill.SeatingLabelSnapshot);
+        var chairNumbers = useSnapshot
+            ? HotelPOS.Contracts.Floor.SeatingLabel.ParseChairsCsv(bill.ChairNumbersCsv)
+            : await _db.OrderChairs.AsNoTracking()
+                .Where(oc => oc.OrderId == bill.OrderId)
+                .OrderBy(oc => oc.Chair!.Number)
+                .Select(oc => oc.Chair!.Number)
+                .Distinct()
+                .ToListAsync(cancellationToken);
+        var billLetter = bill.BillLetter ?? order.BillLetter;
+        var seating = HotelPOS.Contracts.Floor.SeatingLabel.FromOrder(order.OrderType, bill.TableCode, billLetter, chairNumbers);
+        var seatingText = useSnapshot && !string.IsNullOrWhiteSpace(bill.SeatingLabelSnapshot)
+            ? bill.SeatingLabelSnapshot
+            : seating.IsEmpty ? null : seating.FormatHeader();
         var settings = await _sources.SettingsAsync(cancellationToken);
         var template = await TemplateAsync(PrintDocumentType.Receipt, layout, cancellationToken);
         var method = await _db.PaymentMethods.AsNoTracking().Where(m => m.Id == payment.PaymentMethodId).Select(m => m.Name).FirstOrDefaultAsync(cancellationToken);
@@ -282,7 +336,10 @@ internal sealed class PrintDocuments
             RestaurantName = settings.GetValueOrDefault(SettingKeys.RestaurantName) ?? string.Empty,
             CurrencySymbol = settings.GetValueOrDefault(SettingKeys.CurrencySymbol) ?? string.Empty,
             TableCode = bill.TableCode,
-            OrderNumber = orderNumber,
+            BillLetter = billLetter,
+            ChairNumbers = chairNumbers,
+            SeatingLabel = seatingText,
+            OrderNumber = order.OrderNumber,
             Method = method ?? string.Empty,
             Amount = Math.Abs(payment.Amount),
             TenderedAmount = payment.TenderedAmount,

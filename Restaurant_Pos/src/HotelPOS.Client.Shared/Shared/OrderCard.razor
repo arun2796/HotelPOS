@@ -7,7 +7,7 @@
 
 <button type="button" class="card order-card @(Order.Status == OrderStatus.Ready ? "ready" : null)" data-testid="order-card" data-status="@Order.Status" @onclick="OnClick">
     <div class="order-card-head">
-        <b class="order-card-title">#@Order.OrderNumber · @Order.TableCode</b>
+        <b class="order-card-title">#@Order.OrderNumber · @(Order.SeatingLabel ?? Order.TableCode)</b>
         @if (Order.OrderType is OrderType.Takeaway or OrderType.Delivery)
         {
             <StatusBadge Display="StatusPresentation.For(Order.OrderType)" />

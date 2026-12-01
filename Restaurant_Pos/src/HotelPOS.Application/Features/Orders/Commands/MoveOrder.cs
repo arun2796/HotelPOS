@@ -135,6 +135,20 @@ internal sealed class MoveOrderHandler : ICommandHandler<MoveOrderCommand, Order
 
         if (oldTable is not null && oldTable.Id != targetTable.Id)
         {
+            var usedLetters = await _db.Orders.AsNoTracking()
+                .Where(o => o.TableId == targetTable.Id
+                    && o.Id != order.Id
+                    && o.BillLetter != null
+                    && o.Status != OrderStatus.Paid
+                    && o.Status != OrderStatus.Completed
+                    && o.Status != OrderStatus.Cancelled)
+                .Select(o => o.BillLetter)
+                .ToListAsync(cancellationToken);
+            if (string.IsNullOrWhiteSpace(order.BillLetter) || usedLetters.Contains(order.BillLetter, StringComparer.OrdinalIgnoreCase))
+            {
+                order.SetBillLetter(BillLetterHelper.FirstAvailableLetter(targetTable.Capacity, usedLetters));
+            }
+
             var otherOpen = await _db.Orders
                 .Where(o => o.TableId == oldTable.Id && o.Id != order.Id && o.Status != OrderStatus.Completed && o.Status != OrderStatus.Cancelled)
                 .OrderBy(o => o.Id)
@@ -150,6 +164,19 @@ internal sealed class MoveOrderHandler : ICommandHandler<MoveOrderCommand, Order
             else
             {
                 oldTable.DetachOrder(keepGuestsSeated: false);
+            }
+        }
+
+        var openBills = await _db.Bills
+            .Where(b => b.OrderId == order.Id && b.Status == BillStatus.Open)
+            .ToListAsync(cancellationToken);
+        if (openBills.Count > 0)
+        {
+            var currentChairNumbers = order.OrderChairs.Where(oc => oc.IsActive && oc.Chair is not null)
+                .Select(oc => oc.Chair!.Number).OrderBy(n => n).ToList();
+            foreach (var openBill in openBills)
+            {
+                openBill.StampSeatingLabel(order.OrderType, targetTable.Code, order.BillLetter, currentChairNumbers, updateTableCode: true);
             }
         }
 

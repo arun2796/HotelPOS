@@ -36,6 +36,11 @@ internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
 
         var inactive = string.Join(", ", new[] { OrderStatus.Paid, OrderStatus.Completed, OrderStatus.Cancelled }.Select(s => (int)s));
         builder.HasIndex(o => o.TableId).IsUnique(false).HasFilter($"\"TableId\" IS NOT NULL AND \"Status\" NOT IN ({inactive})").HasDatabaseName("IX_Orders_TableId_Active");
+        builder.Property(o => o.BillLetter).HasMaxLength(2);
+        builder.HasIndex(o => new { o.TableId, o.BillLetter })
+            .IsUnique()
+            .HasFilter($"\"TableId\" IS NOT NULL AND \"BillLetter\" IS NOT NULL AND \"Status\" NOT IN ({inactive})")
+            .HasDatabaseName("IX_Orders_TableId_BillLetter_Active");
         builder.HasIndex(o => o.Status);
         builder.HasIndex(o => o.OrderType);
         builder.HasIndex(o => new { o.WaiterId, o.CreatedAt });

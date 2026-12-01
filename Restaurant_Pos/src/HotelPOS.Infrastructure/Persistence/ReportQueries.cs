@@ -212,7 +212,12 @@ public sealed class ReportQueries : IReportQueries
 
     public async Task<IReadOnlyList<CancelledOrderRowDto>> CancellationsAsync(ReportWindow window, CancellationToken cancellationToken) =>
         await _db.Database.SqlQuery<CancelledOrderRowDto>($"""
-            SELECT o."OrderNumber" AS "OrderNumber", t."Code" AS "TableCode", w."DisplayName" AS "WaiterName",
+            SELECT o."OrderNumber" AS "OrderNumber", t."Code" AS "TableCode",
+                   o."BillLetter" AS "Bill",
+                   (SELECT STRING_AGG(c."Number"::text, ',' ORDER BY c."Number")
+                    FROM "OrderChairs" oc JOIN "Chairs" c ON c."Id" = oc."ChairId"
+                    WHERE oc."OrderId" = o."Id") AS "Chairs",
+                   w."DisplayName" AS "WaiterName",
                    o."CancelledAt" AS "CancelledAtUtc", cb."DisplayName" AS "CancelledBy", o."CancelReason" AS "CancelReason",
                    (SELECT COALESCE(SUM(oi."Quantity"), 0) FROM "OrderItems" oi WHERE oi."OrderId" = o."Id")::int AS "Items",
                    (SELECT COALESCE(SUM(oi."UnitPrice" * oi."Quantity"), 0) FROM "OrderItems" oi WHERE oi."OrderId" = o."Id") AS "ApproxAmount"
@@ -227,6 +232,7 @@ public sealed class ReportQueries : IReportQueries
     public async Task<IReadOnlyList<DiscountRowDto>> DiscountsAsync(ReportWindow window, CancellationToken cancellationToken) =>
         await _db.Database.SqlQuery<DiscountRowDto>($"""
             SELECT b."InvoiceNumber" AS "InvoiceNumber", b."TableCode" AS "TableCode",
+                   b."BillLetter" AS "Bill", b."ChairNumbersCsv" AS "Chairs",
                    COALESCE(d."Name", b."DiscountReason", 'Manual') AS "Discount",
                    CASE b."DiscountType" WHEN 1 THEN 'Percent' WHEN 2 THEN 'Fixed' ELSE '' END AS "Type",
                    COALESCE(b."DiscountValue", 0) AS "Value", b."Subtotal" AS "Subtotal", b."DiscountAmount" AS "Amount",

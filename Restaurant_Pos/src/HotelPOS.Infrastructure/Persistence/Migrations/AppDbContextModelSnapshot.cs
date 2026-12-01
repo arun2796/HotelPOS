@@ -324,10 +324,18 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("BillLetter")
+                        .HasMaxLength(2)
+                        .HasColumnType("character varying(2)");
+
                     b.Property<int>("BillNumber")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer")
                         .HasDefaultValueSql("nextval('\"BillNumbers\"')");
+
+                    b.Property<string>("ChairNumbersCsv")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
 
                     b.Property<DateTime?>("ClaimExpiresAt")
                         .HasColumnType("timestamp(3) with time zone");
@@ -434,6 +442,10 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("xid")
                         .HasColumnName("xmin");
+
+                    b.Property<string>("SeatingLabelSnapshot")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
 
                     b.Property<decimal?>("ServiceChargeAmount")
                         .HasPrecision(18, 2)
@@ -2708,6 +2720,10 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("BillLetter")
+                        .HasMaxLength(2)
+                        .HasColumnType("character varying(2)");
+
                     b.Property<DateTime?>("BillRequestedAt")
                         .HasColumnType("timestamp(3) with time zone");
 
@@ -2825,6 +2841,11 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                     b.HasIndex("TableId")
                         .HasDatabaseName("IX_Orders_TableId_Active")
                         .HasFilter("\"TableId\" IS NOT NULL AND \"Status\" NOT IN (9, 10, 11)");
+
+                    b.HasIndex("TableId", "BillLetter")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Orders_TableId_BillLetter_Active")
+                        .HasFilter("\"TableId\" IS NOT NULL AND \"BillLetter\" IS NOT NULL AND \"Status\" NOT IN (9, 10, 11)");
 
                     b.HasIndex("WaiterId", "CreatedAt");
 

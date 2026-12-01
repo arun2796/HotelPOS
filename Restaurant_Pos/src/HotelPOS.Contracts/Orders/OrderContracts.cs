@@ -40,6 +40,7 @@ public sealed record CreateOrderRequest
 {
     public OrderType OrderType { get; init; } = OrderType.DineIn;
     public int? TableId { get; init; }
+    public string? BillLetter { get; init; }
     public int GuestCount { get; init; }
     public string? Notes { get; init; }
     public string? CustomerName { get; init; }
@@ -98,6 +99,9 @@ public sealed record OrderSummaryDto
     public OrderType OrderType { get; init; }
     public int? TableId { get; init; }
     public string TableCode { get; init; } = string.Empty;
+    public string? BillLetter { get; init; }
+    public IReadOnlyList<int> ChairNumbers { get; init; } = Array.Empty<int>();
+    public string? SeatingLabel { get; init; }
     public string? CustomerName { get; init; }
     public string? CustomerPhone { get; init; }
     public int WaiterId { get; init; }
@@ -117,6 +121,9 @@ public sealed record OrderDetailDto
     public OrderType OrderType { get; init; }
     public int? TableId { get; init; }
     public string TableCode { get; init; } = string.Empty;
+    public string? BillLetter { get; init; }
+    public IReadOnlyList<int> ChairNumbers { get; init; } = Array.Empty<int>();
+    public string? SeatingLabel { get; init; }
     public string? CustomerName { get; init; }
     public string? CustomerPhone { get; init; }
     public string? DeliveryAddress { get; init; }
@@ -139,7 +146,6 @@ public sealed record OrderDetailDto
 
     public bool CanModify { get; init; }
     public IReadOnlyList<Floor.OrderChairDto> Chairs { get; init; } = Array.Empty<Floor.OrderChairDto>();
-    public IReadOnlyList<int> ChairNumbers { get; init; } = Array.Empty<int>();
     public string? LockedByWaiterName { get; init; }
     public string RowVersion { get; init; } = string.Empty;
 }

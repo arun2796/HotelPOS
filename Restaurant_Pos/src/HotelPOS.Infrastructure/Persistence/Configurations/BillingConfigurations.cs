@@ -61,6 +61,9 @@ internal sealed class BillConfiguration : IEntityTypeConfiguration<Bill>
         builder.HasIndex(b => b.SettledAt);
 
         builder.Property(b => b.TableCode).HasMaxLength(20).IsRequired();
+        builder.Property(b => b.BillLetter).HasMaxLength(2);
+        builder.Property(b => b.ChairNumbersCsv).HasMaxLength(64);
+        builder.Property(b => b.SeatingLabelSnapshot).HasMaxLength(100);
         builder.Property(b => b.DiscountValue).HasPrecision(18, 2);
         builder.Property(b => b.DiscountReason).HasMaxLength(BillingLimits.ReasonMaxLength);
         builder.Property(b => b.VoidReason).HasMaxLength(BillingLimits.ReasonMaxLength);

@@ -1,10 +1,10 @@
 # HotelPOS Implementation State
 
-- **Last Updated:** 2026-11-30T23:58+05:30
+- **Last Updated:** 2026-12-01T12:38+05:30
 - **Branch:** `jeeva`
 - **Baseline Commit:** `ba4442f` (from `b2fedaf` + `.chatgpt/audit/`)
 - **Database Environment:** Local PostgreSQL on port `2818` (`HOTELPOS_TEST_POSTGRES` derived from `HotelPOS.Api` user secrets)
-- **Overall Status:** **AUTOMATED TEST VERIFIED (All Phases A–H complete within local workstation capabilities; hardware/device/installer UAT pending)**
+- **Overall Status:** **AUTOMATED TEST VERIFIED (Phases A–J complete within local workstation capabilities; printer hardware, device demos, UAT, and clean-VM install pending)**
 
 ## Phase Completion Summary
 
@@ -18,3 +18,5 @@
 | Phase F | `HPOS-F006` (Cash/UPI/Card Shift Reconciliation, Method Refunds, X/Z, Manager Dashboard & Day-End Reports) | **AUTOMATED TEST VERIFIED** | `ShiftReconciliationApiTests`, `ShiftReconciliationViewModelTests`, `DashboardViewModelTests`, `CashApiTests`, `DayEndApiTests` passed |
 | Phase G | Scenario H (`FullBusinessDayScenarioTests`), Full Release Build, Android Build, Vulnerability Scan, 5-Project Test Suite, Screenshot Inspection | **AUTOMATED TEST VERIFIED** (Physical Device/Printer/Installer Pending) | `HotelPOS.sln` Release build 0 errors; `1826` passed, `0` failed, `2` skipped (baseline live-server-only) |
 | Phase H | `HPOS-F007` (Table -> Chair -> Order System: Chair schema/backfill, `ChairPicker.razor`, `FloorMap.razor`, Admin Table Setup, join/split/merge/move, KOT chairs format, reservations + waiting list + grace auto-release, order lock, offline guard, floor/chair/waiter reports) | **AUTOMATED TEST VERIFIED** (Device/Printer/Live Multi-Terminal UAT Pending) | `HotelPOS.sln` Release build 0 errors; `HotelPOS.Android` Release 0 warnings/0 errors; `1833` passed, `0` failed, `2` skipped (`TableChairOrderAcceptanceTests` 5/5, `WaiterScreensTests` 41/41) |
+| Phase I | `HPOS-F008` (Table -> Bill Letter -> Chair Seating: `Order.BillLetter` + `IX_Orders_TableId_BillLetter_Active`, idempotent migration `Phase35_TableBillLetterChairSeating` + `01A..01F` backfill, multi-waiter privacy, concurrency conflict, `ChairStatusChanged` with letter/chairs, Pre-Payment Bill `Table`/`Bill`/`Chairs` lines, sketch-6 `ChairPicker.razor`) | **AUTOMATED TEST VERIFIED** (Device Demos, UAT & Clean-VM Install Pending) | `Domain.Tests` 448/448, `Application.Tests` 350/350, `Client.Tests` 267/267 (`WaiterScreensTests` 41/41), `Api.Tests` 265/265 (`TableBillLetterChairSeatingTests` 3/3, `ReconciliationApiTests` 2/2), `HotelPOS.Android` Release 0 warnings/0 errors; `Desktop.Tests` not re-run (Desktop build locked by running instance) |
+| Phase J | `HPOS-F009` (Seating Label on All Documents: single-source `SeatingLabel`, persisted `Bill.BillLetter`/`ChairNumbersCsv`/`SeatingLabelSnapshot` + `Phase36_BillSeatingLabel`, Pre-Payment/Invoice/Receipt/Reprints/KOTs/Split-Merge-Move/Orders UI/CSV+PDF Reports/`EscPosRenderer` 58mm & 80mm/`QuestPdfRenderer`, Takeaway/Delivery hidden) | **AUTOMATED TEST VERIFIED** (Printer Hardware, Device Demos, UAT & Clean-VM Install Pending) | Post-final-edit: `Api.Tests` (`SeatingLabelDocumentsTests`, `TableBillLetterChairSeatingTests`, `BillingApiTests`, `PrePaymentBillingAndIdempotencyApiTests`, `PrintApiTests`, `SplitBillApiTests`) 39/39, `Api.Tests` (`OrdersApiTests`, `KitchenApiTests`, `ReportsApiTests`) 28/28, `Application.Tests` (`Billing\|Kitchen\|Print`) 59/59, `Desktop.Tests` (`EscPosRendererTests`) 11/11; pre-final-edit `WaiterScreensTests` 41/41 |

@@ -107,6 +107,7 @@ internal sealed class CreateOrderHandler : ICommandHandler<CreateOrderCommand, O
         }
 
         Table? table = null;
+        string? normalizedBillLetter = BillLetterHelper.Normalize(request.BillLetter);
         var hasChairSelection = request.ChairIds.Count > 0 || request.ChairNumbers.Count > 0;
         if (request.OrderType == OrderType.DineIn)
         {
@@ -116,11 +117,44 @@ internal sealed class CreateOrderHandler : ICommandHandler<CreateOrderCommand, O
                 return AppErrors.Validation("tableId", "The selected table does not exist.");
             }
 
-            if (hasChairSelection)
+            if (normalizedBillLetter is not null)
+            {
+                var allowedLetters = BillLetterHelper.LettersForCapacity(table.Capacity);
+                if (!allowedLetters.Contains(normalizedBillLetter, StringComparer.OrdinalIgnoreCase))
+                {
+                    return AppErrors.Validation("billLetter", $"Bill letter '{normalizedBillLetter}' is not valid for Table {table.Code} ({table.Capacity} chairs).");
+                }
+
+                var letterTaken = await _db.Orders.AsNoTracking()
+                    .AnyAsync(o => o.TableId == table.Id
+                        && o.BillLetter == normalizedBillLetter
+                        && o.Status != OrderStatus.Paid
+                        && o.Status != OrderStatus.Completed
+                        && o.Status != OrderStatus.Cancelled, cancellationToken);
+                if (letterTaken)
+                {
+                    return new AppError(Contracts.Common.ErrorCodes.ConcurrencyConflict, $"Bill {normalizedBillLetter} on Table {table.Code} was just taken.");
+                }
+            }
+
+            if (hasChairSelection || normalizedBillLetter is not null)
             {
                 if (!table.IsActive || table.IsMerged || table.Status == TableStatus.OutOfService)
                 {
                     return AppErrors.TableNotAvailable(table.Code, TableMapping.ToDto(table));
+                }
+
+                if (normalizedBillLetter is null)
+                {
+                    var usedLetters = await _db.Orders.AsNoTracking()
+                        .Where(o => o.TableId == table.Id
+                            && o.BillLetter != null
+                            && o.Status != OrderStatus.Paid
+                            && o.Status != OrderStatus.Completed
+                            && o.Status != OrderStatus.Cancelled)
+                        .Select(o => o.BillLetter)
+                        .ToListAsync(cancellationToken);
+                    normalizedBillLetter = BillLetterHelper.FirstAvailableLetter(table.Capacity, usedLetters);
                 }
             }
             else
@@ -134,6 +168,16 @@ internal sealed class CreateOrderHandler : ICommandHandler<CreateOrderCommand, O
                 {
                     return AppErrors.TableNotAvailable(table.Code, TableMapping.ToDto(table));
                 }
+
+                var usedLetters = await _db.Orders.AsNoTracking()
+                    .Where(o => o.TableId == table.Id
+                        && o.BillLetter != null
+                        && o.Status != OrderStatus.Paid
+                        && o.Status != OrderStatus.Completed
+                        && o.Status != OrderStatus.Cancelled)
+                    .Select(o => o.BillLetter)
+                    .ToListAsync(cancellationToken);
+                normalizedBillLetter = BillLetterHelper.FirstAvailableLetter(table.Capacity, usedLetters);
             }
 
             var seats = table.Capacity + await _db.Tables.Where(t => t.MergedIntoTableId == table.Id).SumAsync(t => t.Capacity, cancellationToken);
@@ -169,6 +213,7 @@ internal sealed class CreateOrderHandler : ICommandHandler<CreateOrderCommand, O
             : new Order(request.OrderType, _orders.UserId, request.GuestCount, request.Notes,
                 request.CustomerName, request.CustomerPhone, request.DeliveryAddress, request.DeliveryNotes);
 
+        order.SetBillLetter(normalizedBillLetter);
         order.ReplaceDraftItems(items.Value);
         _stock.LinkPending(order);
         order.RecordCreationKey(command.IdempotencyKey);
@@ -215,7 +260,12 @@ internal sealed class CreateOrderHandler : ICommandHandler<CreateOrderCommand, O
         catch (DbUpdateException ex) when (ex.InnerException?.Message.Contains("IX_OrderChairs_ChairId_Active", StringComparison.OrdinalIgnoreCase) == true)
         {
             _db.ChangeTracker.Clear();
-            return new AppError(Contracts.Common.ErrorCodes.ConcurrencyConflict, "One or more selected chairs are already occupied by another order.");
+            return new AppError(Contracts.Common.ErrorCodes.ConcurrencyConflict, "Chair was just taken by another waiter.");
+        }
+        catch (DbUpdateException ex) when (ex.InnerException?.Message.Contains("IX_Orders_TableId_BillLetter_Active", StringComparison.OrdinalIgnoreCase) == true)
+        {
+            _db.ChangeTracker.Clear();
+            return new AppError(Contracts.Common.ErrorCodes.ConcurrencyConflict, $"Bill {normalizedBillLetter} was just taken by another waiter.");
         }
         catch (DbUpdateConcurrencyException)
         {

@@ -96,6 +96,7 @@ else
                 <ChairPicker Table="_table"
                              SelectedChairIds="_selectedChairIds"
                              SelectedChairIdsChanged="OnSelectedChairsChanged"
+                             @bind-SelectedBillLetter="_selectedBillLetter"
                              ActiveOrderId="EffectiveOrderId"
                              ActiveItemChairId="_activeItemChairId"
                              SelectionMode="@(EffectiveOrderId is null)"
@@ -280,6 +281,8 @@ else
 
     private TableDto? _table;
     private readonly HashSet<int> _selectedChairIds = new();
+    private string? _selectedBillLetter;
+    private string? _activeOrderBillLetter;
     private int? _activeItemChairId;
     private int? _activeOrderNumber;
     private IReadOnlyList<int> _activeOrderChairNumbers = Array.Empty<int>();
@@ -403,12 +406,14 @@ else
         if (_orderType == OrderType.DineIn && _tableCode is not null)
         {
             var chairs = EffectiveOrderId is not null ? ActiveOrderChairNumbers : SelectedChairNumbers;
-            if (chairs.Count > 0 || _activeOrderNumber is not null)
+            var activeLetter = EffectiveOrderId is not null ? _activeOrderBillLetter : _selectedBillLetter;
+            if (chairs.Count > 0 || _activeOrderNumber is not null || !string.IsNullOrWhiteSpace(activeLetter))
             {
-                var parts = new List<string> { $"Table {_tableCode}" };
-                if (chairs.Count > 0)
+                var seating = HotelPOS.Contracts.Floor.SeatingLabel.Create(_tableCode, activeLetter, chairs);
+                var parts = new List<string>();
+                if (!seating.IsEmpty)
                 {
-                    parts.Add($"Chairs {string.Join(",", chairs)}");
+                    parts.Add(seating.FormatHeader());
                 }
 
                 if (_activeOrderNumber is { } ordNo)
@@ -522,6 +527,7 @@ else
     {
         _orderRowVersion = order.RowVersion;
         _activeOrderNumber = order.OrderNumber;
+        _activeOrderBillLetter = order.BillLetter;
         _activeOrderChairNumbers = order.ChairNumbers.Count > 0
             ? order.ChairNumbers
             : order.Chairs.Select(c => c.ChairNumber).OrderBy(n => n).ToList();
@@ -795,6 +801,7 @@ else
                 {
                     OrderType = _orderType,
                     TableId = _orderType == OrderType.DineIn ? TableId : null,
+                    BillLetter = _orderType == OrderType.DineIn ? (_selectedBillLetter ?? _table?.AvailableBillLetters.FirstOrDefault()) : null,
                     ChairIds = _orderType == OrderType.DineIn ? _selectedChairIds.ToList() : Array.Empty<int>(),
                     ChairNumbers = _orderType == OrderType.DineIn ? SelectedChairNumbers : Array.Empty<int>(),
                     CustomerName = _orderType == OrderType.Delivery ? _customerName : null,
@@ -895,6 +902,7 @@ else
                 {
                     OrderType = _orderType,
                     TableId = _orderType == OrderType.DineIn ? TableId : null,
+                    BillLetter = _orderType == OrderType.DineIn ? (_selectedBillLetter ?? _table?.AvailableBillLetters.FirstOrDefault()) : null,
                     ChairIds = _orderType == OrderType.DineIn ? _selectedChairIds.ToList() : Array.Empty<int>(),
                     ChairNumbers = _orderType == OrderType.DineIn ? SelectedChairNumbers : Array.Empty<int>(),
                     CustomerName = _orderType == OrderType.Delivery ? _customerName : null,

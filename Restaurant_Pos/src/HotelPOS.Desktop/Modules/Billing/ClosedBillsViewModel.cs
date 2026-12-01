@@ -100,7 +100,7 @@ public sealed partial class ClosedBillsViewModel : ViewModelBase, INavigationAwa
     public bool HasDetail => Detail is not null;
 
     public string DetailTitle => Detail is null ? string.Empty
-        : $"{Detail.InvoiceNumber ?? "Bill " + Detail.BillNumber} · Table {Detail.TableCode} · Order #{Detail.OrderNumber}";
+        : $"{Detail.InvoiceNumber ?? "Bill " + Detail.BillNumber} · {Detail.SeatingLabel ?? $"Table {Detail.TableCode}"} · Order #{Detail.OrderNumber}";
 
     public IReadOnlyList<string> DetailLines => Detail?.Items.Select(i => $"{i.Quantity} × {i.DisplayName}   {Money.Format(i.LineSubtotal)}").ToList()
         ?? new List<string>();

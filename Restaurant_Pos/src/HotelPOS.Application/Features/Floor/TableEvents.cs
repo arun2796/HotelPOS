@@ -41,10 +41,13 @@ public sealed class TableEvents
         int? orderId = null,
         int? orderNumber = null,
         string? waiterName = null,
-        int? reservationId = null)
+        int? reservationId = null,
+        string? billLetter = null)
     {
+        var list = chairs.ToList();
+        var chairNumbers = list.Select(c => c.Number).OrderBy(n => n).ToList();
         var now = _clock.UtcNow;
-        foreach (var chair in chairs)
+        foreach (var chair in list)
         {
             await _realtime.PublishAsync(HubEvents.ChairStatusChanged, new ChairStatusChangedEvent
             {
@@ -53,12 +56,15 @@ public sealed class TableEvents
                 EntityVersion = RowVersions.Encode(chair.RowVersion),
                 TableId = chair.TableId,
                 TableCode = tableCode,
+                BillLetter = billLetter,
+                ChairNumbers = chairNumbers,
                 ChairId = chair.Id,
                 ChairNumber = chair.Number,
                 Status = chair.Status,
-                OrderId = orderId,
-                OrderNumber = orderNumber,
-                WaiterName = waiterName,
+                // Never broadcast order number or waiter details over the public hub event.
+                OrderId = null,
+                OrderNumber = null,
+                WaiterName = null,
                 ReservationId = reservationId,
             }, RealtimeAudience.All, CancellationToken.None);
         }

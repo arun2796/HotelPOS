@@ -86,7 +86,7 @@ internal sealed class ChairLifecycle
             var chairNum = selected.First(c => c.Id == blocker.ChairId).Number;
             return new AppError(
                 ErrorCodes.ConcurrencyConflict,
-                $"Chair {chairNum} on table {table.Code} is already occupied by Order #{blocker.OrderNumber} ({holderName}).");
+                $"Chair {chairNum} was just taken on table {table.Code}.");
         }
 
         var blockedByStatus = selected.FirstOrDefault(c => c.IsInUse && !_db.OrderChairs.Local.Any(oc => oc.ChairId == c.Id && oc.OrderId == order.Id && oc.IsActive));
@@ -98,7 +98,7 @@ internal sealed class ChairLifecycle
             {
                 return new AppError(
                     ErrorCodes.ConcurrencyConflict,
-                    $"Chair {blockedByStatus.Number} on table {table.Code} is {blockedByStatus.Status} and unavailable.");
+                    $"Chair {blockedByStatus.Number} was just taken on table {table.Code} ({blockedByStatus.Status}).");
             }
         }
 
@@ -115,7 +115,7 @@ internal sealed class ChairLifecycle
             }
         }
 
-        _afterCommit.Enqueue(() => _tableEvents.PublishChairChangesAsync(selected, table.Code, order.Id, order.OrderNumber, waiterName));
+        _afterCommit.Enqueue(() => _tableEvents.PublishChairChangesAsync(selected, table.Code, order.Id, order.OrderNumber, waiterName, billLetter: order.BillLetter));
         return selected;
     }
 
@@ -224,7 +224,7 @@ internal sealed class ChairLifecycle
 
         if (releasedChairs.Count > 0 && table is not null)
         {
-            _afterCommit.Enqueue(() => _tableEvents.PublishChairChangesAsync(releasedChairs, table.Code));
+            _afterCommit.Enqueue(() => _tableEvents.PublishChairChangesAsync(releasedChairs, table.Code, billLetter: order.BillLetter));
         }
     }
 }

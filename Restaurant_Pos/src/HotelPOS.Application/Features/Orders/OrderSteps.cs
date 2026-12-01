@@ -31,6 +31,13 @@ internal sealed class OrderSteps
 
     private bool MayEditAny => _currentUser.HasPermission(Permissions.OrdersEditAny);
 
+    public bool IsWaiterOnly => _currentUser.IsInRole(Roles.Waiter)
+        && !_currentUser.IsInRole(Roles.Cashier)
+        && !_currentUser.IsInRole(Roles.Manager)
+        && !_currentUser.IsInRole(Roles.Admin);
+
+    public Task<bool> IsAnyWaiterEditAllowedAsync(CancellationToken cancellationToken) => AnyWaiterMayEditAsync(cancellationToken);
+
     public IQueryable<Order> WithItems() =>
         _db.Orders.Include(o => o.Table).Include(o => o.OrderChairs).ThenInclude(oc => oc.Chair).Include(o => o.Items).ThenInclude(i => i.Modifiers);
 
@@ -119,8 +126,23 @@ internal sealed class OrderSteps
         return ToDetail(order, waiterName, await CanModifyAsync(order, cancellationToken), tickets, stations) with { Bill = bill };
     }
 
-    public async Task<OrderSummaryDto?> SummaryAsync(int orderId, CancellationToken cancellationToken) =>
-        await Summaries(_db.Orders.AsNoTracking().Where(o => o.Id == orderId)).FirstOrDefaultAsync(cancellationToken);
+    public async Task<OrderSummaryDto?> SummaryAsync(int orderId, CancellationToken cancellationToken)
+    {
+        var list = await SummariesAsync(_db.Orders.AsNoTracking().Where(o => o.Id == orderId), cancellationToken);
+        return list.FirstOrDefault();
+    }
+
+    public async Task<List<OrderSummaryDto>> SummariesAsync(IQueryable<Order> orders, CancellationToken cancellationToken)
+    {
+        var list = await Summaries(orders).ToListAsync(cancellationToken);
+        return list.Select(StampSummarySeating).ToList();
+    }
+
+    private static OrderSummaryDto StampSummarySeating(OrderSummaryDto dto)
+    {
+        var seating = HotelPOS.Contracts.Floor.SeatingLabel.FromOrder(dto.OrderType, dto.TableCode, dto.BillLetter, dto.ChairNumbers);
+        return seating.IsEmpty ? dto : dto with { SeatingLabel = seating.FormatHeader() };
+    }
 
     public IQueryable<OrderSummaryDto> Summaries(IQueryable<Order> orders) =>
         orders.Select(o => new OrderSummaryDto
@@ -130,6 +152,8 @@ internal sealed class OrderSteps
             OrderType = o.OrderType,
             TableId = o.TableId,
             TableCode = o.Table != null ? o.Table.Code : (o.OrderType == OrderType.Takeaway ? "TA-" + o.OrderNumber : (o.OrderType == OrderType.Delivery ? "DL-" + o.OrderNumber : string.Empty)),
+            BillLetter = o.BillLetter,
+            ChairNumbers = o.OrderChairs.Where(oc => oc.IsActive && oc.Chair != null).OrderBy(oc => oc.Chair!.Number).Select(oc => oc.Chair!.Number).ToList(),
             CustomerName = o.CustomerName,
             CustomerPhone = o.CustomerPhone,
             WaiterId = o.WaiterId,
@@ -173,6 +197,14 @@ internal sealed class OrderSteps
             OrderType = order.OrderType,
             TableId = order.TableId,
             TableCode = OrderChannels.TableLabel(order.OrderType, order.OrderNumber, order.Table?.Code),
+            BillLetter = order.BillLetter,
+            SeatingLabel = HotelPOS.Contracts.Floor.SeatingLabel.FromOrder(
+                order.OrderType,
+                order.Table?.Code,
+                order.BillLetter,
+                order.OrderChairs.Where(oc => oc.IsActive && oc.Chair != null).Select(oc => oc.Chair!.Number).OrderBy(n => n).ToList()) is { IsEmpty: false } sl
+                ? sl.FormatHeader()
+                : null,
             CustomerName = order.CustomerName,
             CustomerPhone = order.CustomerPhone,
             DeliveryAddress = order.DeliveryAddress,

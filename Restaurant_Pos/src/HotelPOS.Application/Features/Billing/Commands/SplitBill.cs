@@ -70,6 +70,11 @@ internal sealed class SplitBillHandler : ICommandHandler<SplitBillCommand, BillD
                 }
 
                 var baseCode = OrderChannels.TableLabel(order.OrderType, order.OrderNumber, table?.Code);
+                var activeChairs = await _db.OrderChairs.AsNoTracking()
+                    .Where(oc => oc.OrderId == order.Id && oc.IsActive)
+                    .OrderBy(oc => oc.Chair!.Number)
+                    .Select(oc => oc.Chair!.Number)
+                    .ToListAsync(cancellationToken);
                 var roundOff = await _bills.RoundOffAsync(cancellationToken);
                 var next = live.Max();
                 var created = new List<Bill>();
@@ -77,6 +82,7 @@ internal sealed class SplitBillHandler : ICommandHandler<SplitBillCommand, BillD
                 {
                     var sibling = bill.SplitOff(part.BillItemIds, ++next, roundOff);
                     sibling.LabelPart(baseCode, sibling.SplitIndex);
+                    sibling.StampSeatingLabel(order.OrderType, table?.Code, order.BillLetter, activeChairs);
                     _db.Bills.Add(sibling);
                     created.Add(sibling);
                 }
@@ -85,6 +91,7 @@ internal sealed class SplitBillHandler : ICommandHandler<SplitBillCommand, BillD
                 if (bill.SplitIndex == 0 && live.Count == 1)
                 {
                     bill.LabelPart(baseCode, 0);
+                    bill.StampSeatingLabel(order.OrderType, table?.Code, order.BillLetter, activeChairs);
                 }
 
                 _audit.Add(AuditActions.BillSplit, nameof(Bill), bill.Id.ToString(CultureInfo.InvariantCulture), newValues: new

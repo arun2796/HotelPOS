@@ -52,6 +52,9 @@ public sealed class Bill : BaseEntity, IHasRowVersion
     public string? InvoiceNumber { get; private set; }
     public int OrderId { get; private set; }
     public string TableCode { get; private set; } = string.Empty;
+    public string? BillLetter { get; private set; }
+    public string? ChairNumbersCsv { get; private set; }
+    public string? SeatingLabelSnapshot { get; private set; }
     public int WaiterId { get; private set; }
     public BillStatus Status { get; private set; }
     public PaymentStatus PaymentStatus { get; private set; }
@@ -270,6 +273,27 @@ public sealed class Bill : BaseEntity, IHasRowVersion
         {
             WaiterId = waiterId;
         }
+    }
+
+    public void StampSeatingLabel(OrderType orderType, string? tableCode, string? billLetter, IEnumerable<int>? chairs, bool updateTableCode = false)
+    {
+        var label = HotelPOS.Contracts.Floor.SeatingLabel.FromOrder(orderType, tableCode, billLetter, chairs);
+        if (updateTableCode && !string.IsNullOrWhiteSpace(tableCode))
+        {
+            TableCode = tableCode;
+        }
+
+        if (label.IsEmpty)
+        {
+            BillLetter = null;
+            ChairNumbersCsv = null;
+            SeatingLabelSnapshot = null;
+            return;
+        }
+
+        BillLetter = label.BillLetter;
+        ChairNumbersCsv = label.Chairs.Count > 0 ? HotelPOS.Contracts.Floor.SeatingLabel.ChairsCsv(label.Chairs) : null;
+        SeatingLabelSnapshot = label.FormatHeader();
     }
 
     // Decides the GSTR-1 table of this bill from its customer, place of supply and value. Called when the customer

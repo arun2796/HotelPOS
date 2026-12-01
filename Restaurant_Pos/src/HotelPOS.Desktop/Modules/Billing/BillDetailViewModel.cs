@@ -477,7 +477,7 @@ public sealed partial class BillDetailViewModel : ViewModelBase, INavigationAwar
         {
             OrderType.Takeaway => $"Takeaway · Order #{Bill.OrderNumber}",
             OrderType.Delivery => $"Delivery · Order #{Bill.OrderNumber}",
-            _ => $"Table {Bill.TableCode} · Order #{Bill.OrderNumber}",
+            _ => $"{Bill.SeatingLabel ?? $"Table {Bill.TableCode}"} · Order #{Bill.OrderNumber}",
         };
 
     public string Subtitle => Bill is null ? string.Empty

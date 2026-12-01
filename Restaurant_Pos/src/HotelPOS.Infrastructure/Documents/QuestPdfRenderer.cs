@@ -85,13 +85,22 @@ public sealed class QuestPdfRenderer : IPdfRenderer
                 column.Spacing(roll ? 4 : 6);
                 column.Item().Element(c => Letterhead(c, roll, layout, document.LogoPng, document.RestaurantName, null, null, null));
                 column.Item().Element(c => Title(c, document.IsRefund ? "REFUND" : "PAYMENT RECEIPT", document.CopyLabel, roll));
-                column.Item().Element(c => Facts(c, roll, new[]
+                var receiptSeating = HotelPOS.Contracts.Floor.SeatingLabel.Create(document.TableCode, document.BillLetter, document.ChairNumbers);
+                var receiptFacts = new List<(string Label, string Value)>
                 {
                     ("Invoice", document.InvoiceNumber ?? "-"),
-                    ("Table", document.TableCode),
-                    ("Order", "#" + document.OrderNumber.ToString(CultureInfo.InvariantCulture)),
-                    ("Date", Local(document.PaidAtUtc)),
-                }));
+                };
+                if (!receiptSeating.IsEmpty)
+                {
+                    receiptFacts.Add(("Seating", receiptSeating.FormatHeader()));
+                    foreach (var row in receiptSeating.FormatDetailRows())
+                    {
+                        receiptFacts.Add(row);
+                    }
+                }
+                receiptFacts.Add(("Order", "#" + document.OrderNumber.ToString(CultureInfo.InvariantCulture)));
+                receiptFacts.Add(("Date", Local(document.PaidAtUtc)));
+                column.Item().Element(c => Facts(c, roll, receiptFacts));
                 column.Item().BorderTop(1).BorderBottom(1).BorderColor(Rule).PaddingVertical(6).Row(row =>
                 {
                     row.RelativeItem().Text(document.Method).Bold().FontSize(roll ? 12 : 14);
@@ -159,11 +168,14 @@ public sealed class QuestPdfRenderer : IPdfRenderer
                         .Text(document.CopyLabel).Bold().FontColor(Danger).FontSize(roll ? 9 : 11);
                 }
 
-                var facts = new List<(string Label, string Value)>
+                var kotSeating = HotelPOS.Contracts.Floor.SeatingLabel.Create(document.TableCode, document.BillLetter, document.ChairNumbers);
+                var facts = new List<(string Label, string Value)>();
+                if (!kotSeating.IsEmpty)
                 {
-                    ("Table", document.TableCode),
-                    ("Order", "#" + document.OrderNumber.ToString(CultureInfo.InvariantCulture)),
-                };
+                    facts.Add(("Seating", kotSeating.FormatHeader()));
+                    facts.AddRange(kotSeating.FormatDetailRows());
+                }
+                facts.Add(("Order", "#" + document.OrderNumber.ToString(CultureInfo.InvariantCulture)));
                 if (!string.IsNullOrWhiteSpace(document.SeatGroup))
                 {
                     facts.Add(("Seat group", document.SeatGroup));
@@ -431,13 +443,18 @@ public sealed class QuestPdfRenderer : IPdfRenderer
 
     private static void InvoiceFacts(IContainer container, InvoiceDocument invoice, TemplateLayout layout, bool roll)
     {
+        var seating = HotelPOS.Contracts.Floor.SeatingLabel.Create(invoice.TableCode, invoice.BillLetter, invoice.ChairNumbers);
         var facts = new List<(string, string)>
         {
             ("Invoice", invoice.InvoiceNumber ?? "(not finalized)"),
             ("Date", Local(invoice.IssuedAtUtc)),
-            ("Table", invoice.TableCode),
-            ("Order", "#" + invoice.OrderNumber.ToString(CultureInfo.InvariantCulture)),
         };
+        if (!seating.IsEmpty)
+        {
+            facts.Add(("Seating", !string.IsNullOrWhiteSpace(invoice.SeatingLabel) ? invoice.SeatingLabel! : seating.FormatHeader()));
+            facts.AddRange(seating.FormatDetailRows());
+        }
+        facts.Add(("Order", "#" + invoice.OrderNumber.ToString(CultureInfo.InvariantCulture)));
         if (layout.ShowWaiter && !string.IsNullOrWhiteSpace(invoice.WaiterName))
         {
             facts.Add(("Waiter", invoice.WaiterName));

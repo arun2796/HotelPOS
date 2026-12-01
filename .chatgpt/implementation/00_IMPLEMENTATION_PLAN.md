@@ -30,3 +30,13 @@
    - Step 4: Table join/unjoin, order split (by chair/equal/items), merge, move, incremental KOT with chair numbers, void Manager PIN + `AuditLog`.
    - Step 5: Chair/table reservations, waiting list, configurable grace-time auto-release (`Reserved` purple).
    - Step 6: `FloorMap.razor` (`A 2/4`, running bill), order lock banner, offline reconnection barrier, turnover/serve/chair/waiter revenue reports, and full acceptance tests.
+9. **Phase I — Table -> Bill Letter -> Chair Seating (`HPOS-F008`)**
+   - Data model & migration: `Order.BillLetter`, unique partial index `(TableId, BillLetter)` while open, `OrderChair` unique partial index while open, legacy `01A`..`01F` seat-code backfill without losing open orders or history.
+   - API & SignalR: table list with bill letters (`Free` / `Mine` / `Locked`) and chair states, lock chairs to a letter (creating draft order), multi-waiter privacy (non-owners see locked state without order number/items/amounts), concurrency conflict (`"Chair N was just taken"`), `ChairStatusChanged(table, letter, chairs, status)`.
+   - Pre-payment bill & printing: add `"Table: 01"`, `"Bill: A"`, `"Chairs: 1, 2"` lines, editable guests defaulting to chair count, optional chair-column setting (off by default), unchanged tax/rounding/invoice/discount math.
+   - UI (Blazor + Desktop Admin): table selector, bill-letter row + `"Available bills for Table 01: ..."`, sketch-accurate 6-chair layout (`C1,C2` bottom; `C3` right; `C4,C5` top; `C6` left), `"Lock chairs ... - Bill ... - Table ..."`, admin chair-count lock guard.
+   - Tests & evidence: full HPOS-F008 test matrix, regression suite, and updated implementation state/trackers.
+10. **Phase J — Seating Label on All Documents (`HPOS-F009`)**
+   - Single-source `SeatingLabel` (`Table`, `BillLetter`, `Chairs[]`) with `HeaderLine` (`"Table 01 - Bill A - Chairs 1,2"`), detail rows (`"Table: 01"`, `"Bill: A"`, `"Chairs: 1, 2"`), 58/80mm wrapping, and empty/hidden output for Takeaway/Delivery.
+   - Persist seating snapshot (`BillLetter`, `ChairNumbersCsv`, `SeatingLabelSnapshot`) on `Bill` at payment/finalization so paid invoices & reprints keep the original label even after later table moves.
+   - Apply consistently to Pre-Payment Bill, Final Tax Invoice, Paid Receipt, Reprints/Copies, KOTs (incl. `+ADD`), Split/Merge/Move bills, Orders list/detail/Add Items/Timeline, CSV/PDF reports/exports, and 58/80mm ESC/POS & PDF renderers.

@@ -226,6 +226,32 @@ internal sealed class SplitOrderHandler : ICommandHandler<SplitOrderCommand, Spl
                 return AppErrors.Validation("mode", "Unsupported split mode.");
         }
 
+        if (source.Table is { } splitTable && createdOrders.Count > 0)
+        {
+            var usedLetters = await _db.Orders.AsNoTracking()
+                .Where(o => o.TableId == splitTable.Id
+                    && o.BillLetter != null
+                    && o.Status != OrderStatus.Paid
+                    && o.Status != OrderStatus.Completed
+                    && o.Status != OrderStatus.Cancelled)
+                .Select(o => o.BillLetter!)
+                .ToListAsync(cancellationToken);
+            if (!string.IsNullOrWhiteSpace(source.BillLetter) && !usedLetters.Contains(source.BillLetter, StringComparer.OrdinalIgnoreCase))
+            {
+                usedLetters.Add(source.BillLetter);
+            }
+
+            foreach (var child in createdOrders)
+            {
+                var nextLetter = BillLetterHelper.FirstAvailableLetter(splitTable.Capacity, usedLetters);
+                if (!string.IsNullOrWhiteSpace(nextLetter))
+                {
+                    child.SetBillLetter(nextLetter);
+                    usedLetters.Add(nextLetter);
+                }
+            }
+        }
+
         await _db.SaveChangesAsync(cancellationToken);
 
         _audit.Add(AuditActions.OrderSplit, nameof(Order), source.Id.ToString(CultureInfo.InvariantCulture),
@@ -235,6 +261,7 @@ internal sealed class SplitOrderHandler : ICommandHandler<SplitOrderCommand, Spl
                 Mode = req.Mode.ToString(),
                 CreatedOrderNumbers = createdOrders.Select(c => c.OrderNumber).ToList(),
             });
+
         await _db.SaveChangesAsync(cancellationToken);
 
         _afterCommit.Enqueue(async () =>

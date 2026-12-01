@@ -123,6 +123,12 @@ internal sealed class RequestBillHandler : ICommandHandler<RequestBillCommand, B
                     i.Modifiers.Count == 0 ? null : string.Join(", ", i.Modifiers.Select(m => m.Name))))
                 .ToList();
             bill = new Bill(order, tableCode, lines, await _bills.RoundOffAsync(cancellationToken), requestKey, command.SplitBySeat);
+            var activeChairs = await _db.OrderChairs.AsNoTracking()
+                .Where(oc => oc.OrderId == order.Id && oc.IsActive)
+                .OrderBy(oc => oc.Chair!.Number)
+                .Select(oc => oc.Chair!.Number)
+                .ToListAsync(cancellationToken);
+            bill.StampSeatingLabel(order.OrderType, table?.Code, order.BillLetter, activeChairs);
         }
         catch (DomainException ex)
         {
@@ -188,6 +194,12 @@ internal sealed class RequestBillHandler : ICommandHandler<RequestBillCommand, B
                     {
                         var sibling = bill.SplitOff(group.Select(i => i.Id).ToList(), ++part, roundOff);
                         sibling.LabelPart(tableCode, sibling.SplitIndex);
+                        var siblingChairs = await _db.OrderChairs.AsNoTracking()
+                            .Where(oc => oc.OrderId == order.Id && oc.IsActive)
+                            .OrderBy(oc => oc.Chair!.Number)
+                            .Select(oc => oc.Chair!.Number)
+                            .ToListAsync(cancellationToken);
+                        sibling.StampSeatingLabel(order.OrderType, table?.Code, order.BillLetter, siblingChairs);
                         _db.Bills.Add(sibling);
                         seatBills.Add(sibling);
                     }

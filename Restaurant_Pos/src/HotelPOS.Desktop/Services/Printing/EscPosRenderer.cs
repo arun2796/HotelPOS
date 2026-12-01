@@ -194,11 +194,23 @@ public sealed class EscPosRenderer
 
             Add(kot.IsAddition ? $"{kot.TicketNumber}  +ADD" : kot.TicketNumber, LineStyle.Center | LineStyle.Large, Wide);
             Duplicate(kot.CopyLabel);
-            if (!string.IsNullOrWhiteSpace(kot.KotHeader))
+            var kotSeating = HotelPOS.Contracts.Floor.SeatingLabel.Create(kot.TableCode, kot.BillLetter, kot.ChairNumbers);
+            if (!kotSeating.IsEmpty && (!string.IsNullOrWhiteSpace(kot.BillLetter) || kot.ChairNumbers.Count > 0))
             {
-                Add(kot.KotHeader, LineStyle.Center | LineStyle.Bold);
+                foreach (var seatingLine in kotSeating.LinesForWidth(_columns))
+                {
+                    Add(seatingLine, LineStyle.Center | LineStyle.Bold);
+                }
+                Add($"Order #{kot.OrderNumber}", LineStyle.Center);
             }
-            Pair($"Table {kot.TableCode}", $"Order #{kot.OrderNumber}");
+            else if (!kotSeating.IsEmpty)
+            {
+                Pair($"Table {kot.TableCode}", $"Order #{kot.OrderNumber}");
+            }
+            else
+            {
+                Add($"Order #{kot.OrderNumber}  {kot.TableCode}".Trim(), LineStyle.Center | LineStyle.Bold);
+            }
 
             // The seat group this ticket is for, and the tables merged into it, so the kitchen plates for the right guests.
             if (!string.IsNullOrWhiteSpace(kot.SeatGroup))
@@ -273,7 +285,19 @@ public sealed class EscPosRenderer
             Add(isPrePayment
                 ? $"Bill #{invoice.BillNumber} (Payment Pending)"
                 : $"Invoice {invoice.InvoiceNumber ?? "(not finalized)"}", LineStyle.Bold);
-            Pair($"Date {DateAndTime(invoice.IssuedAtUtc)}", $"Table {invoice.TableCode}");
+            var invoiceSeating = HotelPOS.Contracts.Floor.SeatingLabel.Create(invoice.TableCode, invoice.BillLetter, invoice.ChairNumbers);
+            if (!invoiceSeating.IsEmpty)
+            {
+                foreach (var seatingLine in invoiceSeating.LinesForWidth(_columns))
+                {
+                    Add(seatingLine, LineStyle.Bold);
+                }
+                Add($"Date {DateAndTime(invoice.IssuedAtUtc)}");
+            }
+            else
+            {
+                Pair($"Date {DateAndTime(invoice.IssuedAtUtc)}", invoice.TableCode);
+            }
             Pair(_template.ShowWaiter ? $"Order #{invoice.OrderNumber}  {invoice.WaiterName}" : $"Order #{invoice.OrderNumber}",
                 _template.ShowGuests ? $"Guests {invoice.GuestCount}" : string.Empty);
             if (_template.ShowCustomer && invoice.Customer is { } customer)
@@ -369,7 +393,19 @@ public sealed class EscPosRenderer
             Add(receipt.IsRefund ? "REFUND" : "PAYMENT RECEIPT", LineStyle.Center | LineStyle.Bold);
             Duplicate(receipt.CopyLabel);
             Rule();
-            Pair($"Invoice {receipt.InvoiceNumber ?? "-"}", $"Table {receipt.TableCode}");
+            var receiptSeating = HotelPOS.Contracts.Floor.SeatingLabel.Create(receipt.TableCode, receipt.BillLetter, receipt.ChairNumbers);
+            if (!receiptSeating.IsEmpty)
+            {
+                foreach (var seatingLine in receiptSeating.LinesForWidth(_columns))
+                {
+                    Add(seatingLine, LineStyle.Bold);
+                }
+                Add($"Invoice {receipt.InvoiceNumber ?? "-"}");
+            }
+            else
+            {
+                Pair($"Invoice {receipt.InvoiceNumber ?? "-"}", receipt.TableCode);
+            }
             Pair($"Order #{receipt.OrderNumber}", DateAndTime(receipt.PaidAtUtc));
             Rule();
             Add(Columns(receipt.Method, Money(receipt.Amount, receipt.CurrencySymbol), Wide), LineStyle.Large);

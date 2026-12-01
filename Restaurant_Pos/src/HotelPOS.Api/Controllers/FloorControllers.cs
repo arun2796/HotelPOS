@@ -135,6 +135,7 @@ public sealed class TablesController : ApiControllerBase
         {
             OrderType = Contracts.Enums.OrderType.DineIn,
             TableId = id,
+            BillLetter = request.BillLetter,
             GuestCount = request.GuestCount > 0 ? request.GuestCount : Math.Max(1, request.ChairIds.Count + request.ChairNumbers.Count),
             Notes = request.Notes,
             Items = request.Items,

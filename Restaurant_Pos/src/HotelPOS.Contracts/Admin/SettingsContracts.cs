@@ -87,4 +87,5 @@ public static class SettingKeys
     public const string CashVarianceApprovalLimit = "CashVarianceApprovalLimit";
     public const string CashPayOutApprovalLimit = "CashPayOutApprovalLimit";
     public const string CashBlindCount = "CashBlindCount";
+    public const string ShowChairColumnOnBill = "ShowChairColumnOnBill";
 }

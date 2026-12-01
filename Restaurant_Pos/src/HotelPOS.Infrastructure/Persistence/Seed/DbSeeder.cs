@@ -334,7 +334,8 @@ public sealed class DbSeeder
 
         var layout = new (string Section, int SortOrder, (string Code, int Capacity, int TableSort, bool IsActive)[] Tables)[]
         {
-            ("Ground Floor", 1, new[] { "T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08" }.Select((c, i) => (c, 4, i + 1, true)).ToArray()),
+            ("Ground Floor", 1, new[] { "T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08" }.Select((c, i) => (c, 4, i + 1, true))
+                .Concat(new[] { ("01", 6, 9, true), ("02", 5, 10, true) }).ToArray()),
             ("First Floor", 2, new[] { "T11", "T12", "T13", "T14" }.Select((c, i) => (c, 6, i + 1, true)).ToArray()),
             ("Outdoor", 3, new[] { "O01", "O02", "O03", "O04" }.Select((c, i) => (c, 2, i + 1, true)).ToArray()),
             ("AC", 4, new[]
