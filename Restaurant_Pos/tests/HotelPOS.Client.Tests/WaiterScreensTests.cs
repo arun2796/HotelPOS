@@ -47,6 +47,8 @@ public sealed partial class WaiterScreensTests : TestContext
     {
         public Func<HttpRequestMessage, object?> Respond { get; set; } = _ => null;
 
+        public Func<HttpRequestMessage, Task<object?>>? RespondAsync { get; set; }
+
         public List<string> Calls { get; } = new();
 
         public List<string> Bodies { get; } = new();
@@ -55,7 +57,7 @@ public sealed partial class WaiterScreensTests : TestContext
         {
             Calls.Add($"{request.Method} {request.RequestUri!.PathAndQuery}");
             Bodies.Add(request.Content is null ? string.Empty : await request.Content.ReadAsStringAsync(cancellationToken));
-            var payload = Respond(request);
+            var payload = RespondAsync is not null ? await RespondAsync(request) : Respond(request);
             return payload is null
                 ? new HttpResponseMessage(HttpStatusCode.NotFound)
                 : new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(ApiResponse.Ok(payload), options: PosJson.Options) };
@@ -639,7 +641,7 @@ public sealed partial class WaiterScreensTests : TestContext
     }
 
     [Fact]
-    public async Task MyOrders_HeldTab_ShowsDrafts_AndResumeNavigatesToEdit()
+    public async Task MyOrders_HeldTab_ShowsDrafts_AndResumeOpensTableOrder()
     {
         var handler = new RouteHandler
         {
@@ -671,7 +673,7 @@ public sealed partial class WaiterScreensTests : TestContext
         resumeBtn.Should().NotBeNull();
         await page.InvokeAsync(() => resumeBtn.Click());
 
-        Services.GetRequiredService<NavigationManager>().Uri.Should().EndWith("tables/8/order/8/edit");
+        Services.GetRequiredService<NavigationManager>().Uri.Should().EndWith("tables/8");
         await StopRealtimeAsync();
     }
 
@@ -705,9 +707,9 @@ public sealed partial class WaiterScreensTests : TestContext
     }
 
     [Theory]
-    [InlineData(OrderStatus.Submitted, true, KitchenOrderStatus.New, false, "add-items|edit|merge|cancel")]
-    [InlineData(OrderStatus.Preparing, true, KitchenOrderStatus.Preparing, false, "add-items|edit|merge|cancel")]
-    [InlineData(OrderStatus.Ready, true, KitchenOrderStatus.Ready, false, "add-items|edit|serve|request-bill|merge|cancel")]
+    [InlineData(OrderStatus.Submitted, true, KitchenOrderStatus.New, false, "add-items|merge|cancel")]
+    [InlineData(OrderStatus.Preparing, true, KitchenOrderStatus.Preparing, false, "add-items|merge|cancel")]
+    [InlineData(OrderStatus.Ready, true, KitchenOrderStatus.Ready, false, "add-items|serve|request-bill|merge|cancel")]
     [InlineData(OrderStatus.Served, false, KitchenOrderStatus.Completed, false, "request-bill|merge")]
     [InlineData(OrderStatus.BillRequested, false, KitchenOrderStatus.Completed, true, "")]
     [InlineData(OrderStatus.Paid, false, KitchenOrderStatus.Completed, true, "")]
@@ -753,33 +755,99 @@ public sealed partial class WaiterScreensTests : TestContext
     }
 
     [Fact]
-    public async Task Details_EditOrder_SendsGuestsNotesAndTheCurrentRowVersion()
+    public async Task Details_HidesEditOrder_AndShowsContinueOrderPrimaryAction()
     {
-        var updated = false;
         var handler = new RouteHandler
         {
-            Respond = r => (r.Method.Method, r.RequestUri!.AbsolutePath) switch
+            Respond = r => r.RequestUri!.AbsolutePath switch
             {
-                ("GET", "/api/tables/5") => Table5(TableStatus.Preparing, 1),
-                ("GET", "/api/orders/1") => updated ? Detail(OrderStatus.Preparing, true, notes: "No onion") with { GuestCount = 3, RowVersion = "RV2" } : Detail(OrderStatus.Preparing, true),
-                ("PUT", "/api/orders/1") => Mark(() => updated = true, Detail(OrderStatus.Preparing, true, notes: "No onion") with { GuestCount = 3, RowVersion = "RV2" }),
+                "/api/tables/5" => Table5(TableStatus.Preparing, 1),
+                "/api/orders/1" => Detail(OrderStatus.Preparing, true),
                 _ => null,
             },
         };
         var page = await RenderDetailsAsync(handler);
 
-        await page.InvokeAsync(() => page.Find("[data-action=edit]").Click());
-        page.Find(".sheet button[aria-label='Guests: one more']").Click();
-        page.Find("[data-testid=edit-notes]").Change("No onion");
-        await page.Find("[data-testid=edit-save]").ClickAsync(new MouseEventArgs());
+        page.FindAll("[data-action=edit]").Should().BeEmpty();
+        page.Markup.Should().NotContain("Edit order");
+        var continueBtn = page.Find("[data-action=add-items]");
+        continueBtn.TextContent.Trim().Should().Be("Continue order");
+        continueBtn.ClassList.Should().Contain("primary");
+        continueBtn.QuerySelector("svg")!.GetAttribute("data-icon").Should().Be("plus");
 
-        page.WaitForAssertion(() => page.FindAll(".sheet").Should().BeEmpty("the sheet closes once the server confirmed"));
-        var index = handler.Calls.FindIndex(c => c == "PUT /api/orders/1");
-        index.Should().BeGreaterThanOrEqualTo(0);
-        var request = JsonSerializer.Deserialize<UpdateOrderRequest>(handler.Bodies[index], PosJson.Options)!;
-        request.Should().BeEquivalentTo(new UpdateOrderRequest { GuestCount = 3, Notes = "No onion", RowVersion = "RV1" });
-        page.Find("[data-testid=order-details]").TextContent.Should().Contain("3 guests").And.Contain("No onion");
-        Services.GetRequiredService<ToastService>().Items.Should().Contain(t => t.Text == "Order updated.");
+        await page.InvokeAsync(() => continueBtn.Click());
+        Services.GetRequiredService<NavigationManager>().Uri.Should().EndWith("tables/5/order/1/add");
+        await StopRealtimeAsync();
+    }
+
+    [Fact]
+    public async Task Builder_ContinueOrder_PerItemDineInOrParcel_DisablesPlaceOrderWhileSending_AndAppendsWithOrderType()
+    {
+        var sendGate = new TaskCompletionSource<object?>();
+        var handler = new RouteHandler
+        {
+            RespondAsync = async r =>
+            {
+                if (r.Method == HttpMethod.Post && r.RequestUri!.AbsolutePath == "/api/orders/1/items")
+                {
+                    return await sendGate.Task;
+                }
+
+                return (r.Method.Method, r.RequestUri!.AbsolutePath) switch
+                {
+                    ("GET", "/api/menu") => Menu,
+                    ("GET", "/api/tables/5") => Table5(TableStatus.Preparing, 1),
+                    ("GET", "/api/orders/1") => Detail(OrderStatus.Preparing, true) with
+                    {
+                        OrderNumber = 1055,
+                        BillLetter = "A",
+                        ChairNumbers = new[] { 4, 5 },
+                    },
+                    _ => null,
+                };
+            },
+        };
+        var page = await RenderBuilderAsync(handler, orderId: 1);
+
+        var channelToggle = page.Find("[data-testid=append-item-channel]");
+        channelToggle.QuerySelector("[data-testid=item-dine-in]")!.GetAttribute("aria-pressed").Should().Be("true");
+
+        // Add Butter Naan as Dine-in
+        await page.InvokeAsync(() => page.FindAll("button.chip-btn").Single(c => c.TextContent == "Breads").Click());
+        await page.InvokeAsync(() => page.Find("button.item-card").Click());
+        await page.InvokeAsync(() => page.Find("[data-testid=options-confirm]").Click());
+
+        // Switch toggle to Parcel and add Chicken Biryani as Parcel
+        await page.InvokeAsync(() => page.Find("[data-testid=item-parcel]").Click());
+        await page.InvokeAsync(() => page.FindAll("button.chip-btn").Single(c => c.TextContent == "Mains").Click());
+        await page.InvokeAsync(() => page.Find("button.item-card").Click());
+        await page.InvokeAsync(() => page.FindAll(".options-group button.option-btn")[0].Click());
+        await page.InvokeAsync(() => page.Find("[data-testid=options-confirm]").Click());
+
+        // Review sheet shows only the new items, per-item Dine-in / Parcel tags, New items total, and Place order
+        await page.InvokeAsync(() => page.Find("[data-testid=cart-review]").Click());
+        page.Find(".sheet-head").TextContent.Should().Contain("Continue order #1055");
+        page.FindAll("[data-testid=save-draft]").Should().BeEmpty();
+        page.FindAll("[data-testid=cart-line]").Should().HaveCount(2);
+        page.FindAll("[data-testid=cart-line] [data-testid=line-dinein]").Should().ContainSingle();
+        page.FindAll("[data-testid=cart-line] [data-testid=line-parcel]").Should().ContainSingle();
+        page.Find(".sheet .cart-total-wrap").TextContent.Should().Contain("New items total").And.Contain("310.00");
+
+        var placeBtn = page.Find("[data-testid=send]");
+        placeBtn.TextContent.Trim().Should().Be("Place order");
+        var pendingClick = page.InvokeAsync(() => placeBtn.Click());
+
+        page.WaitForAssertion(() => page.Find("[data-testid=send]").HasAttribute("disabled").Should().BeTrue());
+        await page.InvokeAsync(() => page.Find("[data-testid=send]").Click());
+        handler.Calls.Count(c => c == "POST /api/orders/1/items").Should().Be(1, "Place order stays disabled while the request is in flight");
+
+        sendGate.SetResult(Detail(OrderStatus.Preparing, true) with { OrderNumber = 1055 });
+        await pendingClick;
+
+        var idx = handler.Calls.FindIndex(c => c == "POST /api/orders/1/items");
+        var sent = JsonSerializer.Deserialize<AppendOrderItemsRequest>(handler.Bodies[idx], PosJson.Options)!;
+        sent.Items.Select(i => (i.MenuItemId, i.OrderType)).Should().Equal((20, "dine_in"), (10, "parcel"));
+        Services.GetRequiredService<NavigationManager>().Uri.Should().EndWith("tables/5");
         await StopRealtimeAsync();
     }
 

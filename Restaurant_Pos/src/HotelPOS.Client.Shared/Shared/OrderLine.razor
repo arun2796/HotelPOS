@@ -11,7 +11,7 @@
     </span>
     <div class="order-line-main">
         <div class="order-line-name">@Quantity × @DisplayName</div>
-        @if (ChairNumber is { } chairNo || !string.IsNullOrEmpty(SeatCode) || IsParcel)
+        @if (ChairNumber is { } chairNo || !string.IsNullOrEmpty(SeatCode) || IsParcel || ShowChannelBadge)
         {
             <div class="order-line-tags">
                 @if (ChairNumber is { } ch)
@@ -25,6 +25,10 @@
                 @if (IsParcel)
                 {
                     <span class="chip warning" data-testid="line-parcel"><Icon Name="shopping-bag" Size="12" /> Parcel</span>
+                }
+                else if (ShowChannelBadge)
+                {
+                    <span class="chip info" data-testid="line-dinein">Dine-in</span>
                 }
             </div>
         }
@@ -66,6 +70,9 @@
 
     /// <summary>Shows the "Parcel" chip; the server's " (Parcel)" name suffix is then dropped so it is not said twice.</summary>
     [Parameter] public bool IsParcel { get; set; }
+
+    /// <summary>When true, explicitly shows a "Dine-in" tag on non-parcel items as well.</summary>
+    [Parameter] public bool ShowChannelBadge { get; set; }
 
     private string DisplayName => IsParcel ? OrderComposer.StripParcelSuffix(Name) : Name;
 

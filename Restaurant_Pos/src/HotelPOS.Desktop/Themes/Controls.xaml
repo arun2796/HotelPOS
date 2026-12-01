@@ -42,25 +42,25 @@
   <!-- ============================ KpiTile / KpiStrip ============================ -->
   <Style TargetType="controls:KpiTile">
     <Setter Property="Cursor" Value="Hand" />
-    <Setter Property="Margin" Value="0,0,16,16" />
+    <Setter Property="Margin" Value="0,0,12,14" />
     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
     <Setter Property="FocusVisualStyle" Value="{StaticResource Focus.Visual}" />
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="controls:KpiTile">
           <Border x:Name="Root" Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1"
-                  CornerRadius="{StaticResource Radius.Card}" Padding="16" MinHeight="116" SnapsToDevicePixels="True">
+                  CornerRadius="{StaticResource Radius.Card}" Padding="12,14" MinHeight="112" SnapsToDevicePixels="True">
             <Grid>
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
               </Grid.ColumnDefinitions>
               <!-- Coloured icon square: the tone says what kind of figure it is; the icon, not the colour, says which. -->
-              <Border Width="40" Height="40" CornerRadius="10" VerticalAlignment="Top" Margin="0,0,12,0"
+              <Border Width="34" Height="34" CornerRadius="8" VerticalAlignment="Top" Margin="0,0,10,0"
                       Background="{TemplateBinding IconBackground}">
                 <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
-                  <controls:Icon x:Name="PartIcon" Kind="{TemplateBinding Icon}" Width="22" Height="22" Foreground="{TemplateBinding IconForeground}" />
-                  <TextBlock x:Name="PartGlyph" Text="{TemplateBinding Glyph}" Style="{StaticResource Text.Icon}" FontSize="20" Visibility="Collapsed"
+                  <controls:Icon x:Name="PartIcon" Kind="{TemplateBinding Icon}" Width="18" Height="18" Foreground="{TemplateBinding IconForeground}" />
+                  <TextBlock x:Name="PartGlyph" Text="{TemplateBinding Glyph}" Style="{StaticResource Text.Icon}" FontSize="18" Visibility="Collapsed"
                              Foreground="{TemplateBinding IconForeground}" />
                 </Grid>
               </Border>

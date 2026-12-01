@@ -77,7 +77,7 @@ public sealed partial class ShellViewModel : ObservableObject, INavigationAware,
         Palette = ActivatorUtilities.CreateInstance<CommandPaletteViewModel>(services);
         ShiftBar = services.GetService<ShiftBarViewModel>() ?? ActivatorUtilities.CreateInstance<ShiftBarViewModel>(services);
         Banner = services.GetService<StatusBannerViewModel>() ?? ActivatorUtilities.CreateInstance<StatusBannerViewModel>(services);
-        _isSidebarCollapsed = settings.Current.SidebarCollapsed;
+        _isSidebarCollapsed = false;
         StatusBar.PropertyChanged += OnStatusBarChanged;
     }
 
@@ -277,8 +277,7 @@ public sealed partial class ShellViewModel : ObservableObject, INavigationAware,
     private bool? _narrowWindow;
 
     /// <summary>
-    /// Called by the shell view when the window width changes. Crossing the threshold collapses the sidebar, or restores
-    /// the remembered choice when the window is wide again; the user can still expand it by hand (ToggleSidebar).
+    /// Sidebar stays fixed at one width (Option B) so the right workspace never shifts or shrinks across window sizes.
     /// </summary>
     public void ApplyWindowWidth(double width)
     {
@@ -287,14 +286,8 @@ public sealed partial class ShellViewModel : ObservableObject, INavigationAware,
             return;
         }
 
-        var narrow = IsNarrowWindow(width);
-        if (_narrowWindow == narrow)
-        {
-            return;
-        }
-
-        _narrowWindow = narrow;
-        IsSidebarCollapsed = narrow || _settings.Current.SidebarCollapsed;
+        _narrowWindow = IsNarrowWindow(width);
+        IsSidebarCollapsed = false;
     }
 
     private void UpdateBadges()
@@ -309,10 +302,13 @@ public sealed partial class ShellViewModel : ObservableObject, INavigationAware,
     [RelayCommand]
     private void ToggleSidebar()
     {
-        IsSidebarCollapsed = !IsSidebarCollapsed;
+        IsSidebarCollapsed = false;
         var settings = _settings.Current;
-        settings.SidebarCollapsed = IsSidebarCollapsed;
-        _settings.Save(settings);
+        if (settings.SidebarCollapsed)
+        {
+            settings.SidebarCollapsed = false;
+            _settings.Save(settings);
+        }
     }
 
     [RelayCommand]

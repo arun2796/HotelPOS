@@ -25,6 +25,15 @@ public sealed record OrderItemInput
     // Takeaway packed with a dine-in meal: the item's packaging charge is added and the KOT is marked "Parcel".
     public bool IsParcel { get; init; }
 
+    // Per-item order type ("dine_in" or "parcel"): when supplied, overrides IsParcel cleanly.
+    [System.Text.Json.Serialization.JsonPropertyName("order_type")]
+    public string? OrderType { get; init; }
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool EffectiveIsParcel =>
+        string.Equals(OrderType, "parcel", StringComparison.OrdinalIgnoreCase)
+        || (!string.Equals(OrderType, "dine_in", StringComparison.OrdinalIgnoreCase) && IsParcel);
+
     // "4A": the seat the dish is for (table code + letter, limited by the table's capacity). Null = whole table.
     public string? SeatCode { get; init; }
 

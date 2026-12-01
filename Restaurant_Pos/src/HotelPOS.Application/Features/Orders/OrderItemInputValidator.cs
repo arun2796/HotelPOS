@@ -14,5 +14,9 @@ public sealed class OrderItemInputValidator : AbstractValidator<OrderItemInput>
         RuleFor(x => x.ModifierOptionIds).NotNull();
         RuleFor(x => x.SeatCode).MaximumLength(16);
         RuleFor(x => x.PortionId).GreaterThan(0).When(x => x.PortionId is not null);
+        RuleFor(x => x.OrderType)
+            .Must(v => string.Equals(v, "dine_in", StringComparison.OrdinalIgnoreCase) || string.Equals(v, "parcel", StringComparison.OrdinalIgnoreCase))
+            .When(x => !string.IsNullOrWhiteSpace(x.OrderType))
+            .WithMessage("Order item type must be 'dine_in' or 'parcel'.");
     }
 }

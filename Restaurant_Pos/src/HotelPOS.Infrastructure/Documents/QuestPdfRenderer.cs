@@ -207,7 +207,9 @@ public sealed class QuestPdfRenderer : IPdfRenderer
                         line.Item().Row(row =>
                         {
                             row.ConstantItem(indent).Text(item.Quantity.ToString(CultureInfo.InvariantCulture)).Bold().FontSize(itemSize);
-                            var name = item.Name + (item.IsCancelled ? " (CANCELLED)" : string.Empty);
+                            var typeTag = item.IsParcel ? " [Parcel]" : " [Dine-in]";
+                            var name = (item.IsParcel ? item.Name.Replace(" (Parcel)", string.Empty, StringComparison.OrdinalIgnoreCase) : item.Name)
+                                + typeTag + (item.IsCancelled ? " (CANCELLED)" : string.Empty);
                             row.RelativeItem().Text(name).Bold().FontSize(itemSize).FontColor(item.IsCancelled ? Danger : Colors.Black);
                             if (item.UnitPrice is { } unit && document.ShowPrices)
                             {

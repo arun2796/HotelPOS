@@ -23,18 +23,8 @@
     </Grid.RowDefinitions>
 
     <!-- ============================ Sidebar ============================ -->
-    <!-- Width follows IsSidebarCollapsed; the code-behind animates the change when the user toggles it. -->
-    <Border x:Name="Sidebar" Background="{DynamicResource Brush.Sidebar}" BorderBrush="{DynamicResource Brush.SidebarDivider}" BorderThickness="0,0,1,0" ClipToBounds="True">
-      <Border.Style>
-        <Style TargetType="Border">
-          <Setter Property="Width" Value="240" />
-          <Style.Triggers>
-            <DataTrigger Binding="{Binding IsSidebarCollapsed}" Value="True">
-              <Setter Property="Width" Value="64" />
-            </DataTrigger>
-          </Style.Triggers>
-        </Style>
-      </Border.Style>
+    <!-- Fixed narrower sidebar (Option B) so the right workspace never shifts or shrinks. -->
+    <Border x:Name="Sidebar" Width="196" Background="{DynamicResource Brush.Sidebar}" BorderBrush="{DynamicResource Brush.SidebarDivider}" BorderThickness="0,0,1,0" ClipToBounds="True">
       <Grid>
         <Grid.RowDefinitions>
           <RowDefinition Height="Auto" />
@@ -42,19 +32,16 @@
           <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <Grid Margin="16,16,12,8" Height="44">
+        <Grid Margin="14,16,12,8" Height="44">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
-          <Button Style="{StaticResource Button.Icon}" Width="40" Height="40" MinWidth="40" MinHeight="40"
-                  Foreground="{DynamicResource Brush.SidebarText}" Command="{Binding ToggleSidebarCommand}"
-                  ToolTip="Collapse or expand the menu">
-            <controls:Icon Kind="menu" Width="18" Height="18" Foreground="{DynamicResource Brush.SidebarText}" />
-          </Button>
-          <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center"
-                      Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource InverseBoolToVisibility}}">
-            <TextBlock Text="HotelPOS" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource Brush.SidebarTextActive}" />
+          <Border Width="36" Height="36" CornerRadius="10" Background="{DynamicResource Brush.PrimarySoft}" VerticalAlignment="Center">
+            <controls:Icon Kind="utensils" Width="18" Height="18" Foreground="{DynamicResource Brush.Primary}" />
+          </Border>
+          <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+            <TextBlock Text="HotelPOS" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource Brush.SidebarTextActive}" />
             <TextBlock Text="{Binding RestaurantName}" FontSize="12" Foreground="{DynamicResource Brush.SidebarTextMuted}"
                        TextTrimming="CharacterEllipsis" />
           </StackPanel>
@@ -99,10 +86,10 @@
         <!-- Footer: the terminal and connection card, then the signed-in user. Name and role get the full width; the three actions sit
              on their own row underneath. -->
         <StackPanel Grid.Row="2">
-        <controls:DeviceStatusCard Margin="12,0,12,10" Display="{Binding StatusBar.ConnectionDisplay}" TerminalName="{Binding StatusBar.DeviceName}"
-                                   Version="{Binding StatusBar.Version}" IsCompact="{Binding IsSidebarCollapsed}"
+        <controls:DeviceStatusCard Margin="10,0,10,10" Display="{Binding StatusBar.ConnectionDisplay}" TerminalName="{Binding StatusBar.DeviceName}"
+                                   Version="{Binding StatusBar.Version}" IsCompact="False"
                                    AutomationProperties.AutomationId="DeviceStatusCard" />
-        <Border BorderBrush="{DynamicResource Brush.SidebarDivider}" BorderThickness="0,1,0,0" Padding="16,12">
+        <Border BorderBrush="{DynamicResource Brush.SidebarDivider}" BorderThickness="0,1,0,0" Padding="14,12">
           <Grid>
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="Auto" />
@@ -112,19 +99,17 @@
               <RowDefinition Height="Auto" />
               <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
-            <Border Width="40" Height="40" CornerRadius="20" Background="{DynamicResource Brush.Primary}" ToolTip="{Binding UserDisplayName}">
+            <Border Width="38" Height="38" CornerRadius="19" Background="{DynamicResource Brush.Primary}" ToolTip="{Binding UserDisplayName}">
               <TextBlock Text="{Binding UserInitials}" Foreground="White" FontWeight="SemiBold"
                          HorizontalAlignment="Center" VerticalAlignment="Center" />
             </Border>
-            <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center"
-                        Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource InverseBoolToVisibility}}">
+            <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
               <TextBlock Text="{Binding UserDisplayName}" Foreground="{DynamicResource Brush.SidebarTextActive}" FontWeight="SemiBold"
                          FontSize="13" TextTrimming="CharacterEllipsis" ToolTip="{Binding UserDisplayName}" />
               <TextBlock Text="{Binding RolesText}" Foreground="{DynamicResource Brush.SidebarTextMuted}" FontSize="12"
                          TextTrimming="CharacterEllipsis" ToolTip="{Binding RolesText}" />
             </StackPanel>
-            <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="-6,8,0,0"
-                        Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource InverseBoolToVisibility}}">
+            <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="-6,8,0,0">
               <Button Style="{StaticResource Button.Icon}" Width="36" Height="36" MinWidth="36" MinHeight="36"
                       Foreground="{DynamicResource Brush.SidebarText}" Command="{Binding OpenNotificationPreferencesCommand}"
                       ToolTip="Notifications…" AutomationProperties.Name="Notifications…" AutomationProperties.AutomationId="NotificationPreferencesButton">
@@ -208,7 +193,7 @@
                        TextTrimming="CharacterEllipsis" ToolTip="{Binding PageDescription}" />
           </StackPanel>
 
-          <controls:SearchBox Grid.Column="1" Width="300" Margin="16,0" VerticalAlignment="Center" IsReadOnly="True"
+          <controls:SearchBox Grid.Column="1" Width="240" Margin="12,0" VerticalAlignment="Center" IsReadOnly="True"
                               Command="{Binding OpenPaletteCommand}" Placeholder="Search or jump to…" ShortcutHint="Ctrl K"
                               AutomationProperties.Name="Search (Ctrl+K)" AutomationProperties.AutomationId="TopBarSearch" />
 

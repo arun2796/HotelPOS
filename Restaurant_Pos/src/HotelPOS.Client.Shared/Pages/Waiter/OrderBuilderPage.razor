@@ -1,9 +1,7 @@
 @page "/tables/{TableId:int}/order"
 @page "/tables/{TableId:int}/order/{OrderId:int}/add"
-@page "/tables/{TableId:int}/order/{OrderId:int}/edit"
 @page "/orders/new"
 @page "/orders/{OrderId:int}/add"
-@page "/orders/{OrderId:int}/edit"
 @attribute [Authorize]
 @implements IDisposable
 @using HotelPOS.Contracts.Enums
@@ -88,43 +86,56 @@ else
         }
     </div>
 
-    @* Chairs (HPOS-F007) and Parcel apply to the order/dishes tapped next; each cart line can still be changed. *@
-    <div class="dish-prefs" data-testid="dish-prefs">
-        @if (ShowChairPicker && _table is not null)
-        {
-            <div class="chair-picker-panel" data-testid="chair-picker-panel">
-                <ChairPicker Table="_table"
-                             SelectedChairIds="_selectedChairIds"
-                             SelectedChairIdsChanged="OnSelectedChairsChanged"
-                             @bind-SelectedBillLetter="_selectedBillLetter"
-                             ActiveOrderId="EffectiveOrderId"
-                             ActiveItemChairId="_activeItemChairId"
-                             SelectionMode="@(EffectiveOrderId is null)"
-                             OnChairClicked="OnChairClicked"
-                             Busy="_sending" />
-                @if (EffectiveOrderId is null && _freeChairs.Count == 0 && _table.Chairs.Count > 0)
-                {
-                    <div class="muted small seat-hint" data-testid="no-free-chairs">All chairs on this table already have open orders until billed.</div>
-                }
-                else if (EffectiveOrderId is null && _table.Chairs.Count > 0 && _selectedChairIds.Count == 0)
-                {
-                    <div class="muted small seat-hint" data-testid="chair-select-hint">Select free chair(s) for this party before adding dishes.</div>
-                }
-                else if (EffectiveOrderId is not null)
-                {
-                    <div class="muted small seat-hint" data-testid="chair-order-hint">
-                        @(ActiveOrderChairNumbers.Count > 0
-                            ? $"Order #{_activeOrderNumber} · Chairs {string.Join(",", ActiveOrderChairNumbers)}. Tap one of this order's chairs to tag a dish."
-                            : _activeOrderNumber is { } ordNo ? $"Order #{ordNo}" : "Adding items to active order.")
-                    </div>
-                }
-            </div>
-        }
-        <button type="button" class="parcel-toggle @(_parcel ? "on" : null)" data-testid="parcel-toggle" aria-pressed="@(_parcel ? "true" : "false")" @onclick="() => _parcel = !_parcel">
-            <span class="switch" aria-hidden="true"><span class="switch-knob"></span></span>
-            <span class="parcel-label">Parcel</span>
-        </button>
-    </div>
+    @* Chairs (HPOS-F007) apply to dine-in dishes; Parcel toggle is hidden on Dine-In orders and shown only for Takeaway/Delivery. *@
+    @if ((ShowChairPicker && _table is not null) || _orderType != OrderType.DineIn || IsAppend)
+    {
+        <div class="dish-prefs" data-testid="dish-prefs">
+            @if (ShowChairPicker && _table is not null)
+            {
+                <div class="chair-picker-panel" data-testid="chair-picker-panel">
+                    <ChairPicker Table="_table"
+                                 SelectedChairIds="_selectedChairIds"
+                                 SelectedChairIdsChanged="OnSelectedChairsChanged"
+                                 @bind-SelectedBillLetter="_selectedBillLetter"
+                                 ActiveOrderId="EffectiveOrderId"
+                                 ActiveItemChairId="_activeItemChairId"
+                                 SelectionMode="@(EffectiveOrderId is null)"
+                                 OnChairClicked="OnChairClicked"
+                                 Busy="_sending" />
+                    @if (EffectiveOrderId is null && _freeChairs.Count == 0 && _table.Chairs.Count > 0)
+                    {
+                        <div class="muted small seat-hint" data-testid="no-free-chairs">All chairs on this table already have open orders until billed.</div>
+                    }
+                    else if (EffectiveOrderId is null && _table.Chairs.Count > 0 && _selectedChairIds.Count == 0)
+                    {
+                        <div class="muted small seat-hint" data-testid="chair-select-hint">Select free chair(s) for this party before adding dishes.</div>
+                    }
+                    else if (EffectiveOrderId is not null)
+                    {
+                        <div class="muted small seat-hint" data-testid="chair-order-hint">
+                            @(ActiveOrderChairNumbers.Count > 0
+                                ? $"Order #{_activeOrderNumber} · Chairs {string.Join(",", ActiveOrderChairNumbers)}. Tap one of this order's chairs to tag a dish."
+                                : _activeOrderNumber is { } ordNo ? $"Order #{ordNo}" : "Adding items to active order.")
+                        </div>
+                    }
+                </div>
+            }
+            @if (IsAppend)
+            {
+                <div class="seg" data-testid="append-item-channel" role="group" aria-label="Item order type">
+                    <button type="button" class="@(!_parcel ? "on" : null)" data-testid="item-dine-in" aria-pressed="@(!_parcel ? "true" : "false")" @onclick="() => _parcel = false">Dine-in</button>
+                    <button type="button" class="@(_parcel ? "on" : null)" data-testid="item-parcel" aria-pressed="@(_parcel ? "true" : "false")" @onclick="() => _parcel = true">Parcel</button>
+                </div>
+            }
+            else if (_orderType != OrderType.DineIn)
+            {
+                <button type="button" class="parcel-toggle @(_parcel ? "on" : null)" data-testid="parcel-toggle" aria-pressed="@(_parcel ? "true" : "false")" @onclick="() => _parcel = !_parcel">
+                    <span class="switch" aria-hidden="true"><span class="switch-knob"></span></span>
+                    <span class="parcel-label">Parcel</span>
+                </button>
+            }
+        </div>
+    }
 
     <div class="items">
         @foreach (var item in VisibleItems())
@@ -142,10 +153,10 @@ else
              ReviewLabel="@(IsAppend ? "Review added items" : "Review order")" OnReview="() => _review = true" />
 }
 
-@* Review = the confirm-before-send step: every line with its controls, order notes, then one Send button. *@
+@* Review = the confirm-before-send step: every line with its controls, order notes, then one Send / Place order button. *@
 @if (_review && _menu is not null)
 {
-    <BottomSheet Open="true" Title="@(IsAppend ? "Added items" : IsEdit ? "Edit draft" : _tableCode is null ? "Review order" : $"Order · {_tableCode}")" OnClose="() => _review = false">
+    <BottomSheet Open="true" Title="@(IsAppend ? (_activeOrderNumber is { } ord ? $"Continue order #{ord}" : "Continue order") : _tableCode is null ? "Review order" : $"Order · {_tableCode}")" OnClose="() => _review = false">
         @if (_cart.IsEmpty)
         {
             <EmptyState Small="true" Text="Nothing in the order yet." />
@@ -156,7 +167,7 @@ else
                 @foreach (var line in _cart.Lines)
                 {
                     var l = line;
-                    <CartLineRow Line="l" ImageUrl="@LineImage(l)" OnIncrease="() => Change(() => _cart.Increase(l))" OnDecrease="() => Change(() => _cart.Decrease(l))"
+                    <CartLineRow Line="l" ImageUrl="@LineImage(l)" ShowChannelBadge="IsAppend" OnIncrease="() => Change(() => _cart.Increase(l))" OnDecrease="() => Change(() => _cart.Decrease(l))"
                                  OnEdit="() => EditLine(l)" OnDelete="() => Change(() => _cart.Remove(l))" OnToggleParcel="() => ToggleParcel(l)" />
                 }
             </div>
@@ -178,13 +189,16 @@ else
 
         <div class="review-foot">
             <div class="cart-total-wrap">
-                <span class="muted small">Total</span>
+                <span class="muted small">@(IsAppend ? "New items total" : "Total")</span>
                 <b class="cart-total num-tab">@_cart.ApproxTotal.ToString("N2")</b>
             </div>
             <div class="row">
-                <button type="button" class="btn" data-testid="save-draft" @onclick="SaveDraftAndBackAsync" disabled="@(_sending || IsWriteBlocked)">Save draft</button>
+                @if (!IsAppend)
+                {
+                    <button type="button" class="btn" data-testid="save-draft" @onclick="SaveDraftAndBackAsync" disabled="@(_sending || IsWriteBlocked)">Save draft</button>
+                }
                 <button type="button" class="btn primary lg" data-testid="send" @onclick="SendAsync" disabled="@(_sending || _cart.IsEmpty || IsWriteBlocked)">
-                    <Icon Name="send" /> @(_sending ? "Sending…" : IsAppend ? "Send added items" : "Send to kitchen")
+                    <Icon Name="send" /> @(_sending ? (IsAppend ? "Placing…" : "Sending…") : IsAppend ? "Place order" : "Send to kitchen")
                 </button>
             </div>
         </div>
@@ -357,9 +371,7 @@ else
 
     private int? _resolvedOrderId;
     private int? EffectiveOrderId => OrderId ?? _resolvedOrderId;
-    private bool IsEdit => Navigation.Uri.Contains("/edit", StringComparison.OrdinalIgnoreCase);
-    private bool IsAppend => EffectiveOrderId is not null && !IsEdit;
-    private string? _orderRowVersion;
+    private bool IsAppend => EffectiveOrderId is not null;
 
     private bool IsSearching => SearchText.Trim().Length > 0;
 
@@ -401,7 +413,7 @@ else
 
     private void SetTitle()
     {
-        var what = IsEdit ? "Edit draft" : IsAppend ? "Add items" : _orderType == OrderType.Takeaway ? "Takeaway" : _orderType == OrderType.Delivery ? "Delivery" : "New order";
+        var what = IsAppend ? "Continue order" : _orderType == OrderType.Takeaway ? "Takeaway" : _orderType == OrderType.Delivery ? "Delivery" : "New order";
         string title;
         if (_orderType == OrderType.DineIn && _tableCode is not null)
         {
@@ -478,40 +490,11 @@ else
             _cart.LoadDraft(draft);
             _pendingKey = draft.PendingKey;
             _restoredDraft = !_cart.IsEmpty;
-            if (IsEdit && OrderId is { } restoredEditId)
-            {
-                var current = await Api.GetOrderAsync(restoredEditId);
-                if (current.Success && current.Data is { } serverOrder)
-                {
-                    ApplyOrderMetadata(serverOrder);
-                }
-            }
-        }
-        else if (IsEdit && OrderId is { } editId)
-        {
-            var orderResult = await Api.GetOrderAsync(editId);
-            if (orderResult.Success && orderResult.Data is { } order)
-            {
-                ApplyOrderMetadata(order);
-                _orderType = order.OrderType;
-                if (_orderType != OrderType.DineIn)
-                {
-                    _parcel = true;
-                }
-                _customerName = order.CustomerName;
-                _customerPhone = order.CustomerPhone;
-                _deliveryAddress = order.DeliveryAddress;
-                _deliveryNotes = order.DeliveryNotes;
-                _cart.LoadOrder(order);
-                if (order.TableCode is not null)
-                {
-                    _tableCode = order.TableCode;
-                }
-            }
         }
         else if (OrderId is { } appendOrderId)
         {
             await LoadActiveOrderMetadataAsync(appendOrderId);
+            _parcel = _orderType != OrderType.DineIn;
         }
 
         if (TableId.HasValue)
@@ -525,7 +508,15 @@ else
 
     private void ApplyOrderMetadata(OrderDetailDto order)
     {
-        _orderRowVersion = order.RowVersion;
+        if (order.OrderType != 0)
+        {
+            _orderType = order.OrderType;
+        }
+        else if (TableId.HasValue || order.TableId.HasValue)
+        {
+            _orderType = OrderType.DineIn;
+        }
+
         _activeOrderNumber = order.OrderNumber;
         _activeOrderBillLetter = order.BillLetter;
         _activeOrderChairNumbers = order.ChairNumbers.Count > 0
@@ -597,7 +588,6 @@ else
             }
 
             if (applyQueryChairs
-                && !IsEdit
                 && OrderId is null
                 && string.IsNullOrWhiteSpace(Chairs)
                 && detail.Table.CurrentOrderId is { } activeOrderId
@@ -667,7 +657,7 @@ else
 
     private bool EnsureChairsSelectedBeforeAdding()
     {
-        if (IsEdit || !ShowChairPicker || EffectiveOrderId is not null || _selectedChairIds.Count > 0)
+        if (!ShowChairPicker || EffectiveOrderId is not null || _selectedChairIds.Count > 0)
         {
             return true;
         }
@@ -758,35 +748,6 @@ else
             return;
         }
 
-        if (IsEdit && OrderId is { } editId && !string.IsNullOrEmpty(_orderRowVersion))
-        {
-            _sending = true;
-            try
-            {
-                var replaceResult = await Api.ReplaceItemsAsync(editId, new ReplaceOrderItemsRequest
-                {
-                    Items = _cart.ToInputs(),
-                    RowVersion = _orderRowVersion,
-                });
-                if (replaceResult.Success)
-                {
-                    await Drafts.RemoveAsync(DraftKey);
-                    Toasts.Success("Draft saved.");
-                    Navigation.NavigateTo(TableId.HasValue && _orderType == OrderType.DineIn ? $"tables/{TableId.Value}" : "my-orders");
-                    return;
-                }
-                else
-                {
-                    Toasts.Error(replaceResult.Message);
-                    return;
-                }
-            }
-            finally
-            {
-                _sending = false;
-            }
-        }
-
         // Phase 22 O2: a held order is a server-side Draft (listed under My orders → Held on every phone and on the
         // desktop); only an empty cart, an append, or a failed call keeps the draft on this phone alone.
         if (!IsAppend && !_cart.IsEmpty && (_orderType != OrderType.Delivery || IsDeliveryDetailsComplete))
@@ -838,6 +799,11 @@ else
 
     private async Task SendAsync()
     {
+        if (_sending)
+        {
+            return;
+        }
+
         if (UnresolvedPortionMessage() is { } portionMessage)
         {
             Toasts.Error(portionMessage);
@@ -859,42 +825,6 @@ else
             _pendingKey ??= IdempotentSender.NewKey();
             await PersistAsync();
             var key = _pendingKey.Value;
-
-            if (IsEdit && OrderId is { } editId)
-            {
-                if (!string.IsNullOrEmpty(_orderRowVersion))
-                {
-                    var replaceResult = await Api.ReplaceItemsAsync(editId, new ReplaceOrderItemsRequest
-                    {
-                        Items = _cart.ToInputs(),
-                        RowVersion = _orderRowVersion,
-                    });
-                    if (!replaceResult.Success)
-                    {
-                        Toasts.Error(replaceResult.Message);
-                        return;
-                    }
-                    _orderRowVersion = replaceResult.Data?.RowVersion ?? _orderRowVersion;
-                }
-
-                var submitResult = await Api.SubmitOrderAsync(editId);
-                if (submitResult.Success && submitResult.Data is { } submitted)
-                {
-                    _pendingKey = null;
-                    await Favourites.RecordOrderedAsync(_cart.Lines.Select(l => l.MenuItemId));
-                    _cart.Clear();
-                    _review = false;
-                    await Drafts.RemoveAsync(DraftKey);
-                    Toasts.Success($"Order #{submitted.OrderNumber} sent to the kitchen.");
-                    Navigation.NavigateTo(TableId.HasValue && _orderType == OrderType.DineIn ? $"tables/{TableId.Value}" : "my-orders");
-                    return;
-                }
-                else
-                {
-                    Toasts.Error(submitResult.Message);
-                    return;
-                }
-            }
 
             var result = IsAppend
                 ? await Sender.SendAsync(key, (k, ct) => Api.AppendItemsAsync(EffectiveOrderId!.Value, new AppendOrderItemsRequest { Items = _cart.ToInputs() }, k, ct))
@@ -923,8 +853,8 @@ else
                 _cart.Clear();
                 _review = false;
                 await Drafts.RemoveAsync(DraftKey);
-                Toasts.Success(IsAppend ? $"Added items sent for order #{order.OrderNumber}." : $"Order #{order.OrderNumber} sent to the kitchen.");
-                Navigation.NavigateTo(TableId.HasValue && _orderType == OrderType.DineIn ? $"tables/{TableId.Value}" : "my-orders");
+                Toasts.Success(IsAppend ? $"Order #{order.OrderNumber} updated." : $"Order #{order.OrderNumber} sent to the kitchen.");
+                Navigation.NavigateTo(TableId.HasValue && _orderType == OrderType.DineIn ? $"tables/{TableId.Value}" : IsAppend ? $"orders/{order.Id}" : "my-orders");
                 return;
             }
 

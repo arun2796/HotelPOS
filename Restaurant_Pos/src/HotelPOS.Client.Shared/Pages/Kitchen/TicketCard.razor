@@ -42,6 +42,7 @@
                         <img class="ticket-thumb" src="@src" alt="" loading="lazy" width="40" height="40" onerror="this.style.display='none'" />
                     }
                     <b class="ticket-qty">@line.Quantity ×</b> <span class="ticket-name">@line.Name</span>
+                    <span class="chip @(line.IsParcel ? "warning" : "info")" data-testid="ticket-item-channel">@(line.IsParcel ? "Parcel" : "Dine-in")</span>
                     @if (seat is not null)
                     {
                         <span class="ticket-seat" data-testid="ticket-seat">@seat</span>

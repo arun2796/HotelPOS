@@ -140,7 +140,7 @@
     </Grid>
 
     <Grid Background="{DynamicResource Brush.Overlay}" Visibility="{Binding IsPanelOpen, Converter={StaticResource BoolToVisibility}}">
-      <ContentControl Content="{Binding Panel}" HorizontalAlignment="Center" VerticalAlignment="Center" Focusable="False" />
+      <ContentControl Content="{Binding Panel}" HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="10,4" Focusable="False" />
     </Grid>
   </Grid>
 </UserControl>

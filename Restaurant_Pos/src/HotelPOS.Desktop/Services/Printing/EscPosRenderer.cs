@@ -238,6 +238,11 @@ public sealed class EscPosRenderer
                     Add(index == 0 && price.Length > 0 ? Columns(head + text, price, Wide) : head + text, itemStyle);
                 }
 
+                if (item.IsParcel || !string.IsNullOrWhiteSpace(kot.BillLetter) || kot.ChairNumbers.Count > 0)
+                {
+                    Add(item.IsParcel ? "    [Parcel]" : "    [Dine-in]");
+                }
+
                 if (item.Modifiers.Count > 0)
                 {
                     Wrapped("    - ", string.Join(", ", item.Modifiers), "      ");

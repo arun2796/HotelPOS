@@ -309,7 +309,7 @@ else
                     var cancelled = line.Status == OrderItemStatus.Cancelled;
                     <div class="detail-item">
                         <OrderLine Name="@line.DisplayName" Quantity="line.Quantity" Modifiers="@string.Join(", ", line.Modifiers.Select(m => m.Name))" Note="@line.Notes"
-                                   Price="line.LineTotal" Cancelled="cancelled" ImageUrl="@ItemImage(line)" SeatCode="@line.SeatCode" ChairNumber="@line.ChairNumber" IsParcel="line.IsParcel" />
+                                   Price="line.LineTotal" Cancelled="cancelled" ImageUrl="@ItemImage(line)" SeatCode="@line.SeatCode" ChairNumber="@line.ChairNumber" IsParcel="line.IsParcel" ShowChannelBadge="true" />
                         <div class="detail-item-foot">
                             <span class="chip @(line.TicketStatus is { } ticket && !cancelled ? StatusLabels.TicketChip(ticket) : null)">@(line.TicketStatus is { } ts && !cancelled ? StatusLabels.Ticket(ts) : StatusLabels.Line(line.Status))</span>
                             @if (CanCancelLine(line))
@@ -449,25 +449,6 @@ else
     </BottomSheet>
 }
 
-@if (_editOpen && _order is { } editing)
-{
-    <BottomSheet Open="true" Title="@($"Edit order #{editing.OrderNumber}")" OnClose="() => _editOpen = false">
-        <div class="review-row">
-            <span>Guests</span>
-            <Stepper @bind-Value="_editGuests" Min="FloorLimits.MinGuests" Max="MaxGuestsFor(_detail?.Table)" Label="Guests" Unit="guest" />
-        </div>
-        <label class="field review-notes">
-            <span>Order notes <span class="muted">(for the kitchen)</span></span>
-            <textarea class="input" data-testid="edit-notes" @bind="_editNotes" maxlength="@OrderLimits.NotesMaxLength" placeholder="e.g. no onion for the whole order"></textarea>
-        </label>
-        <p class="muted small">To change the dishes, use Add items or cancel a line under Items.</p>
-        <div class="actions">
-            <button class="btn" @onclick="() => _editOpen = false">Cancel</button>
-            <button class="btn primary" data-testid="edit-save" @onclick="SaveEditAsync" disabled="@_busy">Save</button>
-        </div>
-    </BottomSheet>
-}
-
 @code {
     private const string DetailsTab = "details";
     private const string ItemsTab = "items";
@@ -493,12 +474,9 @@ else
     private int? _mergePick;
     private List<TableDto> _mergeCandidates = new();
     private bool _cancelOpen;
-    private bool _editOpen;
     private string _cancelReason = string.Empty;
     private OrderItemDto? _cancelLine;
     private string _cancelLineReason = string.Empty;
-    private int _editGuests = 1;
-    private string _editNotes = string.Empty;
     private int _guests = 2;
     private string? _selectedBillLetter;
     private readonly List<int> _selectedChairIds = new();
@@ -610,7 +588,6 @@ else
     private bool ShowUnmerge => OrderId is null && CanOperateTables && _detail is { Table.MergedIntoTableId: not null };
     private bool ShowOpenPrimary => OrderId is null && _detail is { Table.MergedIntoTableId: not null };
     private bool ShowAddItems => CanTakeOrders && _order is { CanModify: true, Status: OrderStatus.Submitted or OrderStatus.Accepted or OrderStatus.Preparing or OrderStatus.Ready or OrderStatus.Served };
-    private bool ShowEdit => CanTakeOrders && _order is { CanModify: true, Status: OrderStatus.Submitted or OrderStatus.Accepted or OrderStatus.Preparing or OrderStatus.Ready or OrderStatus.Served };
     private bool ShowServe => CanTakeOrders && _order is { } o && o.Tickets.Any(t => t.Status == KitchenOrderStatus.Ready);
     private bool ShowRequestBill => _order is { Bill: null, Status: OrderStatus.Served or OrderStatus.Ready };
     private bool ShowRelease => OrderId is null && CanOperateTables && _detail is { Table: { Status: TableStatus.Occupied, CurrentOrderId: null } };
@@ -626,8 +603,7 @@ else
         {
             var list = new List<ActionItem>();
             if (ShowNewOrder) { list.Add(new ActionItem("new-order", _hasDraft ? "Resume order" : "New order", "plus", ActionStyle.Primary)); }
-            if (ShowAddItems) { list.Add(new ActionItem("add-items", "Add items", "plus", ActionStyle.Primary)); }
-            if (ShowEdit) { list.Add(new ActionItem("edit", "Edit order", "pencil")); }
+            if (ShowAddItems) { list.Add(new ActionItem("add-items", "Continue order", "plus", ActionStyle.Primary)); }
             if (ShowServe) { list.Add(new ActionItem("serve", "Mark served", "utensils")); }
             if (ShowRequestBill) { list.Add(new ActionItem("request-bill", "Request bill", "receipt")); }
             if (ShowOpenPrimary) { list.Add(new ActionItem("open-primary", $"Go to {_detail!.Table.MergedIntoTableCode}", "table", ActionStyle.Primary)); }
@@ -809,12 +785,7 @@ else
                 Navigation.NavigateTo($"tables/{Id}/order");
                 break;
             case "add-items":
-                Navigation.NavigateTo($"tables/{_order!.TableId}/order/{_order!.Id}/add");
-                break;
-            case "edit":
-                _editGuests = _order!.GuestCount;
-                _editNotes = _order.Notes ?? string.Empty;
-                _editOpen = true;
+                Navigation.NavigateTo(_order!.TableId is { } tid ? $"tables/{tid}/order/{_order!.Id}/add" : $"orders/{_order!.Id}/add");
                 break;
             case "serve":
                 return ServeAsync();
@@ -1033,27 +1004,6 @@ else
         {
             var result = await Api.CancelItemAsync(_order!.Id, line.Id, OrderComposer.TrimNotes(_cancelLineReason));
             return (result.Success, result.Message, result.Success ? $"{line.DisplayName} cancelled." : null, result.IsConflict);
-        });
-    }
-
-    // The order's current RowVersion travels with the edit, so a change made on another device comes back as a conflict.
-    private async Task SaveEditAsync()
-    {
-        var order = _order!;
-        await RunAsync(async () =>
-        {
-            var result = await Api.UpdateOrderAsync(order.Id, new UpdateOrderRequest
-            {
-                GuestCount = _editGuests,
-                Notes = OrderComposer.TrimNotes(_editNotes),
-                RowVersion = order.RowVersion,
-            });
-            if (result.Success)
-            {
-                _editOpen = false;
-            }
-
-            return (result.Success, result.Message, result.Success ? "Order updated." : null, result.IsConflict);
         });
     }
 

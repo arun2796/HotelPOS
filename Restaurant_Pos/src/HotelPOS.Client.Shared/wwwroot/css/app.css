@@ -1,7 +1,7 @@
 /* Base styles and reusable pieces for the waiter (phone, portrait) and kitchen (tablet, landscape) screens.
    Mobile-first; touch targets are at least var(--touch) = 48 px. Type, spacing, radii and states come from tokens.css. */
 *, *::before, *::after { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; }
+html, body { margin: 0; height: 100%; overscroll-behavior: none; }
 body {
   font-family: var(--font);
   font-size: var(--fs-16);
@@ -11,6 +11,7 @@ body {
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
 }
+button, a, summary, label.toggle, [role="button"] { touch-action: manipulation; }
 button, input, select, textarea { font: inherit; color: inherit; }
 ::placeholder { color: var(--text-2); opacity: 1; }
 a { color: var(--primary-fg); text-decoration: none; }
@@ -30,10 +31,10 @@ h3 { font-size: var(--fs-16); }
   color: var(--danger-text); border-top: 1px solid var(--border); z-index: 1000; }
 .error-ui .dismiss { float: right; cursor: pointer; padding: 0 8px; }
 
-/* Shell */
-.shell { min-height: 100vh; display: flex; flex-direction: column; }
+/* Shell: fixed top bar and bottom navigation with a single smooth scrolling page body inside 100dvh. */
+.shell { height: 100vh; height: 100dvh; min-height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
 /* The title keeps one line; the subtitle may take two short lines instead of being cut mid-word when the pill grows. */
-.topbar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 6px; min-height: 52px; padding: 4px 8px 4px 12px;
+.topbar { flex: none; z-index: 20; display: flex; align-items: center; gap: 6px; min-height: 52px; padding: calc(4px + env(safe-area-inset-top, 0px)) 8px 4px 12px;
   background: var(--surface); border-bottom: 1px solid var(--border); }
 .topbar .title { flex: 1; min-width: 0; font-weight: 600; font-size: var(--fs-16); line-height: 1.2; }
 .topbar .title-main { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -41,8 +42,9 @@ h3 { font-size: var(--fs-16); }
   line-height: 1.25; color: var(--text-2); }
 .topbar .avatar { font-weight: 700; color: var(--primary-fg); }
 @media (min-width: 480px) { .topbar { gap: 12px; } }
-.page { flex: 1; padding: 12px 16px calc(16px + var(--safe-bottom)); }
-.bottomnav { position: sticky; bottom: 0; z-index: 20; display: flex; background: var(--surface); border-top: 1px solid var(--border);
+.page { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain; scroll-behavior: smooth; padding: 12px 16px 16px; }
+.bottomnav { flex: none; z-index: 20; display: flex; background: var(--surface); border-top: 1px solid var(--border);
   padding-bottom: var(--safe-bottom); }
 .bottomnav a { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 56px;
   font-size: var(--fs-12); color: var(--text-2); }
@@ -116,9 +118,12 @@ label.toggle { min-height: var(--touch); cursor: pointer; }
 .seg button.on { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
 
 /* Dialog / sheet: bottom sheet on phones, centred dialog from 720 px up */
-.overlay { position: fixed; inset: 0; background: rgba(9, 9, 11, 0.5); z-index: 50; display: flex; align-items: flex-end; justify-content: center; }
-.sheet { width: 100%; max-height: 92vh; max-height: calc(100dvh - 24px); overflow: auto; background: var(--surface); border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
-  padding: 16px 16px calc(16px + var(--safe-bottom)); box-shadow: var(--shadow-popup); }
+@keyframes sheet-up { from { transform: translateY(18px); opacity: 0.92; } to { transform: translateY(0); opacity: 1; } }
+.overlay { position: fixed; inset: 0; background: rgba(9, 9, 11, 0.5); z-index: 50; display: flex; align-items: flex-end; justify-content: center; overscroll-behavior: contain; }
+.sheet { width: 100%; max-height: 92vh; max-height: calc(100dvh - 24px); overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+  background: var(--surface); border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; padding: 16px 16px calc(16px + var(--safe-bottom));
+  box-shadow: var(--shadow-popup); animation: sheet-up 0.18s cubic-bezier(0.2, 0.9, 0.2, 1); }
+@media (prefers-reduced-motion: reduce) { .sheet { animation: none; } }
 .sheet h2 { margin-bottom: 8px; }
 .sheet .actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
 @media (min-width: 720px) {
@@ -148,7 +153,8 @@ label.toggle { min-height: var(--touch); cursor: pointer; }
 .chip-btn.on, .chip-btn[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
 /* A scrolling chip row fades out at the right edge, so a cut-off chip reads as "more this way" rather than a typo. The 4 px
    padding keeps the focus ring of the first and last chip from being clipped by the scroll box. */
-.chip-row { display: flex; align-items: center; gap: 8px; overflow-x: auto; padding: 4px 24px 4px 4px; scrollbar-width: none;
+.chip-row { display: flex; align-items: center; gap: 8px; overflow-x: auto; -webkit-overflow-scrolling: touch; scroll-behavior: smooth;
+  padding: 4px 24px 4px 4px; scrollbar-width: none;
   -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
   mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); }
 .chip-row::-webkit-scrollbar { display: none; }
@@ -189,7 +195,7 @@ label.toggle { min-height: var(--touch); cursor: pointer; }
 .item-body { padding: 8px 10px 10px; }
 .item-name { font-weight: 600; font-size: var(--fs-14); line-height: 1.25; max-height: 2.5em; overflow: hidden; }
 .price { color: var(--success-text); font-weight: 600; font-variant-numeric: tabular-nums; }
-.cart { position: sticky; bottom: calc(56px + var(--safe-bottom)); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card);
+.cart { position: sticky; bottom: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card);
   padding: 12px; box-shadow: var(--shadow-popup); }
 .cart-toggle { display: flex; align-items: baseline; gap: 8px; min-height: var(--touch); padding: 0; border: 0; background: none; color: inherit;
   text-align: left; cursor: pointer; }
@@ -465,6 +471,12 @@ svg.ic { flex: none; vertical-align: middle; }
   .chip-btn.on:not(:disabled):hover, .chip-btn[aria-pressed="true"]:not(:disabled):hover,
   .filter-chip.on:not(:disabled):hover, .filter-chip[aria-pressed="true"]:not(:disabled):hover,
   .quick-action.primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+}
+.btn, .chip-btn, .filter-chip, .item-card, .table-card, .picker-table, .tab, .segment, .action-row, .quick-action,
+.bottomnav a, .bottomnav .tabbtn { transition: transform 0.1s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.14s ease, border-color 0.14s ease; }
+@media (prefers-reduced-motion: reduce) {
+  .btn, .chip-btn, .filter-chip, .item-card, .table-card, .picker-table, .tab, .segment, .action-row, .quick-action,
+  .bottomnav a, .bottomnav .tabbtn { transition: none; }
 }
 .btn:active:not(:disabled), .chip-btn:active:not(:disabled), .filter-chip:active:not(:disabled), .item-card:active:not(:disabled),
 .table-card:active, .picker-table:active, .tab:active, .segment:active, .action-row:active:not(:disabled), .quick-action:active,

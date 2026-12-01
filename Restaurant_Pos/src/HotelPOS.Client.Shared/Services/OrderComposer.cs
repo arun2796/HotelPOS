@@ -268,6 +268,7 @@ public sealed class OrderComposer
             Notes = l.Notes,
             ModifierOptionIds = l.ModifierOptionIds,
             IsParcel = l.IsParcel,
+            OrderType = l.IsParcel ? "parcel" : "dine_in",
             SeatCode = l.SeatCode,
             ChairId = l.ChairId,
             PortionId = l.PortionId,

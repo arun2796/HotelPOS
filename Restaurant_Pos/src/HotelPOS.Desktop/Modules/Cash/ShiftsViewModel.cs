@@ -209,14 +209,36 @@ public sealed partial class ShiftsViewModel : ViewModelBase, INavigationAware, I
             return;
         }
 
-        var denominations = await FetchAsync(_cashApi.GetDenominationsAsync());
+        var denominationsTask = FetchAsync(_cashApi.GetDenominationsAsync());
+        var reportTask = _cashApi.GetReportAsync(row.Shift.Id);
+        await Task.WhenAll(denominationsTask, reportTask);
+
+        var denominations = denominationsTask.Result;
         if (denominations is null)
         {
             return;
         }
 
-        Panel = new ShiftCountPanelViewModel(ShiftCountMode.ForceClose, new DenominationSheetViewModel(denominations, row.Shift.ExpectedCash),
-            $"{row.Shift.DeviceName} · {row.Shift.CashierName}", panel => SubmitForceCloseAsync(row.Shift, panel), () => Panel = null);
+        var report = reportTask.Result.Success ? reportTask.Result.Data : null;
+        var shift = row.Shift;
+        var cashBills = shift.NetCash;
+        var cashExpected = shift.ExpectedCash ?? (shift.FloatAmount + shift.NetCash + shift.PayIns - shift.PayOuts - shift.TillVouchers);
+        var settledBillCount = report?.Payments.Sum(p => p.Payments) ?? 0;
+        var summary = new ForceCloseSummaryContext(
+            CashBills: cashBills,
+            OpeningFloat: shift.FloatAmount,
+            CashExpected: cashExpected,
+            UpiExpected: shift.NetUpi,
+            CardExpected: shift.NetCard,
+            SettledBillCount: settledBillCount);
+
+        Panel = new ShiftCountPanelViewModel(
+            ShiftCountMode.ForceClose,
+            new DenominationSheetViewModel(denominations, cashExpected),
+            $"{shift.DeviceName} · {shift.CashierName}",
+            panel => SubmitForceCloseAsync(shift, panel),
+            () => Panel = null,
+            summary: summary);
     }
 
     [RelayCommand]

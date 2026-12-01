@@ -464,6 +464,16 @@ public class ScreenRenderingTests
             await shifts.ShowReportCommand.ExecuteAsync(null);
             rendered.Add(await RenderScreenAsync(env, setupShell, "60-cash-shifts-z-report"));
             shifts.Panel = null;
+            if (shifts.Shifts.FirstOrDefault(s => s.IsOpen) is { } openShift)
+            {
+                shifts.SelectedShift = openShift;
+                await shifts.ForceCloseCommand.ExecuteAsync(null);
+                var forcePanel = (ShiftCountPanelViewModel)shifts.Panel!;
+                rendered.Add(await RenderScreenAsync(env, setupShell, "60b-force-close-shift"));
+                await RenderOnceAsync(env, setupShell, "60c-force-close-shift-1092", width: 1092, height: 614, dpi: 120);
+                await RenderOnceAsync(env, setupShell, "60d-force-close-shift-1920", width: 1920, height: 1080, dpi: 96);
+                shifts.Panel = null;
+            }
 
             await setupShell.NavigateToAsync(ModuleRegistry.DayEnd, null);
             var dayEnd = (DayEndViewModel)setupShell.CurrentPage!;
@@ -572,7 +582,7 @@ public class ScreenRenderingTests
         _output.WriteLine("Slowest renders: " + string.Join(", ", diagnostics.Slowest(10).Select(t => $"{t.Screen}={t.ElapsedMs}ms")));
 
         bindingErrors.Errors.Should().BeEmpty("every binding in the views must point at an existing property");
-        rendered.Should().HaveCount(87);
+        rendered.Should().HaveCount(88);
         // Phase 21: the bundled Inter (Regular/Medium/SemiBold/Bold) is the body font on every Windows version.
         bodyFontFiles.Should().HaveCount(4).And.OnlyContain(f => f.StartsWith("inter-"));
     }
