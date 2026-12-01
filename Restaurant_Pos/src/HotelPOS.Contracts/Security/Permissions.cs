@@ -29,6 +29,7 @@ public static class Permissions
     public const string OrdersEditAny = "orders.edit.any";
     public const string OrdersCancelAny = "orders.cancel.any";
 
+    public const string KitchenView = "kitchen.view";
     public const string KitchenOperate = "kitchen.operate";
 
     public const string BillingOperate = "billing.operate";
@@ -58,7 +59,7 @@ public static class Permissions
         ReservationsView, ReservationsManage,
         MenuView, MenuManage, MenuAvailability, StockAdjust,
         OrdersCreate, OrdersEditAny, OrdersCancelAny,
-        KitchenOperate,
+        KitchenView, KitchenOperate,
         BillingOperate, BillingDiscount, BillingVoid, BillingRefund,
         ReportsView,
         ExpensesView, ExpensesManage,

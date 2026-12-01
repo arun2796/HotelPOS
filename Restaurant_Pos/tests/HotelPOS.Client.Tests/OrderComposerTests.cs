@@ -120,6 +120,6 @@ public class OrderComposerTests
         restored.Guests.Should().Be(4);
         restored.Notes.Should().Be("Birthday table");
         restored.Lines.Single().Should().BeEquivalentTo(cart.Lines.Single(), o => o.Excluding(l => l.MergeKey).Excluding(l => l.DetailText).Excluding(l => l.LineTotal));
-        restored.ToInputs().Single().Should().BeEquivalentTo(new OrderItemInput { MenuItemId = 2, Quantity = 3, Notes = "Parcel", ModifierOptionIds = new[] { 101 } });
+        restored.ToInputs().Single().Should().BeEquivalentTo(new OrderItemInput { MenuItemId = 2, Quantity = 3, Notes = "Parcel", ModifierOptionIds = new[] { 101 }, OrderType = "dine_in" });
     }
 }

@@ -186,6 +186,10 @@ public interface IFloorApi
 {
     Task<ApiResult<TableMapDto>> GetMapAsync(bool includeInactive = false, CancellationToken cancellationToken = default);
 
+    Task<ApiResult<WaiterTablesOverviewDto>> GetMyTablesAsync(CancellationToken cancellationToken = default);
+
+    Task<ApiResult<TableOrderOverviewDto>> GetTableOverviewAsync(IReadOnlyCollection<int>? selectedTableIds = null, CancellationToken cancellationToken = default);
+
     Task<ApiResult<TableDetailDto>> GetTableAsync(int id, CancellationToken cancellationToken = default);
 
     Task<ApiResult<TableDto>> OccupyAsync(int id, OccupyTableRequest request, CancellationToken cancellationToken = default);
@@ -221,6 +225,21 @@ public sealed class FloorApi : IFloorApi
 
     public Task<ApiResult<TableMapDto>> GetMapAsync(bool includeInactive = false, CancellationToken cancellationToken = default) =>
         _api.GetAsync<TableMapDto>(includeInactive ? "api/tables?includeInactive=true" : "api/tables", cancellationToken);
+
+    public Task<ApiResult<WaiterTablesOverviewDto>> GetMyTablesAsync(CancellationToken cancellationToken = default) =>
+        _api.GetAsync<WaiterTablesOverviewDto>("api/tables/my", cancellationToken);
+
+    public Task<ApiResult<TableOrderOverviewDto>> GetTableOverviewAsync(IReadOnlyCollection<int>? selectedTableIds = null, CancellationToken cancellationToken = default)
+    {
+        var path = "api/tables/overview";
+        if (selectedTableIds is { Count: > 0 })
+        {
+            var query = string.Join("&", selectedTableIds.Distinct().Select(id => $"selectedTableIds={id.ToString(CultureInfo.InvariantCulture)}"));
+            path = $"{path}?{query}";
+        }
+
+        return _api.GetAsync<TableOrderOverviewDto>(path, cancellationToken);
+    }
 
     public Task<ApiResult<TableDetailDto>> GetTableAsync(int id, CancellationToken cancellationToken = default) =>
         _api.GetAsync<TableDetailDto>($"api/tables/{id}", cancellationToken);

@@ -2,10 +2,13 @@
 @page "/orders/{OrderId:int}"
 @attribute [Authorize]
 @implements IDisposable
+@using HotelPOS.Contracts.Billing
 @using HotelPOS.Contracts.Floor
 @using HotelPOS.Contracts.Kitchen
 @using HotelPOS.Contracts.Orders
 @using HotelPOS.Contracts.Realtime
+@using Microsoft.Extensions.DependencyInjection
+@using Microsoft.JSInterop
 @inject WebAuthState Auth
 @inject WaiterApi Api
 @inject WebRealtimeClient Realtime
@@ -15,10 +18,16 @@
 @inject ToastService Toasts
 @inject NavigationManager Navigation
 @inject IClientHost Host
+@inject IJSRuntime Js
+@inject IServiceProvider Provider
 
 <PageTitle>@(_order is { } o ? $"Order #{o.OrderNumber}" : "Table") · HotelPOS</PageTitle>
 
 <OfflineBanner>Offline — this page may be out of date until the connection is back.</OfflineBanner>
+@if (!string.IsNullOrWhiteSpace(_order?.LockedByWaiterName) && !string.Equals(_order.LockedByWaiterName, Auth.User?.DisplayName, StringComparison.OrdinalIgnoreCase))
+{
+    <div class="banner warning" data-testid="order-lock-banner" role="alert">Order in use by @_order.LockedByWaiterName (read-only).</div>
+}
 
 @if (_error is not null)
 {
@@ -101,7 +110,26 @@ else
         </div>
     }
 
-    @if (table is { Status: TableStatus.Available, MergedIntoTableId: null } && CanOperateTables && OrderId is null)
+    @if (table is not null && table.Chairs.Count > 0 && table.MergedIntoTableId is null)
+    {
+        <div style="margin-top:10px" data-testid="table-chair-section">
+            <ChairPicker Table="table"
+                         SelectedChairIds="_selectedChairIds"
+                         SelectedChairIdsChanged="OnChairsChanged"
+                         @bind-SelectedBillLetter="_selectedBillLetter"
+                         ActiveOrderId="_order?.Id"
+                         SelectionMode="@CanTakeOrders"
+                         AllowOpenLockedBills="@CanOpenAnyBill"
+                         ShowStartOrder="@(CanTakeOrders && table.Chairs.Any(c => c.Status == ChairStatus.Free))"
+                         Busy="_busy"
+                         OnChairClicked="HandleChairClickedAsync"
+                         OnBillLetterOpened="OpenBillLetterAsync"
+                         OnLockChairs="LockChairsAsync"
+                         OnStartOrder="StartOrderForChairsAsync" />
+        </div>
+    }
+
+    @if (table is { Status: TableStatus.Available, MergedIntoTableId: null, Chairs.Count: 0 } && CanOperateTables && OrderId is null)
     {
         <div class="card" style="margin-top:10px">
             <h2>Seat guests</h2>
@@ -120,7 +148,15 @@ else
         @if (_tab == DetailsTab)
         {
             <dl class="detail-list" data-testid="order-details">
-                <div><dt>Table</dt><dd>@order.TableCode</dd></div>
+                @if (order.OrderType == OrderType.DineIn)
+                {
+                    var orderSeating = HotelPOS.Contracts.Floor.SeatingLabel.FromOrder(order.OrderType, order.TableCode, order.BillLetter, order.ChairNumbers);
+                    <div><dt>Seating</dt><dd data-testid="order-seating-label">@(string.IsNullOrWhiteSpace(order.SeatingLabel) ? orderSeating.FormatHeader() : order.SeatingLabel)</dd></div>
+                }
+                else
+                {
+                    <div><dt>Channel</dt><dd>@order.TableCode</dd></div>
+                }
                 <div><dt>Guests</dt><dd>@TextFormat.Count(order.GuestCount, "guest")</dd></div>
                 <div><dt>Waiter</dt><dd>@order.WaiterName</dd></div>
                 <div><dt>Ordered at</dt><dd class="num-tab">@((order.SubmittedAtUtc ?? order.CreatedAtUtc).ToLocalTime().ToString("HH:mm, d MMM yyyy"))</dd></div>
@@ -141,14 +177,125 @@ else
                 <ul class="detail-list" data-testid="order-tickets" style="list-style:none;padding:0">
                     @foreach (var ticket in order.Tickets)
                     {
-                        <li class="row between" data-testid="order-ticket">
-                            <span><b>@ticket.TicketNumber</b> <span class="muted small">· @ticket.StationCode</span></span>
-                            <PrintKotButton TicketId="ticket.Id" Label="@ticket.TicketNumber" />
+                        var seat = string.IsNullOrWhiteSpace(ticket.SeatCode) ? string.Empty : $" · Seat {ticket.SeatCode}";
+                        var label = ticket.Status == KitchenOrderStatus.Ready ? "Waiting for pickup" : StatusLabels.Ticket(ticket.Status);
+                        <li class="row between" data-testid="order-ticket" data-status="@ticket.Status">
+                            <span><b>@ticket.TicketNumber</b> <span class="muted small">· @ticket.StationCode@seat</span></span>
+                            <span class="row" style="gap:6px">
+                                <span class="chip @StatusLabels.TicketChip(ticket.Status)" data-testid="order-ticket-status">@label</span>
+                                @if (CanTakeOrders && ticket.Status == KitchenOrderStatus.Ready)
+                                {
+                                    <button type="button" class="btn primary sm" data-testid="confirm-pickup" data-ticket="@ticket.Id" disabled="@_busy" @onclick="() => ConfirmPickupAsync(ticket)">Confirm pickup</button>
+                                }
+                                <PrintKotButton TicketId="ticket.Id" Label="@ticket.TicketNumber" />
+                            </span>
                         </li>
                     }
                 </ul>
             }
-            @if (order.Bill is not null)
+            @if (_bill is { } bill)
+            {
+                <section class="card" data-testid="unpaid-bill-card" style="margin:12px 0 0;padding:12px">
+                    <div class="row between" style="align-items:flex-start;gap:8px">
+                        <div>
+                            <div style="font-weight:700" data-testid="unpaid-bill-title">@(bill.InvoiceNumber ?? $"Pre-payment Bill #{bill.BillNumber}")</div>
+                            <div class="muted small">
+                                @if (!string.IsNullOrWhiteSpace(bill.RestaurantName)) { <span>@bill.RestaurantName · </span> }
+                                @{
+                                    var billSeating = HotelPOS.Contracts.Floor.SeatingLabel.Create(bill.TableCode, bill.BillLetter, bill.ChairNumbers);
+                                }
+                                @if (!billSeating.IsEmpty)
+                                {
+                                    <span class="bold" data-testid="bill-seating-label">@(bill.SeatingLabel ?? billSeating.FormatHeader())</span>
+                                    <span> (@string.Join(" · ", billSeating.FormatDetailRows().Select(r => $"{r.Label}: {r.Value}"))) · </span>
+                                }
+                                else
+                                {
+                                    <span>@bill.TableCode · </span>
+                                }
+                                <span>Order #@bill.OrderNumber</span>
+                                <span> · Guests: @bill.GuestCount</span>
+                                @if (!string.IsNullOrWhiteSpace(bill.WaiterName)) { <span> · @bill.WaiterName</span> }
+                                @if (bill.BusinessDay is { } bd) { <span> · @bd.ToString("dd MMM yyyy")</span> }
+                            </div>
+                            @if (bill.InvoiceNumber is null)
+                            {
+                                <div class="muted small">Pre-payment statement — not a tax invoice</div>
+                            }
+                        </div>
+                        <span class="chip @(bill.Status == BillStatus.Settled ? "success" : "warning")" data-testid="unpaid-bill-status">
+                            @(bill.Status == BillStatus.Settled ? "Paid" : bill.PaidAmount > 0 ? "Partially paid" : "Payment pending")
+                        </span>
+                    </div>
+
+                    @if (bill.SiblingBillIds.Count > 1)
+                    {
+                        <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">
+                            @for (var i = 0; i < bill.SiblingBillIds.Count; i++)
+                            {
+                                var partId = bill.SiblingBillIds[i];
+                                var partLabel = $"Part {(char)('A' + i)}";
+                                <button type="button" class="btn sm @(partId == bill.Id ? "primary" : "outline")" @onclick="() => LoadBillAsync(partId)">@partLabel</button>
+                            }
+                        </div>
+                    }
+
+                    <ul class="detail-list" data-testid="unpaid-bill-items" style="list-style:none;padding:0;margin:10px 0">
+                        @foreach (var item in bill.Items)
+                        {
+                            <li class="row between" style="padding:4px 0;border-bottom:1px solid var(--border)">
+                                <div>
+                                    <div>
+                                        <b>@item.Quantity ×</b> @item.DisplayName
+                                        @if (item.IsParcel) { <span class="chip" style="margin-left:4px">Parcel</span> }
+                                        @if (bill.ShowChairColumn && !string.IsNullOrWhiteSpace(item.SeatCode)) { <span class="muted small"> · @item.SeatCode</span> }
+                                    </div>
+                                    <div class="muted small">
+                                        @bill.CurrencySymbol@item.UnitPrice.ToString("0.00")
+                                        @if (item.ModifiersAmount != 0) { <span> + mods @bill.CurrencySymbol@item.ModifiersAmount.ToString("0.00")</span> }
+                                        @if (!string.IsNullOrWhiteSpace(item.ModifiersSummary)) { <span> (@item.ModifiersSummary)</span> }
+                                    </div>
+                                </div>
+                                <span class="num-tab"><b>@bill.CurrencySymbol@item.LineSubtotal.ToString("0.00")</b></span>
+                            </li>
+                        }
+                    </ul>
+
+                    <dl class="detail-facts" data-testid="unpaid-bill-totals">
+                        <div><dt>Food subtotal</dt><dd class="num-tab">@bill.CurrencySymbol@bill.FoodSubtotal.ToString("0.00")</dd></div>
+                        @if (bill.ParcelCharges > 0)
+                        {
+                            <div><dt>Parcel charges</dt><dd class="num-tab">@bill.CurrencySymbol@bill.ParcelCharges.ToString("0.00")</dd></div>
+                        }
+                        @if (bill.DiscountAmount > 0)
+                        {
+                            <div><dt>Discount @(bill.DiscountName is not null ? $"({bill.DiscountName})" : string.Empty)</dt><dd class="num-tab">-@bill.CurrencySymbol@bill.DiscountAmount.ToString("0.00")</dd></div>
+                        }
+                        <div><dt>Taxable value</dt><dd class="num-tab">@bill.CurrencySymbol@bill.TaxableAmount.ToString("0.00")</dd></div>
+                        @foreach (var tax in bill.TaxBreakup)
+                        {
+                            <div><dt>@tax.Label</dt><dd class="num-tab">@bill.CurrencySymbol@tax.TaxAmount.ToString("0.00")</dd></div>
+                        }
+                        @if (bill.RoundOff != 0)
+                        {
+                            <div><dt>Round off</dt><dd class="num-tab">@bill.CurrencySymbol@bill.RoundOff.ToString("0.00")</dd></div>
+                        }
+                        <div><dt><b>Total payable</b></dt><dd class="num-tab"><b>@bill.CurrencySymbol@bill.GrandTotal.ToString("0.00")</b></dd></div>
+                        @if (bill.PaidAmount > 0)
+                        {
+                            <div><dt>Paid</dt><dd class="num-tab">@bill.CurrencySymbol@bill.PaidAmount.ToString("0.00")</dd></div>
+                        }
+                        <div><dt><b>Outstanding</b></dt><dd class="num-tab"><b>@bill.CurrencySymbol@bill.BalanceDue.ToString("0.00")</b></dd></div>
+                    </dl>
+
+                    <div class="row" style="justify-content:flex-end;margin-top:10px">
+                        <button type="button" class="btn outline sm" data-testid="print-prepayment-bill" disabled="@_printingBill" @onclick="PrintPrePaymentBillAsync">
+                            <Icon Name="receipt" Size="16" /> @(_printingBill ? "Preparing…" : "Preview / Print bill")
+                        </button>
+                    </div>
+                </section>
+            }
+            else if (order.Bill is not null)
             {
                 <div class="banner info" style="margin:10px 0 0">Bill requested — the counter has it.</div>
             }
@@ -162,7 +309,7 @@ else
                     var cancelled = line.Status == OrderItemStatus.Cancelled;
                     <div class="detail-item">
                         <OrderLine Name="@line.DisplayName" Quantity="line.Quantity" Modifiers="@string.Join(", ", line.Modifiers.Select(m => m.Name))" Note="@line.Notes"
-                                   Price="line.LineTotal" Cancelled="cancelled" ImageUrl="@ItemImage(line)" SeatCode="@line.SeatCode" IsParcel="line.IsParcel" />
+                                   Price="line.LineTotal" Cancelled="cancelled" ImageUrl="@ItemImage(line)" SeatCode="@line.SeatCode" ChairNumber="@line.ChairNumber" IsParcel="line.IsParcel" ShowChannelBadge="true" />
                         <div class="detail-item-foot">
                             <span class="chip @(line.TicketStatus is { } ticket && !cancelled ? StatusLabels.TicketChip(ticket) : null)">@(line.TicketStatus is { } ts && !cancelled ? StatusLabels.Ticket(ts) : StatusLabels.Line(line.Status))</span>
                             @if (CanCancelLine(line))
@@ -177,6 +324,15 @@ else
         else
         {
             <div class="detail-timeline" data-testid="order-timeline">
+                @if (order.OrderType == OrderType.DineIn)
+                {
+                    var tlSeating = HotelPOS.Contracts.Floor.SeatingLabel.FromOrder(order.OrderType, order.TableCode, order.BillLetter, order.ChairNumbers);
+                    var tlText = !string.IsNullOrWhiteSpace(order.SeatingLabel) ? order.SeatingLabel : tlSeating.FormatHeader();
+                    if (!string.IsNullOrWhiteSpace(tlText))
+                    {
+                        <div class="muted small" style="margin-bottom:6px" data-testid="timeline-seating-label">@tlText</div>
+                    }
+                }
                 <OrderTimeline Status="order.Status" ReceivedAtUtc="order.SubmittedAtUtc ?? order.CreatedAtUtc" PreparingAtUtc="_stages.PreparingAtUtc" ReadyAtUtc="_stages.ReadyAtUtc" ServedAtUtc="_stages.ServedAtUtc" />
                 @if (_ticketsLoading)
                 {
@@ -202,7 +358,7 @@ else
     @if (Actions.Count > 0)
     {
         <h2 class="section-head">Actions</h2>
-        <ActionList Items="Actions" Busy="_busy" OnAction="RunActionAsync" />
+        <ActionList Items="Actions" Busy="@(_busy || Realtime.Status == WebConnectionStatus.Reconnecting)" OnAction="RunActionAsync" />
     }
     <a class="btn block ghost" style="margin-top:12px" href="@BackHref">@(OrderId is null ? "Back to the tables" : "Back to my orders")</a>
 }
@@ -293,25 +449,6 @@ else
     </BottomSheet>
 }
 
-@if (_editOpen && _order is { } editing)
-{
-    <BottomSheet Open="true" Title="@($"Edit order #{editing.OrderNumber}")" OnClose="() => _editOpen = false">
-        <div class="review-row">
-            <span>Guests</span>
-            <Stepper @bind-Value="_editGuests" Min="FloorLimits.MinGuests" Max="MaxGuestsFor(_detail?.Table)" Label="Guests" Unit="guest" />
-        </div>
-        <label class="field review-notes">
-            <span>Order notes <span class="muted">(for the kitchen)</span></span>
-            <textarea class="input" data-testid="edit-notes" @bind="_editNotes" maxlength="@OrderLimits.NotesMaxLength" placeholder="e.g. no onion for the whole order"></textarea>
-        </label>
-        <p class="muted small">To change the dishes, use Add items or cancel a line under Items.</p>
-        <div class="actions">
-            <button class="btn" @onclick="() => _editOpen = false">Cancel</button>
-            <button class="btn primary" data-testid="edit-save" @onclick="SaveEditAsync" disabled="@_busy">Save</button>
-        </div>
-    </BottomSheet>
-}
-
 @code {
     private const string DetailsTab = "details";
     private const string ItemsTab = "items";
@@ -324,6 +461,8 @@ else
 
     private TableDetailDto? _detail;
     private OrderDetailDto? _order;
+    private BillDetailDto? _bill;
+    private bool _printingBill;
     private string? _error;
     private bool _busy;
     private bool _hasDraft;
@@ -335,13 +474,86 @@ else
     private int? _mergePick;
     private List<TableDto> _mergeCandidates = new();
     private bool _cancelOpen;
-    private bool _editOpen;
     private string _cancelReason = string.Empty;
     private OrderItemDto? _cancelLine;
     private string _cancelLineReason = string.Empty;
-    private int _editGuests = 1;
-    private string _editNotes = string.Empty;
     private int _guests = 2;
+    private string? _selectedBillLetter;
+    private readonly List<int> _selectedChairIds = new();
+
+    private bool CanOpenAnyBill => Auth.IsInRole(Roles.Cashier) || Auth.IsInRole(Roles.Manager) || Auth.IsInRole(Roles.Admin) || Auth.Has(Permissions.OrdersEditAny);
+
+    private Task OnChairsChanged(IReadOnlyList<int> ids)
+    {
+        _selectedChairIds.Clear();
+        _selectedChairIds.AddRange(ids);
+        return Task.CompletedTask;
+    }
+
+    private async Task LockChairsAsync((string BillLetter, IReadOnlyList<ChairDto> Chairs) args)
+    {
+        if (_detail?.Table is not { } table || args.Chairs.Count == 0 || _busy)
+        {
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            var req = new CreateTableOrderRequest
+            {
+                BillLetter = args.BillLetter,
+                ChairIds = args.Chairs.Select(c => c.Id).Where(id => id > 0).ToList(),
+                ChairNumbers = args.Chairs.Select(c => c.Number).OrderBy(n => n).ToList(),
+                GuestCount = args.Chairs.Count,
+                Submit = false,
+            };
+            var res = await Sender.SendAsync(IdempotentSender.NewKey(), (key, ct) => Api.CreateTableOrderAsync(table.Id, req, key, ct));
+            if (res.Success && res.Data is { } created)
+            {
+                _selectedChairIds.Clear();
+                _selectedBillLetter = null;
+                Toasts.Success($"Locked chairs {string.Join(", ", req.ChairNumbers)} - Bill {args.BillLetter} - Table {table.Code}.");
+                Navigation.NavigateTo($"tables/{table.Id}/order/{created.Id}/add");
+                return;
+            }
+
+            Toasts.Error(res.Message ?? "Could not lock the selected chairs.");
+            _selectedChairIds.Clear();
+            await LoadAsync();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private void OpenBillLetterAsync(BillLetterDto letter)
+    {
+        if (_detail?.Table is { } table && letter.OrderId is { } oid)
+        {
+            Navigation.NavigateTo($"tables/{table.Id}/order/{oid}/add");
+        }
+    }
+
+    private void StartOrderForChairsAsync(IReadOnlyList<ChairDto> chairs)
+    {
+        if (_detail?.Table is not { } table || chairs.Count == 0)
+        {
+            return;
+        }
+
+        var nums = string.Join(",", chairs.OrderBy(c => c.Number).Select(c => c.Number));
+        Navigation.NavigateTo($"tables/{table.Id}/order?chairs={nums}");
+    }
+
+    private void HandleChairClickedAsync(ChairDto chair)
+    {
+        if (chair.ActiveOrderId is { } oid && oid != _order?.Id)
+        {
+            Navigation.NavigateTo($"orders/{oid}");
+        }
+    }
 
     // A table takes at most the guests it has seats for (a 4-seat table cannot be occupied by 8); a table without a
     // configured capacity falls back to the floor-wide limit.
@@ -376,7 +588,6 @@ else
     private bool ShowUnmerge => OrderId is null && CanOperateTables && _detail is { Table.MergedIntoTableId: not null };
     private bool ShowOpenPrimary => OrderId is null && _detail is { Table.MergedIntoTableId: not null };
     private bool ShowAddItems => CanTakeOrders && _order is { CanModify: true, Status: OrderStatus.Submitted or OrderStatus.Accepted or OrderStatus.Preparing or OrderStatus.Ready or OrderStatus.Served };
-    private bool ShowEdit => CanTakeOrders && _order is { CanModify: true, Status: OrderStatus.Submitted or OrderStatus.Accepted or OrderStatus.Preparing or OrderStatus.Ready or OrderStatus.Served };
     private bool ShowServe => CanTakeOrders && _order is { } o && o.Tickets.Any(t => t.Status == KitchenOrderStatus.Ready);
     private bool ShowRequestBill => _order is { Bill: null, Status: OrderStatus.Served or OrderStatus.Ready };
     private bool ShowRelease => OrderId is null && CanOperateTables && _detail is { Table: { Status: TableStatus.Occupied, CurrentOrderId: null } };
@@ -392,8 +603,7 @@ else
         {
             var list = new List<ActionItem>();
             if (ShowNewOrder) { list.Add(new ActionItem("new-order", _hasDraft ? "Resume order" : "New order", "plus", ActionStyle.Primary)); }
-            if (ShowAddItems) { list.Add(new ActionItem("add-items", "Add items", "plus", ActionStyle.Primary)); }
-            if (ShowEdit) { list.Add(new ActionItem("edit", "Edit order", "pencil")); }
+            if (ShowAddItems) { list.Add(new ActionItem("add-items", "Continue order", "plus", ActionStyle.Primary)); }
             if (ShowServe) { list.Add(new ActionItem("serve", "Mark served", "utensils")); }
             if (ShowRequestBill) { list.Add(new ActionItem("request-bill", "Request bill", "receipt")); }
             if (ShowOpenPrimary) { list.Add(new ActionItem("open-primary", $"Go to {_detail!.Table.MergedIntoTableCode}", "table", ActionStyle.Primary)); }
@@ -409,7 +619,8 @@ else
     {
         Shell.Set("Table", null, BackHref);
         await Realtime.StartAsync();
-        foreach (var name in new[] { HubEvents.TableStatusChanged, HubEvents.OrderUpdated, HubEvents.OrderCancelled, HubEvents.KitchenTicketUpdated,
+        foreach (var name in new[] { HubEvents.TableStatusChanged, HubEvents.ChairStatusChanged, HubEvents.TableJoined, HubEvents.ReservationChanged,
+                                     HubEvents.OrderUpdated, HubEvents.OrderCancelled, HubEvents.KitchenTicketUpdated,
                                      HubEvents.OrderReady, HubEvents.OrderAccepted, HubEvents.OrderPreparing, HubEvents.OrderServed, HubEvents.BillUpdated, HubEvents.PaymentCompleted })
         {
             _subscriptions.Add(Realtime.Subscribe<System.Text.Json.JsonElement>(name, payload => _ = InvokeAsync(LoadAsync)));
@@ -449,6 +660,7 @@ else
                 _error = null;
                 _hasDraft = false;
                 _order = order;
+                await LoadBillAsync(order.Bill?.Id);
                 Shell.Set($"Order #{order.OrderNumber}", $"{order.TableCode} · {order.OrderType}", BackHref);
                 if (_tab == TimelineTab)
                 {
@@ -486,8 +698,11 @@ else
         }
 
         _order = order;
-        Shell.Set(_order is { } o ? $"Order #{o.OrderNumber}" : _detail.Table.Code,
-            _detail.Table.GuestCount is { } g ? $"{_detail.Table.Code} · {TextFormat.Count(g, "guest")}" : _detail.Table.SectionName, BackHref);
+        await LoadBillAsync(order?.Bill?.Id);
+        var shellSub = _order is { } ord
+            ? (!string.IsNullOrWhiteSpace(ord.SeatingLabel) ? ord.SeatingLabel : _detail.Table.SectionName)
+            : (_detail.Table.GuestCount is { } g ? $"{_detail.Table.Code} · {TextFormat.Count(g, "guest")}" : _detail.Table.SectionName);
+        Shell.Set(_order is { } o ? $"Order #{o.OrderNumber}" : _detail.Table.Code, shellSub, BackHref);
         if (_tab == TimelineTab && _order is not null)
         {
             await LoadTicketsAsync();
@@ -570,12 +785,7 @@ else
                 Navigation.NavigateTo($"tables/{Id}/order");
                 break;
             case "add-items":
-                Navigation.NavigateTo($"tables/{_order!.TableId}/order/{_order!.Id}/add");
-                break;
-            case "edit":
-                _editGuests = _order!.GuestCount;
-                _editNotes = _order.Notes ?? string.Empty;
-                _editOpen = true;
+                Navigation.NavigateTo(_order!.TableId is { } tid ? $"tables/{tid}/order/{_order!.Id}/add" : $"orders/{_order!.Id}/add");
                 break;
             case "serve":
                 return ServeAsync();
@@ -708,12 +918,70 @@ else
         });
     }
 
+    private async Task ConfirmPickupAsync(OrderTicketDto ticket)
+    {
+        await RunAsync(async () =>
+        {
+            var result = await Api.ConfirmTicketPickupAsync(ticket.Id);
+            return (result.Success, result.Message, result.Success ? $"Pickup confirmed for {ticket.TicketNumber}." : null, result.IsConflict);
+        });
+    }
+
+    private async Task LoadBillAsync(int? billId)
+    {
+        if (billId is not { } id)
+        {
+            _bill = null;
+            return;
+        }
+
+        var billResult = await Api.GetBillAsync(id);
+        if (billResult.Success && billResult.Data is { } detail)
+        {
+            _bill = detail;
+        }
+    }
+
+    private async Task PrintPrePaymentBillAsync()
+    {
+        if (_bill is not { } bill || _printingBill)
+        {
+            return;
+        }
+
+        _printingBill = true;
+        try
+        {
+            var pdf = await Api.GetBillPdfAsync(bill.Id);
+            if (!pdf.Success || pdf.Data is null)
+            {
+                Toasts.Error(pdf.Message.Length > 0 ? pdf.Message : "Could not render pre-payment bill PDF.");
+                return;
+            }
+
+            var opener = Provider.GetService<IPdfOpener>() ?? new JsPdfOpener(Js);
+            var failure = await opener.OpenAsync(pdf.Data, $"prepayment-bill-{bill.BillNumber}.pdf");
+            if (failure is not null)
+            {
+                Toasts.Error(failure);
+            }
+        }
+        finally
+        {
+            _printingBill = false;
+        }
+    }
+
     private async Task RequestBillAsync()
     {
         var key = IdempotentSender.NewKey();
         await RunAsync(async () =>
         {
             var result = await Sender.SendAsync(key, (k, ct) => Api.RequestBillAsync(_order!.Id, k, ct));
+            if (result.Success && result.Data is not null)
+            {
+                _bill = result.Data;
+            }
             return (result.Success, result.Message, result.Success ? "Bill requested — the counter has been told." : null, result.IsConflict);
         });
     }
@@ -736,27 +1004,6 @@ else
         {
             var result = await Api.CancelItemAsync(_order!.Id, line.Id, OrderComposer.TrimNotes(_cancelLineReason));
             return (result.Success, result.Message, result.Success ? $"{line.DisplayName} cancelled." : null, result.IsConflict);
-        });
-    }
-
-    // The order's current RowVersion travels with the edit, so a change made on another device comes back as a conflict.
-    private async Task SaveEditAsync()
-    {
-        var order = _order!;
-        await RunAsync(async () =>
-        {
-            var result = await Api.UpdateOrderAsync(order.Id, new UpdateOrderRequest
-            {
-                GuestCount = _editGuests,
-                Notes = OrderComposer.TrimNotes(_editNotes),
-                RowVersion = order.RowVersion,
-            });
-            if (result.Success)
-            {
-                _editOpen = false;
-            }
-
-            return (result.Success, result.Message, result.Success ? "Order updated." : null, result.IsConflict);
         });
     }
 

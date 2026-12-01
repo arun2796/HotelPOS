@@ -174,8 +174,8 @@ public static class ModuleRegistry
         [Tables] = Permissions.TablesOperate,
         [Takeaway] = Permissions.OrdersCreate,
         [MyOrders] = Permissions.OrdersCreate,
-        [KitchenDisplay] = Permissions.KitchenOperate,
-        [KitchenCompleted] = Permissions.KitchenOperate,
+        [KitchenDisplay] = Permissions.KitchenView,
+        [KitchenCompleted] = Permissions.KitchenView,
         [KitchenStock] = Permissions.MenuAvailability,
         [Billing] = Permissions.BillingOperate,
         [ClosedBills] = Permissions.BillingOperate,
@@ -208,7 +208,9 @@ public static class ModuleRegistry
 
     public static IReadOnlyList<ModuleDefinition> ForUser(IReadOnlyCollection<string> roles, IReadOnlyCollection<string> permissions) =>
         All.Where(m => ModulePermissions.TryGetValue(m.Key, out var permission)
-                ? roles.Contains(Roles.Admin) || permissions.Contains(permission)
+                ? roles.Contains(Roles.Admin)
+                    || permissions.Contains(permission)
+                    || (permission == Permissions.KitchenView && permissions.Contains(Permissions.KitchenOperate))
                 : m.Roles.Any(roles.Contains))
             .ToList();
 

@@ -17,11 +17,13 @@ internal sealed class GetTableHandler : IQueryHandler<GetTableQuery, TableDetail
 {
     private readonly IAppDbContext _db;
     private readonly IClock _clock;
+    private readonly ICurrentUser _currentUser;
 
-    public GetTableHandler(IAppDbContext db, IClock clock)
+    public GetTableHandler(IAppDbContext db, IClock clock, ICurrentUser currentUser)
     {
         _db = db;
         _clock = clock;
+        _currentUser = currentUser;
     }
 
     public async Task<Result<TableDetailDto>> Handle(GetTableQuery request, CancellationToken cancellationToken)
@@ -32,6 +34,7 @@ internal sealed class GetTableHandler : IQueryHandler<GetTableQuery, TableDetail
             .Include(t => t.CurrentOrder)
             .Include(t => t.MergedInto)
             .Include(t => t.MergedTables)
+            .Include(t => t.Chairs)
             .FirstOrDefaultAsync(t => t.Id == request.Id, cancellationToken);
         if (table is null)
         {
@@ -72,9 +75,87 @@ internal sealed class GetTableHandler : IQueryHandler<GetTableQuery, TableDetail
                 .SumAsync(i => (i.UnitPrice + i.Modifiers.Sum(m => m.PriceDelta)) * i.Quantity, cancellationToken);
         }
 
+        var viewerId = _currentUser.UserId;
+        var isPrivileged = BillLetterHelper.IsPrivilegedViewer(_currentUser);
+
+        var activeTableOrders = await _db.Orders.AsNoTracking()
+            .Where(o => o.TableId == table.Id
+                && o.Status != OrderStatus.Paid
+                && o.Status != OrderStatus.Completed
+                && o.Status != OrderStatus.Cancelled)
+            .Select(o => new
+            {
+                o.Id,
+                TableId = o.TableId!.Value,
+                o.OrderNumber,
+                o.WaiterId,
+                WaiterName = _db.Users.Where(u => u.Id == o.WaiterId).Select(u => u.DisplayName).FirstOrDefault() ?? string.Empty,
+                o.BillLetter,
+                o.GuestCount,
+                Total = o.Items.Where(i => i.Status != OrderItemStatus.Cancelled)
+                    .Sum(i => (i.UnitPrice + i.Modifiers.Sum(m => m.PriceDelta)) * i.Quantity),
+            })
+            .ToListAsync(cancellationToken);
+
+        var activeOrderInfos = activeTableOrders
+            .Select(x => new ActiveTableOrderInfo(x.Id, x.TableId, x.OrderNumber, x.WaiterId, x.WaiterName, x.BillLetter, x.GuestCount, x.Total))
+            .ToList();
+        var orderInfoById = activeOrderInfos.ToDictionary(x => x.Id);
+
+        var activeLinks = await _db.OrderChairs.AsNoTracking()
+            .Where(oc => oc.IsActive && oc.Chair!.TableId == table.Id)
+            .Select(oc => new
+            {
+                oc.ChairId,
+                oc.OrderId,
+                ChairNumber = oc.Chair!.Number,
+            })
+            .ToListAsync(cancellationToken);
+
+        var chairByChairId = activeLinks
+            .Where(x => orderInfoById.ContainsKey(x.OrderId))
+            .ToDictionary(x => x.ChairId, x => orderInfoById[x.OrderId]);
+
+        var chairNumbersByOrderId = activeLinks
+            .GroupBy(x => x.OrderId)
+            .ToDictionary(g => g.Key, g => g.Select(x => x.ChairNumber).OrderBy(n => n).ToList());
+
+        var billLetters = BillLetterHelper.BuildBillLetters(table.Capacity, activeOrderInfos, chairNumbersByOrderId, viewerId, isPrivileged);
+
+        var chairDtos = table.Chairs.OrderBy(c => c.Number).Select(c =>
+        {
+            var hasOrder = chairByChairId.TryGetValue(c.Id, out var holder);
+            var dto = new ChairDto
+            {
+                Id = c.Id,
+                TableId = c.TableId,
+                Number = c.Number,
+                Status = c.Status,
+                BillLetter = hasOrder ? holder!.BillLetter : null,
+                ActiveOrderId = hasOrder ? holder!.Id : null,
+                ActiveOrderNumber = hasOrder ? holder!.OrderNumber : null,
+                WaiterId = hasOrder ? holder!.WaiterId : null,
+                WaiterName = hasOrder ? holder!.WaiterName : null,
+                ReservationId = c.Status == ChairStatus.Reserved ? upcomingDto?.Id : null,
+                ReservationName = c.Status == ChairStatus.Reserved ? upcomingDto?.CustomerName : null,
+                RowVersion = HotelPOS.Application.Common.RowVersions.Encode(c.RowVersion),
+            };
+            return BillLetterHelper.ApplyPrivacy(dto, viewerId, isPrivileged);
+        }).ToList();
+
+        var visibleOrders = isPrivileged
+            ? activeOrderInfos
+            : activeOrderInfos.Where(o => viewerId.HasValue && o.WaiterId == viewerId.Value).ToList();
+        decimal? visibleRunningTotal = visibleOrders.Count > 0 ? visibleOrders.Sum(o => o.Total) : null;
+        if (!isPrivileged && currentOrder is not null && activeOrderInfos.Any(o => o.Id == currentOrder.OrderId && o.WaiterId != viewerId))
+        {
+            currentOrder = null;
+            orderTotal = null;
+        }
+
         return new TableDetailDto
         {
-            Table = TableMapping.ToDto(table, table.Section?.Name ?? string.Empty, upcomingDto, orderTotal),
+            Table = TableMapping.ToDto(table, table.Section?.Name ?? string.Empty, upcomingDto, orderTotal, chairDtos, visibleRunningTotal ?? orderTotal, billLetters),
             CurrentOrder = currentOrder,
             ServerTimeUtc = serverTime,
         };

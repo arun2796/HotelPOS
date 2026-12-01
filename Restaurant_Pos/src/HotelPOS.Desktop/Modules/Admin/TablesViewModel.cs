@@ -13,6 +13,8 @@ namespace HotelPOS.Desktop.Modules.Admin;
 
 public sealed record TableRow(TableDto Table)
 {
+    public int DisplayChairCount => Table.TotalChairCount;
+
     public string StatusText => TableTileViewModel.DescribeStatus(Table.Status);
 }
 
@@ -39,6 +41,21 @@ public sealed partial class TableEditorViewModel : ObservableObject
 
     [ObservableProperty]
     private string _capacity = "4";
+
+    [ObservableProperty]
+    private string _sortOrder = "0";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanEditChairCountOrDisable), nameof(OccupiedChairsMessage))]
+    private bool _hasOccupiedChairs;
+
+    private int _originalChairCount;
+
+    public bool CanEditChairCountOrDisable => IsNew || !HasOccupiedChairs;
+
+    public string? OccupiedChairsMessage => HasOccupiedChairs
+        ? "Chairs are currently occupied: chair count and disabling are blocked until billed."
+        : null;
 
     [ObservableProperty]
     private bool _isActive = true;
@@ -73,6 +90,9 @@ public sealed partial class TableEditorViewModel : ObservableObject
         TableId = 0;
         Code = Name = RowVersion = string.Empty;
         Capacity = "4";
+        SortOrder = "0";
+        HasOccupiedChairs = false;
+        _originalChairCount = 4;
         IsActive = true;
         Section = Sections.FirstOrDefault(s => s.Id == sectionId) ?? Sections.FirstOrDefault();
         ErrorMessage = null;
@@ -85,7 +105,11 @@ public sealed partial class TableEditorViewModel : ObservableObject
         TableId = table.Id;
         Code = table.Code;
         Name = table.Name ?? string.Empty;
-        Capacity = table.Capacity.ToString();
+        var chairs = table.TotalChairCount;
+        _originalChairCount = chairs;
+        Capacity = chairs.ToString();
+        SortOrder = table.SortOrder.ToString();
+        HasOccupiedChairs = table.Chairs.Any(c => c.Status == ChairStatus.Occupied || c.Status == ChairStatus.AwaitingBill);
         IsActive = table.IsActive;
         RowVersion = table.RowVersion;
         Section = Sections.FirstOrDefault(s => s.Id == table.SectionId);
@@ -112,9 +136,22 @@ public sealed partial class TableEditorViewModel : ObservableObject
             return "Select a section.";
         }
 
-        return int.TryParse(Capacity, out var capacity) && capacity is >= FloorLimits.MinCapacity and <= FloorLimits.MaxCapacity
-            ? null
-            : $"Seats must be a number from {FloorLimits.MinCapacity} to {FloorLimits.MaxCapacity}.";
+        if (!int.TryParse(Capacity, out var capacity) || capacity is < 1 or > 12)
+        {
+            return "Chairs must be a number from 1 to 12.";
+        }
+
+        if (!int.TryParse(SortOrder, out var sort) || sort < 0)
+        {
+            return "Sort order must be 0 or greater.";
+        }
+
+        if (!IsNew && HasOccupiedChairs && (capacity != _originalChairCount || !IsActive))
+        {
+            return "Cannot change chair count or disable a table while any chair is occupied.";
+        }
+
+        return null;
     }
 
     public CreateTableRequest ToCreateRequest() => new()
@@ -123,6 +160,7 @@ public sealed partial class TableEditorViewModel : ObservableObject
         Name = string.IsNullOrWhiteSpace(Name) ? null : Name.Trim(),
         SectionId = Section!.Id,
         Capacity = int.Parse(Capacity),
+        SortOrder = int.Parse(SortOrder),
     };
 
     public UpdateTableRequest ToUpdateRequest() => new()
@@ -131,6 +169,8 @@ public sealed partial class TableEditorViewModel : ObservableObject
         Name = string.IsNullOrWhiteSpace(Name) ? null : Name.Trim(),
         SectionId = Section!.Id,
         Capacity = int.Parse(Capacity),
+        ChairCount = int.Parse(Capacity),
+        SortOrder = int.Parse(SortOrder),
         IsActive = IsActive,
         RowVersion = RowVersion,
     };
@@ -207,7 +247,7 @@ public sealed partial class TablesViewModel : ViewModelBase
     {
         var sectionId = SectionFilter?.Id ?? 0;
         Tables.Clear();
-        foreach (var table in _all.Where(t => (sectionId == 0 || t.SectionId == sectionId) && (ShowInactive || t.IsActive)))
+        foreach (var table in _all.Where(t => (sectionId == 0 || t.SectionId == sectionId) && (ShowInactive || t.IsActive)).OrderBy(t => t.SortOrder).ThenBy(t => t.Code, StringComparer.OrdinalIgnoreCase))
         {
             Tables.Add(new TableRow(table));
         }

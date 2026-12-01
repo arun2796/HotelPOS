@@ -71,6 +71,7 @@ public static class ApiServiceRegistration
         services.AddSingleton<DayEndReminderState>();
         services.AddScoped<DayEndReminder>();
         services.AddHostedService<DayEndReminderService>();
+        services.AddHostedService<ReservationAutoReleaseService>();
         services.Configure<LoginRateLimitOptions>(configuration.GetSection(LoginRateLimitOptions.SectionName));
         services.AddSingleton<LoginRateLimiter>();
         services.AddSingleton<IAuthorizationHandler, PermissionAuthorizationHandler>();

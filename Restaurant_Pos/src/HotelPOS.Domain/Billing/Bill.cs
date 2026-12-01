@@ -17,13 +17,21 @@ public sealed class Bill : BaseEntity, IHasRowVersion
     {
     }
 
-    public Bill(Order order, string tableCode, IEnumerable<BillLineInput> lines, bool roundOff)
+    public Bill(
+        Order order,
+        string tableCode,
+        IEnumerable<BillLineInput> lines,
+        bool roundOff,
+        Guid? requestKey = null,
+        bool? requestSplitBySeat = null)
     {
         OrderId = order.Id;
         TableCode = tableCode;
         WaiterId = order.WaiterId;
         Status = BillStatus.Open;
         PaymentStatus = PaymentStatus.Pending;
+        RequestKey = requestKey is { } rk && rk != Guid.Empty ? rk : null;
+        RequestSplitBySeat = RequestKey.HasValue ? requestSplitBySeat : null;
         _items.AddRange(lines.Where(l => !l.IsCancelled).Select(l => new BillItem(l)));
         if (_items.Count == 0)
         {
@@ -38,9 +46,15 @@ public sealed class Bill : BaseEntity, IHasRowVersion
     // 0 for the bill RequestBill creates; 1, 2 ... for the parts split off it (see SplitOff).
     public int SplitIndex { get; private set; }
 
+    public Guid? RequestKey { get; private set; }
+    public bool? RequestSplitBySeat { get; private set; }
+
     public string? InvoiceNumber { get; private set; }
     public int OrderId { get; private set; }
     public string TableCode { get; private set; } = string.Empty;
+    public string? BillLetter { get; private set; }
+    public string? ChairNumbersCsv { get; private set; }
+    public string? SeatingLabelSnapshot { get; private set; }
     public int WaiterId { get; private set; }
     public BillStatus Status { get; private set; }
     public PaymentStatus PaymentStatus { get; private set; }
@@ -251,6 +265,35 @@ public sealed class Bill : BaseEntity, IHasRowVersion
         CustomerLegalName = Clean(legalName);
         CustomerStateCode = state;
         PlaceOfSupply = supplyState;
+    }
+
+    public void ReassignWaiter(int waiterId)
+    {
+        if (IsPending && waiterId > 0)
+        {
+            WaiterId = waiterId;
+        }
+    }
+
+    public void StampSeatingLabel(OrderType orderType, string? tableCode, string? billLetter, IEnumerable<int>? chairs, bool updateTableCode = false)
+    {
+        var label = HotelPOS.Contracts.Floor.SeatingLabel.FromOrder(orderType, tableCode, billLetter, chairs);
+        if (updateTableCode && !string.IsNullOrWhiteSpace(tableCode))
+        {
+            TableCode = tableCode;
+        }
+
+        if (label.IsEmpty)
+        {
+            BillLetter = null;
+            ChairNumbersCsv = null;
+            SeatingLabelSnapshot = null;
+            return;
+        }
+
+        BillLetter = label.BillLetter;
+        ChairNumbersCsv = label.Chairs.Count > 0 ? HotelPOS.Contracts.Floor.SeatingLabel.ChairsCsv(label.Chairs) : null;
+        SeatingLabelSnapshot = label.FormatHeader();
     }
 
     // Decides the GSTR-1 table of this bill from its customer, place of supply and value. Called when the customer
@@ -489,6 +532,9 @@ public sealed class BillItem
         PortionName = line.PortionName;
         PortionQuantity = line.PortionQuantity;
         PortionUnit = line.PortionUnit;
+        IsParcel = line.IsParcel;
+        PackagingCharge = line.PackagingCharge;
+        ModifiersSummary = line.ModifiersSummary;
     }
 
     public int Id { get; private set; }
@@ -498,6 +544,9 @@ public sealed class BillItem
     public string? PortionName { get; private set; }
     public decimal? PortionQuantity { get; private set; }
     public string? PortionUnit { get; private set; }
+    public bool IsParcel { get; private set; }
+    public decimal PackagingCharge { get; private set; }
+    public string? ModifiersSummary { get; private set; }
 
     public string DisplayName => HotelPOS.Contracts.Menu.ItemDisplayName.Compose(ItemName, PortionName);
 
@@ -517,7 +566,21 @@ public sealed class BillItem
     public decimal TaxAmount { get; private set; }
     public decimal LineTotal { get; private set; }
 
-    internal BillLineInput ToInput() => new(OrderItemId, ItemName, Quantity, UnitPrice, ModifiersAmount, TaxRatePercent, false, SeatCode, PortionName, PortionQuantity, PortionUnit);
+    internal BillLineInput ToInput() => new(
+        OrderItemId,
+        ItemName,
+        Quantity,
+        UnitPrice,
+        ModifiersAmount,
+        TaxRatePercent,
+        false,
+        SeatCode,
+        PortionName,
+        PortionQuantity,
+        PortionUnit,
+        IsParcel,
+        PackagingCharge,
+        ModifiersSummary);
 
     internal void Apply(BillLineResult result)
     {

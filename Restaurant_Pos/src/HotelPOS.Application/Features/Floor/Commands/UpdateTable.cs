@@ -24,6 +24,7 @@ public sealed class UpdateTableRequestValidator : AbstractValidator<UpdateTableR
         RuleFor(x => x.Name).MaximumLength(FloorLimits.NameMaxLength);
         RuleFor(x => x.SectionId).GreaterThan(0).WithMessage("Select a section.");
         RuleFor(x => x.Capacity).InclusiveBetween(FloorLimits.MinCapacity, FloorLimits.MaxCapacity);
+        RuleFor(x => x.ChairCount).InclusiveBetween(FloorLimits.MinCapacity, FloorLimits.MaxCapacity).When(x => x.ChairCount.HasValue);
         RuleFor(x => x.RowVersion).NotEmpty();
     }
 }
@@ -75,20 +76,29 @@ internal sealed class UpdateTableHandler : ICommandHandler<UpdateTableCommand, T
             return AppErrors.BusinessRule($"Section '{section.Name}' is inactive. Choose an active section.");
         }
 
-        if (table.IsActive && !willBeActive && !table.CanBeDeactivated)
+        var newCapacity = request.ChairCount ?? request.Capacity;
+        var hasOccupiedChairs = table.HasOccupiedChairs || await _db.OrderChairs.AsNoTracking()
+            .AnyAsync(oc => oc.IsActive && table.Chairs.Select(c => c.Id).Contains(oc.ChairId), cancellationToken);
+
+        if (newCapacity != table.Capacity && hasOccupiedChairs)
+        {
+            return AppErrors.InvalidState($"Table {table.Code} has occupied chairs; finish active orders before changing chair count.", TableMapping.ToDto(table));
+        }
+
+        if (table.IsActive && !willBeActive && (!table.CanBeDeactivated || hasOccupiedChairs))
         {
             return AppErrors.InvalidState($"Table {table.Code} is in use ({table.Status}) and cannot be deactivated.", TableMapping.ToDto(table));
         }
 
-        var oldValues = new { table.Code, table.Name, Section = table.Section!.Name, table.Capacity, table.IsActive };
-        table.Update(request.Code, request.Name, section.Id, request.Capacity);
+        var oldValues = new { table.Code, table.Name, Section = table.Section!.Name, table.Capacity, table.SortOrder, table.IsActive };
+        table.Update(request.Code, request.Name, section.Id, newCapacity, request.SortOrder);
         if (table.IsActive != willBeActive)
         {
             _tables.SetActive(table, willBeActive);
         }
 
         _audit.Add(AuditActions.TableUpdated, nameof(Table), table.Id.ToString(),
-            oldValues, new { table.Code, table.Name, Section = section.Name, table.Capacity, table.IsActive });
+            oldValues, new { table.Code, table.Name, Section = section.Name, table.Capacity, table.SortOrder, table.IsActive });
 
         return await _tables.SaveAsync(table, section.Name, publish: false, cancellationToken);
     }

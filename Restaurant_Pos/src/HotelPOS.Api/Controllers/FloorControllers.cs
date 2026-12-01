@@ -1,3 +1,4 @@
+using HotelPOS.Api.Common;
 using HotelPOS.Application.Features.Floor.Commands;
 using HotelPOS.Application.Features.Floor.Queries;
 using HotelPOS.Contracts.Common;
@@ -52,6 +53,17 @@ public sealed class TablesController : ApiControllerBase
     [ProducesResponseType<ApiResponse<TableMapDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Map([FromQuery] bool includeInactive, CancellationToken cancellationToken) =>
         FromResult(await Sender.Send(new GetTableMapQuery(includeInactive), cancellationToken));
+
+    [HttpGet("my")]
+    [ProducesResponseType<ApiResponse<WaiterTablesOverviewDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> MyTables(CancellationToken cancellationToken) =>
+        FromResult(await Sender.Send(new GetMyTablesQuery(), cancellationToken));
+
+    [HttpGet("overview")]
+    [Authorize(Policy = Permissions.TablesView)]
+    [ProducesResponseType<ApiResponse<TableOrderOverviewDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Overview([FromQuery] int[]? selectedTableIds, CancellationToken cancellationToken) =>
+        FromResult(await Sender.Send(new GetTableOrderOverviewQuery(selectedTableIds), cancellationToken));
 
     [HttpGet("{id:int}")]
     [Authorize(Policy = Permissions.TablesView)]
@@ -112,4 +124,38 @@ public sealed class TablesController : ApiControllerBase
     [ProducesResponseType<ApiResponse<TableDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> InService(int id, CancellationToken cancellationToken) =>
         FromResult(await Sender.Send(new SetTableServiceStateCommand(id, OutOfService: false), cancellationToken), message: "Table back in service.");
+
+    [HttpPost("{id:int}/orders")]
+    [Idempotent]
+    [Authorize(Policy = Permissions.OrdersCreate)]
+    [ProducesResponseType<ApiResponse<HotelPOS.Contracts.Orders.OrderDetailDto>>(StatusCodes.Status201Created)]
+    public async Task<IActionResult> CreateOrderForTable(int id, CreateTableOrderRequest request, CancellationToken cancellationToken)
+    {
+        var cmd = new HotelPOS.Application.Features.Orders.Commands.CreateOrderCommand(new HotelPOS.Contracts.Orders.CreateOrderRequest
+        {
+            OrderType = Contracts.Enums.OrderType.DineIn,
+            TableId = id,
+            BillLetter = request.BillLetter,
+            GuestCount = request.GuestCount > 0 ? request.GuestCount : Math.Max(1, request.ChairIds.Count + request.ChairNumbers.Count),
+            Notes = request.Notes,
+            Items = request.Items,
+            ChairIds = request.ChairIds,
+            ChairNumbers = request.ChairNumbers,
+            Submit = request.Submit,
+        }, RequestIdempotencyKey);
+        return FromResult(await Sender.Send(cmd, cancellationToken), StatusCodes.Status201Created,
+            request.Submit ? "Order sent to the kitchen." : "Draft saved.");
+    }
+
+    [HttpPost("join")]
+    [Authorize(Policy = Permissions.TablesOperate)]
+    [ProducesResponseType<ApiResponse<TableJoinDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Join(JoinTablesRequest request, CancellationToken cancellationToken) =>
+        FromResult(await Sender.Send(new JoinTablesCommand(request), cancellationToken), message: "Tables joined.");
+
+    [HttpPost("unjoin")]
+    [Authorize(Policy = Permissions.TablesOperate)]
+    [ProducesResponseType<ApiResponse<TableDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Unjoin(UnjoinTablesRequest request, CancellationToken cancellationToken) =>
+        FromResult(await Sender.Send(new UnjoinTablesCommand(request), cancellationToken), message: "Tables unjoined.");
 }

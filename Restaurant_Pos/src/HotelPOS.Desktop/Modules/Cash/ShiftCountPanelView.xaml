@@ -6,48 +6,426 @@
              xmlns:cash="clr-namespace:HotelPOS.Desktop.Modules.Cash"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance cash:ShiftCountPanelViewModel}"
-             d:DesignWidth="820" d:DesignHeight="640">
+             d:DesignWidth="1120" d:DesignHeight="620">
 
-  <Border Style="{StaticResource Dialog.Frame}" Width="820" MaxWidth="820" MaxHeight="700">
+  <UserControl.Resources>
+    <Style x:Key="DiffBadgeBorderStyle" TargetType="Border">
+      <Setter Property="HorizontalAlignment" Value="Right" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="7,2" />
+      <Setter Property="Background" Value="{DynamicResource Brush.SurfaceSubtle}" />
+      <Style.Triggers>
+        <Trigger Property="Tag" Value="Matched">
+          <Setter Property="Background" Value="{DynamicResource Brush.SuccessSoft}" />
+        </Trigger>
+        <Trigger Property="Tag" Value="Short">
+          <Setter Property="Background" Value="{DynamicResource Brush.DangerSoft}" />
+        </Trigger>
+        <Trigger Property="Tag" Value="Excess">
+          <Setter Property="Background" Value="{DynamicResource Brush.WarningSoft}" />
+        </Trigger>
+      </Style.Triggers>
+    </Style>
+
+    <Style x:Key="DiffBadgeTextStyle" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
+      <Setter Property="Foreground" Value="{DynamicResource Brush.TextSecondary}" />
+      <Style.Triggers>
+        <Trigger Property="Tag" Value="Matched">
+          <Setter Property="Foreground" Value="{DynamicResource Brush.SuccessText}" />
+        </Trigger>
+        <Trigger Property="Tag" Value="Short">
+          <Setter Property="Foreground" Value="{DynamicResource Brush.DangerText}" />
+        </Trigger>
+        <Trigger Property="Tag" Value="Excess">
+          <Setter Property="Foreground" Value="{DynamicResource Brush.WarningText}" />
+        </Trigger>
+      </Style.Triggers>
+    </Style>
+
+    <DataTemplate x:Key="CompactDenomRow" DataType="{x:Type cash:DenominationRowViewModel}">
+      <Grid Height="21" Margin="0,0,0,2">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="70" />
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <TextBlock Text="{Binding Label}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource Brush.TextPrimary}"
+                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+          <Button Content="−" Command="{Binding DecrementCommand}" Width="24" Height="20" MinWidth="24" MinHeight="20" Padding="0"
+                  FontSize="12.5" FontWeight="Bold" AutomationProperties.Name="{Binding Label, StringFormat='Decrease {0} count'}" />
+          <TextBox Text="{Binding QuantityText, UpdateSourceTrigger=PropertyChanged}" Width="50" Height="20" MinHeight="20" Margin="4,0"
+                   Padding="2,0" FontSize="11.5" FontWeight="SemiBold" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" MaxLength="6"
+                   PreviewTextInput="DenominationQty_PreviewTextInput" DataObject.Pasting="DenominationQty_Pasting" GotKeyboardFocus="DenominationQty_GotKeyboardFocus"
+                   AutomationProperties.Name="{Binding Label, StringFormat='Count for {0}'}" />
+          <Button Content="+" Command="{Binding IncrementCommand}" Width="24" Height="20" MinWidth="24" MinHeight="20" Padding="0"
+                  FontSize="12.5" FontWeight="Bold" AutomationProperties.Name="{Binding Label, StringFormat='Increase {0} count'}" />
+        </StackPanel>
+        <TextBlock Grid.Column="2" Text="{Binding AmountInrText}" FontSize="11.5" FontWeight="SemiBold"
+                   Foreground="{DynamicResource Brush.TextPrimary}" Typography.NumeralAlignment="Tabular"
+                   HorizontalAlignment="Right" VerticalAlignment="Center" />
+      </Grid>
+    </DataTemplate>
+  </UserControl.Resources>
+
+  <Border>
+    <Border.Style>
+      <Style TargetType="Border" BasedOn="{StaticResource Dialog.Frame}">
+        <Setter Property="Width" Value="820" />
+        <Setter Property="MaxWidth" Value="820" />
+        <Setter Property="MaxHeight" Value="700" />
+        <Style.Triggers>
+          <DataTrigger Binding="{Binding IsForceClose}" Value="True">
+            <Setter Property="Width" Value="NaN" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="MaxWidth" Value="1140" />
+            <Setter Property="MaxHeight" Value="680" />
+            <Setter Property="Padding" Value="10,8" />
+            <Setter Property="CornerRadius" Value="12" />
+          </DataTrigger>
+        </Style.Triggers>
+      </Style>
+    </Border.Style>
+
     <Grid>
-      <Grid.RowDefinitions>
-        <RowDefinition Height="Auto" />
-        <RowDefinition Height="Auto" />
-        <RowDefinition Height="*" />
-        <RowDefinition Height="Auto" />
-        <RowDefinition Height="Auto" />
-        <RowDefinition Height="Auto" />
-      </Grid.RowDefinitions>
+      <!-- Standard Open / Close / HandOver dialog layout -->
+      <Grid Visibility="{Binding IsForceClose, Converter={StaticResource InverseBoolToVisibility}}">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="*" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
 
-      <StackPanel>
-        <TextBlock Text="{Binding Title}" Style="{StaticResource Text.Title}" />
-        <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Text.Caption}" Margin="0,2,0,0" />
-        <TextBlock Text="{Binding CountCaption}" Style="{StaticResource Text.Body}" Margin="0,8,0,8" />
-      </StackPanel>
+        <StackPanel>
+          <TextBlock Text="{Binding Title}" Style="{StaticResource Text.Title}" />
+          <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Text.Caption}" Margin="0,2,0,0" />
+          <TextBlock Text="{Binding CountCaption}" Style="{StaticResource Text.Body}" Margin="0,8,0,8" />
+        </StackPanel>
 
-      <StackPanel Grid.Row="1" Margin="0,0,0,12" Visibility="{Binding IsHandOver, Converter={StaticResource BoolToVisibility}}">
-        <TextBlock Text="Next cashier" Style="{StaticResource Text.Label}" />
-        <ComboBox ItemsSource="{Binding Cashiers}" SelectedItem="{Binding SelectedCashier}" DisplayMemberPath="DisplayName"
-                  MinHeight="{DynamicResource Size.Control}" AutomationProperties.Name="Next cashier" />
-      </StackPanel>
+        <StackPanel Grid.Row="1" Margin="0,0,0,12" Visibility="{Binding IsHandOver, Converter={StaticResource BoolToVisibility}}">
+          <TextBlock Text="Next cashier" Style="{StaticResource Text.Label}" />
+          <ComboBox ItemsSource="{Binding Cashiers}" SelectedItem="{Binding SelectedCashier}" DisplayMemberPath="DisplayName"
+                    MinHeight="{DynamicResource Size.Control}" AutomationProperties.Name="Next cashier" />
+        </StackPanel>
 
-      <cash:DenominationSheetView Grid.Row="2" DataContext="{Binding Sheet}" />
+        <cash:DenominationSheetView Grid.Row="2" DataContext="{Binding Sheet}" />
 
-      <StackPanel Grid.Row="3" Margin="0,12,0,0" Visibility="{Binding NeedsReason, Converter={StaticResource BoolToVisibility}}">
-        <TextBlock Text="{Binding ReasonLabel}" Style="{StaticResource Text.Label}" />
-        <TextBox Text="{Binding Reason, UpdateSourceTrigger=PropertyChanged}" MaxLength="300" AutomationProperties.Name="{Binding ReasonLabel}" />
-      </StackPanel>
+        <Grid Grid.Row="3" Margin="0,12,0,0">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+          </Grid.RowDefinitions>
+          <Grid Visibility="{Binding ShowNonCashReconciliation, Converter={StaticResource BoolToVisibility}}" Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="12" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+              <TextBlock Text="UPI reconciled total (optional)" Style="{StaticResource Text.Label}" />
+              <TextBox Text="{Binding UpiReconciledInput, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="UPI reconciled total" />
+            </StackPanel>
+            <StackPanel Grid.Column="2">
+              <TextBlock Text="Card reconciled total (optional)" Style="{StaticResource Text.Label}" />
+              <TextBox Text="{Binding CardReconciledInput, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Card reconciled total" />
+            </StackPanel>
+          </Grid>
+          <StackPanel Grid.Row="1" Visibility="{Binding NeedsReason, Converter={StaticResource BoolToVisibility}}">
+            <TextBlock Text="{Binding ReasonLabel}" Style="{StaticResource Text.Label}" />
+            <TextBox Text="{Binding Reason, UpdateSourceTrigger=PropertyChanged}" MaxLength="300" AutomationProperties.Name="{Binding ReasonLabel}" />
+          </StackPanel>
+        </Grid>
 
-      <Border Grid.Row="4" Style="{StaticResource Banner.Error}" Margin="0,12,0,0"
-              Visibility="{Binding ErrorMessage, Converter={StaticResource StringToVisibility}}">
-        <TextBlock Text="{Binding ErrorMessage}" Style="{StaticResource Text.Error}" />
-      </Border>
+        <Border Grid.Row="4" Style="{StaticResource Banner.Error}" Margin="0,12,0,0"
+                Visibility="{Binding ErrorMessage, Converter={StaticResource StringToVisibility}}">
+          <TextBlock Text="{Binding ErrorMessage}" Style="{StaticResource Text.Error}" />
+        </Border>
 
-      <StackPanel Grid.Row="5" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
-        <Button Content="Cancel" Command="{Binding CancelCommand}" MinWidth="120" MinHeight="52" Margin="0,0,12,0" />
-        <Button Content="{Binding ConfirmText}" Command="{Binding ConfirmCommand}" Style="{StaticResource Button.Primary}"
-                MinWidth="180" MinHeight="52" IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBool}}" />
-      </StackPanel>
+        <StackPanel Grid.Row="5" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+          <Button Content="Cancel" Command="{Binding CancelCommand}" MinWidth="120" MinHeight="52" Margin="0,0,12,0" />
+          <Button Content="{Binding ConfirmText}" Command="{Binding ConfirmCommand}" Style="{StaticResource Button.Primary}"
+                  MinWidth="180" MinHeight="52" IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBool}}" />
+        </StackPanel>
+      </Grid>
+
+      <!-- Fixed, single-screen Force Close Shift layout (no vertical scrolling at 1366x768 or 1920x1080) -->
+      <Grid Visibility="{Binding IsForceClose, Converter={StaticResource BoolToVisibility}}">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <DockPanel Margin="0,0,0,4">
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource Brush.TextPrimary}" />
+            <TextBlock Text="{Binding Subtitle}" FontSize="11.5" Foreground="{DynamicResource Brush.TextSecondary}"
+                       Margin="10,0,0,1" VerticalAlignment="Bottom" />
+          </StackPanel>
+        </DockPanel>
+
+        <!-- 1. Top Summary Strip (4 cards) -->
+        <Grid Grid.Row="1" Margin="0,0,0,5">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="8" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="8" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="8" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+
+          <!-- Card 1: Cash -->
+          <Border Grid.Column="0" Background="{DynamicResource Brush.SurfaceAlt}" BorderBrush="{DynamicResource Brush.Border}"
+                  BorderThickness="1" CornerRadius="8" Padding="8,6">
+            <StackPanel>
+              <DockPanel Margin="0,0,0,2">
+                <TextBlock Text="CASH" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource Brush.TextSecondary}" VerticalAlignment="Center" />
+                <Border Style="{StaticResource DiffBadgeBorderStyle}" Tag="{Binding CashDiffTone}">
+                  <TextBlock Text="{Binding CashDiffBadgeText}" Style="{StaticResource DiffBadgeTextStyle}" Tag="{Binding CashDiffTone}" />
+                </Border>
+              </DockPanel>
+              <DockPanel>
+                <TextBlock Text="{Binding CashExpectedText}" FontSize="14.5" FontWeight="Bold" Foreground="{DynamicResource Brush.TextPrimary}"
+                           Typography.NumeralAlignment="Tabular" />
+                <TextBlock HorizontalAlignment="Right" VerticalAlignment="Bottom" FontSize="10.5" FontWeight="SemiBold"
+                           Foreground="{DynamicResource Brush.TextPrimary}" Typography.NumeralAlignment="Tabular">
+                  <Run Text="Counted " Foreground="{DynamicResource Brush.TextSecondary}" /><Run Text="{Binding CashCountedText, Mode=OneWay}" />
+                </TextBlock>
+              </DockPanel>
+              <TextBlock Text="{Binding CashBreakdownText}" FontSize="10.5" Foreground="{DynamicResource Brush.TextSecondary}"
+                         Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+          </Border>
+
+          <!-- Card 2: UPI -->
+          <Border Grid.Column="2" Background="{DynamicResource Brush.SurfaceAlt}" BorderBrush="{DynamicResource Brush.Border}"
+                  BorderThickness="1" CornerRadius="8" Padding="8,6">
+            <StackPanel>
+              <DockPanel Margin="0,0,0,2">
+                <TextBlock Text="UPI" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource Brush.TextSecondary}" VerticalAlignment="Center" />
+                <Border Style="{StaticResource DiffBadgeBorderStyle}" Tag="{Binding UpiDiffTone}">
+                  <TextBlock Text="{Binding UpiDiffBadgeText}" Style="{StaticResource DiffBadgeTextStyle}" Tag="{Binding UpiDiffTone}" />
+                </Border>
+              </DockPanel>
+              <DockPanel>
+                <TextBlock Text="{Binding UpiExpectedText}" FontSize="14.5" FontWeight="Bold" Foreground="{DynamicResource Brush.TextPrimary}"
+                           Typography.NumeralAlignment="Tabular" />
+                <TextBlock HorizontalAlignment="Right" VerticalAlignment="Bottom" FontSize="10.5" FontWeight="SemiBold"
+                           Foreground="{DynamicResource Brush.TextPrimary}" Typography.NumeralAlignment="Tabular">
+                  <Run Text="Entered " Foreground="{DynamicResource Brush.TextSecondary}" /><Run Text="{Binding UpiEnteredText, Mode=OneWay}" />
+                </TextBlock>
+              </DockPanel>
+              <TextBlock Text="UPI expected from shift bills" FontSize="10.5" Foreground="{DynamicResource Brush.TextSecondary}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+          </Border>
+
+          <!-- Card 3: Card -->
+          <Border Grid.Column="4" Background="{DynamicResource Brush.SurfaceAlt}" BorderBrush="{DynamicResource Brush.Border}"
+                  BorderThickness="1" CornerRadius="8" Padding="8,6">
+            <StackPanel>
+              <DockPanel Margin="0,0,0,2">
+                <TextBlock Text="CARD" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource Brush.TextSecondary}" VerticalAlignment="Center" />
+                <Border Style="{StaticResource DiffBadgeBorderStyle}" Tag="{Binding CardDiffTone}">
+                  <TextBlock Text="{Binding CardDiffBadgeText}" Style="{StaticResource DiffBadgeTextStyle}" Tag="{Binding CardDiffTone}" />
+                </Border>
+              </DockPanel>
+              <DockPanel>
+                <TextBlock Text="{Binding CardExpectedText}" FontSize="14.5" FontWeight="Bold" Foreground="{DynamicResource Brush.TextPrimary}"
+                           Typography.NumeralAlignment="Tabular" />
+                <TextBlock HorizontalAlignment="Right" VerticalAlignment="Bottom" FontSize="10.5" FontWeight="SemiBold"
+                           Foreground="{DynamicResource Brush.TextPrimary}" Typography.NumeralAlignment="Tabular">
+                  <Run Text="Entered " Foreground="{DynamicResource Brush.TextSecondary}" /><Run Text="{Binding CardEnteredText, Mode=OneWay}" />
+                </TextBlock>
+              </DockPanel>
+              <TextBlock Text="Card expected from shift bills" FontSize="10.5" Foreground="{DynamicResource Brush.TextSecondary}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+          </Border>
+
+          <!-- Card 4: Total Bill Sales (dark teal with white text) -->
+          <Border Grid.Column="6" Background="{DynamicResource Brush.TealDeep}" BorderBrush="{DynamicResource Brush.TealDeepBorder}" BorderThickness="1" CornerRadius="8" Padding="8,6">
+            <StackPanel>
+              <DockPanel Margin="0,0,0,2">
+                <TextBlock Text="TOTAL BILL SALES" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource Brush.TealDeepMuted}" VerticalAlignment="Center" />
+                <Border HorizontalAlignment="Right" Background="{DynamicResource Brush.TealDeepBorder}" CornerRadius="6" Padding="6,1">
+                  <TextBlock Text="{Binding SettledBillCountText}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource Brush.OnTeal}" />
+                </Border>
+              </DockPanel>
+              <TextBlock Text="{Binding TotalBillSalesText}" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource Brush.OnTeal}"
+                         Typography.NumeralAlignment="Tabular" />
+              <TextBlock Text="{Binding TotalSalesBreakdownText}" FontSize="10.5" Foreground="{DynamicResource Brush.TealDeepMuted}"
+                         Margin="0,2,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding TotalSalesBreakdownText}" />
+            </StackPanel>
+          </Border>
+        </Grid>
+
+        <!-- 2. Compact Denomination Counter (Notes & Coins side by side, no ScrollViewer) -->
+        <Grid Grid.Row="2" Margin="0,0,0,5">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="8" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+
+          <!-- Cash Notes -->
+          <Border Grid.Column="0" Background="{DynamicResource Brush.SurfaceAlt}" BorderBrush="{DynamicResource Brush.Border}"
+                  BorderThickness="1" CornerRadius="8" Padding="8,6">
+            <StackPanel>
+              <DockPanel Margin="0,0,0,4">
+                <TextBlock Text="Cash Notes" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource Brush.TextPrimary}" />
+                <TextBlock Text="{Binding Sheet.NotesTotalInrText}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource Brush.TextPrimary}"
+                           HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular" />
+              </DockPanel>
+              <ItemsControl ItemsSource="{Binding Sheet.Notes}" ItemTemplate="{StaticResource CompactDenomRow}" Focusable="False" />
+            </StackPanel>
+          </Border>
+
+          <!-- Cash Coins + Counted cash total -->
+          <Border Grid.Column="2" Background="{DynamicResource Brush.SurfaceAlt}" BorderBrush="{DynamicResource Brush.Border}"
+                  BorderThickness="1" CornerRadius="8" Padding="8,6">
+            <DockPanel LastChildFill="False">
+              <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+                <TextBlock Text="Cash Coins" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource Brush.TextPrimary}" />
+                <TextBlock Text="{Binding Sheet.CoinsTotalInrText}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource Brush.TextPrimary}"
+                           HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular" />
+              </DockPanel>
+              <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding Sheet.Coins}" ItemTemplate="{StaticResource CompactDenomRow}" Focusable="False" />
+              <Border DockPanel.Dock="Bottom" Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Border}"
+                      BorderThickness="1" CornerRadius="6" Padding="8,4" Margin="0,3,0,0">
+                <DockPanel>
+                  <TextBlock Text="Counted cash total" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource Brush.TextPrimary}" VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding Sheet.TotalInrText}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource Brush.TextPrimary}"
+                             HorizontalAlignment="Right" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" />
+                </DockPanel>
+              </Border>
+            </DockPanel>
+          </Border>
+        </Grid>
+
+        <!-- 3. Digital Reconciliation + Reason -->
+        <StackPanel Grid.Row="3">
+          <Grid Margin="0,0,0,6">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="8" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Grid.Column="0">
+              <TextBlock Text="UPI reconciled total (optional)" FontSize="11.5" FontWeight="SemiBold"
+                         Foreground="{DynamicResource Brush.TextPrimary}" Margin="0,0,0,2" />
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="24" />
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Border Background="{DynamicResource Brush.SurfaceSubtle}" BorderBrush="{DynamicResource Brush.Border}"
+                        BorderThickness="1,1,0,1" CornerRadius="6,0,0,6" Height="26">
+                  <TextBlock Text="₹" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Brush.TextSecondary}"
+                             HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <TextBox Grid.Column="1" Text="{Binding UpiReconciledInput, UpdateSourceTrigger=PropertyChanged}"
+                         Height="26" MinHeight="26" Padding="6,0" FontSize="12" VerticalContentAlignment="Center"
+                         AutomationProperties.Name="UPI reconciled total" />
+                <Button Grid.Column="2" Content="Match Expected" Command="{Binding MatchUpiExpectedCommand}"
+                        Height="26" MinHeight="26" Padding="8,0" Margin="5,0,0,0" FontSize="11" FontWeight="SemiBold" />
+              </Grid>
+            </StackPanel>
+
+            <StackPanel Grid.Column="2">
+              <TextBlock Text="Card reconciled total (optional)" FontSize="11.5" FontWeight="SemiBold"
+                         Foreground="{DynamicResource Brush.TextPrimary}" Margin="0,0,0,2" />
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="24" />
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Border Background="{DynamicResource Brush.SurfaceSubtle}" BorderBrush="{DynamicResource Brush.Border}"
+                        BorderThickness="1,1,0,1" CornerRadius="6,0,0,6" Height="26">
+                  <TextBlock Text="₹" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Brush.TextSecondary}"
+                             HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <TextBox Grid.Column="1" Text="{Binding CardReconciledInput, UpdateSourceTrigger=PropertyChanged}"
+                         Height="26" MinHeight="26" Padding="6,0" FontSize="12" VerticalContentAlignment="Center"
+                         AutomationProperties.Name="Card reconciled total" />
+                <Button Grid.Column="2" Content="Match Expected" Command="{Binding MatchCardExpectedCommand}"
+                        Height="26" MinHeight="26" Padding="8,0" Margin="5,0,0,0" FontSize="11" FontWeight="SemiBold" />
+              </Grid>
+            </StackPanel>
+          </Grid>
+
+          <StackPanel>
+            <DockPanel Margin="0,0,0,3">
+              <TextBlock Text="Reason for force close *" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource Brush.TextPrimary}" VerticalAlignment="Center" />
+              <ItemsControl ItemsSource="{Binding ReasonPills}" HorizontalAlignment="Right" Focusable="False">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <StackPanel Orientation="Horizontal" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="{x:Type cash:ReasonPillOption}">
+                    <Button Content="{Binding Label}"
+                            Command="{Binding DataContext.SelectReasonCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            CommandParameter="{Binding}"
+                            Height="22" MinHeight="22" Padding="8,0" Margin="5,0,0,0" FontSize="10.5">
+                      <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                          <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                              <Setter Property="Background" Value="{DynamicResource Brush.TealDeep}" />
+                              <Setter Property="Foreground" Value="{DynamicResource Brush.OnTeal}" />
+                              <Setter Property="BorderBrush" Value="{DynamicResource Brush.TealDeepBorder}" />
+                            </DataTrigger>
+                          </Style.Triggers>
+                        </Style>
+                      </Button.Style>
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </DockPanel>
+            <TextBox Text="{Binding Reason, UpdateSourceTrigger=PropertyChanged}" Height="26" MinHeight="26" MaxLength="300"
+                     Padding="8,0" FontSize="12" VerticalContentAlignment="Center" AutomationProperties.Name="Reason for force close" />
+          </StackPanel>
+        </StackPanel>
+
+        <!-- Error banner -->
+        <Border Grid.Row="4" Style="{StaticResource Banner.Error}" Margin="0,5,0,0" Padding="8,4"
+                Visibility="{Binding ErrorMessage, Converter={StaticResource StringToVisibility}}">
+          <TextBlock Text="{Binding ErrorMessage}" Style="{StaticResource Text.Error}" FontSize="11.5" />
+        </Border>
+
+        <!-- 4. Footer -->
+        <Border Grid.Row="5" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,1,0,0" Margin="0,5,0,0" Padding="0,5,0,0">
+          <DockPanel>
+            <Button DockPanel.Dock="Left" Content="Clear all" Command="{Binding ClearAllCommand}"
+                    Height="28" MinHeight="28" MinWidth="84" Padding="10,0" FontSize="11.5" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+              <TextBlock Text="Enter a reason to enable" FontSize="11" Foreground="{DynamicResource Brush.TextSecondary}"
+                         VerticalAlignment="Center" Margin="0,0,8,0"
+                         Visibility="{Binding ShowEnterReasonHint, Converter={StaticResource BoolToVisibility}}" />
+              <Button Content="Cancel" Command="{Binding CancelCommand}"
+                      Height="28" MinHeight="28" MinWidth="84" Padding="10,0" Margin="0,0,8,0" FontSize="11.5" />
+              <Button Content="{Binding ConfirmText}" Command="{Binding ConfirmCommand}" Style="{StaticResource Button.Danger}"
+                      Height="28" MinHeight="28" MinWidth="120" Padding="12,0" FontSize="11.5" IsEnabled="{Binding CanConfirm}" />
+            </StackPanel>
+          </DockPanel>
+        </Border>
+      </Grid>
     </Grid>
   </Border>
 </UserControl>

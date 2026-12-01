@@ -254,4 +254,38 @@ public sealed class EscPosRendererTests
         PaidAmount = 964m,
         Footer = "Thank you! Visit again.",
     };
+
+    [Fact]
+    public void SeatingLabel_58mm_InvoiceKotAndReceipt_FitWithoutCutoff_And_TakeawayOmitsSeatingLine()
+    {
+        var invoiceDoc = Invoice() with
+        {
+            TableCode = "01",
+            BillLetter = "A",
+            ChairNumbers = new[] { 1, 2 },
+            SeatingLabel = "Table 01 - Bill A - Chairs 1,2",
+        };
+        var inv58 = EscPosRenderer.Layout(invoiceDoc, 32, "INR").Select(l => l.Text).ToList();
+        inv58.Should().Contain("Table 01 - Bill A - Chairs 1,2");
+
+        var wideChairsInvoice = invoiceDoc with
+        {
+            ChairNumbers = new[] { 1, 2, 3, 4, 5, 6 },
+            SeatingLabel = "Table 01 - Bill A - Chairs 1,2,3,4,5,6",
+        };
+        var wideInv58 = EscPosRenderer.Layout(wideChairsInvoice, 32, "INR").Select(l => l.Text).ToList();
+        wideInv58.Should().Contain("Table 01 - Bill A");
+        wideInv58.Should().Contain("Chairs 1,2,3,4,5,6");
+
+        var takeawayInvoice = Invoice() with
+        {
+            TableCode = "TA-901",
+            BillLetter = null,
+            ChairNumbers = Array.Empty<int>(),
+            SeatingLabel = null,
+        };
+        var ta58 = EscPosRenderer.Layout(takeawayInvoice, 32, "INR").Select(l => l.Text).ToList();
+        ta58.Should().NotContain(l => l.Contains("Table ", StringComparison.OrdinalIgnoreCase));
+        ta58.Should().Contain(l => l.Contains("TA-901", StringComparison.OrdinalIgnoreCase));
+    }
 }

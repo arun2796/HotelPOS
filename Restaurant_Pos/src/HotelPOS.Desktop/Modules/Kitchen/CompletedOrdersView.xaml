@@ -12,6 +12,7 @@
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
@@ -22,12 +23,17 @@
       </Button>
     </Grid>
 
-    <Border Grid.Row="1" Style="{StaticResource Banner.Error}" Margin="0,0,0,12"
+    <Border Grid.Row="1" Style="{StaticResource Banner.Info}" Margin="0,0,0,12"
+            Visibility="{Binding IsReadOnlyMonitoring, Converter={StaticResource BoolToVisibility}}">
+      <TextBlock Text="Read-only monitoring mode — viewing completed and picked tickets." Foreground="{DynamicResource Brush.TextPrimary}" />
+    </Border>
+
+    <Border Grid.Row="2" Style="{StaticResource Banner.Error}" Margin="0,0,0,12"
             Visibility="{Binding ErrorMessage, Converter={StaticResource StringToVisibility}}">
       <TextBlock Text="{Binding ErrorMessage}" Style="{StaticResource Text.Error}" />
     </Border>
 
-    <DataGrid Grid.Row="2" ItemsSource="{Binding Rows}" HorizontalScrollBarVisibility="Disabled">
+    <DataGrid Grid.Row="3" ItemsSource="{Binding Rows}" HorizontalScrollBarVisibility="Disabled">
       <DataGrid.Columns>
         <DataGridTextColumn Header="TICKET" Binding="{Binding Ticket.TicketNumber}" Width="1*" MinWidth="100" />
         <DataGridTextColumn Header="TABLE" Binding="{Binding Ticket.TableCode}" Width="0.6*" MinWidth="70" />

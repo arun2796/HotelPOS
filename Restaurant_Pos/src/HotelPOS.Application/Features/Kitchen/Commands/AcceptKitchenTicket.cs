@@ -1,6 +1,7 @@
 using HotelPOS.Application.Common;
 using HotelPOS.Application.Common.Cqrs;
 using HotelPOS.Application.Common.Results;
+using HotelPOS.Contracts.Enums;
 using HotelPOS.Contracts.Kitchen;
 using HotelPOS.Contracts.Security;
 
@@ -21,5 +22,10 @@ internal sealed class AcceptKitchenTicketHandler : ICommandHandler<AcceptKitchen
     }
 
     public Task<Result<KitchenTicketDto>> Handle(AcceptKitchenTicketCommand command, CancellationToken cancellationToken) =>
-        _tickets.ChangeAsync(command.Id, AuditActions.KitchenTicketAccepted, (t, user, now) => t.Accept(user, now), cancellationToken);
+        _tickets.ChangeIdempotentAsync(
+            command.Id,
+            AuditActions.KitchenTicketAccepted,
+            status => status == KitchenOrderStatus.Accepted,
+            (t, user, now) => t.Accept(user, now),
+            cancellationToken);
 }

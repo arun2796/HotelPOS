@@ -158,6 +158,7 @@ public sealed partial class RolesViewModel : ViewModelBase, INavigationAware, IR
         (Permissions.OrdersEditAny, "Orders", "Edit orders placed by other staff"),
         (Permissions.OrdersCancelAny, "Orders", "Cancel orders or items placed by others"),
 
+        (Permissions.KitchenView, "Kitchen", "View Kitchen Display (read-only monitoring)"),
         (Permissions.KitchenOperate, "Kitchen", "Manage tickets on Kitchen Display"),
         (Permissions.StockAdjust, "Kitchen", "Record kitchen waste and correct the stock count (with a reason)"),
 

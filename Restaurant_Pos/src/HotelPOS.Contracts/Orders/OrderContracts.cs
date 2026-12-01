@@ -25,8 +25,20 @@ public sealed record OrderItemInput
     // Takeaway packed with a dine-in meal: the item's packaging charge is added and the KOT is marked "Parcel".
     public bool IsParcel { get; init; }
 
+    // Per-item order type ("dine_in" or "parcel"): when supplied, overrides IsParcel cleanly.
+    [System.Text.Json.Serialization.JsonPropertyName("order_type")]
+    public string? OrderType { get; init; }
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool EffectiveIsParcel =>
+        string.Equals(OrderType, "parcel", StringComparison.OrdinalIgnoreCase)
+        || (!string.Equals(OrderType, "dine_in", StringComparison.OrdinalIgnoreCase) && IsParcel);
+
     // "4A": the seat the dish is for (table code + letter, limited by the table's capacity). Null = whole table.
     public string? SeatCode { get; init; }
+
+    // HPOS-F007: optional specific ChairId for per-chair split/billing.
+    public int? ChairId { get; init; }
 
     // The portion ordered (Quarter, Half...). Null on an item with a single portion on sale means that portion; on an item with
     // two or more portions on sale it is refused, so an older app can never charge the wrong one by default.
@@ -37,6 +49,7 @@ public sealed record CreateOrderRequest
 {
     public OrderType OrderType { get; init; } = OrderType.DineIn;
     public int? TableId { get; init; }
+    public string? BillLetter { get; init; }
     public int GuestCount { get; init; }
     public string? Notes { get; init; }
     public string? CustomerName { get; init; }
@@ -44,6 +57,8 @@ public sealed record CreateOrderRequest
     public string? DeliveryAddress { get; init; }
     public string? DeliveryNotes { get; init; }
     public IReadOnlyList<OrderItemInput> Items { get; init; } = Array.Empty<OrderItemInput>();
+    public IReadOnlyList<int> ChairIds { get; init; } = Array.Empty<int>();
+    public IReadOnlyList<int> ChairNumbers { get; init; } = Array.Empty<int>();
     public bool Submit { get; init; }
 }
 
@@ -72,6 +87,7 @@ public sealed record UpdateOrderRequest
 public sealed record CancelOrderRequest
 {
     public string? Reason { get; init; }
+    public Billing.ManagerApprovalDto? Approval { get; init; }
 }
 
 public sealed record OrderQuery : PagedQuery
@@ -92,6 +108,9 @@ public sealed record OrderSummaryDto
     public OrderType OrderType { get; init; }
     public int? TableId { get; init; }
     public string TableCode { get; init; } = string.Empty;
+    public string? BillLetter { get; init; }
+    public IReadOnlyList<int> ChairNumbers { get; init; } = Array.Empty<int>();
+    public string? SeatingLabel { get; init; }
     public string? CustomerName { get; init; }
     public string? CustomerPhone { get; init; }
     public int WaiterId { get; init; }
@@ -111,6 +130,9 @@ public sealed record OrderDetailDto
     public OrderType OrderType { get; init; }
     public int? TableId { get; init; }
     public string TableCode { get; init; } = string.Empty;
+    public string? BillLetter { get; init; }
+    public IReadOnlyList<int> ChairNumbers { get; init; } = Array.Empty<int>();
+    public string? SeatingLabel { get; init; }
     public string? CustomerName { get; init; }
     public string? CustomerPhone { get; init; }
     public string? DeliveryAddress { get; init; }
@@ -132,6 +154,8 @@ public sealed record OrderDetailDto
     public decimal ApproxSubtotal { get; init; }
 
     public bool CanModify { get; init; }
+    public IReadOnlyList<Floor.OrderChairDto> Chairs { get; init; } = Array.Empty<Floor.OrderChairDto>();
+    public string? LockedByWaiterName { get; init; }
     public string RowVersion { get; init; } = string.Empty;
 }
 
@@ -158,6 +182,8 @@ public sealed record OrderItemDto
     public bool IsParcel { get; init; }
     public decimal PackagingCharge { get; init; }
     public string? SeatCode { get; init; }
+    public int? ChairId { get; init; }
+    public int? ChairNumber { get; init; }
     public IReadOnlyList<OrderItemModifierDto> Modifiers { get; init; } = Array.Empty<OrderItemModifierDto>();
     public decimal LineTotal { get; init; }
     public int? TicketId { get; init; }
@@ -188,3 +214,9 @@ public sealed record SeatGroupStatusDto
 }
 
 public sealed record OrderItemModifierDto(int ModifierOptionId, string Name, decimal PriceDelta);
+
+public sealed record TransferOrderRequest
+{
+    public int WaiterId { get; init; }
+    public string RowVersion { get; init; } = string.Empty;
+}

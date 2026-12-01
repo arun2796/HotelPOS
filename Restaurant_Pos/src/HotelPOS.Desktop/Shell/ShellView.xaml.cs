@@ -60,30 +60,12 @@ public partial class ShellView : UserControl
         if (e.OldValue is ShellViewModel old)
         {
             old.Palette.PropertyChanged -= OnPaletteChanged;
-            old.PropertyChanged -= OnShellChanged;
         }
 
         if (e.NewValue is ShellViewModel vm)
         {
             vm.Palette.PropertyChanged += OnPaletteChanged;
-            vm.PropertyChanged += OnShellChanged;
         }
-    }
-
-    private void OnShellChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName != nameof(ShellViewModel.IsSidebarCollapsed) || !IsLoaded || !Controls.TransitioningContentControl.AnimationsAllowed)
-        {
-            return;
-        }
-
-        var from = Sidebar.ActualWidth;
-        var to = ViewModel?.IsSidebarCollapsed == true ? 64 : 240;
-        Sidebar.BeginAnimation(WidthProperty, new DoubleAnimation(from, to, TimeSpan.FromMilliseconds(160))
-        {
-            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
-            FillBehavior = FillBehavior.Stop,
-        });
     }
 
     private void OnPaletteChanged(object? sender, PropertyChangedEventArgs e)

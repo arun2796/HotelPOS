@@ -32,19 +32,22 @@ internal sealed class MarkNoShowReservationHandler : ICommandHandler<MarkNoShowR
     private readonly IAuditTrail _audit;
     private readonly IAfterCommit _afterCommit;
     private readonly ReservationEvents _events;
+    private readonly ChairReservationSync _chairSync;
 
     public MarkNoShowReservationHandler(
         IAppDbContext db,
         IClock clock,
         IAuditTrail audit,
         IAfterCommit afterCommit,
-        ReservationEvents events)
+        ReservationEvents events,
+        ChairReservationSync chairSync)
     {
         _db = db;
         _clock = clock;
         _audit = audit;
         _afterCommit = afterCommit;
         _events = events;
+        _chairSync = chairSync;
     }
 
     public async Task<Result<ReservationDto>> Handle(MarkNoShowReservationCommand command, CancellationToken cancellationToken)
@@ -66,6 +69,7 @@ internal sealed class MarkNoShowReservationHandler : ICommandHandler<MarkNoShowR
         }
 
         reservation.MarkNoShow(_clock.UtcNow);
+        await _chairSync.ReleaseReservedChairsAsync(reservation.TableId, reservation.GetChairNumbers(), reservation.Table?.Code ?? string.Empty, cancellationToken);
 
         try
         {

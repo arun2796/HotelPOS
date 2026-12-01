@@ -16,6 +16,18 @@ internal sealed class GetOrderHandler : IQueryHandler<GetOrderQuery, OrderDetail
         _orders = orders;
     }
 
-    public Task<Result<OrderDetailDto>> Handle(GetOrderQuery request, CancellationToken cancellationToken) =>
-        _orders.GetAsync(request.Id, cancellationToken);
+    public async Task<Result<OrderDetailDto>> Handle(GetOrderQuery request, CancellationToken cancellationToken)
+    {
+        var result = await _orders.GetAsync(request.Id, cancellationToken);
+        if (result.IsSuccess
+            && result.Value.OrderType == Contracts.Enums.OrderType.DineIn
+            && _orders.IsWaiterOnly
+            && result.Value.WaiterId != _orders.UserId
+            && !await _orders.IsAnyWaiterEditAllowedAsync(cancellationToken))
+        {
+            return AppErrors.Forbidden("This order belongs to another waiter.");
+        }
+
+        return result;
+    }
 }

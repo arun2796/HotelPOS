@@ -5,7 +5,7 @@
 
 <button type="button" class="table-card st-@StatusLabels.TableClass(Table.Status)" data-testid="table-card" data-status="@Table.Status" @onclick="OnClick">
     <div class="table-card-head">
-        <span class="table-code">@Table.Code</span>
+        <span class="table-code" data-testid="table-occupancy">@(Table.Chairs.Count > 0 ? Table.OccupancyLabel : Table.Code)</span>
         @if (!string.IsNullOrEmpty(Elapsed))
         {
             <span class="table-elapsed num-tab"><Icon Name="clock" Size="14" /> @Elapsed</span>
@@ -19,7 +19,7 @@
             <span class="table-order num-tab" data-testid="table-order">#@number</span>
         }
     </div>
-    @if (Table.CurrentOrderTotal is { } total)
+    @if (RunningBill is { } total)
     {
         <span class="table-total num-tab" data-testid="table-total" aria-label="@($"Running total {total:N2}")">@total.ToString("N2")</span>
     }
@@ -53,5 +53,9 @@
 
     [Parameter] public EventCallback OnClick { get; set; }
 
-    private string Guests => Table.GuestCount is { } guests ? TextFormat.Count(guests, "guest") : TextFormat.Count(Table.Capacity, "seat");
+    private decimal? RunningBill => Table.RunningBillTotal is > 0m ? Table.RunningBillTotal : Table.CurrentOrderTotal;
+
+    private string Guests => Table.GuestCount is { } guests
+        ? TextFormat.Count(guests, "guest")
+        : Table.Chairs.Count > 0 ? TextFormat.Count(Table.TotalChairCount, "chair") : TextFormat.Count(Table.Capacity, "seat");
 }

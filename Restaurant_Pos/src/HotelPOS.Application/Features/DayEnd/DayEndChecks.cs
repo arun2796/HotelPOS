@@ -128,6 +128,13 @@ internal sealed class DayEndChecks
                 CountedCash = s.CountedCash,
                 Variance = s.Variance,
                 VarianceReason = s.VarianceReason,
+                CashNet = s.NetCash,
+                UpiNet = s.NetUpi,
+                CardNet = s.NetCard,
+                OtherNet = s.NetOther,
+                TotalNet = s.NetTotalCollections,
+                UpiVariance = s.UpiVariance,
+                CardVariance = s.CardVariance,
             }).ToList(),
             CashVariance = shifts.Sum(s => s.Variance ?? 0m),
         };

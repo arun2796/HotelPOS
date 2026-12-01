@@ -12,7 +12,7 @@ namespace HotelPOS.Application.Features.Kitchen.Queries;
 public sealed record ListKitchenTicketsQuery(KitchenTicketQuery Input)
     : IQuery<KitchenTicketListDto>, IHasInput<KitchenTicketQuery>, IRequirePermission
 {
-    public string Permission => Permissions.KitchenOperate;
+    public string Permission => Permissions.KitchenView;
 }
 
 internal sealed class ListKitchenTicketsHandler : IQueryHandler<ListKitchenTicketsQuery, KitchenTicketListDto>

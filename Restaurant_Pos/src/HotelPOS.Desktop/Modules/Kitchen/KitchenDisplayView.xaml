@@ -58,6 +58,8 @@
           <TextBlock Style="{StaticResource Text.Caption}" Margin="0,2,0,8">
             <Run Text="{Binding Ticket.TicketNumber, Mode=OneWay}" />
             <Run Text="·" />
+            <Run Text="{Binding Ticket.StationCode, Mode=OneWay}" />
+            <Run Text="·" />
             <Run Text="{Binding Ticket.WaiterName, Mode=OneWay}" />
             <Run Text="·" />
             <Run Text="{Binding StatusText, Mode=OneWay}" />
@@ -90,8 +92,16 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
-          <WrapPanel Margin="0,10,0,0" IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBool}}">
+          <Border Background="{DynamicResource Brush.WarningSoft}" BorderBrush="{DynamicResource Brush.Warning}" BorderThickness="1"
+                  CornerRadius="8" Padding="8,4" Margin="0,8,0,0" HorizontalAlignment="Left"
+                  Visibility="{Binding ShowWaitingForPickup, Converter={StaticResource BoolToVisibility}}">
+            <TextBlock Text="{Binding WaitingPickupText}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource Brush.WarningText}" />
+          </Border>
+          <WrapPanel Margin="0,10,0,0"
+                     IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBool}}"
+                     Visibility="{Binding DataContext.CanMutateTickets, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisibility}}">
             <Button Style="{StaticResource TicketButton}" Content="Accept" CommandParameter="{Binding}"
+                    Background="{DynamicResource Brush.Primary}" BorderBrush="{DynamicResource Brush.Primary}" Foreground="{DynamicResource Brush.PrimaryText}"
                     Command="{Binding DataContext.AcceptCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                     Visibility="{Binding ShowAccept, Converter={StaticResource BoolToVisibility}}" />
             <Button Style="{StaticResource TicketButton}" Content="Start" CommandParameter="{Binding}"
@@ -102,10 +112,6 @@
                     Background="{DynamicResource Brush.Warning}" BorderBrush="{DynamicResource Brush.Warning}" Foreground="{DynamicResource Brush.OnWarning}"
                     Command="{Binding DataContext.ReadyCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                     Visibility="{Binding ShowReady, Converter={StaticResource BoolToVisibility}}" />
-            <Button Style="{StaticResource TicketButton}" Content="Done" CommandParameter="{Binding}"
-                    Background="{DynamicResource Brush.Success}" BorderBrush="{DynamicResource Brush.Success}" Foreground="{DynamicResource Brush.PrimaryText}"
-                    Command="{Binding DataContext.DoneCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                    Visibility="{Binding ShowDone, Converter={StaticResource BoolToVisibility}}" />
             <Button Style="{StaticResource TicketButton}" Content="Recall" CommandParameter="{Binding}"
                     Command="{Binding DataContext.RecallCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                     Visibility="{Binding ShowRecall, Converter={StaticResource BoolToVisibility}}" />
@@ -158,7 +164,9 @@
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
       <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
     <Grid.ColumnDefinitions>
       <ColumnDefinition Width="*" />
@@ -185,25 +193,64 @@
       </StackPanel>
     </Grid>
 
-    <Border Grid.Row="1" Grid.ColumnSpan="5" Style="{StaticResource Banner.Error}" Margin="0,0,0,12"
+    <Border Grid.Row="1" Grid.ColumnSpan="5" Style="{StaticResource Banner.Info}" Margin="0,0,0,10"
+            Visibility="{Binding IsReadOnlyMonitoring, Converter={StaticResource BoolToVisibility}}">
+      <TextBlock Text="Read-only monitoring mode — Admin sessions view live tickets, station status, elapsed timers, delays and picked history without mutating tickets."
+                 FontWeight="SemiBold" Foreground="{DynamicResource Brush.TextPrimary}" TextWrapping="Wrap" />
+    </Border>
+
+    <Border Grid.Row="2" Grid.ColumnSpan="5" Style="{StaticResource Banner.Error}" Margin="0,0,0,12"
             Visibility="{Binding ErrorMessage, Converter={StaticResource StringToVisibility}}">
       <TextBlock Text="{Binding ErrorMessage}" Style="{StaticResource Text.Error}" />
     </Border>
 
-    <DockPanel Grid.Row="2" Grid.Column="0">
+    <DockPanel Grid.Row="3" Grid.Column="0">
       <TextBlock DockPanel.Dock="Top" Text="{Binding NewHeader}" Style="{StaticResource Text.Subtitle}" Foreground="{DynamicResource Brush.Info}" Margin="0,0,0,8" />
       <ItemsControl Style="{StaticResource TicketColumn}" ItemsSource="{Binding NewTickets}" />
     </DockPanel>
-    <DockPanel Grid.Row="2" Grid.Column="2">
+    <DockPanel Grid.Row="3" Grid.Column="2">
       <TextBlock DockPanel.Dock="Top" Text="{Binding PreparingHeader}" Style="{StaticResource Text.Subtitle}" Foreground="{DynamicResource Brush.WarningText}" Margin="0,0,0,8" />
       <ItemsControl Style="{StaticResource TicketColumn}" ItemsSource="{Binding PreparingTickets}" />
     </DockPanel>
-    <DockPanel Grid.Row="2" Grid.Column="4">
+    <DockPanel Grid.Row="3" Grid.Column="4">
       <TextBlock DockPanel.Dock="Top" Text="{Binding ReadyHeader}" Style="{StaticResource Text.Subtitle}" Foreground="{DynamicResource Brush.Success}" Margin="0,0,0,8" />
       <ItemsControl Style="{StaticResource TicketColumn}" ItemsSource="{Binding ReadyTickets}" />
     </DockPanel>
 
-    <Grid Grid.RowSpan="3" Grid.ColumnSpan="5" Background="{DynamicResource Brush.Overlay}" Margin="-16"
+    <Border Grid.Row="4" Grid.ColumnSpan="5" Background="{DynamicResource Brush.SurfaceAlt}" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1"
+            CornerRadius="10" Padding="12,8" Margin="0,10,0,0" MaxHeight="110"
+            Visibility="{Binding HasPickedTickets, Converter={StaticResource BoolToVisibility}}">
+      <DockPanel>
+        <TextBlock DockPanel.Dock="Left" Text="{Binding PickedHeader}" Style="{StaticResource Text.Subtitle}" Foreground="{DynamicResource Brush.Success}"
+                   VerticalAlignment="Center" Margin="0,0,16,0" />
+        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+          <ItemsControl ItemsSource="{Binding PickedTickets}" Focusable="False">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Orientation="Horizontal" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="{x:Type kitchen:TicketCardViewModel}">
+                <Border Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1"
+                        CornerRadius="8" Padding="10,6" Margin="0,0,8,0">
+                  <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Ticket.TableCode}" FontWeight="Bold" Foreground="{DynamicResource Brush.TextPrimary}" />
+                    <TextBlock Text="{Binding Ticket.TicketNumber, StringFormat=' · {0}'}" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Ticket.StationCode, StringFormat=' · {0}'}" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" />
+                    <Border Background="{DynamicResource Brush.Success}" CornerRadius="6" Padding="6,1" Margin="8,0,0,0">
+                      <TextBlock Text="{Binding StatusText}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Brush.PrimaryText}" />
+                    </Border>
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </DockPanel>
+    </Border>
+
+    <Grid Grid.RowSpan="5" Grid.ColumnSpan="5" Background="{DynamicResource Brush.Overlay}" Margin="-16"
           Visibility="{Binding IsSoldOutOpen, Converter={StaticResource BoolToVisibility}}">
       <Border Style="{StaticResource Dialog.Frame}" Width="720" MaxHeight="640" HorizontalAlignment="Center" VerticalAlignment="Center">
         <Grid>
@@ -281,7 +328,7 @@
     </Grid>
 
     <!-- Stock history: the ledger of one item -->
-    <Grid Grid.RowSpan="3" Grid.ColumnSpan="5" Background="{DynamicResource Brush.Overlay}" Margin="-16"
+    <Grid Grid.RowSpan="5" Grid.ColumnSpan="5" Background="{DynamicResource Brush.Overlay}" Margin="-16"
           Visibility="{Binding IsHistoryOpen, Converter={StaticResource BoolToVisibility}}">
       <Border Style="{StaticResource Dialog.Frame}" Width="760" MaxHeight="640" HorizontalAlignment="Center" VerticalAlignment="Center">
         <Grid>

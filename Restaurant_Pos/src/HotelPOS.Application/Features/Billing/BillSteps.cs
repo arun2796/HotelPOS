@@ -90,8 +90,42 @@ internal sealed class BillSteps
         }
 
         var order = await _db.Orders.AsNoTracking().Where(o => o.Id == bill.OrderId)
-            .Select(o => new { o.OrderNumber, o.TableId, o.GuestCount, o.OrderType })
+            .Select(o => new { o.OrderNumber, o.TableId, o.BillLetter, o.GuestCount, o.OrderType })
             .FirstAsync(cancellationToken);
+        var useSnapshot = bill.Status is BillStatus.Finalized or BillStatus.Settled || !string.IsNullOrWhiteSpace(bill.SeatingLabelSnapshot);
+        IReadOnlyList<int> chairNumbers;
+        string? billLetter;
+        if (useSnapshot)
+        {
+            billLetter = bill.BillLetter ?? order.BillLetter;
+            chairNumbers = HotelPOS.Contracts.Floor.SeatingLabel.ParseChairsCsv(bill.ChairNumbersCsv);
+        }
+        else
+        {
+            billLetter = order.BillLetter;
+            chairNumbers = await _db.OrderChairs.AsNoTracking()
+                .Where(oc => oc.OrderId == bill.OrderId && oc.IsActive)
+                .OrderBy(oc => oc.Chair!.Number)
+                .Select(oc => oc.Chair!.Number)
+                .ToListAsync(cancellationToken);
+            if (chairNumbers.Count == 0)
+            {
+                chairNumbers = await _db.OrderChairs.AsNoTracking()
+                    .Where(oc => oc.OrderId == bill.OrderId)
+                    .OrderBy(oc => oc.Chair!.Number)
+                    .Select(oc => oc.Chair!.Number)
+                    .Distinct()
+                    .ToListAsync(cancellationToken);
+            }
+        }
+
+        var seating = useSnapshot && !string.IsNullOrWhiteSpace(bill.SeatingLabelSnapshot)
+            ? null
+            : HotelPOS.Contracts.Floor.SeatingLabel.FromOrder(order.OrderType, bill.TableCode, billLetter, chairNumbers);
+        var seatingLabelText = useSnapshot && !string.IsNullOrWhiteSpace(bill.SeatingLabelSnapshot)
+            ? bill.SeatingLabelSnapshot
+            : seating is { IsEmpty: false } ? seating.FormatHeader() : null;
+        var showChairColumn = await _db.BoolSettingAsync(SettingKeys.ShowChairColumnOnBill, false, cancellationToken);
         var userIds = new[] { bill.WaiterId, bill.SettledBy, bill.DiscountApprovedBy, bill.ClaimedByUserId }
             .Where(u => u is not null).Select(u => u!.Value)
             .Concat(bill.Payments.Select(p => p.ReceivedBy))
@@ -107,6 +141,15 @@ internal sealed class BillSteps
             ? await _db.Devices.AsNoTracking().Where(d => d.Id == deviceId).Select(d => d.Name).FirstOrDefaultAsync(cancellationToken)
             : null;
         var split = await _db.SettingAsync(SettingKeys.TaxSplitDisplay, cancellationToken);
+        var restaurantSettings = await _db.Settings.AsNoTracking()
+            .Where(s => s.Key == SettingKeys.RestaurantName
+                || s.Key == SettingKeys.Address
+                || s.Key == SettingKeys.Phone
+                || s.Key == SettingKeys.Gstin
+                || s.Key == SettingKeys.CurrencySymbol)
+            .ToDictionaryAsync(s => s.Key, s => s.Value, cancellationToken);
+        var parcelCharges = BillCalculator.Money(bill.Items.Sum(i => i.PackagingCharge * i.Quantity));
+        var foodSubtotal = Math.Max(0m, bill.Subtotal - parcelCharges);
         var siblingIds = await _db.Bills.AsNoTracking()
             .Where(b => b.OrderId == bill.OrderId && b.Status != BillStatus.Voided)
             .OrderBy(b => b.SplitIndex).Select(b => b.Id).ToListAsync(cancellationToken);
@@ -123,6 +166,10 @@ internal sealed class BillSteps
             OrderNumber = order.OrderNumber,
             TableId = order.TableId,
             TableCode = bill.TableCode,
+            BillLetter = billLetter,
+            ChairNumbers = chairNumbers,
+            SeatingLabel = seatingLabelText,
+            ShowChairColumn = showChairColumn,
             OrderType = order.OrderType,
             WaiterId = bill.WaiterId,
             WaiterName = Name(bill.WaiterId) ?? string.Empty,
@@ -147,8 +194,19 @@ internal sealed class BillSteps
                 TaxRatePercent = i.TaxRatePercent,
                 TaxAmount = i.TaxAmount,
                 LineTotal = i.LineTotal,
+                IsParcel = i.IsParcel,
+                PackagingCharge = i.PackagingCharge,
+                ModifiersSummary = i.ModifiersSummary,
             }).ToList(),
             Subtotal = bill.Subtotal,
+            ParcelCharges = parcelCharges,
+            FoodSubtotal = foodSubtotal,
+            BusinessDay = DateOnly.FromDateTime(bill.CreatedAt.ToLocalTime()),
+            RestaurantName = restaurantSettings.GetValueOrDefault(SettingKeys.RestaurantName),
+            RestaurantAddress = restaurantSettings.GetValueOrDefault(SettingKeys.Address),
+            RestaurantPhone = restaurantSettings.GetValueOrDefault(SettingKeys.Phone),
+            RestaurantGstin = restaurantSettings.GetValueOrDefault(SettingKeys.Gstin),
+            CurrencySymbol = restaurantSettings.GetValueOrDefault(SettingKeys.CurrencySymbol) ?? "₹",
             DiscountId = bill.DiscountId,
             DiscountName = discountName,
             DiscountType = bill.DiscountType,
@@ -216,6 +274,10 @@ internal sealed class BillSteps
             OrderNumber = _db.Orders.Where(o => o.Id == b.OrderId).Select(o => o.OrderNumber).FirstOrDefault(),
             OrderType = _db.Orders.Where(o => o.Id == b.OrderId).Select(o => o.OrderType).FirstOrDefault(),
             b.TableCode,
+            b.BillLetter,
+            b.ChairNumbersCsv,
+            b.SeatingLabelSnapshot,
+            OrderBillLetter = _db.Orders.Where(o => o.Id == b.OrderId).Select(o => o.BillLetter).FirstOrDefault(),
             WaiterName = _db.Users.Where(u => u.Id == b.WaiterId).Select(u => u.DisplayName).FirstOrDefault(),
             b.Status,
             b.PaymentStatus,
@@ -233,6 +295,13 @@ internal sealed class BillSteps
         return rows.Select(r =>
         {
             var claimed = r.ClaimExpiresAt > now;
+            var chairs = HotelPOS.Contracts.Floor.SeatingLabel.ParseChairsCsv(r.ChairNumbersCsv);
+            var letter = r.BillLetter ?? r.OrderBillLetter;
+            var seating = !string.IsNullOrWhiteSpace(r.SeatingLabelSnapshot)
+                ? r.SeatingLabelSnapshot
+                : HotelPOS.Contracts.Floor.SeatingLabel.FromOrder(r.OrderType, r.TableCode, letter, chairs) is { IsEmpty: false } lbl
+                    ? lbl.FormatHeader()
+                    : null;
             return new BillSummaryDto
             {
                 Id = r.Id,
@@ -242,6 +311,9 @@ internal sealed class BillSteps
                 OrderId = r.OrderId,
                 OrderNumber = r.OrderNumber,
                 TableCode = r.TableCode,
+                BillLetter = letter,
+                ChairNumbers = chairs,
+                SeatingLabel = seating,
                 OrderType = r.OrderType,
                 WaiterName = r.WaiterName ?? string.Empty,
                 Status = r.Status,

@@ -93,6 +93,42 @@ public sealed record ActivityRow(string TimeText, string Text, StatusTone Tone, 
     public string DotBrushKey => StatusLabels.SolidBrushKey(Tone);
 }
 
+/// <summary>HPOS-F001: One waiter-owned active table row for Desktop Dashboard and Tables -> My Tables.</summary>
+public sealed record MyTableRow(
+    int TableId,
+    string TableLabel,
+    string SectionName,
+    int GuestCount,
+    int ActiveOrderCount,
+    StatusDisplay OrderDisplay,
+    int ReadyItemCount,
+    string BillRequestStatus,
+    bool HasBillRequested,
+    string LastActivityText,
+    string AmountText,
+    string NoteText)
+{
+    public string GuestsText => Plural.Count(GuestCount, "guest");
+    public string OrdersText => Plural.Count(ActiveOrderCount, "active order");
+    public string ReadyText => ReadyItemCount > 0 ? $"{ReadyItemCount} ready" : "—";
+    public bool HasReadyItems => ReadyItemCount > 0;
+    public bool HasNote => NoteText.Length > 0;
+
+    public static MyTableRow From(MyTableDto dto) => new(
+        dto.TableId,
+        dto.DisplayTableLabel,
+        dto.SectionName,
+        dto.GuestCount,
+        dto.ActiveOrderCount,
+        StatusPresentation.For(dto.PrimaryOrderStatus),
+        dto.ReadyItemCount,
+        dto.BillRequestStatus,
+        dto.HasBillRequested,
+        dto.LastActivityUtc.ToLocalTime().ToString("HH:mm", CultureInfo.CurrentCulture),
+        dto.OrderAmount is { } amt ? Money.Format(amt) : "—",
+        dto.HasOtherWaiterOrders ? $"+{Plural.Count(dto.OtherWaiterOrderCount, "other waiter order")}" : string.Empty);
+}
+
 internal static class Initials
 {
     public static string Of(string name)
@@ -171,6 +207,8 @@ public sealed partial class DashboardViewModel : ViewModelBase, INavigationAware
     }
 
     public bool IsManagerView { get; }
+
+    public bool IsWaiterView => !IsManagerView;
 
     public bool ShowDevices { get; }
 
@@ -265,6 +303,13 @@ public sealed partial class DashboardViewModel : ViewModelBase, INavigationAware
     public ObservableCollection<DutyRow> OnDuty { get; } = new();
 
     public ObservableCollection<DeviceRow> Devices { get; } = new();
+
+    public ObservableCollection<MyTableRow> MyTables { get; } = new();
+
+    [ObservableProperty]
+    private string _myTablesSummary = "No active tables assigned to you.";
+
+    public bool HasMyTables => MyTables.Count > 0;
 
     [ObservableProperty]
     private string _kitchenAveragePrep = "—";
@@ -428,6 +473,12 @@ public sealed partial class DashboardViewModel : ViewModelBase, INavigationAware
 
     [RelayCommand]
     private Task OpenTableAsync(TableTileViewModel? tile) => tile is null ? Task.CompletedTask : _navigation.NavigateToAsync(ModuleRegistry.Tables, tile.Id);
+
+    [RelayCommand]
+    private Task OpenMyTableAsync(MyTableRow? row) => row is null ? Task.CompletedTask : _navigation.NavigateToAsync(ModuleRegistry.Tables, row.TableId);
+
+    [RelayCommand]
+    private Task OpenAllMyTablesAsync() => _navigation.NavigateToAsync(ModuleRegistry.Tables, TableMapViewModel.MyTablesMode);
 
     [RelayCommand]
     private Task OpenReportAsync(string? key) => _navigation.NavigateToAsync(ModuleRegistry.Reports, key);
@@ -804,7 +855,22 @@ public sealed partial class DashboardViewModel : ViewModelBase, INavigationAware
 
     private async Task LoadMineAsync()
     {
-        var result = await _api.GetMyDayAsync();
+        var dayTask = _api.GetMyDayAsync();
+        var myTablesTask = _floor.GetMyTablesAsync();
+        await Task.WhenAll(dayTask, myTablesTask);
+
+        var result = await dayTask;
+        var myTablesResult = await myTablesTask;
+
+        if (myTablesResult is { Success: true, Data: { } overview })
+        {
+            Replace(MyTables, overview.Tables.Select(MyTableRow.From));
+            MyTablesSummary = overview.TableCount == 0
+                ? "No active tables assigned to you."
+                : $"{Plural.Count(overview.TableCount, "table")} · {Plural.Count(overview.TotalGuestCount, "guest")} · {Plural.Count(overview.ActiveOrderCount, "active order")} · {Money.Format(overview.TotalOrderAmount)}";
+            OnPropertyChanged(nameof(HasMyTables));
+        }
+
         if (!result.Success || result.Data is null)
         {
             ErrorMessage = result.IsConnectionFailure ? "Connection unavailable. Figures will refresh when the server is back." : result.Message;
@@ -816,11 +882,18 @@ public sealed partial class DashboardViewModel : ViewModelBase, INavigationAware
         RefreshCount++;
         BusinessDayText = "Business day " + d.BusinessDay.ToString("ddd d MMM", CultureInfo.CurrentCulture);
         UpdatedText = "Updated " + d.GeneratedAtUtc.ToLocalTime().ToString("HH:mm:ss", CultureInfo.CurrentCulture);
+
+        var servingTables = myTablesResult is { Success: true, Data: not null } ? myTablesResult.Data.TableCount : d.TablesServing;
+        var activeOrders = myTablesResult is { Success: true, Data: not null } ? myTablesResult.Data.ActiveOrderCount : d.OpenOrders;
+        var guestSummary = myTablesResult is { Success: true, Data: not null } && myTablesResult.Data.TableCount > 0
+            ? $"{Plural.Count(myTablesResult.Data.TotalGuestCount, "guest")} active"
+            : $"{d.CoversToday} guests today";
+
         Replace(Cards, new[]
         {
-            new KpiCard("My orders today", d.OrdersToday.ToString(CultureInfo.CurrentCulture), $"{d.OpenOrders} still open", "utensils", StatusTone.Info, ModuleRegistry.MyOrders),
+            new KpiCard("My orders today", d.OrdersToday.ToString(CultureInfo.CurrentCulture), $"{activeOrders} still open", "utensils", StatusTone.Info, ModuleRegistry.MyOrders),
             new KpiCard("My sales today", Money.Format(d.SalesToday), "settled bills", "receipt", StatusTone.Success),
-            new KpiCard("Tables I am serving", d.TablesServing.ToString(CultureInfo.CurrentCulture), $"{d.CoversToday} guests today", "table", StatusTone.Warning, ModuleRegistry.Tables),
+            new KpiCard("My tables", servingTables.ToString(CultureInfo.CurrentCulture), guestSummary, "table", StatusTone.Warning, ModuleRegistry.Tables, TableMapViewModel.MyTablesMode),
         });
     }
 

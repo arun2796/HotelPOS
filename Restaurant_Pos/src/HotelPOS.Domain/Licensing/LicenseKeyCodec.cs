@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using HotelPOS.Contracts.Admin;
 
 namespace HotelPOS.Domain.Licensing;
 
@@ -23,25 +24,16 @@ public static class LicenseKeyCodec
 
     private static readonly JsonSerializerOptions Json = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
-    public static (string PrivateKey, string PublicKey) GenerateKeyPair()
-    {
-        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-        return (Convert.ToBase64String(ecdsa.ExportPkcs8PrivateKey()), Convert.ToBase64String(ecdsa.ExportSubjectPublicKeyInfo()));
-    }
+    public static (string PrivateKey, string PublicKey) GenerateKeyPair() =>
+        PortableEcdsaP256.GenerateKeyPair();
 
-    public static string PublicKeyOf(string privateKey)
-    {
-        using var ecdsa = ECDsa.Create();
-        ecdsa.ImportPkcs8PrivateKey(Convert.FromBase64String(privateKey), out _);
-        return Convert.ToBase64String(ecdsa.ExportSubjectPublicKeyInfo());
-    }
+    public static string PublicKeyOf(string privateKey) =>
+        PortableEcdsaP256.PublicKeyFromPrivate(privateKey);
 
     public static string Sign(LicensePayload payload, string privateKey)
     {
         var bytes = JsonSerializer.SerializeToUtf8Bytes(payload, Json);
-        using var ecdsa = ECDsa.Create();
-        ecdsa.ImportPkcs8PrivateKey(Convert.FromBase64String(privateKey), out _);
-        var signature = ecdsa.SignData(bytes, HashAlgorithmName.SHA256);
+        var signature = PortableEcdsaP256.SignData(bytes, privateKey);
         return Prefix + Base64Url(bytes) + "." + Base64Url(signature);
     }
 
@@ -62,9 +54,7 @@ public static class LicenseKeyCodec
         {
             var bytes = FromBase64Url(compact[Prefix.Length..dot]);
             var signature = FromBase64Url(compact[(dot + 1)..]);
-            using var ecdsa = ECDsa.Create();
-            ecdsa.ImportSubjectPublicKeyInfo(Convert.FromBase64String(publicKey), out _);
-            if (!ecdsa.VerifyData(bytes, signature, HashAlgorithmName.SHA256))
+            if (!PortableEcdsaP256.VerifyData(bytes, signature, publicKey))
             {
                 error = "The licence key is not genuine (signature check failed).";
                 return false;

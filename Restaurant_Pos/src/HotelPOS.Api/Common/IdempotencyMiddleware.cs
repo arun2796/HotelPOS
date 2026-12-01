@@ -40,7 +40,7 @@ public sealed class IdempotencyMiddleware
             return;
         }
 
-        var route = $"{context.Request.Method} {context.Request.Path}";
+        var route = $"{context.Request.Method} {context.Request.Path}{context.Request.QueryString}";
         var hash = await HashRequestAsync(context.Request, route);
         var begin = await store.BeginAsync(key, currentUser.UserId, route, hash, context.RequestAborted);
         switch (begin.Outcome)

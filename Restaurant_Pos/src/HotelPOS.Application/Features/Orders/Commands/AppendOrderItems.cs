@@ -81,6 +81,15 @@ internal sealed class AppendOrderItemsHandler : ICommandHandler<AppendOrderItems
             return await _orders.GetAsync(order.Id, cancellationToken);
         }
 
+        if (order!.LockedByUserId is { } lockerId
+            && lockerId != _orders.UserId
+            && order.LockedAtUtc is { } lockedAt
+            && lockedAt > DateTime.UtcNow.AddMinutes(-5))
+        {
+            return AppErrors.OrderLocked($"Order #{order.OrderNumber} is in use by {order.LockedByWaiterName ?? "another waiter"}.",
+                await _orders.GetDetailAsync(order.Id, cancellationToken));
+        }
+
         if (order!.Status == OrderStatus.Draft)
         {
             return AppErrors.InvalidState("The order is still a draft: change its items instead.");

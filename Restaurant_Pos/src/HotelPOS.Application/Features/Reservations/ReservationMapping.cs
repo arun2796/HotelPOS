@@ -22,6 +22,8 @@ internal static class ReservationMapping
         EndTimeUtc = r.EndTimeUtc,
         Status = r.Status,
         Notes = r.Notes,
+        ChairNumbersCsv = r.ChairNumbersCsv,
+        ChairNumbers = r.GetChairNumbers(),
         CreatedAtUtc = r.CreatedAt,
         SeatedAtUtc = r.SeatedAtUtc,
         CancelledAtUtc = r.CancelledAtUtc,
@@ -41,6 +43,8 @@ internal static class ReservationMapping
         EndTimeUtc = r.EndTimeUtc,
         Status = r.Status,
         Notes = r.Notes,
+        ChairNumbersCsv = r.ChairNumbersCsv,
+        ChairNumbers = r.GetChairNumbers(),
         RowVersion = RowVersions.Encode(r.RowVersion),
     };
 }

@@ -42,6 +42,7 @@
                         <img class="ticket-thumb" src="@src" alt="" loading="lazy" width="40" height="40" onerror="this.style.display='none'" />
                     }
                     <b class="ticket-qty">@line.Quantity ×</b> <span class="ticket-name">@line.Name</span>
+                    <span class="chip @(line.IsParcel ? "warning" : "info")" data-testid="ticket-item-channel">@(line.IsParcel ? "Parcel" : "Dine-in")</span>
                     @if (seat is not null)
                     {
                         <span class="ticket-seat" data-testid="ticket-seat">@seat</span>
@@ -58,14 +59,19 @@
             </li>
         }
     </ul>
-    @{ var actions = KitchenRules.ActionsFor(Ticket.Status); }
+    @if (Ticket.Status == KitchenOrderStatus.Ready)
+    {
+        <div class="ticket-pickup-note" data-testid="waiting-pickup">
+            <span class="chip warning">Waiting for waiter pickup</span>
+        </div>
+    }
+    @{ var actions = ReadOnly ? Array.Empty<string>() : KitchenRules.ActionsFor(Ticket.Status); }
     @if (actions.Count > 0)
     {
         <div class="ticket-actions">
             @foreach (var action in actions)
             {
                 var act = action;
-                @* Only the expected next step is solid; ACCEPT and START side by side must not look alike. *@
                 <button type="button" class="btn lg @ButtonClass(act, act == actions[0])" data-action="@act" disabled="@Busy" @onclick="() => OnAct.InvokeAsync((Ticket, act))" @onclick:stopPropagation="true">@KitchenRules.ButtonLabel(act)</button>
             }
         </div>
@@ -81,6 +87,7 @@
     [Parameter] public bool ShowPictures { get; set; }
     [Parameter] public bool Busy { get; set; }
     [Parameter] public bool Selected { get; set; }
+    [Parameter] public bool ReadOnly { get; set; }
     [Parameter] public EventCallback<KitchenTicketDto> OnOpen { get; set; }
     [Parameter] public EventCallback<(KitchenTicketDto Ticket, string Action)> OnAct { get; set; }
 

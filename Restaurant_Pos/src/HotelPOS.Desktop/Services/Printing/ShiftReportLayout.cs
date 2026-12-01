@@ -87,6 +87,23 @@ public static class ShiftReportLayout
                     Pair($"  refunds ({row.Refunds})", "-" + Money(row.RefundAmount));
                 }
             }
+
+            Pair("Net collections", Money(report.NetCollections), LineStyle.Bold);
+        }
+
+        Rule();
+        Add("NON-CASH RECONCILIATION", LineStyle.Bold);
+        Pair("UPI POS net", Money(shift.NetUpi));
+        Pair("UPI reconciled", report.UpiReconciledAmount is { } ur ? Money(ur) : "Pending verification");
+        if (report.UpiVariance is { } uv)
+        {
+            Pair("UPI variance", Money(uv), LineStyle.Bold);
+        }
+        Pair("Card POS net", Money(shift.NetCard));
+        Pair("Card reconciled", report.CardReconciledAmount is { } cr ? Money(cr) : "Pending verification");
+        if (report.CardVariance is { } cv)
+        {
+            Pair("Card variance", Money(cv), LineStyle.Bold);
         }
 
         if (report.Movements.Count > 0)

@@ -226,10 +226,12 @@ public class KitchenBoardTests : TestContext
         string[] Actions(string table) => page.FindAll("article.ticket").Single(t => t.QuerySelector(".ticket-table")!.TextContent == table)
             .QuerySelectorAll("button[data-action]").Select(b => b.GetAttribute("data-action")!).ToArray();
 
-        Actions("T01").Should().Equal("accept", "start");
+        Actions("T01").Should().Equal("accept");
         Actions("T05").Should().Equal("start");
         Actions("T02").Should().Equal("ready");
-        Actions("T03").Should().Equal("complete", "recall");
+        Actions("T03").Should().Equal("recall");
+        page.Find("article[data-ticket='3'] [data-testid=waiting-pickup]").TextContent.Should().Contain("Waiting for waiter pickup");
+        page.Find("[data-testid=picked-section]").TextContent.Should().Contain("Picked");
         page.Find("button[data-action=ready]").TextContent.Should().Be("Mark ready");
         page.Find("button[data-action=ready]").ClassList.Should().Contain("warning");
         page.Find("article[data-ticket='3'] .ticket-elapsed").TextContent.Should().Contain("Ready · waiting 2 min", "a ready ticket is timed from when it became ready");
@@ -247,7 +249,7 @@ public class KitchenBoardTests : TestContext
         // connection attempt, the clock), and a button found before that render has no handler any more.
         await page.InvokeAsync(() => page.Find("article[data-ticket='1'] button[data-action=accept]").Click());
 
-        handler.Posts.Should().Equal("/api/kitchen/orders/1/accept");
+        handler.Posts.Should().Equal("/api/kitchen/orders/1/start");
         page.FindAll("[data-testid=ticket-detail]").Should().BeEmpty();
         await Services.GetRequiredService<WebRealtimeClient>().StopAsync();
     }

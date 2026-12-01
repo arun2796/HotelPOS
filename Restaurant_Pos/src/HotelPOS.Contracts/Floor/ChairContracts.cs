@@ -1,0 +1,167 @@
+using HotelPOS.Contracts.Enums;
+
+namespace HotelPOS.Contracts.Floor;
+
+public enum BillLetterState
+{
+    Free = 0,
+    Mine = 1,
+    Locked = 2,
+}
+
+public sealed record BillLetterDto
+{
+    public string Letter { get; init; } = string.Empty;
+    public BillLetterState State { get; init; }
+    public int? OrderId { get; init; }
+    public int? OrderNumber { get; init; }
+    public int? WaiterId { get; init; }
+    public string? WaiterName { get; init; }
+    public IReadOnlyList<int> ChairNumbers { get; init; } = Array.Empty<int>();
+}
+
+public sealed record ChairDto
+{
+    public int Id { get; init; }
+    public int TableId { get; init; }
+    public int Number { get; init; }
+    public ChairStatus Status { get; init; }
+    public string? BillLetter { get; init; }
+    public int? ActiveOrderId { get; init; }
+    public int? ActiveOrderNumber { get; init; }
+    public int? WaiterId { get; init; }
+    public string? WaiterName { get; init; }
+    public int? ReservationId { get; init; }
+    public string? ReservationName { get; init; }
+    public string RowVersion { get; init; } = string.Empty;
+
+    public static ChairPickerShape ShapeForCount(int chairCount) => chairCount switch
+    {
+        5 => ChairPickerShape.Round,
+        >= 8 => ChairPickerShape.Long,
+        _ => ChairPickerShape.Rectangle,
+    };
+
+    public static string StatusLabel(ChairStatus status) => status switch
+    {
+        ChairStatus.Free => "Free",
+        ChairStatus.Occupied => "Occupied",
+        ChairStatus.AwaitingBill => "Awaiting Bill",
+        ChairStatus.Cleaning => "Cleaning",
+        ChairStatus.Reserved => "Reserved",
+        _ => status.ToString(),
+    };
+}
+
+public sealed record OrderChairDto
+{
+    public int Id { get; init; }
+    public int OrderId { get; init; }
+    public int ChairId { get; init; }
+    public int ChairNumber { get; init; }
+    public int TableId { get; init; }
+    public string TableCode { get; init; } = string.Empty;
+    public bool IsActive { get; init; }
+    public DateTime AssignedAtUtc { get; init; }
+    public DateTime? ReleasedAtUtc { get; init; }
+}
+
+public sealed record TableJoinDto
+{
+    public int Id { get; init; }
+    public int PrimaryTableId { get; init; }
+    public string PrimaryTableCode { get; init; } = string.Empty;
+    public int? ParentOrderId { get; init; }
+    public IReadOnlyList<int> TableIds { get; init; } = Array.Empty<int>();
+    public IReadOnlyList<string> TableCodes { get; init; } = Array.Empty<string>();
+    public bool IsActive { get; init; }
+    public DateTime JoinedAtUtc { get; init; }
+}
+
+public sealed record WaitlistEntryDto
+{
+    public int Id { get; init; }
+    public string CustomerName { get; init; } = string.Empty;
+    public string CustomerPhone { get; init; } = string.Empty;
+    public int GuestCount { get; init; }
+    public string? Notes { get; init; }
+    public bool IsWaiting { get; init; }
+    public int? AssignedTableId { get; init; }
+    public DateTime CreatedAtUtc { get; init; }
+}
+
+public sealed record CreateTableOrderRequest
+{
+    public string? BillLetter { get; init; }
+    public IReadOnlyList<int> ChairIds { get; init; } = Array.Empty<int>();
+    public IReadOnlyList<int> ChairNumbers { get; init; } = Array.Empty<int>();
+    public int GuestCount { get; init; } = 1;
+    public string? Notes { get; init; }
+    public IReadOnlyList<Orders.OrderItemInput> Items { get; init; } = Array.Empty<Orders.OrderItemInput>();
+    public bool Submit { get; init; }
+}
+
+public sealed record AssignOrderChairsRequest
+{
+    public IReadOnlyList<int> ChairIds { get; init; } = Array.Empty<int>();
+    public IReadOnlyList<int> ChairNumbers { get; init; } = Array.Empty<int>();
+    public int? GuestCount { get; init; }
+}
+
+public enum SplitOrderMode
+{
+    ByChair = 1,
+    EqualShare = 2,
+    SelectedItems = 3,
+}
+
+public sealed record SplitOrderRequest
+{
+    public SplitOrderMode Mode { get; init; } = SplitOrderMode.ByChair;
+    public int Parts { get; init; } = 2;
+    public IReadOnlyList<int> SelectedItemIds { get; init; } = Array.Empty<int>();
+    public IReadOnlyList<int> SelectedChairIds { get; init; } = Array.Empty<int>();
+}
+
+public sealed record SplitOrderResponseDto
+{
+    public Orders.OrderDetailDto SourceOrder { get; init; } = new();
+    public IReadOnlyList<Orders.OrderDetailDto> ChildOrders { get; init; } = Array.Empty<Orders.OrderDetailDto>();
+}
+
+public sealed record MergeOrdersRequest
+{
+    public int TargetOrderId { get; init; }
+    public int SourceOrderId { get; init; }
+}
+
+public sealed record MoveOrderRequest
+{
+    public int TargetTableId { get; init; }
+    public IReadOnlyList<int> TargetChairIds { get; init; } = Array.Empty<int>();
+    public IReadOnlyList<int> TargetChairNumbers { get; init; } = Array.Empty<int>();
+}
+
+public sealed record JoinTablesRequest
+{
+    public int PrimaryTableId { get; init; }
+    public IReadOnlyList<int> TableIds { get; init; } = Array.Empty<int>();
+}
+
+public sealed record UnjoinTablesRequest
+{
+    public int PrimaryTableId { get; init; }
+}
+
+public sealed record CreateWaitlistRequest
+{
+    public string CustomerName { get; init; } = string.Empty;
+    public string CustomerPhone { get; init; } = string.Empty;
+    public int GuestCount { get; init; } = 2;
+    public string? Notes { get; init; }
+}
+
+public sealed record SeatWaitlistRequest
+{
+    public int TableId { get; init; }
+}

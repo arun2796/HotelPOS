@@ -191,7 +191,7 @@ begin
   if not Exec(ExpandConstant('{cmd}'),
       '/C ""powershell.exe" -NoProfile -ExecutionPolicy Bypass -File "' + ExpandConstant('{app}\scripts\configure-server.ps1') +
       '" -InstallDir "' + ExpandConstant('{app}') + '" -SettingsFile "' + Handover + '" > "' + LogFile + '" 2>&1"',
-      '', SW_HIDE, ewWaitUntilTerminated, ResultCode) or (ResultCode <> 0) then
+      ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, ResultCode) or (ResultCode <> 0) then
   begin
     DeleteFile(Handover);
     Reason := '';

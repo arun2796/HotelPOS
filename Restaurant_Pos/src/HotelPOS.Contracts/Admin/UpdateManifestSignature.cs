@@ -34,12 +34,8 @@ public static class UpdateManifestSignature
             info.Size.ToString(CultureInfo.InvariantCulture)));
 
     /// <summary>Signs with a PKCS#8 private key (base64); returns the signature as base64.</summary>
-    public static string Sign(ClientUpdateInfo info, string privateKeyPkcs8Base64)
-    {
-        using var ecdsa = ECDsa.Create();
-        ecdsa.ImportPkcs8PrivateKey(Convert.FromBase64String(privateKeyPkcs8Base64), out _);
-        return Convert.ToBase64String(ecdsa.SignData(Payload(info), HashAlgorithmName.SHA256));
-    }
+    public static string Sign(ClientUpdateInfo info, string privateKeyPkcs8Base64) =>
+        Convert.ToBase64String(PortableEcdsaP256.SignData(Payload(info), privateKeyPkcs8Base64));
 
     /// <summary>True only for a manifest whose signature the public key (SubjectPublicKeyInfo, base64) verifies. Never throws.</summary>
     public static bool Verify(ClientUpdateInfo? info, string publicKeySpkiBase64)
@@ -51,9 +47,7 @@ public static class UpdateManifestSignature
 
         try
         {
-            using var ecdsa = ECDsa.Create();
-            ecdsa.ImportSubjectPublicKeyInfo(Convert.FromBase64String(publicKeySpkiBase64), out _);
-            return ecdsa.VerifyData(Payload(info), Convert.FromBase64String(info.Signature.Trim()), HashAlgorithmName.SHA256);
+            return PortableEcdsaP256.VerifyData(Payload(info), Convert.FromBase64String(info.Signature.Trim()), publicKeySpkiBase64);
         }
         catch (Exception ex) when (ex is FormatException or CryptographicException or ArgumentException)
         {

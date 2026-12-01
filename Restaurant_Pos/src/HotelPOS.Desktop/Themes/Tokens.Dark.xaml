@@ -55,6 +55,10 @@
   <SolidColorBrush x:Key="Brush.WarningSoft" Color="#3A2A0A" />
   <SolidColorBrush x:Key="Brush.Purple" Color="#A78BFA" />
   <SolidColorBrush x:Key="Brush.Teal" Color="#2DD4BF" />
+  <SolidColorBrush x:Key="Brush.TealDeep" Color="#0F5257" />
+  <SolidColorBrush x:Key="Brush.TealDeepBorder" Color="#115E59" />
+  <SolidColorBrush x:Key="Brush.TealDeepMuted" Color="#CCFBF1" />
+  <SolidColorBrush x:Key="Brush.OnTeal" Color="#FFFFFF" />
   <SolidColorBrush x:Key="Brush.InfoText" Color="#93C5FD" />
   <SolidColorBrush x:Key="Brush.SuccessText" Color="#4ADE80" />
   <SolidColorBrush x:Key="Brush.WarningText" Color="#FBBF24" />

@@ -156,7 +156,7 @@ public sealed partial class WaiterScreensTests
         new() { MenuItemId = 30, Name = "Mutton Biryani", UnitPrice = price, Quantity = 1, PortionId = portionId, PortionName = portionName };
 
     [Fact]
-    public async Task EditDraft_WithARestoredLocalDraft_StillSavesTheItemsBeforeSending()
+    public async Task ContinueOrder_WithARestoredLocalDraft_AppendsItemsToTheExistingOrder()
     {
         SeedDraft(5, orderId: 12, MuttonLine(2, "Half", 180m));
         var handler = new RouteHandler
@@ -165,14 +165,13 @@ public sealed partial class WaiterScreensTests
             {
                 ("GET", "/api/menu") => PortionMenu(),
                 ("GET", "/api/tables/5") => new TableDetailDto { Table = new TableDto { Id = 5, Code = "T05", Status = TableStatus.Occupied, GuestCount = 4 } },
-                ("GET", "/api/orders/12") => new OrderDetailDto { Id = 12, OrderNumber = 1012, TableId = 5, TableCode = "T05", Status = OrderStatus.Draft, RowVersion = "RV7", GuestCount = 2 },
-                ("PUT", "/api/orders/12/items") => new OrderDetailDto { Id = 12, OrderNumber = 1012, TableId = 5, Status = OrderStatus.Draft, RowVersion = "RV8" },
-                ("POST", "/api/orders/12/submit") => new OrderDetailDto { Id = 12, OrderNumber = 1012, TableId = 5, Status = OrderStatus.Submitted },
+                ("GET", "/api/orders/12") => new OrderDetailDto { Id = 12, OrderNumber = 1012, OrderType = OrderType.DineIn, TableId = 5, TableCode = "T05", Status = OrderStatus.Submitted, RowVersion = "RV7", GuestCount = 2 },
+                ("POST", "/api/orders/12/items") => new OrderDetailDto { Id = 12, OrderNumber = 1012, OrderType = OrderType.DineIn, TableId = 5, Status = OrderStatus.Submitted },
                 _ => null,
             },
         };
         AddPageServices(await WaiterAsync(), handler);
-        Services.GetRequiredService<NavigationManager>().NavigateTo("tables/5/order/12/edit");
+        Services.GetRequiredService<NavigationManager>().NavigateTo("tables/5/order/12/add");
         var page = RenderComponent<OrderBuilderPage>(p => { p.Add(x => x.TableId, 5); p.Add(x => x.OrderId, 12); });
         page.WaitForAssertion(() => page.FindAll("button.item-card, [data-testid=menu-item]").Should().NotBeEmpty());
         await Task.Delay(500);
@@ -180,10 +179,8 @@ public sealed partial class WaiterScreensTests
         await page.InvokeAsync(() => page.Find("[data-testid=cart-review]").Click());
         await page.InvokeAsync(() => page.Find("[data-testid=send]").Click());
 
-        page.WaitForAssertion(() => handler.Calls.Should().Contain("POST /api/orders/12/submit"));
-        var replace = handler.Calls.IndexOf("PUT /api/orders/12/items");
-        replace.Should().BeGreaterThanOrEqualTo(0, "the draft is saved to the server before it is sent, so the server re-checks every portion");
-        replace.Should().BeLessThan(handler.Calls.IndexOf("POST /api/orders/12/submit"));
+        page.WaitForAssertion(() => handler.Calls.Should().Contain("POST /api/orders/12/items"));
+        handler.Calls.Should().NotContain("PUT /api/orders/12/items");
         await StopRealtimeAsync();
     }
 

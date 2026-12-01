@@ -52,6 +52,46 @@ internal sealed class TableConfiguration : IEntityTypeConfiguration<Table>
             .HasForeignKey(t => t.MergedIntoTableId)
             .OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(t => t.MergedIntoTableId);
+        builder.HasMany(t => t.Chairs)
+            .WithOne(c => c.Table)
+            .HasForeignKey(c => c.TableId)
+            .OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+internal sealed class ChairConfiguration : IEntityTypeConfiguration<Chair>
+{
+    public void Configure(EntityTypeBuilder<Chair> builder)
+    {
+        builder.ToTable("Chairs", t =>
+        {
+            t.HasCheckConstraint("CK_Chairs_Status", ConfigurationHelpers.EnumCheck<ChairStatus>("Status"));
+            t.HasCheckConstraint("CK_Chairs_Number", "\"Number\" >= 1");
+        });
+        builder.HasIndex(c => new { c.TableId, c.Number }).IsUnique();
+        builder.Property(c => c.RowVersion).IsRowVersion();
+    }
+}
+
+internal sealed class TableJoinConfiguration : IEntityTypeConfiguration<TableJoin>
+{
+    public void Configure(EntityTypeBuilder<TableJoin> builder)
+    {
+        builder.ToTable("TableJoins");
+        builder.Property(j => j.TableIdsCsv).HasMaxLength(200).IsRequired();
+        builder.HasIndex(j => new { j.PrimaryTableId, j.IsActive });
+    }
+}
+
+internal sealed class WaitlistEntryConfiguration : IEntityTypeConfiguration<WaitlistEntry>
+{
+    public void Configure(EntityTypeBuilder<WaitlistEntry> builder)
+    {
+        builder.ToTable("WaitlistEntries");
+        builder.Property(w => w.CustomerName).HasMaxLength(HotelPOS.Contracts.Reservations.ReservationLimits.CustomerNameMaxLength).IsRequired();
+        builder.Property(w => w.CustomerPhone).HasMaxLength(HotelPOS.Contracts.Reservations.ReservationLimits.CustomerPhoneMaxLength).IsRequired();
+        builder.Property(w => w.Notes).HasMaxLength(HotelPOS.Contracts.Reservations.ReservationLimits.NotesMaxLength);
+        builder.HasIndex(w => new { w.IsWaiting, w.CreatedAt });
     }
 }
 
@@ -69,6 +109,7 @@ internal sealed class ReservationConfiguration : IEntityTypeConfiguration<Reserv
         builder.Property(r => r.CustomerName).HasMaxLength(HotelPOS.Contracts.Reservations.ReservationLimits.CustomerNameMaxLength).IsRequired();
         builder.Property(r => r.CustomerPhone).HasMaxLength(HotelPOS.Contracts.Reservations.ReservationLimits.CustomerPhoneMaxLength).IsRequired();
         builder.Property(r => r.Notes).HasMaxLength(HotelPOS.Contracts.Reservations.ReservationLimits.NotesMaxLength);
+        builder.Property(r => r.ChairNumbersCsv).HasMaxLength(64);
         builder.Property(r => r.CancelReason).HasMaxLength(HotelPOS.Contracts.Reservations.ReservationLimits.CancelReasonMaxLength);
         builder.Property(r => r.RowVersion).IsRowVersion();
 

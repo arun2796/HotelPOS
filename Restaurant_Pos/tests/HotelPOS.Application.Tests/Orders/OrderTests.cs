@@ -214,6 +214,50 @@ public class OrderTests : DatabaseTestBase
     }
 
     [Fact]
+    public async Task AppendItems_WithPerItemOrderType_CreatesSequentialKotAndUpdatesTotals()
+    {
+        var s = await SetupAsync();
+        await AsWaiterAsync(s.WaiterA);
+        var order = await CreateAsync(s, submit: true, Line(s.Naan, 1));
+        order.ApproxSubtotal.Should().Be(50m);
+        order.Tickets.Select(t => t.TicketNumber).Should().Equal($"{order.OrderNumber}-1");
+
+        var secondBatch = await SendAsync(new AppendOrderItemsCommand(order.Id, new AppendOrderItemsRequest
+        {
+            Items = new[]
+            {
+                new OrderItemInput { MenuItemId = s.Naan, Quantity = 2, OrderType = "dine_in" },
+                new OrderItemInput { MenuItemId = s.Biryani, Quantity = 1, ModifierOptionIds = new[] { s.Spicy }, OrderType = "parcel" },
+            },
+        }, Guid.NewGuid()));
+
+        secondBatch.IsSuccess.Should().BeTrue(secondBatch.Error?.Message);
+        secondBatch.Value.ApproxSubtotal.Should().Be(50m + 100m + 260m);
+        secondBatch.Value.Tickets.Select(t => t.TicketNumber).Should().Equal($"{order.OrderNumber}-1", $"{order.OrderNumber}-2");
+        secondBatch.Value.Items.Where(i => i.BatchNumber == 2).Select(i => (i.ItemName, i.IsParcel))
+            .Should().Equal(("Butter Naan", false), ("Chicken Biryani (Parcel)", true));
+
+        var batch2TicketId = secondBatch.Value.Tickets[1].Id;
+        var batch2TicketItems = await QueryAsync(db => db.KitchenOrders.AsNoTracking()
+            .Where(k => k.Id == batch2TicketId)
+            .SelectMany(k => k.Items)
+            .OrderBy(ki => ki.OrderItemId)
+            .Select(ki => new { ki.OrderItem!.BatchNumber, ki.OrderItem.ItemName, ki.OrderItem.IsParcel })
+            .ToListAsync());
+        batch2TicketItems.Select(i => (i.BatchNumber, i.ItemName, i.IsParcel))
+            .Should().Equal((2, "Butter Naan", false), (2, "Chicken Biryani (Parcel)", true));
+
+        var thirdBatch = await SendAsync(new AppendOrderItemsCommand(order.Id, new AppendOrderItemsRequest
+        {
+            Items = new[] { new OrderItemInput { MenuItemId = s.Naan, Quantity = 1, OrderType = "parcel" } },
+        }, Guid.NewGuid()));
+
+        thirdBatch.IsSuccess.Should().BeTrue(thirdBatch.Error?.Message);
+        thirdBatch.Value.ApproxSubtotal.Should().Be(460m);
+        thirdBatch.Value.Tickets.Select(t => t.TicketNumber).Should().Equal($"{order.OrderNumber}-1", $"{order.OrderNumber}-2", $"{order.OrderNumber}-3");
+    }
+
+    [Fact]
     public async Task PreparingOrders_CanBeCancelledOnlyByAManagerWithAReason()
     {
         var s = await SetupAsync();

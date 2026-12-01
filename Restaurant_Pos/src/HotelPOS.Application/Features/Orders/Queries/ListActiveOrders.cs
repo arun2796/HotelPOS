@@ -24,8 +24,8 @@ internal sealed class ListActiveOrdersHandler : IQueryHandler<ListActiveOrdersQu
     }
 
     public async Task<Result<IReadOnlyList<OrderSummaryDto>>> Handle(ListActiveOrdersQuery request, CancellationToken cancellationToken) =>
-        await _orders.Summaries(_db.Orders.AsNoTracking()
+        await _orders.SummariesAsync(_db.Orders.AsNoTracking()
                 .Where(o => !InactiveStatuses.Contains(o.Status))
-                .OrderBy(o => o.SubmittedAt ?? o.CreatedAt))
-            .ToListAsync(cancellationToken);
+                .OrderBy(o => o.SubmittedAt ?? o.CreatedAt),
+            cancellationToken);
 }

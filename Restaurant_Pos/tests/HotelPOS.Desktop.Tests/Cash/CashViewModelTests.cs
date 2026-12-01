@@ -157,6 +157,99 @@ public class CashViewModelTests
         wizard.ErrorMessage.Should().Contain("still open");
     }
 
+    [Fact]
+    public async Task ForceClosePanel_ComputesLiveSummary_Excludes2000_AndFitsWithoutScrolling()
+    {
+        var allNotesAndCoins = new List<DenominationDto>
+        {
+            new() { Id = 1, Value = 2000m, Label = "₹2000", Kind = DenominationKind.Note, SortOrder = 1, IsActive = true },
+            new() { Id = 2, Value = 500m, Label = "₹500", Kind = DenominationKind.Note, SortOrder = 2, IsActive = true },
+            new() { Id = 3, Value = 200m, Label = "₹200", Kind = DenominationKind.Note, SortOrder = 3, IsActive = true },
+            new() { Id = 4, Value = 100m, Label = "₹100", Kind = DenominationKind.Note, SortOrder = 4, IsActive = true },
+            new() { Id = 5, Value = 50m, Label = "₹50", Kind = DenominationKind.Note, SortOrder = 5, IsActive = true },
+            new() { Id = 6, Value = 20m, Label = "₹20", Kind = DenominationKind.Note, SortOrder = 6, IsActive = true },
+            new() { Id = 7, Value = 10m, Label = "₹10", Kind = DenominationKind.Note, SortOrder = 7, IsActive = true },
+            new() { Id = 8, Value = 20m, Label = "₹20 coin", Kind = DenominationKind.Coin, SortOrder = 8, IsActive = true },
+            new() { Id = 9, Value = 10m, Label = "₹10 coin", Kind = DenominationKind.Coin, SortOrder = 9, IsActive = true },
+            new() { Id = 10, Value = 5m, Label = "₹5 coin", Kind = DenominationKind.Coin, SortOrder = 10, IsActive = true },
+            new() { Id = 11, Value = 2m, Label = "₹2 coin", Kind = DenominationKind.Coin, SortOrder = 11, IsActive = true },
+            new() { Id = 12, Value = 1m, Label = "₹1 coin", Kind = DenominationKind.Coin, SortOrder = 12, IsActive = true },
+        };
+
+        var sheet = new DenominationSheetViewModel(allNotesAndCoins, expected: 1500m);
+        sheet.Notes.Select(n => n.Denomination.Value).Should().Equal(new[] { 500m, 200m, 100m, 50m, 20m, 10m });
+        sheet.Coins.Select(c => c.Denomination.Value).Should().Equal(new[] { 20m, 10m, 5m, 2m, 1m });
+
+        var summary = new ForceCloseSummaryContext(
+            CashBills: 1000m,
+            OpeningFloat: 500m,
+            CashExpected: 1500m,
+            UpiExpected: 2500m,
+            CardExpected: 100000m,
+            SettledBillCount: 14);
+        ForceCloseShiftRequest? submitted = null;
+        var panel = new ShiftCountPanelViewModel(
+            ShiftCountMode.ForceClose,
+            sheet,
+            "BILLING-01 · Priya",
+            p =>
+            {
+                submitted = new ForceCloseShiftRequest
+                {
+                    Counts = p.Sheet.ToCounts(),
+                    Reason = p.Reason.Trim(),
+                    UpiReconciledAmount = p.UpiReconciledAmount,
+                    CardReconciledAmount = p.CardReconciledAmount,
+                };
+                return Task.CompletedTask;
+            },
+            () => { },
+            summary: summary);
+
+        panel.CashDiffBadgeText.Should().Be("Pending");
+        panel.UpiDiffBadgeText.Should().Be("Pending");
+        panel.CardDiffBadgeText.Should().Be("Pending");
+        panel.TotalBillSalesText.Should().Be("₹1,03,500.00");
+        panel.SettledBillCountText.Should().Be("14 settled bills");
+        panel.CanConfirm.Should().BeFalse();
+        panel.ShowEnterReasonHint.Should().BeTrue();
+
+        // Digits only + live totals & badges
+        sheet.Notes[0].QuantityText = "abc3x";
+        sheet.Notes[0].Quantity.Should().Be(3);
+        panel.CashDiffBadgeText.Should().Be("Matched ₹0.00");
+
+        sheet.Coins[4].IncrementCommand.Execute(null);
+        panel.CashDiffBadgeText.Should().Be("Excess ₹1.00");
+
+        panel.UpiReconciledInput = "2000";
+        panel.UpiDiffBadgeText.Should().Be("Short ₹500.00");
+        panel.MatchUpiExpectedCommand.Execute(null);
+        panel.UpiDiffBadgeText.Should().Be("Matched ₹0.00");
+        panel.MatchCardExpectedCommand.Execute(null);
+        panel.CardDiffBadgeText.Should().Be("Matched ₹0.00");
+
+        panel.SelectReasonCommand.Execute(panel.ReasonPills[0]);
+        panel.Reason.Should().Be("Manager Override");
+        panel.ReasonPills[0].IsSelected.Should().BeTrue();
+        panel.CanConfirm.Should().BeTrue();
+        panel.ShowEnterReasonHint.Should().BeFalse();
+
+        await panel.ConfirmCommand.ExecuteAsync(null);
+        submitted.Should().NotBeNull();
+        submitted!.Reason.Should().Be("Manager Override");
+        submitted.UpiReconciledAmount.Should().Be(2500m);
+        submitted.CardReconciledAmount.Should().Be(100000m);
+        submitted.Counts.Should().NotContain(c => c.DenominationId == 1);
+
+        panel.ClearAllCommand.Execute(null);
+        panel.CashDiffBadgeText.Should().Be("Pending");
+        panel.UpiDiffBadgeText.Should().Be("Pending");
+        panel.CardDiffBadgeText.Should().Be("Pending");
+        panel.Reason.Should().BeEmpty();
+        panel.CanConfirm.Should().BeFalse();
+    }
+
     private ShiftBarViewModel ShiftBar(DeviceType deviceType = DeviceType.Billing)
     {
         var session = new AuthSession(new InMemorySecureStore());

@@ -87,6 +87,10 @@ public sealed record KitchenTicketDocument
 
     // The tables merged into this one ("T05, T06"); null when the table is not merged.
     public string? MergedWith { get; init; }
+    public IReadOnlyList<int> ChairNumbers { get; init; } = Array.Empty<int>();
+    public string? BillLetter { get; init; }
+    public string? SeatingLabel { get; init; }
+    public string? KotHeader { get; init; }
     public string WaiterName { get; init; } = string.Empty;
     public string StationCode { get; init; } = string.Empty;
     public string StationName { get; init; } = string.Empty;
@@ -184,6 +188,10 @@ public sealed record InvoiceDocument
     public string? Gstin { get; init; }
     public string CurrencySymbol { get; init; } = string.Empty;
     public string TableCode { get; init; } = string.Empty;
+    public string? BillLetter { get; init; }
+    public IReadOnlyList<int> ChairNumbers { get; init; } = Array.Empty<int>();
+    public string? SeatingLabel { get; init; }
+    public bool ShowChairColumn { get; init; }
     public int OrderNumber { get; init; }
     public string WaiterName { get; init; } = string.Empty;
     public int GuestCount { get; init; }
@@ -222,6 +230,10 @@ public sealed record ReceiptDocument
     public string RestaurantName { get; init; } = string.Empty;
     public string CurrencySymbol { get; init; } = string.Empty;
     public string TableCode { get; init; } = string.Empty;
+    public string? BillLetter { get; init; }
+    public IReadOnlyList<int> ChairNumbers { get; init; } = Array.Empty<int>();
+    public string? SeatingLabel { get; init; }
+    public bool ShowChairColumn { get; init; }
     public int OrderNumber { get; init; }
     public string Method { get; init; } = string.Empty;
     public decimal Amount { get; init; }

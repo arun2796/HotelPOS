@@ -57,6 +57,7 @@ public static class SettingKeys
     public const string PrintInvoiceCopies = "PrintInvoiceCopies";
     public const string KotShowPrices = "KotShowPrices";
     public const string DefaultPackagingCharge = "DefaultPackagingCharge";
+    public const string ReservationGraceMinutes = "ReservationGraceMinutes";
     public const string LockoutThreshold = "LockoutThreshold";
     public const string AuditRetentionDays = "AuditRetentionDays";
     public const string LockoutMinutes = "LockoutMinutes";
@@ -86,4 +87,5 @@ public static class SettingKeys
     public const string CashVarianceApprovalLimit = "CashVarianceApprovalLimit";
     public const string CashPayOutApprovalLimit = "CashPayOutApprovalLimit";
     public const string CashBlindCount = "CashBlindCount";
+    public const string ShowChairColumnOnBill = "ShowChairColumnOnBill";
 }

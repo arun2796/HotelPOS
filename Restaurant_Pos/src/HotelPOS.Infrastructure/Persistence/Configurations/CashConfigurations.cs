@@ -44,6 +44,10 @@ internal sealed class CashShiftConfiguration : IEntityTypeConfiguration<CashShif
         builder.Property(s => s.ExpectedCash).HasPrecision(CashColumns.Precision, CashColumns.Scale);
         builder.Property(s => s.CountedCash).HasPrecision(CashColumns.Precision, CashColumns.Scale);
         builder.Property(s => s.Variance).HasPrecision(CashColumns.Precision, CashColumns.Scale);
+        builder.Property(s => s.UpiReconciledAmount).HasPrecision(CashColumns.Precision, CashColumns.Scale);
+        builder.Property(s => s.CardReconciledAmount).HasPrecision(CashColumns.Precision, CashColumns.Scale);
+        builder.Property(s => s.UpiVariance).HasPrecision(CashColumns.Precision, CashColumns.Scale);
+        builder.Property(s => s.CardVariance).HasPrecision(CashColumns.Precision, CashColumns.Scale);
         builder.Property(s => s.VarianceReason).HasMaxLength(CashLimits.ReasonMaxLength);
         builder.Property(s => s.ForcedReason).HasMaxLength(CashLimits.ReasonMaxLength);
         builder.Property(s => s.RowVersion).IsRowVersion();

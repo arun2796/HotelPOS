@@ -19,7 +19,18 @@ internal sealed class RolePermissions
         var roleList = roles.ToList();
         if (roleList.Contains(Roles.Admin, StringComparer.OrdinalIgnoreCase))
         {
-            return Permissions.All;
+            // HPOS-F002: Admin monitoring mode does NOT implicitly grant kitchen workflow mutations unless
+            // the user also carries another role (e.g. Kitchen or Manager) that explicitly holds KitchenOperate.
+            var extraKitchenOperate = roleList.Any(r => !string.Equals(r, Roles.Admin, StringComparison.OrdinalIgnoreCase))
+                && await _db.RolePermissions.AnyAsync(
+                    rp => roleList.Contains(rp.Role!.Name)
+                        && rp.Role!.Name != Roles.Admin
+                        && rp.Permission == Permissions.KitchenOperate,
+                    cancellationToken);
+
+            return extraKitchenOperate
+                ? Permissions.All
+                : Permissions.All.Where(p => p != Permissions.KitchenOperate).ToList();
         }
 
         // No fallback to the default map: a role an admin emptied must stay empty.

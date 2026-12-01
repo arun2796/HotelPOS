@@ -49,6 +49,11 @@ public static class AuditActions
     public const string BillSplit = "Bill.Split";
     public const string TableMerged = "Table.Merged";
     public const string TableUnmerged = "Table.Unmerged";
+    public const string TablesJoined = "Table.Joined";
+    public const string TablesUnjoined = "Table.Unjoined";
+    public const string OrderSplit = "Order.Split";
+    public const string OrderMerged = "Order.Merged";
+    public const string OrderMoved = "Order.Moved";
     public const string MenuItemStockChanged = "MenuItem.StockChanged";
     public const string MenuItemStockAdjusted = "MenuItem.StockAdjusted";
 
@@ -152,6 +157,10 @@ public static class AuditActions
     public const string FloorLayoutSaved = "Floor.LayoutSaved";
     public const string ReservationSeated = "Reservation.Seated";
     public const string ReservationNoShow = "Reservation.NoShow";
+    public const string ReservationAutoReleased = "Reservation.AutoReleased";
+    public const string WaitlistAdded = "Waitlist.Added";
+    public const string WaitlistSeated = "Waitlist.Seated";
+    public const string WaitlistCancelled = "Waitlist.Cancelled";
 
     public const string ExpenseCreated = "Expense.Created";
     public const string ExpenseUpdated = "Expense.Updated";

@@ -60,6 +60,7 @@ internal sealed class CreateOrderHandler : ICommandHandler<CreateOrderCommand, O
     private readonly TicketFactory _tickets;
     private readonly KitchenSync _kitchen;
     private readonly TableEvents _tableEvents;
+    private readonly ChairLifecycle _chairs;
     private readonly OrderStock _stock;
 
     public CreateOrderHandler(
@@ -73,6 +74,7 @@ internal sealed class CreateOrderHandler : ICommandHandler<CreateOrderCommand, O
         TicketFactory tickets,
         KitchenSync kitchen,
         TableEvents tableEvents,
+        ChairLifecycle chairs,
         OrderStock stock)
     {
         _stock = stock;
@@ -86,6 +88,7 @@ internal sealed class CreateOrderHandler : ICommandHandler<CreateOrderCommand, O
         _tickets = tickets;
         _kitchen = kitchen;
         _tableEvents = tableEvents;
+        _chairs = chairs;
     }
 
     public async Task<Result<OrderDetailDto>> Handle(CreateOrderCommand command, CancellationToken cancellationToken)
@@ -104,22 +107,77 @@ internal sealed class CreateOrderHandler : ICommandHandler<CreateOrderCommand, O
         }
 
         Table? table = null;
+        string? normalizedBillLetter = BillLetterHelper.Normalize(request.BillLetter);
+        var hasChairSelection = request.ChairIds.Count > 0 || request.ChairNumbers.Count > 0;
         if (request.OrderType == OrderType.DineIn)
         {
-            table = await _db.Tables.Include(t => t.CurrentOrder).FirstOrDefaultAsync(t => t.Id == request.TableId, cancellationToken);
+            table = await _db.Tables.Include(t => t.CurrentOrder).Include(t => t.Chairs).FirstOrDefaultAsync(t => t.Id == request.TableId, cancellationToken);
             if (table is null)
             {
                 return AppErrors.Validation("tableId", "The selected table does not exist.");
             }
 
-            if (table.CurrentOrderId is { } existingId)
+            if (normalizedBillLetter is not null)
             {
-                return AppErrors.TableNotAvailable(table.Code, await _orders.SummaryAsync(existingId, cancellationToken));
+                var allowedLetters = BillLetterHelper.LettersForCapacity(table.Capacity);
+                if (!allowedLetters.Contains(normalizedBillLetter, StringComparer.OrdinalIgnoreCase))
+                {
+                    return AppErrors.Validation("billLetter", $"Bill letter '{normalizedBillLetter}' is not valid for Table {table.Code} ({table.Capacity} chairs).");
+                }
+
+                var letterTaken = await _db.Orders.AsNoTracking()
+                    .AnyAsync(o => o.TableId == table.Id
+                        && o.BillLetter == normalizedBillLetter
+                        && o.Status != OrderStatus.Paid
+                        && o.Status != OrderStatus.Completed
+                        && o.Status != OrderStatus.Cancelled, cancellationToken);
+                if (letterTaken)
+                {
+                    return new AppError(Contracts.Common.ErrorCodes.ConcurrencyConflict, $"Bill {normalizedBillLetter} on Table {table.Code} was just taken.");
+                }
             }
 
-            if (!table.CanTakeNewOrder)
+            if (hasChairSelection || normalizedBillLetter is not null)
             {
-                return AppErrors.TableNotAvailable(table.Code, TableMapping.ToDto(table));
+                if (!table.IsActive || table.IsMerged || table.Status == TableStatus.OutOfService)
+                {
+                    return AppErrors.TableNotAvailable(table.Code, TableMapping.ToDto(table));
+                }
+
+                if (normalizedBillLetter is null)
+                {
+                    var usedLetters = await _db.Orders.AsNoTracking()
+                        .Where(o => o.TableId == table.Id
+                            && o.BillLetter != null
+                            && o.Status != OrderStatus.Paid
+                            && o.Status != OrderStatus.Completed
+                            && o.Status != OrderStatus.Cancelled)
+                        .Select(o => o.BillLetter)
+                        .ToListAsync(cancellationToken);
+                    normalizedBillLetter = BillLetterHelper.FirstAvailableLetter(table.Capacity, usedLetters);
+                }
+            }
+            else
+            {
+                if (table.CurrentOrderId is { } existingId)
+                {
+                    return AppErrors.TableNotAvailable(table.Code, await _orders.SummaryAsync(existingId, cancellationToken));
+                }
+
+                if (!table.CanTakeNewOrder)
+                {
+                    return AppErrors.TableNotAvailable(table.Code, TableMapping.ToDto(table));
+                }
+
+                var usedLetters = await _db.Orders.AsNoTracking()
+                    .Where(o => o.TableId == table.Id
+                        && o.BillLetter != null
+                        && o.Status != OrderStatus.Paid
+                        && o.Status != OrderStatus.Completed
+                        && o.Status != OrderStatus.Cancelled)
+                    .Select(o => o.BillLetter)
+                    .ToListAsync(cancellationToken);
+                normalizedBillLetter = BillLetterHelper.FirstAvailableLetter(table.Capacity, usedLetters);
             }
 
             var seats = table.Capacity + await _db.Tables.Where(t => t.MergedIntoTableId == table.Id).SumAsync(t => t.Capacity, cancellationToken);
@@ -155,6 +213,7 @@ internal sealed class CreateOrderHandler : ICommandHandler<CreateOrderCommand, O
             : new Order(request.OrderType, _orders.UserId, request.GuestCount, request.Notes,
                 request.CustomerName, request.CustomerPhone, request.DeliveryAddress, request.DeliveryNotes);
 
+        order.SetBillLetter(normalizedBillLetter);
         order.ReplaceDraftItems(items.Value);
         _stock.LinkPending(order);
         order.RecordCreationKey(command.IdempotencyKey);
@@ -165,7 +224,27 @@ internal sealed class CreateOrderHandler : ICommandHandler<CreateOrderCommand, O
 
         if (table != null)
         {
-            table.AttachOrder(order, now);
+            if (hasChairSelection)
+            {
+                var waiterName = await _orders.WaiterNameAsync(_orders.UserId, cancellationToken);
+                var occupyResult = await _chairs.ResolveAndOccupyAsync(order, table, request.ChairIds, request.ChairNumbers, waiterName, cancellationToken);
+                if (occupyResult.IsFailure)
+                {
+                    return occupyResult.Error!;
+                }
+
+                var existingGuests = await _db.Orders.AsNoTracking()
+                    .Where(o => o.TableId == table.Id
+                        && o.Status != OrderStatus.Paid
+                        && o.Status != OrderStatus.Completed
+                        && o.Status != OrderStatus.Cancelled)
+                    .SumAsync(o => o.GuestCount, cancellationToken);
+                table.AttachChairOrder(order, existingGuests + order.GuestCount, now);
+            }
+            else
+            {
+                table.AttachOrder(order, now);
+            }
         }
         _db.Orders.Add(order);
 
@@ -177,6 +256,16 @@ internal sealed class CreateOrderHandler : ICommandHandler<CreateOrderCommand, O
         {
             _db.ChangeTracker.Clear();
             return PortionErrors.NoLongerOffered();
+        }
+        catch (DbUpdateException ex) when (ex.InnerException?.Message.Contains("IX_OrderChairs_ChairId_Active", StringComparison.OrdinalIgnoreCase) == true)
+        {
+            _db.ChangeTracker.Clear();
+            return new AppError(Contracts.Common.ErrorCodes.ConcurrencyConflict, "Chair was just taken by another waiter.");
+        }
+        catch (DbUpdateException ex) when (ex.InnerException?.Message.Contains("IX_Orders_TableId_BillLetter_Active", StringComparison.OrdinalIgnoreCase) == true)
+        {
+            _db.ChangeTracker.Clear();
+            return new AppError(Contracts.Common.ErrorCodes.ConcurrencyConflict, $"Bill {normalizedBillLetter} was just taken by another waiter.");
         }
         catch (DbUpdateConcurrencyException)
         {

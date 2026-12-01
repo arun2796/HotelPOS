@@ -7,6 +7,7 @@ using HotelPOS.Contracts.Enums;
 using HotelPOS.Contracts.Floor;
 using HotelPOS.Contracts.Kitchen;
 using HotelPOS.Contracts.Orders;
+using HotelPOS.Contracts.Print;
 using HotelPOS.Contracts.Reservations;
 using HotelPOS.Desktop.Modules.Billing;
 using HotelPOS.Desktop.Modules.Common;
@@ -14,11 +15,20 @@ using HotelPOS.Desktop.Modules.Orders;
 using HotelPOS.Desktop.Services.Api;
 using HotelPOS.Desktop.Services.Navigation;
 using HotelPOS.Desktop.Services.Orders;
+using HotelPOS.Desktop.Services.Printing;
 using HotelPOS.Desktop.Services.Ui;
 
 namespace HotelPOS.Desktop.Modules.Tables;
 
 public sealed record OrderBatchViewModel(string Title, IReadOnlyList<OrderLineViewModel> Lines);
+
+public sealed record OrderTicketRowViewModel(
+    OrderTicketDto Ticket,
+    string Label,
+    string StatusText,
+    bool IsWaitingForPickup,
+    bool IsPicked,
+    bool CanConfirmPickup);
 
 public sealed record OrderLineViewModel(int ItemId, string Text, string Detail, string Total, bool IsCancelled, bool CanCancel)
 {
@@ -44,6 +54,7 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
     private readonly bool _isCashier;
     private readonly IReservationsApi? _reservationsApi;
     private readonly Func<IEnumerable<TableTileViewModel>>? _mergeCandidates;
+    private readonly IDocumentPrinter? _printer;
     private Guid? _billRequestKey;
 
     public TableDetailsViewModel(
@@ -59,9 +70,11 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
         bool isManager = false,
         bool isCashier = false,
         IReservationsApi? reservationsApi = null,
-        Func<IEnumerable<TableTileViewModel>>? mergeCandidates = null)
+        Func<IEnumerable<TableTileViewModel>>? mergeCandidates = null,
+        IDocumentPrinter? printer = null)
     {
         _mergeCandidates = mergeCandidates;
+        _printer = printer;
         _floorApi = floorApi;
         _ordersApi = ordersApi;
         _drafts = drafts;
@@ -91,6 +104,53 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
     [ObservableProperty]
     private IReadOnlyList<OrderBatchViewModel> _batches = Array.Empty<OrderBatchViewModel>();
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasTickets))]
+    private IReadOnlyList<OrderTicketRowViewModel> _tickets = Array.Empty<OrderTicketRowViewModel>();
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(
+        nameof(HasBillDetail),
+        nameof(BillHeaderText),
+        nameof(BillPaymentStateText),
+        nameof(BillFoodSubtotalText),
+        nameof(BillParcelChargesText),
+        nameof(HasBillParcelCharges),
+        nameof(BillDiscountText),
+        nameof(HasBillDiscount),
+        nameof(BillTaxableText),
+        nameof(BillTaxRows),
+        nameof(BillRoundOffText),
+        nameof(HasBillRoundOff),
+        nameof(CanPreviewOrPrintBill),
+        nameof(BillGrandTotalText),
+        nameof(BillPaidText),
+        nameof(BillOutstandingText))]
+    private BillDetailDto? _billDetail;
+
+    public bool HasTickets => Tickets.Count > 0;
+    public bool HasBillDetail => BillDetail is not null;
+    public string BillHeaderText => BillDetail is null ? string.Empty : (BillDetail.InvoiceNumber ?? $"Pre-payment Bill #{BillDetail.BillNumber}");
+    public string BillPaymentStateText => BillDetail switch
+    {
+        null => string.Empty,
+        { Status: BillStatus.Settled } => "Paid",
+        { PaidAmount: > 0 } => "Partially paid",
+        _ => "Payment pending",
+    };
+    public string BillFoodSubtotalText => BillDetail is null ? string.Empty : Money.Format(BillDetail.FoodSubtotal);
+    public string BillParcelChargesText => BillDetail is null ? string.Empty : Money.Format(BillDetail.ParcelCharges);
+    public bool HasBillParcelCharges => BillDetail is { ParcelCharges: > 0 };
+    public string BillDiscountText => BillDetail is null ? string.Empty : "-" + Money.Format(BillDetail.DiscountAmount);
+    public bool HasBillDiscount => BillDetail is { DiscountAmount: > 0 };
+    public string BillTaxableText => BillDetail is null ? string.Empty : Money.Format(BillDetail.TaxableAmount);
+    public IReadOnlyList<string> BillTaxRows => BillDetail?.TaxBreakup.Select(t => $"{t.Label}: {Money.Format(t.TaxAmount)}").ToList() ?? (IReadOnlyList<string>)Array.Empty<string>();
+    public string BillRoundOffText => BillDetail is null ? string.Empty : Money.Format(BillDetail.RoundOff);
+    public bool HasBillRoundOff => BillDetail is { RoundOff: not 0 };
+    public string BillGrandTotalText => BillDetail is null ? string.Empty : Money.Format(BillDetail.GrandTotal);
+    public string BillPaidText => BillDetail is null ? string.Empty : Money.Format(BillDetail.PaidAmount);
+    public string BillOutstandingText => BillDetail is null ? string.Empty : Money.Format(BillDetail.BalanceDue);
+
     // "Seat A+B · Preparing": each seat group's own kitchen status, so one group's progress is never shown as another's.
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasSeatGroups))]
@@ -105,7 +165,8 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
             HotelPOS.Contracts.Enums.KitchenOrderStatus.New => "waiting for the kitchen",
             HotelPOS.Contracts.Enums.KitchenOrderStatus.Accepted => "accepted",
             HotelPOS.Contracts.Enums.KitchenOrderStatus.Preparing => "preparing",
-            HotelPOS.Contracts.Enums.KitchenOrderStatus.Ready => "ready",
+            HotelPOS.Contracts.Enums.KitchenOrderStatus.Ready => "waiting for pickup",
+            HotelPOS.Contracts.Enums.KitchenOrderStatus.Completed => "picked",
             _ => "served",
         };
 
@@ -183,7 +244,9 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
         GuestInput = string.Empty;
         ErrorMessage = null;
         Order = null;
+        BillDetail = null;
         Batches = Array.Empty<OrderBatchViewModel>();
+        Tickets = Array.Empty<OrderTicketRowViewModel>();
         _ = ReloadOrderAsync();
     }
 
@@ -206,7 +269,9 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
         if (table?.CurrentOrderId is not { } orderId)
         {
             Order = null;
+            BillDetail = null;
             Batches = Array.Empty<OrderBatchViewModel>();
+            Tickets = Array.Empty<OrderTicketRowViewModel>();
             SeatGroupLines = Array.Empty<string>();
             RefreshCommands();
             return;
@@ -223,6 +288,11 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
             Order = result.Data;
             var order = result.Data;
             SeatGroupLines = order.SeatGroups.Select(SeatGroupText).ToList();
+            Tickets = order.Tickets
+                .OrderBy(t => t.BatchNumber)
+                .ThenBy(t => t.Id)
+                .Select(t => ToTicketRow(t))
+                .ToList();
             Batches = order.Items
                 .GroupBy(i => i.BatchNumber)
                 .OrderBy(g => g.Key)
@@ -230,6 +300,16 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
                     order.Status == OrderStatus.Draft ? "Not sent yet" : BatchTitle(order, g.Key),
                     g.Select(i => ToLine(i, CanCancelItem(order, i))).ToList()))
                 .ToList();
+
+            if (order.Bill is { } billRef)
+            {
+                var billRes = await _ordersApi.GetBillAsync(billRef.Id);
+                BillDetail = billRes is { Success: true, Data: not null } ? billRes.Data : null;
+            }
+            else
+            {
+                BillDetail = null;
+            }
         }
         else
         {
@@ -529,6 +609,30 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
         await ReloadOrderAsync();
     }
 
+    [RelayCommand]
+    private async Task ConfirmPickupAsync(OrderTicketRowViewModel? ticketRow)
+    {
+        if (ticketRow is null || IsBusy || !ticketRow.CanConfirmPickup)
+        {
+            return;
+        }
+
+        await ExecuteAsync(async () =>
+        {
+            var result = await _ordersApi.ConfirmTicketPickupAsync(ticketRow.Ticket.Id);
+            if (result.Success)
+            {
+                _notifications.Success($"Pickup confirmed for {ticketRow.Ticket.TicketNumber}.");
+                await _refreshMap();
+            }
+            else
+            {
+                ErrorMessage = ApiFailures.Describe(result);
+            }
+        });
+        await ReloadOrderAsync();
+    }
+
     private bool CanRequestBill() => !IsBusy && ShowRequestBill;
 
     [RelayCommand(CanExecute = nameof(CanRequestBill))]
@@ -573,6 +677,20 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
         await ReloadOrderAsync();
     }
 
+    public bool CanPreviewOrPrintBill => Order?.Bill is not null && _printer is not null;
+
+    [RelayCommand]
+    private Task PreviewPrePaymentBillAsync() =>
+        Order?.Bill is { } bill && _printer is not null
+            ? _printer.PreviewAsync(PrintDocumentType.Invoice, bill.Id, ModuleRegistry.Tables)
+            : Task.CompletedTask;
+
+    [RelayCommand]
+    private Task PrintPrePaymentBillAsync() =>
+        Order?.Bill is { } bill && _printer is not null
+            ? _printer.PrintAsync(PrintDocumentType.Invoice, bill.Id)
+            : Task.CompletedTask;
+
     [RelayCommand]
     private async Task CancelItemAsync(OrderLineViewModel? line)
     {
@@ -609,12 +727,37 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
         && (item.TicketStatus is KitchenOrderStatus.New or KitchenOrderStatus.Accepted
             || (item.TicketStatus == KitchenOrderStatus.Preparing && _isManager));
 
+    private OrderTicketRowViewModel ToTicketRow(OrderTicketDto ticket)
+    {
+        var seat = string.IsNullOrWhiteSpace(ticket.SeatCode) ? string.Empty : $" · Seat {ticket.SeatCode}";
+        var status = ticket.Status switch
+        {
+            KitchenOrderStatus.Ready => "Waiting for pickup",
+            KitchenOrderStatus.Completed => "Picked",
+            _ => ticket.Status.ToString(),
+        };
+        return new OrderTicketRowViewModel(
+            ticket,
+            $"{ticket.TicketNumber} · {ticket.StationCode}{seat}",
+            status,
+            ticket.Status == KitchenOrderStatus.Ready,
+            ticket.Status == KitchenOrderStatus.Completed,
+            _canTakeOrders && ticket.Status == KitchenOrderStatus.Ready);
+    }
+
+    private static string TicketStatusWord(KitchenOrderStatus status) => status switch
+    {
+        KitchenOrderStatus.Completed => "Picked",
+        KitchenOrderStatus.Ready => "Ready for pickup",
+        _ => status.ToString(),
+    };
+
     private static string BatchTitle(OrderDetailDto order, int batch)
     {
         var tickets = order.Tickets.Where(t => t.BatchNumber == batch).ToList();
         var states = tickets.Count == 1
-            ? tickets[0].Status.ToString()
-            : string.Join(" · ", tickets.Select(t => $"{t.StationCode} {t.Status}"));
+            ? TicketStatusWord(tickets[0].Status)
+            : string.Join(" · ", tickets.Select(t => $"{t.StationCode} {TicketStatusWord(t.Status)}"));
         return tickets.Count == 0 ? $"Batch {batch}" : $"Batch {batch} · {states}";
     }
 

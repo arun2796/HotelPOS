@@ -76,8 +76,7 @@ internal sealed class ListOrdersHandler : IQueryHandler<ListOrdersQuery, PagedRe
         }
 
         var total = await orders.CountAsync(cancellationToken);
-        var items = await _orders.Summaries(orders.OrderByDescending(o => o.CreatedAt).Skip((page - 1) * pageSize).Take(pageSize))
-            .ToListAsync(cancellationToken);
+        var items = await _orders.SummariesAsync(orders.OrderByDescending(o => o.CreatedAt).Skip((page - 1) * pageSize).Take(pageSize), cancellationToken);
         return new PagedResult<OrderSummaryDto> { Items = items, Page = page, PageSize = pageSize, TotalCount = total };
     }
 }

@@ -91,8 +91,11 @@ public class MainActivity : MauiAppCompatActivity
         var background = global::Android.Graphics.Color.ParseColor(dark ? DarkBackground : LightBackground);
         Window.DecorView.SetBackgroundColor(background);
         var controller = WindowCompat.GetInsetsController(Window, Window.DecorView);
-        controller.AppearanceLightStatusBars = !dark;
-        controller.AppearanceLightNavigationBars = !dark;
+        if (controller is not null)
+        {
+            controller.AppearanceLightStatusBars = !dark;
+            controller.AppearanceLightNavigationBars = !dark;
+        }
     }
 
     private sealed class BackThroughWebHistory : OnBackPressedCallback
@@ -148,7 +151,10 @@ public class MainActivity : MauiAppCompatActivity
             }
 
             var bars = insets.GetInsets(WindowInsetsCompat.Type.SystemBars() | WindowInsetsCompat.Type.DisplayCutout());
-            view.SetPadding(bars.Left, bars.Top, bars.Right, bars.Bottom);
+            if (bars is not null)
+            {
+                view.SetPadding(bars.Left, bars.Top, bars.Right, bars.Bottom);
+            }
             return WindowInsetsCompat.Consumed;
         }
     }

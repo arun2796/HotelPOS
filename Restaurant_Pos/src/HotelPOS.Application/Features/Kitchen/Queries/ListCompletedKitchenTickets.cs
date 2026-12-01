@@ -12,7 +12,7 @@ namespace HotelPOS.Application.Features.Kitchen.Queries;
 // Completed and cancelled tickets of a business day (today when no day is given).
 public sealed record ListCompletedKitchenTicketsQuery(DateOnly? BusinessDay) : IQuery<KitchenTicketListDto>, IRequirePermission
 {
-    public string Permission => Permissions.KitchenOperate;
+    public string Permission => Permissions.KitchenView;
 }
 
 internal sealed class ListCompletedKitchenTicketsHandler : IQueryHandler<ListCompletedKitchenTicketsQuery, KitchenTicketListDto>

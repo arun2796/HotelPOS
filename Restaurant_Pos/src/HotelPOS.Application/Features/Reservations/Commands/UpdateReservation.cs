@@ -44,19 +44,22 @@ internal sealed class UpdateReservationHandler : ICommandHandler<UpdateReservati
     private readonly IAuditTrail _audit;
     private readonly IAfterCommit _afterCommit;
     private readonly ReservationEvents _events;
+    private readonly ChairReservationSync _chairSync;
 
     public UpdateReservationHandler(
         IAppDbContext db,
         IClock clock,
         IAuditTrail audit,
         IAfterCommit afterCommit,
-        ReservationEvents events)
+        ReservationEvents events,
+        ChairReservationSync chairSync)
     {
         _db = db;
         _clock = clock;
         _audit = audit;
         _afterCommit = afterCommit;
         _events = events;
+        _chairSync = chairSync;
     }
 
     public async Task<Result<ReservationDto>> Handle(UpdateReservationCommand command, CancellationToken cancellationToken)
@@ -91,7 +94,7 @@ internal sealed class UpdateReservationHandler : ICommandHandler<UpdateReservati
             return AppErrors.BusinessRule($"Table {table.Code} is inactive and cannot accept reservations.");
         }
 
-        if (await ReservationOverlap.HasOverlapAsync(_db, table.Id, input.StartTimeUtc, input.EndTimeUtc, excludeReservationId: reservation.Id, ct: cancellationToken))
+        if (await ReservationOverlap.HasOverlapAsync(_db, table.Id, input.StartTimeUtc, input.EndTimeUtc, input.ChairNumbers, excludeReservationId: reservation.Id, ct: cancellationToken))
         {
             return AppErrors.Duplicate($"Table {table.Code} is already booked during this time slot.");
         }
@@ -107,6 +110,10 @@ internal sealed class UpdateReservationHandler : ICommandHandler<UpdateReservati
             reservation.Notes
         };
 
+        var oldChairs = reservation.GetChairNumbers();
+        var oldTableId = reservation.TableId;
+        var oldTableCode = reservation.Table?.Code ?? string.Empty;
+
         reservation.Update(
             table.Id,
             input.CustomerName,
@@ -115,7 +122,11 @@ internal sealed class UpdateReservationHandler : ICommandHandler<UpdateReservati
             input.StartTimeUtc,
             input.EndTimeUtc,
             input.Notes,
-            _clock.UtcNow);
+            _clock.UtcNow,
+            input.ChairNumbers);
+
+        await _chairSync.ReleaseReservedChairsAsync(oldTableId, oldChairs, oldTableCode, cancellationToken);
+        await _chairSync.ReserveChairsIfActiveWindowAsync(table, reservation, cancellationToken);
 
         try
         {

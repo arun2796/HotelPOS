@@ -5,4 +5,10 @@
     <RootNamespace>HotelPOS.Contracts</RootNamespace>
   </PropertyGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="HotelPOS.Domain" />
+    <InternalsVisibleTo Include="HotelPOS.LicenseGenerator" />
+    <InternalsVisibleTo Include="HotelPOS.Domain.Tests" />
+  </ItemGroup>
+
 </Project>

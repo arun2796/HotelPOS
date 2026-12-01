@@ -55,13 +55,43 @@ internal sealed class KitchenTickets
             .Where(m => menuItemIds.Contains(m.Id) && m.ImagePath != null)
             .Select(m => new { m.Id, m.ImagePath })
             .ToDictionaryAsync(m => m.Id, m => MenuImageRoutes.UrlFor(m.ImagePath!), cancellationToken);
-        return tickets.Select(t => ToDto(t, waiters.GetValueOrDefault(t.Order!.WaiterId, string.Empty), stations.GetValueOrDefault(t.PreparationStationId, string.Empty), images)).ToList();
+        var orderIds = tickets.Select(t => t.OrderId).Distinct().ToList();
+        var orderChairs = await _db.OrderChairs.AsNoTracking()
+            .Where(oc => oc.IsActive && orderIds.Contains(oc.OrderId))
+            .Select(oc => new { oc.OrderId, oc.Chair!.Number })
+            .ToListAsync(cancellationToken);
+        var chairLookup = orderChairs
+            .GroupBy(x => x.OrderId)
+            .ToDictionary(g => g.Key, g => (IReadOnlyList<int>)g.Select(x => x.Number).Distinct().OrderBy(n => n).ToList());
+        return tickets.Select(t => ToDto(
+            t,
+            waiters.GetValueOrDefault(t.Order!.WaiterId, string.Empty),
+            stations.GetValueOrDefault(t.PreparationStationId, string.Empty),
+            images,
+            chairLookup.GetValueOrDefault(t.OrderId, Array.Empty<int>()))).ToList();
     }
 
     // One step of the ticket state machine; the order and table follow the tickets.
-    public async Task<Result<KitchenTicketDto>> ChangeAsync(
+    public Task<Result<KitchenTicketDto>> ChangeAsync(
         int id,
         string auditAction,
+        Action<KitchenOrder, int, DateTime> change,
+        CancellationToken cancellationToken) =>
+        ChangeCoreAsync(id, auditAction, alreadyAtTarget: null, change, cancellationToken);
+
+    // Same transition with retry/double-tap idempotency when the ticket is already at its target status.
+    public Task<Result<KitchenTicketDto>> ChangeIdempotentAsync(
+        int id,
+        string auditAction,
+        Func<KitchenOrderStatus, bool> alreadyAtTarget,
+        Action<KitchenOrder, int, DateTime> change,
+        CancellationToken cancellationToken) =>
+        ChangeCoreAsync(id, auditAction, alreadyAtTarget, change, cancellationToken);
+
+    private async Task<Result<KitchenTicketDto>> ChangeCoreAsync(
+        int id,
+        string auditAction,
+        Func<KitchenOrderStatus, bool>? alreadyAtTarget,
         Action<KitchenOrder, int, DateTime> change,
         CancellationToken cancellationToken)
     {
@@ -71,6 +101,11 @@ internal sealed class KitchenTickets
         if (ticket is null)
         {
             return AppErrors.NotFound("Ticket", id);
+        }
+
+        if (alreadyAtTarget is not null && alreadyAtTarget(ticket.Status))
+        {
+            return await GetAsync(id, cancellationToken);
         }
 
         var wasReady = ticket.Status == KitchenOrderStatus.Ready;
@@ -115,25 +150,30 @@ internal sealed class KitchenTickets
         return string.IsNullOrWhiteSpace(notes) ? $"Seat {seatCode}" : $"Seat {seatCode} · {notes}";
     }
 
-    private static KitchenTicketDto ToDto(KitchenOrder ticket, string waiterName, string stationCode, IReadOnlyDictionary<int, string> images) => new()
+    private static KitchenTicketDto ToDto(KitchenOrder ticket, string waiterName, string stationCode, IReadOnlyDictionary<int, string> images, IReadOnlyList<int> chairNumbers)
     {
-        Id = ticket.Id,
-        TicketNumber = ticket.TicketNumber,
-        OrderId = ticket.OrderId,
-        OrderNumber = ticket.Order?.OrderNumber ?? 0,
-        BatchNumber = ticket.BatchNumber,
-        TableCode = ticket.Order is null
+        var tableCode = ticket.Order is null
             ? string.Empty
-            : OrderChannels.TableLabel(ticket.Order.OrderType, ticket.Order.OrderNumber, ticket.Order.Table?.Code),
-        OrderType = ticket.Order?.OrderType ?? OrderType.DineIn,
-        CustomerName = ticket.Order?.CustomerName,
-        CustomerPhone = ticket.Order?.CustomerPhone,
-        DeliveryAddress = ticket.Order?.DeliveryAddress,
-        WaiterName = waiterName,
-        StationId = ticket.PreparationStationId,
-        StationCode = stationCode,
-        SeatCode = ticket.SeatCode,
-        Status = ticket.Status,
+            : OrderChannels.TableLabel(ticket.Order.OrderType, ticket.Order.OrderNumber, ticket.Order.Table?.Code);
+        return new()
+        {
+            Id = ticket.Id,
+            TicketNumber = ticket.TicketNumber,
+            OrderId = ticket.OrderId,
+            OrderNumber = ticket.Order?.OrderNumber ?? 0,
+            BatchNumber = ticket.BatchNumber,
+            TableCode = tableCode,
+            OrderType = ticket.Order?.OrderType ?? OrderType.DineIn,
+            CustomerName = ticket.Order?.CustomerName,
+            CustomerPhone = ticket.Order?.CustomerPhone,
+            DeliveryAddress = ticket.Order?.DeliveryAddress,
+            WaiterName = waiterName,
+            StationId = ticket.PreparationStationId,
+            StationCode = stationCode,
+            SeatCode = ticket.SeatCode,
+            ChairNumbers = chairNumbers,
+            KotHeader = ticket.Order is null ? null : HotelPOS.Application.Features.Print.PrintDocuments.FormatKotHeader(tableCode, chairNumbers, ticket.Order.OrderNumber, waiterName),
+            Status = ticket.Status,
         CreatedAtUtc = ticket.CreatedAt,
         AcceptedAtUtc = ticket.AcceptedAt,
         StartedAtUtc = ticket.StartedAt,
@@ -157,4 +197,5 @@ internal sealed class KitchenTickets
         }).ToList(),
         RowVersion = RowVersions.Encode(ticket.RowVersion),
     };
+    }
 }

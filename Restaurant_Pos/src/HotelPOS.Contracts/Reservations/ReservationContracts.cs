@@ -27,6 +27,8 @@ public sealed record ReservationDto
     public DateTime EndTimeUtc { get; init; }
     public ReservationStatus Status { get; init; }
     public string? Notes { get; init; }
+    public string? ChairNumbersCsv { get; init; }
+    public IReadOnlyList<int> ChairNumbers { get; init; } = Array.Empty<int>();
     public DateTime CreatedAtUtc { get; init; }
     public DateTime? SeatedAtUtc { get; init; }
     public DateTime? CancelledAtUtc { get; init; }
@@ -46,6 +48,8 @@ public sealed record ReservationSummaryDto
     public DateTime EndTimeUtc { get; init; }
     public ReservationStatus Status { get; init; }
     public string? Notes { get; init; }
+    public string? ChairNumbersCsv { get; init; }
+    public IReadOnlyList<int> ChairNumbers { get; init; } = Array.Empty<int>();
     public string RowVersion { get; init; } = string.Empty;
 }
 
@@ -58,6 +62,7 @@ public sealed record CreateReservationRequest
     public DateTime StartTimeUtc { get; init; }
     public DateTime EndTimeUtc { get; init; }
     public string? Notes { get; init; }
+    public IReadOnlyList<int> ChairNumbers { get; init; } = Array.Empty<int>();
 }
 
 public sealed record UpdateReservationRequest
@@ -69,6 +74,7 @@ public sealed record UpdateReservationRequest
     public DateTime StartTimeUtc { get; init; }
     public DateTime EndTimeUtc { get; init; }
     public string? Notes { get; init; }
+    public IReadOnlyList<int> ChairNumbers { get; init; } = Array.Empty<int>();
     public string RowVersion { get; init; } = string.Empty;
 }
 

@@ -162,19 +162,11 @@ public static class LicenseGeneratorCli
         return 0;
     }
 
-    internal static string ToPem(string privateKeyBase64)
-    {
-        using var ecdsa = ECDsa.Create();
-        ecdsa.ImportPkcs8PrivateKey(Convert.FromBase64String(privateKeyBase64), out _);
-        return ecdsa.ExportPkcs8PrivateKeyPem();
-    }
+    internal static string ToPem(string privateKeyBase64) =>
+        HotelPOS.Contracts.Admin.PortableEcdsaP256.ExportPkcs8Pem(privateKeyBase64);
 
-    internal static string FromPem(string pem)
-    {
-        using var ecdsa = ECDsa.Create();
-        ecdsa.ImportFromPem(pem);
-        return Convert.ToBase64String(ecdsa.ExportPkcs8PrivateKey());
-    }
+    internal static string FromPem(string pem) =>
+        HotelPOS.Contracts.Admin.PortableEcdsaP256.ImportPrivatePemToPkcs8Base64(pem);
 
     private static bool InsideGitRepository(string path)
     {

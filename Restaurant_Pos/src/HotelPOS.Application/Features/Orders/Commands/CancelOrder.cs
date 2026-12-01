@@ -3,8 +3,10 @@ using HotelPOS.Application.Common;
 using HotelPOS.Application.Common.Cqrs;
 using HotelPOS.Application.Common.Interfaces;
 using HotelPOS.Application.Common.Results;
+using HotelPOS.Application.Features.Billing;
 using HotelPOS.Application.Features.Floor;
 using HotelPOS.Application.Features.Kitchen;
+using HotelPOS.Contracts.Billing;
 using HotelPOS.Contracts.Enums;
 using HotelPOS.Contracts.Orders;
 using HotelPOS.Contracts.Security;
@@ -38,7 +40,9 @@ internal sealed class CancelOrderHandler : ICommandHandler<CancelOrderCommand, O
     private readonly KitchenSync _kitchen;
     private readonly TableEvents _tableEvents;
     private readonly TableMerges _merges;
+    private readonly ChairLifecycle _chairs;
     private readonly OrderStock _stock;
+    private readonly ManagerApprovals _approvals;
 
     public CancelOrderHandler(
         IAuditTrail audit,
@@ -49,10 +53,14 @@ internal sealed class CancelOrderHandler : ICommandHandler<CancelOrderCommand, O
         KitchenSync kitchen,
         TableEvents tableEvents,
         TableMerges merges,
-        OrderStock stock)
+        ChairLifecycle chairs,
+        OrderStock stock,
+        ManagerApprovals approvals)
     {
         _merges = merges;
+        _chairs = chairs;
         _stock = stock;
+        _approvals = approvals;
         _audit = audit;
         _afterCommit = afterCommit;
         _clock = clock;
@@ -71,13 +79,31 @@ internal sealed class CancelOrderHandler : ICommandHandler<CancelOrderCommand, O
             return AppErrors.NotFound("Order", id);
         }
 
+        int? approverId = null;
         var isOwner = await _orders.IsOwnerAsync(order, cancellationToken);
         switch (OrderStateMachine.CanCancel(order.Status, _orders.MayCancelAny, isOwner))
         {
             case CancelPermission.NotOwner:
                 return AppErrors.Forbidden("Only the waiter who took this order or a manager can cancel it.");
             case CancelPermission.ManagerOnly:
-                return AppErrors.Forbidden($"Order {order.OrderNumber} is already being prepared. Only a manager can cancel it.");
+                if (request.Approval is null)
+                {
+                    return AppErrors.Forbidden($"Order {order.OrderNumber} is already being prepared. Only a manager can cancel it.");
+                }
+
+                var approval = await _approvals.ApproveAsync(request.Approval, ApprovalActions.Void, $"Cancel preparing order #{order.OrderNumber}", cancellationToken);
+                if (approval.IsFailure)
+                {
+                    return approval.Error!;
+                }
+
+                approverId = approval.Value;
+                if (string.IsNullOrWhiteSpace(request.Reason))
+                {
+                    return AppErrors.Validation("reason", "Enter the reason for cancelling an order that is being prepared.");
+                }
+
+                break;
             case CancelPermission.NotCancellable:
                 return AppErrors.InvalidState($"Order {order.OrderNumber} is {order.Status} and cannot be cancelled.", await _orders.GetDetailAsync(id, cancellationToken));
             case CancelPermission.AllowedWithReason when string.IsNullOrWhiteSpace(request.Reason):
@@ -96,14 +122,10 @@ internal sealed class CancelOrderHandler : ICommandHandler<CancelOrderCommand, O
         await _stock.RestoreAsync(order.Items.Where(i => i.Status == OrderItemStatus.Sent), cancellationToken, order.Id);
 
         order.Cancel(_orders.UserId, request.Reason, _clock.UtcNow);
-        if (table != null && table.CurrentOrderId == order.Id)
-        {
-            table.DetachOrder(order.OpenedOnOccupiedTable);
-            await _merges.ReleaseCompanionsAsync(table, cancellationToken);
-        }
+        await _chairs.ReleaseOrderChairsAsync(order, table, order.OpenedOnOccupiedTable, _merges, cancellationToken);
 
         _audit.Add(AuditActions.OrderCancelled, nameof(Order), order.Id.ToString(),
-            newValues: new { order.OrderNumber, Table = tableCode, order.CancelReason });
+            newValues: new { order.OrderNumber, Table = tableCode, order.CancelReason, ApproverId = approverId });
 
         var result = await _orders.SaveAsync(order, cancellationToken);
         if (result.IsSuccess)

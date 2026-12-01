@@ -30,10 +30,10 @@ public class KitchenRulesTests
     }
 
     [Theory]
-    [InlineData(KitchenOrderStatus.New, TicketColumn.New, "accept,start")]
+    [InlineData(KitchenOrderStatus.New, TicketColumn.New, "accept")]
     [InlineData(KitchenOrderStatus.Accepted, TicketColumn.New, "start")]
     [InlineData(KitchenOrderStatus.Preparing, TicketColumn.Preparing, "ready")]
-    [InlineData(KitchenOrderStatus.Ready, TicketColumn.Ready, "complete,recall")]
+    [InlineData(KitchenOrderStatus.Ready, TicketColumn.Ready, "recall")]
     public void ColumnsAndActions_MatchTheDesktopKitchenDisplay(KitchenOrderStatus status, TicketColumn column, string actions)
     {
         KitchenRules.ColumnOf(status).Should().Be(column);
@@ -46,7 +46,8 @@ public class KitchenRulesTests
         KitchenRules.ColumnOf(KitchenOrderStatus.Completed).Should().BeNull();
         KitchenRules.ColumnOf(KitchenOrderStatus.Cancelled).Should().BeNull();
         KitchenRules.ActionsFor(KitchenOrderStatus.Completed).Should().BeEmpty();
-        KitchenRules.Label(KitchenRules.Complete).Should().Be("Done");
+        KitchenRules.Label(KitchenRules.Complete).Should().Be("Picked");
+        KitchenRules.EndpointAction(KitchenRules.Accept).Should().Be(KitchenRules.Start);
     }
 
     [Fact]

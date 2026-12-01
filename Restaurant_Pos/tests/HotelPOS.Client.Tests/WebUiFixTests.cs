@@ -217,7 +217,7 @@ public sealed class WebUiFixTests : TestContext
         // Phase 21 W6: actions are ActionList rows keyed by what they do.
         await page.Find("[data-action=request-bill]").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
 
-        page.WaitForAssertion(() => page.Markup.Should().Contain("Bill requested — the counter has it."));
+        page.WaitForAssertion(() => page.Find("[data-testid=unpaid-bill-card]").TextContent.Should().Contain("Pre-payment Bill"));
         page.Find("[data-testid=order-status]").TextContent.Should().Be("Bill requested");
         page.FindAll("[data-action=request-bill]").Should().BeEmpty();
         await Services.GetRequiredService<WebRealtimeClient>().StopAsync();

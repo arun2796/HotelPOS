@@ -72,7 +72,13 @@ public sealed class ReportQueries : IReportQueries
               (SELECT COUNT(*) FROM "Orders" WHERE "WaiterId" = {waiterId} AND "Status" NOT IN (9, 10, 11))::int AS "OpenOrders",
               (SELECT COALESCE(SUM("GrandTotal" - "RefundedAmount"), 0) FROM "Bills"
                  WHERE "WaiterId" = {waiterId} AND "Status" = {BillSettled} AND "SettledAt" >= {today.FromUtc} AND "SettledAt" < {today.ToUtc}) AS "SalesToday",
-              (SELECT COUNT(*) FROM "Tables" t JOIN "Orders" o ON o."Id" = t."CurrentOrderId" WHERE o."WaiterId" = {waiterId})::int AS "TablesServing",
+              (SELECT COUNT(DISTINCT COALESCE(t."MergedIntoTableId", t."Id"))
+                 FROM "Orders" o
+                 JOIN "Tables" t ON t."Id" = o."TableId"
+                 WHERE o."WaiterId" = {waiterId}
+                   AND o."Status" NOT IN (9, 10, 11)
+                   AND t."IsActive" = TRUE
+                   AND t."Status" <> {(int)HotelPOS.Contracts.Enums.TableStatus.Available})::int AS "TablesServing",
               (SELECT COALESCE(SUM("GuestCount"), 0) FROM "Orders"
                  WHERE "WaiterId" = {waiterId} AND "SubmittedAt" >= {today.FromUtc} AND "SubmittedAt" < {today.ToUtc})::int AS "CoversToday"
             """).ToListAsync(cancellationToken)).Single();
@@ -199,13 +205,19 @@ public sealed class ReportQueries : IReportQueries
             FROM "Payments" p
             JOIN "PaymentMethods" pm ON pm."Id" = p."PaymentMethodId"
             WHERE p."PaidAt" >= {window.FromUtc} AND p."PaidAt" < {window.ToUtc}
+              AND p."Status" = {(int)HotelPOS.Contracts.Enums.PaymentRecordStatus.Completed}
             GROUP BY pm."Name", pm."SortOrder"
             ORDER BY pm."SortOrder", pm."Name"
             """).ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<CancelledOrderRowDto>> CancellationsAsync(ReportWindow window, CancellationToken cancellationToken) =>
         await _db.Database.SqlQuery<CancelledOrderRowDto>($"""
-            SELECT o."OrderNumber" AS "OrderNumber", t."Code" AS "TableCode", w."DisplayName" AS "WaiterName",
+            SELECT o."OrderNumber" AS "OrderNumber", t."Code" AS "TableCode",
+                   o."BillLetter" AS "Bill",
+                   (SELECT STRING_AGG(c."Number"::text, ',' ORDER BY c."Number")
+                    FROM "OrderChairs" oc JOIN "Chairs" c ON c."Id" = oc."ChairId"
+                    WHERE oc."OrderId" = o."Id") AS "Chairs",
+                   w."DisplayName" AS "WaiterName",
                    o."CancelledAt" AS "CancelledAtUtc", cb."DisplayName" AS "CancelledBy", o."CancelReason" AS "CancelReason",
                    (SELECT COALESCE(SUM(oi."Quantity"), 0) FROM "OrderItems" oi WHERE oi."OrderId" = o."Id")::int AS "Items",
                    (SELECT COALESCE(SUM(oi."UnitPrice" * oi."Quantity"), 0) FROM "OrderItems" oi WHERE oi."OrderId" = o."Id") AS "ApproxAmount"
@@ -220,6 +232,7 @@ public sealed class ReportQueries : IReportQueries
     public async Task<IReadOnlyList<DiscountRowDto>> DiscountsAsync(ReportWindow window, CancellationToken cancellationToken) =>
         await _db.Database.SqlQuery<DiscountRowDto>($"""
             SELECT b."InvoiceNumber" AS "InvoiceNumber", b."TableCode" AS "TableCode",
+                   b."BillLetter" AS "Bill", b."ChairNumbersCsv" AS "Chairs",
                    COALESCE(d."Name", b."DiscountReason", 'Manual') AS "Discount",
                    CASE b."DiscountType" WHEN 1 THEN 'Percent' WHEN 2 THEN 'Fixed' ELSE '' END AS "Type",
                    COALESCE(b."DiscountValue", 0) AS "Value", b."Subtotal" AS "Subtotal", b."DiscountAmount" AS "Amount",
@@ -261,6 +274,10 @@ public sealed class ReportQueries : IReportQueries
                    COALESCE(SUM(CASE WHEN b."SplitIndex" = 0 THEN o."GuestCount" ELSE 0 END), 0)::int AS "Covers",
                    COALESCE(SUM(b."GrandTotal" - b."RefundedAmount"), 0) AS "NetSales",
                    CASE WHEN COUNT(b."Id") = 0 THEN 0 ELSE ROUND(SUM(b."GrandTotal") / COUNT(b."Id"), 2) END AS "AverageOrderValue",
+                   CASE WHEN COALESCE(SUM(CASE WHEN b."SplitIndex" = 0 THEN o."GuestCount" ELSE 0 END), 0) = 0
+                        THEN 0
+                        ELSE ROUND(COALESCE(SUM(b."GrandTotal" - b."RefundedAmount"), 0) / SUM(CASE WHEN b."SplitIndex" = 0 THEN o."GuestCount" ELSE 0 END), 2)
+                   END AS "AverageSpendPerGuest",
                    (SELECT COUNT(*) FROM "Orders" c
                       WHERE c."WaiterId" = u."Id" AND c."Status" = {OrderCancelled} AND c."CancelledAt" >= {window.FromUtc} AND c."CancelledAt" < {window.ToUtc})::int AS "Cancellations"
             FROM "Users" u
@@ -268,6 +285,31 @@ public sealed class ReportQueries : IReportQueries
             JOIN "Orders" o ON o."Id" = b."OrderId"
             GROUP BY u."Id", u."DisplayName"
             ORDER BY "NetSales" DESC
+            """).ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<FloorPerformanceRowDto>> FloorPerformanceAsync(ReportWindow window, CancellationToken cancellationToken) =>
+        await _db.Database.SqlQuery<FloorPerformanceRowDto>($"""
+            SELECT t."Code" AS "TableCode",
+                   s."Name" AS "SectionName",
+                   t."Capacity" AS "ChairCount",
+                   COUNT(DISTINCT o."Id")::int AS "Orders",
+                   COALESCE(SUM(CASE WHEN b."SplitIndex" = 0 THEN o."GuestCount" ELSE 0 END), 0)::int AS "Covers",
+                   COALESCE(SUM(b."GrandTotal" - b."RefundedAmount"), 0) AS "NetSales",
+                   CASE WHEN t."Capacity" <= 0 THEN 0 ELSE ROUND(COALESCE(SUM(b."GrandTotal" - b."RefundedAmount"), 0) / t."Capacity", 2) END AS "RevenuePerChair",
+                   CASE WHEN COALESCE(SUM(CASE WHEN b."SplitIndex" = 0 THEN o."GuestCount" ELSE 0 END), 0) = 0
+                        THEN 0
+                        ELSE ROUND(COALESCE(SUM(b."GrandTotal" - b."RefundedAmount"), 0) / SUM(CASE WHEN b."SplitIndex" = 0 THEN o."GuestCount" ELSE 0 END), 2)
+                   END AS "AverageSpendPerGuest",
+                   ROUND(COALESCE(AVG(EXTRACT(EPOCH FROM (b."SettledAt" - o."CreatedAt")) / 60), 0)::numeric, 1) AS "AverageTurnoverMinutes",
+                   ROUND(COALESCE(AVG(EXTRACT(EPOCH FROM (o."ServedAt" - o."SubmittedAt")) / 60)
+                       FILTER (WHERE o."ServedAt" IS NOT NULL AND o."SubmittedAt" IS NOT NULL), 0)::numeric, 1) AS "AverageTimeToServeMinutes"
+            FROM "Tables" t
+            JOIN "Sections" s ON s."Id" = t."SectionId"
+            LEFT JOIN "Orders" o ON o."TableId" = t."Id" AND o."Status" <> {OrderCancelled}
+            LEFT JOIN "Bills" b ON b."OrderId" = o."Id" AND b."Status" = {BillSettled} AND b."SettledAt" >= {window.FromUtc} AND b."SettledAt" < {window.ToUtc}
+            WHERE t."IsActive" = TRUE
+            GROUP BY t."Id", t."Code", s."Name", t."Capacity", t."SortOrder"
+            ORDER BY t."SortOrder", t."Code"
             """).ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<KitchenPerformanceRowDto>> KitchenAsync(ReportWindow window, int lateMinutes, CancellationToken cancellationToken) =>

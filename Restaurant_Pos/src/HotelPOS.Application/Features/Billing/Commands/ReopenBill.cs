@@ -45,6 +45,7 @@ internal sealed class ReopenBillHandler : ICommandHandler<ReopenBillCommand, Bil
     private readonly ManagerApprovals _approvals;
     private readonly KitchenSync _kitchen;
     private readonly TableEvents _tableEvents;
+    private readonly ChairLifecycle _chairs;
     private readonly IAppDbContext _db;
 
     public ReopenBillHandler(
@@ -56,7 +57,8 @@ internal sealed class ReopenBillHandler : ICommandHandler<ReopenBillCommand, Bil
         BillEvents events,
         ManagerApprovals approvals,
         KitchenSync kitchen,
-        TableEvents tableEvents)
+        TableEvents tableEvents,
+        ChairLifecycle chairs)
     {
         _db = db;
         _audit = audit;
@@ -67,6 +69,7 @@ internal sealed class ReopenBillHandler : ICommandHandler<ReopenBillCommand, Bil
         _approvals = approvals;
         _kitchen = kitchen;
         _tableEvents = tableEvents;
+        _chairs = chairs;
     }
 
     public async Task<Result<BillDetailDto>> Handle(ReopenBillCommand command, CancellationToken cancellationToken)
@@ -109,6 +112,7 @@ internal sealed class ReopenBillHandler : ICommandHandler<ReopenBillCommand, Bil
 
                 bill.Reopen(request.Reason ?? "Reopened for changes", _clock.UtcNow);
                 order.ReopenFromBill();
+                await _chairs.MarkOccupiedOnReopenAsync(order, table, cancellationToken);
                 var tickets = await _kitchen.LoadTicketsAsync(order.Id, cancellationToken);
                 _kitchen.Recompute(order, tickets, table);
                 _audit.Add(AuditActions.BillReopened, nameof(Bill), bill.Id.ToString(CultureInfo.InvariantCulture), newValues: new

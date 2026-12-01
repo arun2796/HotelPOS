@@ -13,7 +13,10 @@ public sealed record BillLineInput(
     string? SeatCode = null,
     string? PortionName = null,
     decimal? PortionQuantity = null,
-    string? PortionUnit = null);
+    string? PortionUnit = null,
+    bool IsParcel = false,
+    decimal PackagingCharge = 0m,
+    string? ModifiersSummary = null);
 
 public sealed record BillDiscountInput(DiscountType Type, decimal Value);
 

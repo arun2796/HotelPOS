@@ -26,8 +26,14 @@ public sealed class WaiterApi
     public Task<ApiResult<TableMapDto>> GetTableMapAsync(CancellationToken ct = default) =>
         _api.GetAsync<TableMapDto>("api/tables", ct);
 
+    public Task<ApiResult<WaiterTablesOverviewDto>> GetMyTablesAsync(CancellationToken ct = default) =>
+        _api.GetAsync<WaiterTablesOverviewDto>("api/tables/my", ct);
+
     public Task<ApiResult<TableDetailDto>> GetTableAsync(int tableId, CancellationToken ct = default) =>
         _api.GetAsync<TableDetailDto>($"api/tables/{tableId}", ct);
+
+    public Task<ApiResult<OrderDetailDto>> TransferOrderAsync(int orderId, TransferOrderRequest request, CancellationToken ct = default) =>
+        _api.PostAsync<OrderDetailDto>($"api/orders/{orderId}/transfer", request, null, ct);
 
     public Task<ApiResult<TableDto>> OccupyAsync(int tableId, int guests, string rowVersion, CancellationToken ct = default) =>
         _api.PostAsync<TableDto>($"api/tables/{tableId}/occupy", new OccupyTableRequest { GuestCount = guests, RowVersion = rowVersion }, null, ct);
@@ -71,6 +77,12 @@ public sealed class WaiterApi
     public Task<ApiResult<OrderDetailDto>> CreateOrderAsync(CreateOrderRequest request, Guid key, CancellationToken ct = default) =>
         _api.PostAsync<OrderDetailDto>("api/orders", request, key, ct);
 
+    public Task<ApiResult<OrderDetailDto>> CreateTableOrderAsync(int tableId, CreateTableOrderRequest request, Guid key, CancellationToken ct = default) =>
+        _api.PostAsync<OrderDetailDto>($"api/tables/{tableId}/orders", request, key, ct);
+
+    public Task<ApiResult<OrderDetailDto>> AssignOrderChairsAsync(int orderId, AssignOrderChairsRequest request, CancellationToken ct = default) =>
+        _api.PostAsync<OrderDetailDto>($"api/orders/{orderId}/chairs", request, null, ct);
+
     public Task<ApiResult<OrderDetailDto>> AppendItemsAsync(int orderId, AppendOrderItemsRequest request, Guid key, CancellationToken ct = default) =>
         _api.PostAsync<OrderDetailDto>($"api/orders/{orderId}/items", request, key, ct);
 
@@ -83,6 +95,12 @@ public sealed class WaiterApi
     public Task<ApiResult<BillDetailDto>> RequestBillAsync(int orderId, Guid key, CancellationToken ct = default) =>
         _api.PostAsync<BillDetailDto>($"api/orders/{orderId}/request-bill", null, key, ct);
 
+    public Task<ApiResult<BillDetailDto>> GetBillAsync(int billId, CancellationToken ct = default) =>
+        _api.GetAsync<BillDetailDto>($"api/billing/{billId}", ct);
+
+    public Task<ApiResult<byte[]>> GetBillPdfAsync(int billId, CancellationToken ct = default) =>
+        _api.GetBytesAsync($"api/print/invoice/{billId}.pdf?paper=80", ct);
+
     // ---- Phase 21.1 (W5/W6): existing endpoints the phone did not call before. Same routes and policies as the desktop OrdersApi.
 
     /// <summary>The signed-in waiter's orders of one day (any status), newest first: the "Completed" tab. Single page, up to 200.</summary>
@@ -93,17 +111,9 @@ public sealed class WaiterApi
     public Task<ApiResult<PagedResult<OrderSummaryDto>>> GetHeldOrdersAsync(CancellationToken ct = default) =>
         _api.GetAsync<PagedResult<OrderSummaryDto>>($"api/orders?status=Draft&mine=true&pageSize={PagedQuery.MaxPageSize}", ct);
 
-    /// <summary>Replaces the draft items with the cart items.</summary>
-    public Task<ApiResult<OrderDetailDto>> ReplaceItemsAsync(int orderId, ReplaceOrderItemsRequest request, CancellationToken ct = default) =>
-        _api.PutAsync<OrderDetailDto>($"api/orders/{orderId}/items", request, null, ct);
-
     /// <summary>Submits a draft order to the kitchen.</summary>
     public Task<ApiResult<OrderDetailDto>> SubmitOrderAsync(int orderId, CancellationToken ct = default) =>
         _api.PostAsync<OrderDetailDto>($"api/orders/{orderId}/submit", null, null, ct);
-
-    /// <summary>Guests and order notes; the caller sends the order's current <c>RowVersion</c> so a stale edit comes back as a conflict.</summary>
-    public Task<ApiResult<OrderDetailDto>> UpdateOrderAsync(int orderId, UpdateOrderRequest request, CancellationToken ct = default) =>
-        _api.PutAsync<OrderDetailDto>($"api/orders/{orderId}", request, null, ct);
 
     public Task<ApiResult<OrderDetailDto>> CancelItemAsync(int orderId, int itemId, string? reason, CancellationToken ct = default) =>
         _api.PostAsync<OrderDetailDto>($"api/orders/{orderId}/items/{itemId}/cancel", new CancelOrderItemRequest { Reason = reason }, null, ct);
@@ -111,6 +121,9 @@ public sealed class WaiterApi
     /// <summary>One kitchen ticket with its stage times (accepted, started, ready, served); waiters may read it (controller role list).</summary>
     public Task<ApiResult<KitchenTicketDto>> GetTicketAsync(int ticketId, CancellationToken ct = default) =>
         _api.GetAsync<KitchenTicketDto>($"api/kitchen/orders/{ticketId}", ct);
+
+    public Task<ApiResult<KitchenTicketDto>> ConfirmTicketPickupAsync(int ticketId, CancellationToken ct = default) =>
+        _api.PostAsync<KitchenTicketDto>($"api/kitchen/orders/{ticketId}/pickup", null, cancellationToken: ct);
 
     public Task<ApiResult<PagedResult<HotelPOS.Contracts.Reservations.ReservationDto>>> GetReservationsAsync(HotelPOS.Contracts.Reservations.ReservationQuery query, CancellationToken ct = default)
     {

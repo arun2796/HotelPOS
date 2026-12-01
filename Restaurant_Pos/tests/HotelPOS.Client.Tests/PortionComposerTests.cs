@@ -98,7 +98,7 @@ public class PortionComposerTests
         var cart = new OrderComposer();
         cart.Add(Biryani, None, 1, null, portion: Full);
 
-        cart.ToInputs().Single().Should().BeEquivalentTo(new OrderItemInput { MenuItemId = 5, Quantity = 1, PortionId = 3 });
+        cart.ToInputs().Single().Should().BeEquivalentTo(new OrderItemInput { MenuItemId = 5, Quantity = 1, PortionId = 3, OrderType = "dine_in" });
     }
 
     [Fact]
@@ -110,6 +110,7 @@ public class PortionComposerTests
         var line = cart.Lines.Single();
         line.LineTotal.Should().Be((180 + 10) * 2);
         line.DisplayName.Should().Be("Chicken Biryani (Half)");
+        cart.ToInputs().Single().OrderType.Should().Be("parcel");
     }
 
     [Fact]

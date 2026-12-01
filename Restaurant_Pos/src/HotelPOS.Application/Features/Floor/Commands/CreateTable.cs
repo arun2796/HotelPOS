@@ -58,11 +58,11 @@ internal sealed class CreateTableHandler : ICommandHandler<CreateTableCommand, T
             return AppErrors.Duplicate($"Table code '{code}' is already used.");
         }
 
-        var table = new Table(request.Code, request.Name, section.Id, request.Capacity);
+        var table = new Table(request.Code, request.Name, section.Id, request.Capacity, request.SortOrder ?? 0, request.IsActive ?? true);
         _db.Tables.Add(table);
         await _db.SaveChangesAsync(cancellationToken);
         _audit.Add(AuditActions.TableCreated, nameof(Table), table.Id.ToString(),
-            newValues: new { table.Code, table.Name, Section = section.Name, table.Capacity });
+            newValues: new { table.Code, table.Name, Section = section.Name, table.Capacity, table.SortOrder, table.IsActive });
 
         return TableMapping.ToDto(table, section.Name);
     }

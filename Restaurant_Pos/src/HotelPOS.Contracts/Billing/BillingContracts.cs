@@ -59,6 +59,9 @@ public sealed record BillSummaryDto
     public int OrderId { get; init; }
     public int OrderNumber { get; init; }
     public string TableCode { get; init; } = string.Empty;
+    public string? BillLetter { get; init; }
+    public IReadOnlyList<int> ChairNumbers { get; init; } = Array.Empty<int>();
+    public string? SeatingLabel { get; init; }
     public OrderType OrderType { get; init; } = OrderType.DineIn;
     public string WaiterName { get; init; } = string.Empty;
     public BillStatus Status { get; init; }
@@ -96,6 +99,9 @@ public sealed record BillItemDto
     public decimal TaxRatePercent { get; init; }
     public decimal TaxAmount { get; init; }
     public decimal LineTotal { get; init; }
+    public bool IsParcel { get; init; }
+    public decimal PackagingCharge { get; init; }
+    public string? ModifiersSummary { get; init; }
 }
 
 public sealed record TaxBreakupDto
@@ -137,6 +143,10 @@ public sealed record BillDetailDto
     public int OrderNumber { get; init; }
     public int? TableId { get; init; }
     public string TableCode { get; init; } = string.Empty;
+    public string? BillLetter { get; init; }
+    public IReadOnlyList<int> ChairNumbers { get; init; } = Array.Empty<int>();
+    public string? SeatingLabel { get; init; }
+    public bool ShowChairColumn { get; init; }
     public OrderType OrderType { get; init; } = OrderType.DineIn;
     public int WaiterId { get; init; }
     public string WaiterName { get; init; } = string.Empty;
@@ -145,6 +155,14 @@ public sealed record BillDetailDto
     public PaymentStatus PaymentStatus { get; init; }
     public IReadOnlyList<BillItemDto> Items { get; init; } = Array.Empty<BillItemDto>();
     public decimal Subtotal { get; init; }
+    public decimal ParcelCharges { get; init; }
+    public decimal FoodSubtotal { get; init; }
+    public DateOnly? BusinessDay { get; init; }
+    public string? RestaurantName { get; init; }
+    public string? RestaurantAddress { get; init; }
+    public string? RestaurantPhone { get; init; }
+    public string? RestaurantGstin { get; init; }
+    public string CurrencySymbol { get; init; } = "₹";
     public int? DiscountId { get; init; }
     public string? DiscountName { get; init; }
     public DiscountType? DiscountType { get; init; }

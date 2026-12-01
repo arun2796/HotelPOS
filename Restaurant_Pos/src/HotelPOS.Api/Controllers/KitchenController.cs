@@ -14,15 +14,16 @@ public sealed class KitchenController : ApiControllerBase
 {
     private const string KitchenStaff = Roles.Admin + "," + Roles.Manager + "," + Roles.Kitchen;
     private const string Runners = KitchenStaff + "," + Roles.Waiter;
+    private const string PickupConfirmers = Roles.Manager + "," + Roles.Waiter;
 
     [HttpGet]
-    [Authorize(Policy = Permissions.KitchenOperate)]
+    [Authorize(Policy = Permissions.KitchenView)]
     [ProducesResponseType<ApiResponse<KitchenTicketListDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> List([FromQuery] KitchenTicketQuery query, CancellationToken cancellationToken) =>
         FromResult(await Sender.Send(new ListKitchenTicketsQuery(query), cancellationToken));
 
     [HttpGet("completed")]
-    [Authorize(Policy = Permissions.KitchenOperate)]
+    [Authorize(Policy = Permissions.KitchenView)]
     [ProducesResponseType<ApiResponse<KitchenTicketListDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Completed([FromQuery] DateOnly? date, CancellationToken cancellationToken) =>
         FromResult(await Sender.Send(new ListCompletedKitchenTicketsQuery(date), cancellationToken));
@@ -49,8 +50,13 @@ public sealed class KitchenController : ApiControllerBase
         FromResult(await Sender.Send(new MarkKitchenTicketReadyCommand(ticketId), cancellationToken));
 
     [HttpPost("{ticketId:int}/complete")]
-    [Authorize(Roles = Runners)]
+    [Authorize(Roles = PickupConfirmers)]
     public async Task<IActionResult> Complete(int ticketId, CancellationToken cancellationToken) =>
+        FromResult(await Sender.Send(new CompleteKitchenTicketCommand(ticketId), cancellationToken));
+
+    [HttpPost("{ticketId:int}/pickup")]
+    [Authorize(Roles = PickupConfirmers)]
+    public async Task<IActionResult> Pickup(int ticketId, CancellationToken cancellationToken) =>
         FromResult(await Sender.Send(new CompleteKitchenTicketCommand(ticketId), cancellationToken));
 
     [HttpPost("{ticketId:int}/recall")]

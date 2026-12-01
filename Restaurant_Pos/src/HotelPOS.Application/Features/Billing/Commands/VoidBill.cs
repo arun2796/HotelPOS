@@ -47,6 +47,7 @@ internal sealed class VoidBillHandler : ICommandHandler<VoidBillCommand, BillDet
     private readonly KitchenSync _kitchen;
     private readonly TableEvents _tableEvents;
     private readonly TableMerges _merges;
+    private readonly ChairLifecycle _chairs;
     private readonly IAppDbContext _db;
     private readonly OrderStock _stock;
 
@@ -62,11 +63,13 @@ internal sealed class VoidBillHandler : ICommandHandler<VoidBillCommand, BillDet
         KitchenSync kitchen,
         TableEvents tableEvents,
         TableMerges merges,
+        ChairLifecycle chairs,
         OrderStock stock)
     {
         _db = db;
         _stock = stock;
         _merges = merges;
+        _chairs = chairs;
         _audit = audit;
         _afterCommit = afterCommit;
         _clock = clock;
@@ -133,11 +136,7 @@ internal sealed class VoidBillHandler : ICommandHandler<VoidBillCommand, BillDet
                 }
 
                 order.Cancel(_bills.UserId, request.Reason, now);
-                if (table != null && table.CurrentOrderId == order.Id)
-                {
-                    table.DetachOrder(keepGuestsSeated: false);
-                    await _merges.ReleaseCompanionsAsync(table, cancellationToken);
-                }
+                await _chairs.ReleaseOrderChairsAsync(order, table, keepGuestsSeated: false, _merges, cancellationToken);
 
                 _audit.Add(AuditActions.BillVoided, nameof(Bill), bill.Id.ToString(CultureInfo.InvariantCulture), newValues: new
                 {

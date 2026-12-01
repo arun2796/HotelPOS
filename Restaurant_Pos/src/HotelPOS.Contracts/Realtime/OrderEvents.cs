@@ -14,6 +14,7 @@ public static class OrderChangeTypes
     public const string Completed = "Completed";
     public const string BillReopened = "BillReopened";
     public const string BillVoided = "BillVoided";
+    public const string WaiterChanged = "WaiterChanged";
 }
 
 public sealed record OrderCreatedEvent : RealtimeEvent

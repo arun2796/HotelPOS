@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Configures an installed HotelPOS server: production settings, data folders, Windows Service, firewall, start.
 
@@ -53,8 +53,11 @@ trap {
 }
 
 if ($SettingsFile) {
-    $handover = Get-Content $SettingsFile -Raw | ConvertFrom-Json
-    Remove-Item $SettingsFile -Force
+    # Resolve via SessionState while using .NET IO so Windows PowerShell 5.1 does not hit
+    # NormalizeRelativePathHelperArgumentError on 8.3 short %TEMP% paths (e.g. C:\Users\JEEVAJ~1) under a spaced profile.
+    $resolvedSettings = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($SettingsFile)
+    $handover = [System.IO.File]::ReadAllText($resolvedSettings) | ConvertFrom-Json
+    [System.IO.File]::Delete($resolvedSettings)
     foreach ($name in 'DbHost', 'DbPort', 'Database', 'DbUser', 'DbPassword', 'SuperuserPassword', 'AdminPassword', 'Port', 'HttpsPort', 'CertificatePath', 'CertificatePassword', 'DataRoot') {
         if ($null -ne $handover.$name -and "$($handover.$name)" -ne '') { Set-Variable -Name $name -Value $handover.$name }
     }

@@ -63,6 +63,17 @@ public sealed record TableDto
     public TableShape? Shape { get; init; }
     public int? Rotation { get; init; }
 
+    // HPOS-F007 / HPOS-F008: Table -> Bill Letter -> Chair Seating metadata (additive for existing clients).
+    public int SortOrder { get; init; }
+    public IReadOnlyList<ChairDto> Chairs { get; init; } = Array.Empty<ChairDto>();
+    public IReadOnlyList<BillLetterDto> BillLetters { get; init; } = Array.Empty<BillLetterDto>();
+    public IReadOnlyList<string> AvailableBillLetters => BillLetters.Where(b => b.State == BillLetterState.Free).Select(b => b.Letter).ToList();
+    public decimal? RunningBillTotal { get; init; }
+    public bool IsJoined => MergedIntoTableId is not null || MergedTableCodes.Count > 0;
+    public int OccupiedChairCount => Chairs.Count(c => c.Status is ChairStatus.Occupied or ChairStatus.AwaitingBill);
+    public int TotalChairCount => Chairs.Count > 0 ? Chairs.Count : Capacity;
+    public string OccupancyLabel => $"{Code} {OccupiedChairCount}/{TotalChairCount}";
+
     public string RowVersion { get; init; } = string.Empty;
 }
 
@@ -106,6 +117,8 @@ public sealed record CreateTableRequest
     public string? Name { get; init; }
     public int SectionId { get; init; }
     public int Capacity { get; init; }
+    public int? SortOrder { get; init; }
+    public bool? IsActive { get; init; }
 }
 
 public sealed record UpdateTableRequest
@@ -114,6 +127,8 @@ public sealed record UpdateTableRequest
     public string? Name { get; init; }
     public int SectionId { get; init; }
     public int Capacity { get; init; }
+    public int? ChairCount { get; init; }
+    public int? SortOrder { get; init; }
     public bool IsActive { get; init; } = true;
     public string RowVersion { get; init; } = string.Empty;
 }
