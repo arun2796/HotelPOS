@@ -20,3 +20,7 @@
 | FLK-1 | Med | Root cause = hub group-join gap (SEC-6b) | Phase 2 | AUTOMATED TEST VERIFIED |
 | ENV-2 | High (test infra) | Concurrent WebApplicationFactory start-up gives random ObjectDisposed failures | Phase 3 | AUTOMATED TEST VERIFIED |
 | GAP-1 | Low | No unit test for WebRealtimeClient resync after hub loss | Phase 3 | NOT STARTED |
+| DEC-1 | Med | Inventory-unit conversion not implemented (1 portion = 1 count, owner decision); prompt §5/§7 asks for conversion by defined unit | Phase 7 | NEEDS OWNER DECISION |
+| DEC-2 | Low | Tracking off does not re-open a sold-out dish | Phase 7 | NEEDS OWNER DECISION |
+| DOC-2 | Low | docs/ops/12 says no portions column in import; a test imports multi-portion workbooks | Phase 7 | NOT STARTED |
+| THIN-1 | Low | Waiting list and order transfer have one test each; no multi-terminal or soak testing | Phase 7/8 | NOT STARTED |

@@ -46,3 +46,11 @@ Evidence: `evidence/p5-matrix-run{1..5}.log`, `p5-desktop-full.log`.
 ## Phase 6 gate — 2026-12-02, Debug
 Evidence: `evidence/layout-audit-run3.json` (176 runs, 0 hard findings), `p6-client.log`.
 Client.Tests **297/297** (290 + 7 `LayoutExport_*`), Android Debug build 0 warnings / 0 errors. Layout audit progression: run1 6 findings, run2 4, run3 0.
+
+## Phases 7 + 8 gate — 2026-12-02, Debug
+Evidence: `evidence/p7-app-full.log`; Domain/Api runs in the session.
+| Suite | Result |
+|---|---|
+| Application.Tests (full) | **358/358** (351 + 6 `StockRulesTests` + 1 RequestBill ownership), 7 m 44 s |
+| Domain.Tests (full) | **451/451** (448 + 3 `BillCalculatorInvariantTests`, 5 000 + 2 000 seeded random bills) |
+| Api.Tests | `Phase27ApiTests` 9/9 incl. new 14-captain race (4 extra consecutive passes); full Api suite re-run scheduled for Phase 9 |

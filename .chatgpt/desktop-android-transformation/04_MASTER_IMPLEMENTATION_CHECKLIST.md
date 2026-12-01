@@ -13,7 +13,7 @@ Statuses: NOT STARTED · ANALYZED · IN PROGRESS · IMPLEMENTED · BUILD VERIFIE
 | P4 | Design system | IMPLEMENTED (gap audit done; kitchen distance sizing added; Client.Tests subset 28/28; not visually verified) |
 | P5 | Windows adaptive role UI | AUTOMATED TEST VERIFIED for the 8 core screens at 11 sizes (L-1..L-4 fixed); window-resize, touch, physical monitors PENDING; admin/report forms not in matrix |
 | P6 | Android mobile/tablet adaptive UI | AUTOMATED TEST VERIFIED for 8 page snapshots x 11 viewports x 2 themes in headless Chromium (A-1..A-3 fixed); no device/WebView/chrome/dialogs verified |
-| P7 | Workflow verification | NOT STARTED |
-| P8 | Concurrency/stock/finance verification | NOT STARTED |
+| P7 | Business workflow verification | AUTOMATED TEST VERIFIED (10: requirement-to-test map; 6 new stock-rule tests); 3 owner decisions open (inventory-unit conversion, tracking-off semantics, import docs) |
+| P8 | Concurrency, stock and financial accuracy | AUTOMATED TEST VERIFIED (7 000 random bills, 14-way stock race); multi-terminal / soak / payment-gateway not tested |
 | P9 | Full regression | NOT STARTED |
 | P10 | Installer / APK / printer / UAT | NOT STARTED (hardware pending) |
