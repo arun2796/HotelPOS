@@ -348,18 +348,23 @@
                 <Border Style="{StaticResource Card}" Padding="12" Margin="0,0,0,8">
                   <StackPanel>
                     <Grid>
+                      <!-- Star columns with small minimums (was ~785 px of fixed widths): at 1024x768 the Open/expand buttons were
+                           pushed off the right edge of a ScrollViewer that does not scroll sideways. The money breakdown sits on a second line. -->
                       <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="120" />
-                        <ColumnDefinition Width="115" />
-                        <ColumnDefinition Width="90" />
-                        <ColumnDefinition Width="120" />
-                        <ColumnDefinition Width="110" />
-                        <ColumnDefinition Width="120" />
-                        <ColumnDefinition Width="110" />
-                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="1.2*" MinWidth="84" />
+                        <ColumnDefinition Width="1.1*" MinWidth="96" />
+                        <ColumnDefinition Width="0.8*" MinWidth="64" />
+                        <ColumnDefinition Width="1.2*" MinWidth="84" />
+                        <ColumnDefinition Width="1.1*" MinWidth="76" />
+                        <ColumnDefinition Width="1.2*" MinWidth="96" />
+                        <ColumnDefinition Width="1*" MinWidth="84" />
                         <ColumnDefinition Width="Auto" />
                       </Grid.ColumnDefinitions>
+                      <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                      </Grid.RowDefinitions>
                       <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}" VerticalAlignment="Center" Margin="0,0,10,0"
                                 AutomationProperties.Name="{Binding TableLabel}" />
                       <StackPanel Grid.Column="1" VerticalAlignment="Center">
@@ -389,7 +394,7 @@
                         <TextBlock Text="{Binding TotalOrderValueText}" FontWeight="Bold" Typography.NumeralAlignment="Tabular" />
                         <TextBlock Text="{Binding ValueQualifier}" Style="{StaticResource Text.Caption}" />
                       </StackPanel>
-                      <StackPanel Grid.Column="8" VerticalAlignment="Center" Margin="8,0">
+                      <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="7" VerticalAlignment="Center" Margin="0,6,0,0">
                         <TextBlock Style="{StaticResource Text.Caption}">
                           <Run Text="Food " /><Run Text="{Binding FoodValueText, Mode=OneWay}" />
                           <Run Text=" · Parcel " /><Run Text="{Binding ParcelChargesText, Mode=OneWay}" />
@@ -400,7 +405,7 @@
                           <Run Text=" · Due " /><Run Text="{Binding OutstandingAmountText, Mode=OneWay}" FontWeight="SemiBold" />
                         </TextBlock>
                       </StackPanel>
-                      <StackPanel Grid.Column="9" Orientation="Horizontal" VerticalAlignment="Center">
+                      <StackPanel Grid.Column="8" Grid.RowSpan="2" Orientation="Horizontal" VerticalAlignment="Center">
                         <Button Content="Open" Style="{StaticResource Button.Link}" Command="{Binding OpenTableCommand}" Margin="0,0,6,0" />
                         <Button Content="{Binding ExpandGlyph}" Style="{StaticResource Button.Ghost}" Command="{Binding ToggleExpandCommand}"
                                 ToolTip="Expand order &amp; item details"

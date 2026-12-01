@@ -105,6 +105,16 @@ public class NavigationGroupTests
         ShellViewModel.IsNarrowWindow(width).Should().Be(narrow);
     }
 
+    [Theory]
+    [InlineData(1024, 140)]
+    [InlineData(1279, 140)]
+    [InlineData(1280, 240)]
+    [InlineData(3840, 240)]
+    public void TopBarSearch_ShrinksOnNarrowWindows_SoThePageTitleKeepsRoom(double width, double expected)
+    {
+        ShellViewModel.SearchWidthFor(width).Should().Be(expected);
+    }
+
     private static IEnumerable<string> Keys(IReadOnlyList<(string Group, IReadOnlyList<ModuleDefinition> Modules)> groups, string group) =>
         groups.Single(g => g.Group == group).Modules.Select(m => m.Key);
 }

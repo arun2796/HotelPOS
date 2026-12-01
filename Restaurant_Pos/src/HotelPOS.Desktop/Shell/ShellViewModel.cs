@@ -276,6 +276,29 @@ public sealed partial class ShellViewModel : ObservableObject, INavigationAware,
 
     private bool? _narrowWindow;
 
+    /// <summary>Below this window width the top-bar search shrinks, so the page title and subtitle keep a usable width.</summary>
+    public const double CompactSearchBelowWidth = 1280;
+
+    public const double TopBarSearchWidthFull = 240;
+    public const double TopBarSearchWidthCompact = 140;
+
+    public static double SearchWidthFor(double windowWidth) => windowWidth < CompactSearchBelowWidth ? TopBarSearchWidthCompact : TopBarSearchWidthFull;
+
+    private double _topBarSearchWidth = TopBarSearchWidthFull;
+
+    public double TopBarSearchWidth
+    {
+        get => _topBarSearchWidth;
+        private set
+        {
+            if (_topBarSearchWidth != value)
+            {
+                _topBarSearchWidth = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
     /// <summary>
     /// Sidebar stays fixed at one width (Option B) so the right workspace never shifts or shrinks across window sizes.
     /// </summary>
@@ -287,6 +310,7 @@ public sealed partial class ShellViewModel : ObservableObject, INavigationAware,
         }
 
         _narrowWindow = IsNarrowWindow(width);
+        TopBarSearchWidth = SearchWidthFor(width);
         IsSidebarCollapsed = false;
     }
 

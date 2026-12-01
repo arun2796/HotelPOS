@@ -35,3 +35,10 @@ Evidence: `evidence/p3-api-run1.log`, `p3-api-run2.log`, `p3-client.log`.
 | Desktop.Tests | 515 passed, 2 skipped (508 + 7 `ApiUrl` cases) |
 | Application.Tests | `BillingTests` 20/20 (new RequestBill ownership test); full suite not re-run since baseline 351/351 |
 | Android | Debug build 0 warnings / 0 errors (after the `ServerAddress` move) |
+
+## Phase 5 gate — 2026-12-02, Debug
+Evidence: `evidence/p5-matrix-run{1..5}.log`, `p5-desktop-full.log`.
+| Suite | Result |
+|---|---|
+| Desktop.Tests (full) | **542 passed, 2 skipped, 0 failed** (515 + 13-point render matrix now 13 sizes + LayoutAudit 1 + CashierWorkspaceLayout 12 + TopBarSearch 4 − overlap) |
+| Render matrix | 13/13 sizes pass, run progression: run2 2 fails (audit bug fixed via negative control), run3/4 genuine overflow found (L-1, L-2), run5 clean |

@@ -591,9 +591,22 @@ public class ScreenRenderingTests
     [InlineData(1280, 720, 96)]
     [InlineData(1366, 768, 120)]
     [InlineData(1920, 1080, 144)]
+    // Logical size (DIPs) and render DPI. Physical resolution / Windows scale: 1024x768/100, 1366x768/100, 1366x768/125,
+    // 1920x1080/100, /125, /150, 2560x1440/100, /150, 3840x2160/100, /200 (the rows marked with the physical size).
+    [InlineData(1024, 768, 96)]
+    [InlineData(1366, 768, 96)]
+    [InlineData(1093, 614, 120)]
+    [InlineData(1920, 1080, 96)]
+    [InlineData(1536, 864, 120)]
+    [InlineData(1280, 720, 144)]
+    [InlineData(2560, 1440, 96)]
+    [InlineData(1707, 960, 144)]
+    [InlineData(3840, 2160, 96)]
+    [InlineData(1920, 1080, 192)]
     public void KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(int width, int height, double dpi)
     {
         var bindingErrors = new BindingErrorListener();
+        var layoutFindings = new List<string>();
         var diagnostics = new RenderDiagnostics();
 
         try
@@ -605,6 +618,9 @@ public class ScreenRenderingTests
                 PresentationTraceSources.Refresh();
                 PresentationTraceSources.DataBindingSource.Listeners.Add(bindingErrors);
                 PresentationTraceSources.DataBindingSource.Switch.Level = SourceLevels.Error;
+                s_layoutFindings = layoutFindings;
+                s_layoutChecked = 0;
+                s_truncated.Clear();
 
                 var env = new Environment();
                 env.Session.Start(TestData.Login("admin", roles: "Admin"));
@@ -656,9 +672,14 @@ public class ScreenRenderingTests
         finally
         {
             PresentationTraceSources.DataBindingSource.Listeners.Remove(bindingErrors);
+            s_layoutFindings = null;
         }
 
         bindingErrors.Errors.Should().BeEmpty($"all key views must bind cleanly at {width}x{height} ({dpi} DPI)");
+        File.WriteAllLines(Path.Combine(OutputDirectory, $"truncated-{width}x{height}-dpi{dpi:0}.txt"), s_truncated.Distinct());
+        s_truncated.Clear();
+        s_layoutChecked.Should().BeGreaterThan(100, "the audit must actually inspect the screens it claims to cover");
+        layoutFindings.Should().BeEmpty($"no control may be pushed outside the window at {width}x{height} ({dpi} DPI)");
     }
 
     // The real Windows ordering screen (the shipped XAML with its bindings, driven through the chips' own automation peers):
@@ -839,6 +860,11 @@ public class ScreenRenderingTests
         return path;
     }
 
+    // Set by the matrix test: layout findings of every screen rendered while it is non-null.
+    private static List<string>? s_layoutFindings;
+    private static int s_layoutChecked;
+    private static readonly List<string> s_truncated = new();
+
     private static async Task<string> RenderOnceAsync(Environment env, object screen, string name, int width = Width, int height = Height, double dpi = 96)
     {
         var started = Stopwatch.GetTimestamp();
@@ -862,6 +888,13 @@ public class ScreenRenderingTests
         s_diagnostics?.Phase("yield-context-idle");
         await Dispatcher.Yield(DispatcherPriority.ContextIdle);
         host.UpdateLayout();
+
+        if (s_layoutFindings is not null)
+        {
+            s_layoutFindings.AddRange(LayoutAudit.Find(host, name));
+            s_layoutChecked += LayoutAudit.LastCheckedCount;
+            s_truncated.AddRange(LayoutAudit.LastTruncated);
+        }
 
         s_diagnostics?.Phase("render-bitmap");
         var pixelWidth = (int)Math.Round(width * dpi / 96.0);

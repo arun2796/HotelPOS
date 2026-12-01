@@ -1,0 +1,43 @@
+  Determining projects to restore...
+  Restored c:\a-personal\Project\HotelPOS\Restaurant_Pos\src\HotelPOS.Contracts\HotelPOS.Contracts.csproj (in 151 ms).
+  Restored c:\a-personal\Project\HotelPOS\Restaurant_Pos\src\HotelPOS.Desktop\HotelPOS.Desktop.csproj (in 534 ms).
+  Restored c:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\HotelPOS.Desktop.Tests.csproj (in 541 ms).
+  HotelPOS.Contracts -> c:\a-personal\Project\HotelPOS\Restaurant_Pos\src\HotelPOS.Contracts\bin\Debug\net10.0\HotelPOS.Contracts.dll
+  HotelPOS.Desktop -> c:\a-personal\Project\HotelPOS\Restaurant_Pos\src\HotelPOS.Desktop\bin\Debug\net10.0-windows\HotelPOS.Desktop.dll
+  HotelPOS.Desktop.Tests -> c:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\bin\Debug\net10.0-windows\HotelPOS.Desktop.Tests.dll
+Test run for c:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\bin\Debug\net10.0-windows\HotelPOS.Desktop.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:13.17]     HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(width: 1024, height: 768, dpi: 96) [FAIL]
+  Failed HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(width: 1024, height: 768, dpi: 96) [5 s]
+  Error Message:
+   Expected layoutFindings to be empty because no control may be pushed outside the window at 1024x768 (96 DPI), but found at least one item {"matrix-admin-1024x768-dpi96: DataGridColumnHeader#PART_FillerColumnHeader at (542,723,1131,759) outside 1024x768"}.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Execution.GivenSelector`1.FailWith(String message, Object[] args)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.BeEmpty(String because, Object[] becauseArgs)
+   at HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(Int32 width, Int32 height, Double dpi) in c:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\Rendering\ScreenRenderingTests.cs:line 679
+   at InvokeStub_ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithFewArgs(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+[xUnit.net 00:00:32.82]     HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(width: 1093, height: 614, dpi: 120) [FAIL]
+  Failed HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(width: 1093, height: 614, dpi: 120) [3 s]
+  Error Message:
+   Expected layoutFindings to be empty because no control may be pushed outside the window at 1093x614 (120 DPI), but found at least one item {"matrix-admin-1093x614-dpi120: DataGridColumnHeader#PART_FillerColumnHeader at (542,723,1131,759) outside 1093x614"}.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Execution.GivenSelector`1.FailWith(String message, Object[] args)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.BeEmpty(String because, Object[] becauseArgs)
+   at HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(Int32 width, Int32 height, Double dpi) in c:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\Rendering\ScreenRenderingTests.cs:line 679
+   at InvokeStub_ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithFewArgs(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+
+Failed!  - Failed:     2, Passed:    12, Skipped:     0, Total:    14, Duration: 59 s - HotelPOS.Desktop.Tests.dll (net10.0)
