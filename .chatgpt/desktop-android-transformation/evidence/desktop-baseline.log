@@ -1,0 +1,17 @@
+  Determining projects to restore...
+  Restored c:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\HotelPOS.Desktop.Tests.csproj (in 390 ms).
+  2 of 3 projects are up-to-date for restore.
+  HotelPOS.Contracts -> c:\a-personal\Project\HotelPOS\Restaurant_Pos\src\HotelPOS.Contracts\bin\Debug\net10.0\HotelPOS.Contracts.dll
+  HotelPOS.Desktop -> c:\a-personal\Project\HotelPOS\Restaurant_Pos\src\HotelPOS.Desktop\bin\Debug\net10.0-windows\HotelPOS.Desktop.dll
+  HotelPOS.Desktop.Tests -> c:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\bin\Debug\net10.0-windows\HotelPOS.Desktop.Tests.dll
+Test run for c:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\bin\Debug\net10.0-windows\HotelPOS.Desktop.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:01.98]     HotelPOS.Desktop.Tests.EndToEnd.ConnectionResilienceTests.ServerOutage_ClientReportsIt_ReconnectsAutomatically_AndResyncs [SKIP]
+  Skipped HotelPOS.Desktop.Tests.EndToEnd.ConnectionResilienceTests.ServerOutage_ClientReportsIt_ReconnectsAutomatically_AndResyncs [1 ms]
+[xUnit.net 00:00:02.29]     HotelPOS.Desktop.Tests.Rendering.LiveFlowScreenshots.CashierAndAdminFlow_AgainstTheRunningApi [SKIP]
+  Skipped HotelPOS.Desktop.Tests.Rendering.LiveFlowScreenshots.CashierAndAdminFlow_AgainstTheRunningApi [1 ms]
+Data collector 'Blame' message: All tests finished running, Sequence file will not be generated.
+WARNING: Overwriting results file: c:\a-personal\Project\HotelPOS\.chatgpt\desktop-android-transformation\evidence\trx\desktop-baseline.trx
+Results File: c:\a-personal\Project\HotelPOS\.chatgpt\desktop-android-transformation\evidence\trx\desktop-baseline.trx
+
+Passed!  - Failed:     0, Passed:   508, Skipped:     2, Total:   510, Duration: 2 m 32 s - HotelPOS.Desktop.Tests.dll (net10.0)

@@ -1,0 +1,19 @@
+# 04 Master Implementation Checklist
+Statuses: NOT STARTED · ANALYZED · IN PROGRESS · IMPLEMENTED · BUILD VERIFIED · AUTOMATED TEST VERIFIED · MANUALLY VERIFIED · UAT VERIFIED · PRODUCTION VERIFIED · BLOCKED
+
+| ID | Item | Status |
+|---|---|---|
+| P1.1 | Repo/dependency inventory | ANALYZED |
+| P1.2 | Baseline build & tests at `8a758a1` | AUTOMATED TEST VERIFIED (2 baseline failures logged) |
+| P1.3 | Web removal impact analysis (02) | ANALYZED |
+| P1.4 | Re-verify prior audit findings against current source | NOT STARTED |
+| P2.1 | Remove Web project, API wiring, WebAuth, WASM packages, docs | NOT STARTED |
+| P3.1–P3.8 | Security items (see 06 SEC-*) | NOT STARTED |
+| P3.9 | CI workflow (build, test, vuln gate) | NOT STARTED |
+| P4 | Design system | NOT STARTED |
+| P5 | Windows adaptive role UI | NOT STARTED |
+| P6 | Android adaptive UI | NOT STARTED |
+| P7 | Workflow verification | NOT STARTED |
+| P8 | Concurrency/stock/finance verification | NOT STARTED |
+| P9 | Full regression | NOT STARTED |
+| P10 | Installer / APK / printer / UAT | NOT STARTED (hardware pending) |
