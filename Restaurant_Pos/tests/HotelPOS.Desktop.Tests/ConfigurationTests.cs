@@ -33,6 +33,27 @@ public class ApiUrlTests
         ApiUrl.TryNormalize(input, out _, out var error).Should().BeFalse();
         error.Should().NotBeNullOrEmpty();
     }
+
+    [Theory]
+    [InlineData("http://203.0.113.9:5000")]
+    [InlineData("http://pos.example.com")]
+    [InlineData("pos.example.com:5000")]
+    [InlineData("http://172.32.0.1:5000")]
+    public void TryNormalize_RejectsPlainHttpOutsideTheLocalNetwork(string input)
+    {
+        ApiUrl.TryNormalize(input, out _, out var error).Should().BeFalse();
+        error.Should().Contain("https");
+    }
+
+    [Theory]
+    [InlineData("http://10.1.2.3:5000", "http://10.1.2.3:5000")]
+    [InlineData("http://localhost:5000", "http://localhost:5000")]
+    [InlineData("https://pos.example.com:5001", "https://pos.example.com:5001")]
+    public void TryNormalize_AllowsLocalHttpAndAnyHttps(string input, string expected)
+    {
+        ApiUrl.TryNormalize(input, out var normalized, out var error).Should().BeTrue(error);
+        normalized.Should().Be(expected);
+    }
 }
 
 public class ConfigurationViewModelTests

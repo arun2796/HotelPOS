@@ -115,9 +115,22 @@ public sealed class RestaurantHub : Hub
 
     public DateTime Ping() => DateTime.UtcNow;
 
+    // Station groups carry that station's kitchen tickets, so only the roles that work with the kitchen board may join
+    // them: Kitchen (operates it) and Admin/Manager (read-only monitoring). Any other signed-in role is refused.
+    private void EnsureKitchenBoardAccess()
+    {
+        var user = Context.User!;
+        if (!user.IsInRole(Roles.Kitchen) && !user.IsInRole(Roles.Admin) && !user.IsInRole(Roles.Manager))
+        {
+            _logger.LogWarning("User {User} without a kitchen-board role tried to change station subscriptions", user.FindFirstValue(PosClaimTypes.Subject));
+            throw new HubException("You do not have permission to subscribe to kitchen stations.");
+        }
+    }
+
     // A kitchen screen bound to a station leaves the all-stations kitchen group, so it receives only its own tickets.
     public async Task JoinStation(int stationId)
     {
+        EnsureKitchenBoardAccess();
         await Groups.AddToGroupAsync(Context.ConnectionId, HubGroups.Station(stationId));
         if (Context.User!.IsInRole(Roles.Kitchen))
         {
@@ -127,6 +140,7 @@ public sealed class RestaurantHub : Hub
 
     public async Task LeaveStation(int stationId)
     {
+        EnsureKitchenBoardAccess();
         await Groups.RemoveFromGroupAsync(Context.ConnectionId, HubGroups.Station(stationId));
         if (Context.User!.IsInRole(Roles.Kitchen))
         {

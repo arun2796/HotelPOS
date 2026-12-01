@@ -58,6 +58,58 @@ public class StaticSecurityChecksTests
         leaks.Should().BeEmpty("passwords must not be committed (see docs/dev-setup.md)");
     }
 
+    // A cached sign-in (Restaurant_Pos/.tokcache.json held seven access tokens) was once committed by local tooling.
+    // Tracked files must not be credential stores, and no tracked text file may contain a JWT.
+    private static readonly Regex Jwt = new(@"\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}", RegexOptions.Compiled);
+    private static readonly string[] CredentialFileNames = { ".tokcache.json", ".pfx", ".p12", ".jks", ".keystore", ".env" };
+
+    [Fact]
+    public void TrackedFiles_AreNotCredentialStores_AndContainNoJwt()
+    {
+        var tracked = TrackedFiles();
+        if (tracked is null)
+        {
+            return; // no git checkout (e.g. source archive): nothing to inspect
+        }
+
+        var stores = tracked.Where(f => CredentialFileNames.Any(n => f.EndsWith(n, StringComparison.OrdinalIgnoreCase))).ToList();
+        stores.Should().BeEmpty("credential stores and key files must be git-ignored");
+
+        var leaks = tracked
+            .Where(f => f.EndsWith(".json", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)
+                || f.EndsWith(".md", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".ps1", StringComparison.OrdinalIgnoreCase)
+                || f.EndsWith(".xml", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".txt", StringComparison.OrdinalIgnoreCase))
+            .Where(f => File.Exists(f) && Jwt.IsMatch(File.ReadAllText(f)))
+            .Select(Relative)
+            .ToList();
+        leaks.Should().BeEmpty("a JWT in a tracked file is a leaked session");
+    }
+
+    private static List<string>? TrackedFiles()
+    {
+        try
+        {
+            var root = RepositoryRoot();
+            var info = new System.Diagnostics.ProcessStartInfo("git", "ls-files -z")
+            {
+                WorkingDirectory = root,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+            };
+            using var process = System.Diagnostics.Process.Start(info)!;
+            var output = process.StandardOutput.ReadToEnd();
+            process.WaitForExit();
+            return process.ExitCode != 0
+                ? null
+                : output.Split('\0', StringSplitOptions.RemoveEmptyEntries).Select(p => Path.GetFullPath(Path.Combine(root, p))).ToList();
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
+            return null;
+        }
+    }
+
     private static bool IsBuildOutput(string path) =>
         path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
         || path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal);

@@ -33,44 +33,6 @@ public sealed class MauiClientHost : IClientHost
     }
 }
 
-/// <summary>Validation of a typed server address, the same rules as the desktop's first-run screen.</summary>
-public static class ServerAddress
-{
-    public static bool TryNormalize(string? input, out Uri uri, out string? error)
-    {
-        uri = null!;
-        error = null;
-        var text = (input ?? string.Empty).Trim();
-        if (text.Length == 0)
-        {
-            error = "Enter the server address.";
-            return false;
-        }
-
-        if (!text.Contains("://", StringComparison.Ordinal))
-        {
-            text = "http://" + text;
-        }
-
-        if (!Uri.TryCreate(text, UriKind.Absolute, out var parsed)
-            || (parsed.Scheme != Uri.UriSchemeHttp && parsed.Scheme != Uri.UriSchemeHttps)
-            || string.IsNullOrEmpty(parsed.Host))
-        {
-            error = "Use the form http://192.168.1.100:5000 or https://hotelpos-server:5001.";
-            return false;
-        }
-
-        if (!string.IsNullOrEmpty(parsed.Query) || !string.IsNullOrEmpty(parsed.Fragment))
-        {
-            error = "The address must not contain ? or #.";
-            return false;
-        }
-
-        uri = new Uri(parsed.GetLeftPart(UriPartial.Authority) + "/");
-        return true;
-    }
-}
-
 /// <summary>Device-local key/value storage (device name, drafts, preferences) in Preferences, with an index so prefixes can be listed.</summary>
 public sealed class MauiStorage : IBrowserStorage
 {
