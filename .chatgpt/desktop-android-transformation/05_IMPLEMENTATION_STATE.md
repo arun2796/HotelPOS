@@ -1,7 +1,7 @@
 # 05 Implementation State
 - **Updated:** 2026-12-02 · **Branch:** `feature/desktop-android-transformation` (from `main` @ `8a758a1`)
 - **Phase 1** done (`ef87a2b`) · **Phase 2** done (`c9d8641`) · **Phase 3** implemented and automated-test verified (commit follows; CI workflow written but not run).
-- **Phases 4–8** done and committed (see 04/13). **Next:** Phase 9 full cross-platform regression (all suites once, sequentially), then Phase 10 (installer/APK build; hardware BLOCKED).
+- **All phases 1–9 done; Phase 10 = documents only (builds skipped by owner instruction, hardware blocked, UAT not run).** Final report: 18.
 
 ## Verified results → `13_REGRESSION_TEST_REPORT.md`
 Baseline: Domain 448, Client 268, Application 351, Desktop 508 (+2 skipped), Api 265/267.

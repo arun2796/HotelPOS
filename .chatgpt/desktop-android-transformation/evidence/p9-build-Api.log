@@ -1,0 +1,17 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  HotelPOS.Contracts -> C:\a-personal\Project\HotelPOS\Restaurant_Pos\src\HotelPOS.Contracts\bin\Debug\net10.0\HotelPOS.Contracts.dll
+  HotelPOS.Domain -> C:\a-personal\Project\HotelPOS\Restaurant_Pos\src\HotelPOS.Domain\bin\Debug\net10.0\HotelPOS.Domain.dll
+  HotelPOS.Application -> C:\a-personal\Project\HotelPOS\Restaurant_Pos\src\HotelPOS.Application\bin\Debug\net10.0\HotelPOS.Application.dll
+  HotelPOS.Infrastructure -> C:\a-personal\Project\HotelPOS\Restaurant_Pos\src\HotelPOS.Infrastructure\bin\Debug\net10.0\HotelPOS.Infrastructure.dll
+  HotelPOS.Api -> C:\a-personal\Project\HotelPOS\Restaurant_Pos\src\HotelPOS.Api\bin\Debug\net10.0\HotelPOS.Api.dll
+C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Api.Tests\StaffClientFlowTests.cs(86,94): warning CS8602: Dereference of a possibly null reference. [C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Api.Tests\HotelPOS.Api.Tests.csproj]
+  HotelPOS.Api.Tests -> C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Api.Tests\bin\Debug\net10.0\HotelPOS.Api.Tests.dll
+
+Build succeeded.
+
+C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Api.Tests\StaffClientFlowTests.cs(86,94): warning CS8602: Dereference of a possibly null reference. [C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Api.Tests\HotelPOS.Api.Tests.csproj]
+    1 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:08.41

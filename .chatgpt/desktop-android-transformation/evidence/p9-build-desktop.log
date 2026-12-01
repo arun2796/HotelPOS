@@ -1,0 +1,11 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  HotelPOS.Contracts -> C:\a-personal\Project\HotelPOS\Restaurant_Pos\src\HotelPOS.Contracts\bin\Debug\net10.0\HotelPOS.Contracts.dll
+  HotelPOS.Desktop -> C:\a-personal\Project\HotelPOS\Restaurant_Pos\src\HotelPOS.Desktop\bin\Debug\net10.0-windows\HotelPOS.Desktop.dll
+  HotelPOS.Desktop.Tests -> C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\bin\Debug\net10.0-windows\HotelPOS.Desktop.Tests.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:03.46

@@ -54,3 +54,6 @@ Evidence: `evidence/p7-app-full.log`; Domain/Api runs in the session.
 | Application.Tests (full) | **358/358** (351 + 6 `StockRulesTests` + 1 RequestBill ownership), 7 m 44 s |
 | Domain.Tests (full) | **451/451** (448 + 3 `BillCalculatorInvariantTests`, 5 000 + 2 000 seeded random bills) |
 | Api.Tests | `Phase27ApiTests` 9/9 incl. new 14-captain race (4 extra consecutive passes); full Api suite re-run scheduled for Phase 9 |
+
+## Phase 9 gate — 2026-12-02 (details and lessons in `14_CROSS_PLATFORM_VERIFICATION.md`)
+Domain 451, Application 358, Api 269, Client 297, Desktop 542 (+2 skipped) = **1 917 passed, 0 failed**; Android Debug build 0/0; only a Moderate test-only advisory. Two failures in a two-suites-at-a-time run were a test-isolation mistake of mine (race test moved to `StockRaceApiTests`) and a CPU-load timeout of the 3-minute WPF render test (passes alone).

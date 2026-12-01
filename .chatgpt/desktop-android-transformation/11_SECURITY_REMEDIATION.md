@@ -21,3 +21,15 @@ Status vocabulary per master prompt. "AUTOMATED TEST VERIFIED" = covered by a te
 - Purging `.tokcache.json` from git history (needs history rewrite — not authorised; the tokens are expired).
 - Rotating any live credentials (none known to be involved).
 - A production HTTPS-only policy: LAN http stays supported by design; switching it off is a deployment decision.
+
+## Independent review of the Phase 3 changes (read-only agent, 2026-12-02)
+A separate reviewer read the diff without my notes. Its findings, my verification and the outcome:
+| # | Finding | Verified? | Action |
+|---|---|---|---|
+| R1 | **Medium** — `EnsureKitchenBoardAccess` used hard-coded roles (Kitchen/Admin/Manager) while REST uses permission claims (`PermissionAuthorization`: Admin, or `kitchen.view` / `kitchen.operate`). A Manager stripped of kitchen permissions would still get station pushes; a Cashier/Waiter granted `kitchen.view` was wrongly refused | **Yes** — read `PermissionAuthorization.cs`; REST policy is as described | Hub now applies the same rule (Admin or permission claim). Existing `HubTests` (waiter/cashier refused, kitchen/manager allowed) unchanged and re-run |
+| R2 | **Low–Medium** — a refused `JoinStation` threw inside `ConnectAsync`'s try block, so the client reported Disconnected and retried `StartAsync` on a live connection every 5 s; same in the auto-reconnect handler (page reload skipped). My Phase 3 change made this reachable | **Yes** — from the code | `RejoinStationAsync` swallows its own failure; the connection stays healthy. **No unit test** (needs a hub fake) — recorded as GAP-1 |
+| R3 | Low — `_needsResync` could stay set after sign-out and cause one spurious reload on the next sign-in | Yes | cleared in `StopAsync`; `Closed` only sets it while the client still intends to be connected |
+| R4 | Low — CI credential guard ran from `Restaurant_Pos/`, missing files elsewhere in the repo | Yes | guard runs from the repository root |
+| R5 | Residual (by design) | — | Single-label names (`http://pos`) and `.local/.lan/.home` names count as local although a hostile network could answer them (mDNS/LLMNR, DNS search suffix). `ServerAddress` keeps `user:pass@` in the stored authority. Desktop's saved `ApiBaseUrl` is not re-validated at load. Android manifest still permits cleartext app-wide. Owner decision whether to tighten (e.g. private IPs only). |
+| R6 | Reviewer's open question: are saved/legacy Android addresses re-validated at load? | **No, they were not** | `MauiClientHost` now runs a saved address through `ServerAddress.TryNormalize`; a public `http://` address is dropped so the Server page asks again (BUILD VERIFIED only; not covered by a unit test because the host class is in the Android project) |
+The reviewer found `LocalNetwork` sound against userinfo tricks (`192.168.1.1@evil.com`), look-alike names (`192.168.1.1.evil.com`, `localhost.evil.com`), hex/octal/decimal IPs, IPv4-mapped IPv6, zone ids, trailing dots and case.

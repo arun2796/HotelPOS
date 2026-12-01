@@ -13,7 +13,8 @@ public sealed class MauiClientHost : IClientHost
     public MauiClientHost()
     {
         var saved = Preferences.Default.Get(ServerKey, string.Empty);
-        _server = Uri.TryCreate(saved, UriKind.Absolute, out var uri) ? uri : null;
+        // A saved address is checked like a typed one: an old public http:// address is dropped, so the Server page asks again.
+        _server = ServerAddress.TryNormalize(saved, out var uri, out _) ? uri : null;
     }
 
     public Uri ServerBase => _server ?? throw new InvalidOperationException("The server address has not been set yet.");

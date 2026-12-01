@@ -1,0 +1,18 @@
+  Determining projects to restore...
+  Restored c:\a-personal\Project\HotelPOS\Restaurant_Pos\src\HotelPOS.Contracts\HotelPOS.Contracts.csproj (in 153 ms).
+  Restored c:\a-personal\Project\HotelPOS\Restaurant_Pos\src\HotelPOS.Domain\HotelPOS.Domain.csproj (in 160 ms).
+  Restored c:\a-personal\Project\HotelPOS\Restaurant_Pos\src\HotelPOS.Application\HotelPOS.Application.csproj (in 1.52 sec).
+  Restored c:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Api.Tests\HotelPOS.Api.Tests.csproj (in 1.62 sec).
+  Restored c:\a-personal\Project\HotelPOS\Restaurant_Pos\src\HotelPOS.Api\HotelPOS.Api.csproj (in 1.64 sec).
+  Restored c:\a-personal\Project\HotelPOS\Restaurant_Pos\src\HotelPOS.Infrastructure\HotelPOS.Infrastructure.csproj (in 1.64 sec).
+  HotelPOS.Contracts -> c:\a-personal\Project\HotelPOS\Restaurant_Pos\src\HotelPOS.Contracts\bin\Debug\net10.0\HotelPOS.Contracts.dll
+  HotelPOS.Domain -> c:\a-personal\Project\HotelPOS\Restaurant_Pos\src\HotelPOS.Domain\bin\Debug\net10.0\HotelPOS.Domain.dll
+  HotelPOS.Application -> c:\a-personal\Project\HotelPOS\Restaurant_Pos\src\HotelPOS.Application\bin\Debug\net10.0\HotelPOS.Application.dll
+  HotelPOS.Infrastructure -> c:\a-personal\Project\HotelPOS\Restaurant_Pos\src\HotelPOS.Infrastructure\bin\Debug\net10.0\HotelPOS.Infrastructure.dll
+  HotelPOS.Api -> c:\a-personal\Project\HotelPOS\Restaurant_Pos\src\HotelPOS.Api\bin\Debug\net10.0\HotelPOS.Api.dll
+c:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Api.Tests\StaffClientFlowTests.cs(86,94): warning CS8602: Dereference of a possibly null reference. [c:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Api.Tests\HotelPOS.Api.Tests.csproj]
+  HotelPOS.Api.Tests -> c:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Api.Tests\bin\Debug\net10.0\HotelPOS.Api.Tests.dll
+Test run for c:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Api.Tests\bin\Debug\net10.0\HotelPOS.Api.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:   269, Skipped:     0, Total:   269, Duration: 2 m 19 s - HotelPOS.Api.Tests.dll (net10.0)

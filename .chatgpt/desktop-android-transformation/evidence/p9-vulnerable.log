@@ -1,0 +1,27 @@
+  Determining projects to restore...
+C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Client.Tests\HotelPOS.Client.Tests.csproj : warning NU1902: Package 'AngleSharp' 1.3.0 has a known moderate severity vulnerability, https://github.com/advisories/GHSA-pgww-w46g-26qg [C:\a-personal\Project\HotelPOS\Restaurant_Pos\HotelPOS.sln]
+  All projects are up-to-date for restore.
+
+The following sources were used:
+   https://api.nuget.org/v3/index.json
+   C:\Program Files (x86)\Microsoft SDKs\NuGetPackages\
+
+The given project `HotelPOS.Contracts` has no vulnerable packages given the current sources.
+The given project `HotelPOS.Domain` has no vulnerable packages given the current sources.
+The given project `HotelPOS.Application` has no vulnerable packages given the current sources.
+The given project `HotelPOS.Infrastructure` has no vulnerable packages given the current sources.
+The given project `HotelPOS.Api` has no vulnerable packages given the current sources.
+The given project `HotelPOS.Domain.Tests` has no vulnerable packages given the current sources.
+The given project `HotelPOS.Application.Tests` has no vulnerable packages given the current sources.
+The given project `HotelPOS.Api.Tests` has no vulnerable packages given the current sources.
+The given project `HotelPOS.Desktop` has no vulnerable packages given the current sources.
+The given project `HotelPOS.Desktop.Tests` has no vulnerable packages given the current sources.
+The given project `HotelPOS.LoadTest` has no vulnerable packages given the current sources.
+The given project `HotelPOS.LicenseGenerator` has no vulnerable packages given the current sources.
+Project `HotelPOS.Client.Tests` has the following vulnerable packages
+   [net10.0]: 
+   Top-level Package      Requested   Resolved   Severity   Advisory URL                                     
+   > AngleSharp           1.3.0       1.3.0      Moderate   https://github.com/advisories/GHSA-pgww-w46g-26qg
+
+The given project `HotelPOS.Client.Shared` has no vulnerable packages given the current sources.
+The given project `HotelPOS.Android` has no vulnerable packages given the current sources.

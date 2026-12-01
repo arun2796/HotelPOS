@@ -80,7 +80,7 @@ public sealed class WebRealtimeClient : IAsyncDisposable
         {
             // Closed for good (e.g. the server refused a deactivated device): try again later unless we signed out.
             SetStatus(WebConnectionStatus.Disconnected);
-            _needsResync = true;
+            _needsResync = _connection is not null; // after sign-out (StopAsync) nothing was missed that a fresh sign-in would not load anyway
             if (_auth.IsSignedIn && _connection is not null)
             {
                 await Task.Delay(TimeSpan.FromSeconds(5));
@@ -182,6 +182,7 @@ public sealed class WebRealtimeClient : IAsyncDisposable
         if (_connection is { } connection)
         {
             _connection = null;
+            _needsResync = false;
             lock (_gate)
             {
                 _bound.Clear();
@@ -291,7 +292,15 @@ public sealed class WebRealtimeClient : IAsyncDisposable
     {
         if (_station is { } station && _connection is { State: HubConnectionState.Connected } connection)
         {
-            await connection.InvokeAsync(HubMethods.JoinStation, station);
+            try
+            {
+                await connection.InvokeAsync(HubMethods.JoinStation, station);
+            }
+            catch (Exception)
+            {
+                // The server may refuse the subscription (this user has no kitchen permission) or the link may have dropped again.
+                // Either way the connection itself is fine, so this must not mark it Disconnected or trigger a reconnect loop.
+            }
         }
     }
 

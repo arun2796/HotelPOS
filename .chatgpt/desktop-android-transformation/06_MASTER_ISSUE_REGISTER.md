@@ -19,7 +19,7 @@
 | ENV-1 | Low | Running full sln tests concurrently causes false failures/hang; Desktop.Tests silently uses stale binaries after BG1002 | baseline | ANALYZED (documented in 13) |
 | FLK-1 | Med | Root cause = hub group-join gap (SEC-6b) | Phase 2 | AUTOMATED TEST VERIFIED |
 | ENV-2 | High (test infra) | Concurrent WebApplicationFactory start-up gives random ObjectDisposed failures | Phase 3 | AUTOMATED TEST VERIFIED |
-| GAP-1 | Low | No unit test for WebRealtimeClient resync after hub loss | Phase 3 | NOT STARTED |
+| GAP-1 | Low | No unit test for WebRealtimeClient resync-after-loss nor for a refused station rejoin (needs a hub fake) | Phase 3 + review | NOT STARTED |
 | DEC-1 | Med | Inventory-unit conversion not implemented (1 portion = 1 count, owner decision); prompt §5/§7 asks for conversion by defined unit | Phase 7 | NEEDS OWNER DECISION |
 | DEC-2 | Low | Tracking off does not re-open a sold-out dish | Phase 7 | NEEDS OWNER DECISION |
 | DOC-2 | Low | docs/ops/12 says no portions column in import; a test imports multi-portion workbooks | Phase 7 | NOT STARTED |

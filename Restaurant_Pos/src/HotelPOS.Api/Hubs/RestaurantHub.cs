@@ -116,13 +116,18 @@ public sealed class RestaurantHub : Hub
     public DateTime Ping() => DateTime.UtcNow;
 
     // Station groups carry that station's kitchen tickets, so only the roles that work with the kitchen board may join
-    // them: Kitchen (operates it) and Admin/Manager (read-only monitoring). Any other signed-in role is refused.
+    // them: only users who may view the kitchen board. Anyone else is refused.
     private void EnsureKitchenBoardAccess()
     {
+        // The same rule as the REST kitchen.view policy (PermissionAuthorization): Admin, or a role that was granted
+        // kitchen.view or kitchen.operate. Role names are not used, so editing a role's permissions applies here too.
         var user = Context.User!;
-        if (!user.IsInRole(Roles.Kitchen) && !user.IsInRole(Roles.Admin) && !user.IsInRole(Roles.Manager))
+        var allowed = user.IsInRole(Roles.Admin)
+            || user.HasClaim(c => c.Type == PosClaimTypes.Permission
+                && (c.Value == Permissions.KitchenView || c.Value == Permissions.KitchenOperate));
+        if (!allowed)
         {
-            _logger.LogWarning("User {User} without a kitchen-board role tried to change station subscriptions", user.FindFirstValue(PosClaimTypes.Subject));
+            _logger.LogWarning("User {User} without kitchen permission tried to change station subscriptions", user.FindFirstValue(PosClaimTypes.Subject));
             throw new HubException("You do not have permission to subscribe to kitchen stations.");
         }
     }

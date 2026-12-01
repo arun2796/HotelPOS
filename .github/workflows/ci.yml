@@ -43,7 +43,8 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: Restaurant_Pos/global.json
-      - name: Guard - no tracked credential stores
+      - name: Guard - no tracked credential stores (whole repository)
+        working-directory: .
         run: |
           if git ls-files | grep -E '(^|/)\.tokcache\.json$|\.(pfx|p12|jks|keystore)$'; then
             echo "A credential store is tracked in git"; exit 1
