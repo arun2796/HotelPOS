@@ -35,9 +35,22 @@ Window resizing and 175 %/DPI changes while the app runs: **PENDING** (render ha
 - 1024 px: waiter name in a dashboard/orders grid cell is trimmed to 42–72 px (tooltip on hover).
 - ≥1920 px: no truncated text reported.
 
-## Android (Phase 6) — NOT STARTED
-| Viewport | Portrait / landscape | Light / dark | Status |
-|---|---|---|---|
-| 360×640, 393×852, 412×915 (phones) | | | PENDING |
-| 600×960, 800×1280 (7"/10" tablets) | | | PENDING |
-| 1280×800 (12" tablet landscape) | | | PENDING |
+
+## Android / shared UI (Phase 6) — `tools/layout-audit/audit.mjs`, headless Chromium
+How: bUnit renders 8 real pages with data (`LayoutExport_*` tests, `HOTELPOS_MARKUP_EXPORT=<dir>`): Sign-in, Waiter Home, Tables, Order Builder, Table Details, My Orders, Kitchen board, Kitchen ticket detail. The auditor loads each with the **real** `tokens/app/waiter/kitchen.css` at 6 required viewports + their landscape rotations (11 in all), in light and dark = 176 runs, and reports sideways page scroll, elements outside the viewport, clipped text and touch targets under 44 px. Its detectors are proven by a negative control (a 900 px element, 20 px button and 30 px link were all reported).
+
+| Viewport (CSS px) | Orientation | Light | Dark | Result |
+|---|---|---|---|---|
+| 360×640, 393×852, 412×915 | portrait + landscape (640×360, 852×393, 915×412) | yes | yes | AUTO pass (after fixes) |
+| 600×960 | portrait + landscape (960×600) | yes | yes | AUTO pass |
+| 800×1280 | portrait + landscape (1280×800) | yes | yes | AUTO pass (after fixes) |
+| 1280×800 | landscape | yes | yes | AUTO pass |
+
+Defects found by the audit and fixed:
+| # | Where | Viewport | Defect | Fix |
+|---|---|---|---|---|
+| A-1 | Table Details → Kitchen tickets row | 360×640 | "Print KOT" pushed ~22 px off-screen | `.row.wrap`, both rows may wrap |
+| A-2 | Kitchen board ticket chip | 800×1280 | **my Phase 4 20 px timer** overflowed the column (regression) | 18 px, 20 px ≥1024 px; chip may shrink/wrap; `.ticket-top` wraps; `.kds` columns `minmax(0,1fr)` |
+| A-3 | Kitchen KPI strip | 800×1280 | 5th tile 4 px past the edge | `min-width:0` on the tile body; smaller tile padding/icon at 720–899 px |
+
+Limits (not claimed): page content only — `MainLayout` chrome (top bar, bottom navigation, bottom sheets and dialogs) is not in the snapshots; no real Android WebView, font rendering, on-screen keyboard, safe areas or physical device; hover/active states and long-text/real data volumes not exercised; light/dark are the CSS token sets, not OS switching. 0 touch-target findings means every rendered control is ≥44 px, not that a finger was tried.

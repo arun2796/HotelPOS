@@ -42,3 +42,7 @@ Evidence: `evidence/p5-matrix-run{1..5}.log`, `p5-desktop-full.log`.
 |---|---|
 | Desktop.Tests (full) | **542 passed, 2 skipped, 0 failed** (was 515 after Phase 3; +10 new matrix sizes, +1 LayoutAudit negative control, +12 cashier-pane cases, +4 top-bar search cases) |
 | Render matrix | 13/13 sizes pass, run progression: run2 2 fails (audit bug fixed via negative control), run3/4 genuine overflow found (L-1, L-2), run5 clean |
+
+## Phase 6 gate — 2026-12-02, Debug
+Evidence: `evidence/layout-audit-run3.json` (176 runs, 0 hard findings), `p6-client.log`.
+Client.Tests **297/297** (290 + 7 `LayoutExport_*`), Android Debug build 0 warnings / 0 errors. Layout audit progression: run1 6 findings, run2 4, run3 0.

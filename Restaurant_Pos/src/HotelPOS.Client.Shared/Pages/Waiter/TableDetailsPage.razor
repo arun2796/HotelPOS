@@ -179,9 +179,9 @@ else
                     {
                         var seat = string.IsNullOrWhiteSpace(ticket.SeatCode) ? string.Empty : $" · Seat {ticket.SeatCode}";
                         var label = ticket.Status == KitchenOrderStatus.Ready ? "Waiting for pickup" : StatusLabels.Ticket(ticket.Status);
-                        <li class="row between" data-testid="order-ticket" data-status="@ticket.Status">
+                        <li class="row between wrap" data-testid="order-ticket" data-status="@ticket.Status">
                             <span><b>@ticket.TicketNumber</b> <span class="muted small">· @ticket.StationCode@seat</span></span>
-                            <span class="row" style="gap:6px">
+                            <span class="row wrap" style="gap:6px">
                                 <span class="chip @StatusLabels.TicketChip(ticket.Status)" data-testid="order-ticket-status">@label</span>
                                 @if (CanTakeOrders && ticket.Status == KitchenOrderStatus.Ready)
                                 {

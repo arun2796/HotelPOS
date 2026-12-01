@@ -12,7 +12,7 @@ Statuses: NOT STARTED · ANALYZED · IN PROGRESS · IMPLEMENTED · BUILD VERIFIE
 | P3.9 | CI workflow (build, test, vuln gate) | IMPLEMENTED (not yet run on a runner) |
 | P4 | Design system | IMPLEMENTED (gap audit done; kitchen distance sizing added; Client.Tests subset 28/28; not visually verified) |
 | P5 | Windows adaptive role UI | AUTOMATED TEST VERIFIED for the 8 core screens at 11 sizes (L-1..L-4 fixed); window-resize, touch, physical monitors PENDING; admin/report forms not in matrix |
-| P6 | Android adaptive UI | NOT STARTED |
+| P6 | Android mobile/tablet adaptive UI | AUTOMATED TEST VERIFIED for 8 page snapshots x 11 viewports x 2 themes in headless Chromium (A-1..A-3 fixed); no device/WebView/chrome/dialogs verified |
 | P7 | Workflow verification | NOT STARTED |
 | P8 | Concurrency/stock/finance verification | NOT STARTED |
 | P9 | Full regression | NOT STARTED |
