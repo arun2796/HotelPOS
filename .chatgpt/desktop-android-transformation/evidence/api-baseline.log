@@ -1,0 +1,36 @@
+Test run for C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Api.Tests\bin\Debug\net10.0\HotelPOS.Api.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:37.48]     HotelPOS.Api.Tests.FullBusinessDayScenarioTests.ScenarioH_FullBusinessDay_OrderKitchenPickupPreBillMixedPayShiftCloseAndReports [FAIL]
+  Failed HotelPOS.Api.Tests.FullBusinessDayScenarioTests.ScenarioH_FullBusinessDay_OrderKitchenPickupPreBillMixedPayShiftCloseAndReports [8 s]
+  Error Message:
+   Expected dayEndRes.StatusCode to be HttpStatusCode.OK {value: 200}, but found HttpStatusCode.UnprocessableEntity {value: 422}.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Primitives.EnumAssertions`2.Be(TEnum expected, String because, Object[] becauseArgs)
+   at HotelPOS.Api.Tests.FullBusinessDayScenarioTests.ScenarioH_FullBusinessDay_OrderKitchenPickupPreBillMixedPayShiftCloseAndReports() in C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Api.Tests\FullBusinessDayScenarioTests.cs:line 177
+--- End of stack trace from previous location ---
+[xUnit.net 00:01:15.69]     HotelPOS.Api.Tests.TableChairOrderAcceptanceTests.Acceptance_ChairPartyFlow_SignalRSync_Conflict_OccupiedLock_AndSelectiveRelease [FAIL]
+  Failed HotelPOS.Api.Tests.TableChairOrderAcceptanceTests.Acceptance_ChairPartyFlow_SignalRSync_Conflict_OccupiedLock_AndSelectiveRelease [971 ms]
+  Error Message:
+   Expected kot.KotHeader to start with "Table A - Chairs 1,3 - Order #1006", but "Table A - Bill A - Chairs 1,3 - Order #1006 - Arun (Waiter)" differs near "Bil" (index 10).
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Primitives.StringStartValidator.ValidateAgainstMismatch()
+   at FluentAssertions.Primitives.StringValidator.Validate()
+   at FluentAssertions.Primitives.StringAssertions`1.StartWith(String expected, String because, Object[] becauseArgs)
+   at HotelPOS.Api.Tests.TableChairOrderAcceptanceTests.Acceptance_ChairPartyFlow_SignalRSync_Conflict_OccupiedLock_AndSelectiveRelease() in C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Api.Tests\TableChairOrderAcceptanceTests.cs:line 91
+   at HotelPOS.Api.Tests.TableChairOrderAcceptanceTests.Acceptance_ChairPartyFlow_SignalRSync_Conflict_OccupiedLock_AndSelectiveRelease() in C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Api.Tests\TableChairOrderAcceptanceTests.cs:line 165
+--- End of stack trace from previous location ---
+Results File: C:\a-personal\Project\HotelPOS\.chatgpt\desktop-android-transformation\evidence\trx\api-baseline.trx
+
+Failed!  - Failed:     2, Passed:   265, Skipped:     0, Total:   267, Duration: 1 m 6 s - HotelPOS.Api.Tests.dll (net10.0)

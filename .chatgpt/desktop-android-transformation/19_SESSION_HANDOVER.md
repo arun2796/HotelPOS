@@ -1,0 +1,6 @@
+# 19 Session Handover
+**Last checkpoint:** all phases done as far as the environment and instructions allow (see 18). Nothing is pushed; no PR exists.
+**To resume:** read 18 (verdicts and open items), 06 (issue register), then `git log main..HEAD`.
+**Open, needs the owner:** DEC-1 inventory units, DEC-2 sold-out/tracking-off, collapsible sidebar, JWT key rotation, tighten local-network rule, ops/12 doc conflict.
+**Still unverified (hardware / environment):** installers and APK (not built by instruction), physical devices, thermal printer, clean-VM install, multi-terminal Wi-Fi run, backup+restore drill, GitHub Actions workflow, UAT sign-off (`17`).
+**Test habits that matter:** run test projects one at a time on an idle PC (the WPF render test has a 3-minute limit and the Application suite takes ~9 min); build `src/HotelPOS.Desktop` before `Desktop.Tests`; delete ignored bin/obj after removing a project; `HOTELPOS_TEST_POSTGRES` comes from the Windows User environment. Layout audit: `HOTELPOS_MARKUP_EXPORT=<dir> dotnet test tests/HotelPOS.Client.Tests --filter LayoutExport`, then `node tools/layout-audit/audit.mjs <dir> src/HotelPOS.Client.Shared/wwwroot <out.json>` (needs the `playwright` npm package).

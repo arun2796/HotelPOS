@@ -78,23 +78,17 @@ On first start the app asks for the server address (pre-filled with `/API=`) and
 `WAITER-01`, `KITCHEN-01`, `BILLING-01`, and its type. Kitchen screens can be bound to a preparation station later
 in **Administration → Devices**.
 
-## 5a. Phones and tablets (browser client, Phase 18)
+## 5a. Phones and tablets (HotelPOS Staff Android app)
 
-Waiters on phones and the kitchen on tablets use the browser client instead of an installer. Per device:
+Waiters and kitchen staff on Android phones and tablets use the **HotelPOS Staff** app (there is no browser client or
+PWA any more). Per device:
 
-1. Install the root CA certificate the installer created (`hotelpos-root-ca.cer`, [02 § 5](02-lan-and-firewall.md)); HTTPS
-   is on by default since Phase 20 and is required for the home-screen install.
-2. Open `https://<server>:5001/app` (phones use port 5001, not 5000) and add it to the home screen (Chrome: *Add to Home screen*; Safari: Share →
-   *Add to Home Screen*). The icon opens full-screen like an app.
-3. On the sign-in screen choose **Waiter** or **Kitchen** for the device; it registers itself as `WEB-WAITER-xxxxxx` /
-   `WEB-KITCHEN-xxxxxx` and appears under Administration → Devices, where it can be renamed or deactivated.
-4. Kitchen tablets: pick the preparation station on the *Station* tab once; only that station's tickets are shown.
-5. Printing stays on the Windows PCs: the kitchen PC prints the KOTs, the billing PC the invoices.
-
-Android phones and tablets can use the **HotelPOS Staff** app instead of the browser: same screens, an app icon, full
-screen and a remembered server address, no certificate needed on plain HTTP. See [09](09-android-app.md).
-
-Cashiers, managers and administrators keep the Windows client (installer above).
+1. Install the APK from `http(s)://<server>/updates/` (see [09](09-android-app.md)). On HTTPS, first install the root CA
+   certificate the installer created (`hotelpos-root-ca.cer`, [02 § 5](02-lan-and-firewall.md)).
+2. Enter the server address on the first screen, then sign in and choose **Waiter** or **Kitchen** for the device; it
+   registers itself and appears under Administration → Devices, where it can be renamed or deactivated.
+3. Kitchen tablets: pick the preparation station on the *Station* tab once; only that station's tickets are shown.
+4. Printing stays on the Windows PCs: the kitchen PC prints the KOTs, the billing PC the invoices.
 
 ## 6. First sign-in and setup
 

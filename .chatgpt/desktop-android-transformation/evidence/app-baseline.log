@@ -1,0 +1,6 @@
+Test run for c:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Application.Tests\bin\Debug\net10.0\HotelPOS.Application.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+Data collector 'Blame' message: All tests finished running, Sequence file will not be generated.
+Results File: c:\a-personal\Project\HotelPOS\.chatgpt\desktop-android-transformation\evidence\trx\app-baseline.trx
+
+Passed!  - Failed:     0, Passed:   351, Skipped:     0, Total:   351, Duration: 8 m 43 s - HotelPOS.Application.Tests.dll (net10.0)

@@ -17,6 +17,7 @@ using Npgsql;
 
 namespace HotelPOS.Api.Tests;
 
+[Collection(BackupCollection.Name)]
 public class OperationsApiTests : IClassFixture<ApiFactory>
 {
     private readonly ApiFactory _factory;
@@ -122,7 +123,7 @@ public class OperationsApiTests : IClassFixture<ApiFactory>
         await using var waiterHub = _factory.CreateHubConnection(waiterLogin.AccessToken);
         var received = new TaskCompletionSource<ServerNoticeEvent>(TaskCreationOptions.RunContinuationsAsynchronously);
         waiterHub.On<ServerNoticeEvent>(HubEvents.ServerNotice, n => received.TrySetResult(n));
-        await waiterHub.StartAsync();
+        await waiterHub.StartReadyAsync();
         var admin = await _factory.CreateAuthenticatedClientAsync("admin", ApiFactory.AdminPassword);
 
         var empty = await admin.PostAsJsonAsync("/api/admin/notice", new ServerNoticeRequest { Message = " " }, PosJson.Options);

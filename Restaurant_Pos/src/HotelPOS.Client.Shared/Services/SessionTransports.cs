@@ -4,53 +4,6 @@ using HotelPOS.Contracts.Common;
 
 namespace HotelPOS.Client.Services;
 
-/// <summary>Browser: refresh token in the HttpOnly cookie set by /api/auth/web/login; the browser sends it by itself.</summary>
-public sealed class CookieSessionTransport : ISessionTransport
-{
-    public const string RequestedWithHeader = "X-Requested-With";
-    public const string RequestedWithValue = "HotelPOS.Web";
-
-    private readonly HttpClient _http;
-    private readonly IClientHost _host;
-
-    public CookieSessionTransport(HttpClient http, IClientHost host)
-    {
-        _http = http;
-        _host = host;
-    }
-
-    public Task<ApiResult<LoginResponse>> SignInAsync(LoginRequest request, CancellationToken cancellationToken)
-    {
-        var message = new HttpRequestMessage(HttpMethod.Post, _host.Resolve("api/auth/web/login"))
-        {
-            Content = JsonContent.Create(request, options: PosJson.Options),
-        };
-        return SessionHttp.SendAsync(_http, message, cancellationToken);
-    }
-
-    public Task<ApiResult<LoginResponse>> RefreshAsync(CancellationToken cancellationToken)
-    {
-        var message = new HttpRequestMessage(HttpMethod.Post, _host.Resolve("api/auth/web/refresh"));
-        message.Headers.Add(RequestedWithHeader, RequestedWithValue);
-        return SessionHttp.SendAsync(_http, message, cancellationToken);
-    }
-
-    public async Task SignOutAsync(CancellationToken cancellationToken)
-    {
-        try
-        {
-            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            timeout.CancelAfter(TimeSpan.FromSeconds(3));
-            using var message = new HttpRequestMessage(HttpMethod.Post, _host.Resolve("api/auth/web/logout"));
-            using var response = await _http.SendAsync(message, timeout.Token);
-        }
-        catch (Exception ex) when (ex is HttpRequestException || (ex is OperationCanceledException && !cancellationToken.IsCancellationRequested))
-        {
-            // Offline: the cookie is cleared by the next successful call; the local session ends regardless.
-        }
-    }
-}
-
 /// <summary>Android app: the desktop-style flow — tokens in the body, the refresh token kept in a secure store.</summary>
 public sealed class TokenSessionTransport : ISessionTransport
 {

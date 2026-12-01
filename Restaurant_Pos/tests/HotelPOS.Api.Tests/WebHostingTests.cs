@@ -5,7 +5,8 @@ using Xunit;
 
 namespace HotelPOS.Api.Tests;
 
-/// <summary>Phase 18: the browser client is served under /app without shadowing any API, hub or static route.</summary>
+/// <summary>The product has two clients (WPF desktop, Android app). The API must not host a browser client: no /app shell,
+/// no catch-all HTML fallback that could shadow an API, hub, media or update route.</summary>
 public class WebHostingTests : IClassFixture<ApiFactory>
 {
     private readonly ApiFactory _factory;
@@ -20,20 +21,10 @@ public class WebHostingTests : IClassFixture<ApiFactory>
     [InlineData("/app/")]
     [InlineData("/app/tables")]
     [InlineData("/app/kitchen/station")]
-    public async Task AppRoutes_ServeTheClientShell(string path)
-    {
-        var response = await _factory.CreateClient().GetAsync(path);
-
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
-        response.Content.Headers.ContentType!.MediaType.Should().Be("text/html");
-        (await response.Content.ReadAsStringAsync()).Should().Contain("<base href=\"/app/\"");
-    }
-
-    [Theory]
     [InlineData("/api/does-not-exist")]
     [InlineData("/hubs/does-not-exist")]
     [InlineData("/not-the-app")]
-    public async Task OtherRoutes_AreNotCaughtByTheClientFallback(string path)
+    public async Task NoRoute_ServesABrowserClientShell(string path)
     {
         var response = await _factory.CreateClient().GetAsync(path);
 
@@ -42,5 +33,16 @@ public class WebHostingTests : IClassFixture<ApiFactory>
         {
             type.MediaType.Should().NotBe("text/html");
         }
+    }
+
+    [Theory]
+    [InlineData("/api/auth/web/login")]
+    [InlineData("/api/auth/web/refresh")]
+    public async Task TheBrowserCookieSignInEndpoints_AreGone(string path)
+    {
+        var admin = await _factory.CreateAuthenticatedClientAsync("admin", ApiFactory.AdminPassword);
+        var response = await admin.PostAsync(path, content: null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 }

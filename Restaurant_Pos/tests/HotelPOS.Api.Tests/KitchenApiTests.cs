@@ -57,8 +57,8 @@ public class KitchenApiTests : IClassFixture<ApiFactory>
         var allSeen = new ConcurrentBag<int>();
         mainScreen.On<KitchenTicketCreatedEvent>(HubEvents.KitchenTicketCreated, e => mainSeen.Add(e.StationId));
         allScreen.On<KitchenTicketCreatedEvent>(HubEvents.KitchenTicketCreated, e => allSeen.Add(e.StationId));
-        await mainScreen.StartAsync();
-        await allScreen.StartAsync();
+        await mainScreen.StartReadyAsync();
+        await allScreen.StartReadyAsync();
         // StartAsync can return before the hub's OnConnectedAsync has put the connection in its groups; a hub call
         // is only handled after it, so one round trip makes sure the unbound screen is listening.
         await allScreen.InvokeAsync<DateTime>(HubMethods.Ping);
@@ -81,7 +81,7 @@ public class KitchenApiTests : IClassFixture<ApiFactory>
         await using var waiterHub = _factory.CreateHubConnection(waiter.AccessToken);
         var ready = new TaskCompletionSource<OrderProgressEvent>(TaskCreationOptions.RunContinuationsAsynchronously);
         waiterHub.On<OrderProgressEvent>(HubEvents.OrderReady, e => ready.TrySetResult(e));
-        await waiterHub.StartAsync();
+        await waiterHub.StartReadyAsync();
 
         var order = await SendOrderAsync("T12", "Chicken Biryani");
         var kitchen = await _factory.CreateAuthenticatedClientAsync("kitchen1", ApiFactory.DemoPassword);

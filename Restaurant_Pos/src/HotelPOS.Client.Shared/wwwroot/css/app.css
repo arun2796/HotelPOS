@@ -108,6 +108,7 @@ label.toggle { min-height: var(--touch); cursor: pointer; }
 
 .row { display: flex; align-items: center; gap: 8px; }
 .row.between { justify-content: space-between; }
+.row.wrap { flex-wrap: wrap; }
 .grow { flex: 1; min-width: 0; }
 .stack > * + * { margin-top: 8px; }
 .empty { text-align: center; color: var(--text-2); padding: 32px 16px; }
@@ -217,7 +218,7 @@ label.toggle { min-height: var(--touch); cursor: pointer; }
 
 /* ---- Phase 18.4: kitchen display (tablet landscape first, stacks in portrait) ---- */
 .kds { display: grid; grid-template-columns: 1fr; gap: 12px; }
-@media (min-width: 720px) { .kds { grid-template-columns: repeat(3, 1fr); align-items: start; } }
+@media (min-width: 720px) { .kds { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; } }
 .kds-head { font-size: var(--fs-13); letter-spacing: 0.04em; color: var(--text-2); margin: 4px 0 8px; }
 .ticket { background: var(--surface); border: 2px solid var(--border); border-radius: var(--radius-card); padding: 12px; margin-bottom: 10px; }
 .ticket.warn { border-color: var(--warning); }

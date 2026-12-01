@@ -14,6 +14,7 @@ namespace HotelPOS.Api.Tests;
 
 // Its own database (class fixture): closing the real current business day must not affect the other API tests.
 // Day End takes a real pg_dump backup; without the PostgreSQL client tools the test returns early.
+[Collection(BackupCollection.Name)]
 public class DayEndApiTests : IClassFixture<ApiFactory>
 {
     private readonly ApiFactory _factory;
@@ -38,7 +39,7 @@ public class DayEndApiTests : IClassFixture<ApiFactory>
         var reopenedEvent = new TaskCompletionSource<BusinessDayChangedEvent>(TaskCreationOptions.RunContinuationsAsynchronously);
         waiterHub.On<BusinessDayChangedEvent>(HubEvents.BusinessDayClosed, e => closedEvent.TrySetResult(e));
         waiterHub.On<BusinessDayChangedEvent>(HubEvents.BusinessDayReopened, e => reopenedEvent.TrySetResult(e));
-        await waiterHub.StartAsync();
+        await waiterHub.StartReadyAsync();
 
         var paidBill = await ApiScenario.BillForAsync(_factory, "T01");
         (await ApiScenario.PayAsync(manager, paidBill, 1)).StatusCode.Should().Be(HttpStatusCode.OK);

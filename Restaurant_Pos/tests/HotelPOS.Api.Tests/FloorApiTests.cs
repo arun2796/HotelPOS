@@ -91,7 +91,7 @@ public class FloorApiTests : IClassFixture<ApiFactory>
                 received.TrySetResult(e);
             }
         });
-        await hub.StartAsync();
+        await hub.StartReadyAsync();
 
         var waiter = await _factory.CreateAuthenticatedClientAsync("waiter1", ApiFactory.DemoPassword);
         var table = await FindTableAsync(waiter, "T06");

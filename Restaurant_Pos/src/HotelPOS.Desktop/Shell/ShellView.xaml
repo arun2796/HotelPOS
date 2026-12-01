@@ -42,7 +42,7 @@
           </Border>
           <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
             <TextBlock Text="HotelPOS" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource Brush.SidebarTextActive}" />
-            <TextBlock Text="{Binding RestaurantName}" FontSize="12" Foreground="{DynamicResource Brush.SidebarTextMuted}"
+            <TextBlock Text="{Binding RestaurantName}" FontSize="11" ToolTip="{Binding RestaurantName}" Foreground="{DynamicResource Brush.SidebarTextMuted}"
                        TextTrimming="CharacterEllipsis" />
           </StackPanel>
         </Grid>
@@ -193,7 +193,7 @@
                        TextTrimming="CharacterEllipsis" ToolTip="{Binding PageDescription}" />
           </StackPanel>
 
-          <controls:SearchBox Grid.Column="1" Width="240" Margin="12,0" VerticalAlignment="Center" IsReadOnly="True"
+          <controls:SearchBox Grid.Column="1" Width="{Binding TopBarSearchWidth}" Margin="12,0" VerticalAlignment="Center" IsReadOnly="True"
                               Command="{Binding OpenPaletteCommand}" Placeholder="Search or jump to…" ShortcutHint="Ctrl K"
                               AutomationProperties.Name="Search (Ctrl+K)" AutomationProperties.AutomationId="TopBarSearch" />
 

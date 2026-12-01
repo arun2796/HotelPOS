@@ -379,7 +379,7 @@ public class SeatGroupProductionApiTests : IClassFixture<ApiFactory>
             hub.On<OrderCreatedEvent>(HubEvents.OrderCreated, e => queue.Enqueue($"ordercreated:{e.OrderId}"));
             hub.On<OrderProgressEvent>(HubEvents.OrderPreparing, e => queue.Enqueue($"preparing:{e.OrderId}"));
             hub.On<OrderProgressEvent>(HubEvents.OrderReady, e => queue.Enqueue($"ready:{e.OrderId}"));
-            await hub.StartAsync();
+            await hub.StartReadyAsync();
             await hub.InvokeAsync<DateTime>(HubMethods.Ping);
             return hub;
         }
@@ -426,7 +426,7 @@ public class SeatGroupProductionApiTests : IClassFixture<ApiFactory>
         seen["LIVE-MANAGER"].Should().NotContain(e => e == $"ticket:{ab.Id}:{KitchenOrderStatus.Ready}", "an offline screen hears nothing");
 
         // on reconnecting it reloads from the server (the same read every screen does) and sees the true state of each group
-        await managerScreen.StartAsync();
+        await managerScreen.StartReadyAsync();
         await managerScreen.InvokeAsync<DateTime>(HubMethods.Ping);
         var reconciled = await GetJsonAsync<OrderDetailDto>(await _factory.CreateAuthenticatedClientAsync("manager1", ApiFactory.DemoPassword), $"/api/orders/{order.Id}");
         reconciled.SeatGroups.Single(g => g.SeatCode == "LVA+B").KitchenStatus.Should().Be(KitchenOrderStatus.Ready);

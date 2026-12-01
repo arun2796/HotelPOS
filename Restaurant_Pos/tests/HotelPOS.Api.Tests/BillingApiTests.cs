@@ -61,8 +61,8 @@ public class BillingApiTests : IClassFixture<ApiFactory>
         var completed = new TaskCompletionSource<PaymentCompletedEvent>(TaskCreationOptions.RunContinuationsAsynchronously);
         cashierHub.On<BillRequestedEvent>(HubEvents.BillRequested, e => requested.TrySetResult(e));
         waiterHub.On<PaymentCompletedEvent>(HubEvents.PaymentCompleted, e => completed.TrySetResult(e));
-        await cashierHub.StartAsync();
-        await waiterHub.StartAsync();
+        await cashierHub.StartReadyAsync();
+        await waiterHub.StartReadyAsync();
 
         var order = await ServedOrderAsync("T05", "Chicken Biryani");
         var bill = await RequestBillAsync(order.Id);

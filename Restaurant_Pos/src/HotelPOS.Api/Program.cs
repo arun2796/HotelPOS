@@ -132,9 +132,6 @@ app.UseStaticFiles(new StaticFileOptions
     OnPrepareResponse = context => context.Context.Response.Headers.CacheControl = "no-cache",
 });
 
-// Phase 18: the browser client lives under /app (framework files, index.html, css); API routes are untouched.
-app.UseBlazorFrameworkFiles("/app");
-app.UseStaticFiles();
 
 app.UseMiddleware<LoginRateLimitingMiddleware>();
 app.UseAuthentication();
@@ -147,8 +144,6 @@ app.UseMiddleware<IdempotencyMiddleware>();
 app.MapControllers();
 app.MapHub<RestaurantHub>(HubRoutes.Restaurant);
 app.MapHealthChecks("/health", ApiServiceRegistration.HealthCheckOptions).AllowAnonymous();
-// Registered last and limited to /app/** so no API, hub, media or update route is ever shadowed.
-app.MapFallbackToFile("/app/{*path:nonfile}", "app/index.html").AllowAnonymous();
 
 try
 {

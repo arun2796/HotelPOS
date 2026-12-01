@@ -1,3 +1,5 @@
+using HotelPOS.Contracts.Common;
+
 namespace HotelPOS.Desktop.Services.Configuration;
 
 public static class ApiUrl
@@ -30,6 +32,12 @@ public static class ApiUrl
         if (!string.IsNullOrEmpty(uri.Query) || !string.IsNullOrEmpty(uri.Fragment))
         {
             error = "The server address must not contain '?' or '#'.";
+            return false;
+        }
+
+        if (uri.Scheme == Uri.UriSchemeHttp && !LocalNetwork.IsLocalNetworkHost(uri.Host))
+        {
+            error = "Plain http is only allowed on the restaurant's own network. Use https:// for this address.";
             return false;
         }
 

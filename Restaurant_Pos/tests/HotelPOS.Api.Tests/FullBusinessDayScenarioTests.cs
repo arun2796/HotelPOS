@@ -20,6 +20,7 @@ using Xunit;
 namespace HotelPOS.Api.Tests;
 
 // Scenario H: End-to-end full business day flow across all implemented features (HPOS-F001..F006 & HPOS-005).
+[Collection(BackupCollection.Name)]
 public sealed class FullBusinessDayScenarioTests : IClassFixture<ApiFactory>
 {
     private readonly ApiFactory _factory;

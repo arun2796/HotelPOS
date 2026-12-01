@@ -67,7 +67,7 @@ public class MenuApiTests : IClassFixture<ApiFactory>
         await using var hub = _factory.CreateHubConnection(manager.AccessToken);
         var changed = new TaskCompletionSource<MenuChangedEvent>(TaskCreationOptions.RunContinuationsAsynchronously);
         hub.On<MenuChangedEvent>(HubEvents.MenuChanged, e => changed.TrySetResult(e));
-        await hub.StartAsync();
+        await hub.StartReadyAsync();
 
         var kitchen = await _factory.CreateAuthenticatedClientAsync("kitchen1", ApiFactory.DemoPassword);
         var item = (await GetMenuAsync(kitchen)).Items.First(i => i.Name == "Gobi Manchurian");

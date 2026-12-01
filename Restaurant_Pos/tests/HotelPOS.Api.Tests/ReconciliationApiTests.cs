@@ -16,6 +16,7 @@ namespace HotelPOS.Api.Tests;
 // One complete restaurant transaction on an empty database (this class has its own, so the day starts at zero and the
 // cash drawer at a known float of 1 000): an order with three seat groups, a discount, a split, part and mixed payments,
 // a refund, then the day-end figures reconciled against the bills and the payments.
+[Collection(BackupCollection.Name)]
 public class ReconciliationApiTests : IClassFixture<ApiFactory>
 {
     private const int Cash = 1;

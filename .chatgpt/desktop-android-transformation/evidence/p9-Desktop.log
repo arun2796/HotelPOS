@@ -1,0 +1,19 @@
+Test run for C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\bin\Debug\net10.0-windows\HotelPOS.Desktop.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.91]     HotelPOS.Desktop.Tests.EndToEnd.ConnectionResilienceTests.ServerOutage_ClientReportsIt_ReconnectsAutomatically_AndResyncs [SKIP]
+  Skipped HotelPOS.Desktop.Tests.EndToEnd.ConnectionResilienceTests.ServerOutage_ClientReportsIt_ReconnectsAutomatically_AndResyncs [1 ms]
+[xUnit.net 00:00:00.91]     HotelPOS.Desktop.Tests.Rendering.LiveFlowScreenshots.CashierAndAdminFlow_AgainstTheRunningApi [SKIP]
+  Skipped HotelPOS.Desktop.Tests.Rendering.LiveFlowScreenshots.CashierAndAdminFlow_AgainstTheRunningApi [1 ms]
+[xUnit.net 00:05:33.39]     HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.AllScreens_RenderWithoutXamlOrBindingErrors [FAIL]
+  Failed HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.AllScreens_RenderWithoutXamlOrBindingErrors [3 m]
+  Error Message:
+   System.TimeoutException : Rendering timed out after 180s while executing '73-customers' (phase 'yield-loaded', active 24ms). Completed 146 pass(es); slowest: [33-manager-approval=3106ms, 38-cashier-workspace-1366-collapsed-dark=2640ms, 66-gst-returns-dark=2494ms, 60d-force-close-shift-1920=2159ms, 60b-force-close-shift=2130ms].
+  Stack Trace:
+     at HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.WpfUiThread.Run(Func`1 body, RenderDiagnostics diagnostics) in C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\Rendering\ScreenRenderingTests.cs:line 984
+   at HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.RunOnUiThread(Func`1 body, RenderDiagnostics diagnostics) in C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\Rendering\ScreenRenderingTests.cs:line 995
+   at HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.AllScreens_RenderWithoutXamlOrBindingErrors() in C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\Rendering\ScreenRenderingTests.cs:line 117
+   at System.RuntimeMethodHandle.InvokeMethod(ObjectHandleOnStack target, Void** arguments, ObjectHandleOnStack sig, BOOL isConstructor, ObjectHandleOnStack result)
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.RuntimeMethodInfo.Invoke(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+
+Failed!  - Failed:     1, Passed:   541, Skipped:     2, Total:   544, Duration: 5 m 32 s - HotelPOS.Desktop.Tests.dll (net10.0)

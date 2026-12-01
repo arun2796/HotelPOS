@@ -65,7 +65,7 @@ The server listens on both **5000 (plain HTTP, for Windows terminals)** and **50
 `configure-server.ps1` writes the Kestrel endpoints, creates the LAN certificate (or uses the `.pfx` you give with
 `-CertificatePath` / `-CertificatePassword`) and opens both ports. On re-runs the existing certificate is kept. HSTS is
 sent on the HTTPS endpoint only; there is no redirect from 5000 to 5001, so terminals on plain HTTP keep working.
-Phones and tablets use `https://<server>:5001/app` (home-screen install and offline cache only work over HTTPS).
+The Android app can use either port; use `https://<server>:5001` when the devices should talk TLS.
 Distributing the root CA to the devices is unchanged (step 4 below). Steps 1-3 are what the installer already did;
 they remain here for renewing the certificate or for doing it by hand.
 
@@ -96,8 +96,4 @@ they remain here for renewing the certificate or for doing it by hand.
    - Windows terminals: `HotelPOS-Client-Setup.exe /CERT=\\server\share\hotelpos-root-ca.cer` (or
      `certutil -addstore Root hotelpos-root-ca.cer`), then Administration → This Terminal → `https://<server>:5001`.
    - Android phones/tablets: copy the `.cer` to the device → Settings → Security → *Install a certificate* →
-     *CA certificate*. Then open `https://<server>:5001/app` in Chrome and *Add to Home screen*.
-   - iPhone/iPad: open the `.cer` (AirDrop, mail or a web link) → Settings → *Profile Downloaded* → Install → then
-     Settings → General → About → *Certificate Trust Settings* → enable full trust. Open `https://<server>:5001/app`
-     in Safari → Share → *Add to Home Screen*.
-   The browser client is served by the API itself (same address, path `/app`); no extra port or server is needed.
+     *CA certificate*. Then enter `https://<server>:5001` as the server address in the HotelPOS Staff app.

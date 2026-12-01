@@ -1,0 +1,16 @@
+Test run for C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Api.Tests\bin\Debug\net10.0\HotelPOS.Api.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:03:06.10]     HotelPOS.Api.Tests.Phase27ApiTests.StockLedger_RecordsEveryMovement_AndWasteNeedsAReason [FAIL]
+  Failed HotelPOS.Api.Tests.Phase27ApiTests.StockLedger_RecordsEveryMovement_AndWasteNeedsAReason [247 ms]
+  Error Message:
+   Expected envelope.Success to be True because Table O01 is no longer available. The latest status has been loaded., but found False.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.BooleanAssertions`1.BeTrue(String because, Object[] becauseArgs)
+   at HotelPOS.Api.Tests.Phase27ApiTests.PostAsync[T](HttpClient client, String url, Object body) in C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Api.Tests\Phase27ApiTests.cs:line 337
+   at HotelPOS.Api.Tests.Phase27ApiTests.StockLedger_RecordsEveryMovement_AndWasteNeedsAReason() in C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Api.Tests\Phase27ApiTests.cs:line 204
+--- End of stack trace from previous location ---
+
+Failed!  - Failed:     1, Passed:   268, Skipped:     0, Total:   269, Duration: 3 m 56 s - HotelPOS.Api.Tests.dll (net10.0)

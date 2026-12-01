@@ -254,6 +254,20 @@ public class KitchenBoardTests : TestContext
         await Services.GetRequiredService<WebRealtimeClient>().StopAsync();
     }
 
+
+    // Phase 6 layout export (see Support/LayoutExport): the board, and the board with a ticket's detail pane open.
+    [Fact]
+    public async Task LayoutExport_Board_AndTicketDetail()
+    {
+        var page = await RenderBoardAsync(Board());
+        page.WaitForAssertion(() => page.FindAll(".kds-kpis .kpi-value").Count.Should().BeGreaterThan(0));
+        HotelPOS.Client.Tests.Support.LayoutExport.Save("kitchen-board", page.Markup);
+
+        await page.Find("article[data-ticket='2'] .ticket-top").ClickAsync(new MouseEventArgs());
+        page.WaitForAssertion(() => page.Find("[data-testid=ticket-detail]").Should().NotBeNull());
+        HotelPOS.Client.Tests.Support.LayoutExport.Save("kitchen-ticket-detail", page.Markup);
+        await Services.GetRequiredService<WebRealtimeClient>().StopAsync();
+    }
     [Fact]
     public async Task TappingATicket_OpensTheDetailWithoutPrices_AndCloseHidesIt()
     {

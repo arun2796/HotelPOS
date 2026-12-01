@@ -1,0 +1,12 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  HotelPOS.Contracts -> C:\a-personal\Project\HotelPOS\Restaurant_Pos\src\HotelPOS.Contracts\bin\Debug\net10.0\HotelPOS.Contracts.dll
+  HotelPOS.Domain -> C:\a-personal\Project\HotelPOS\Restaurant_Pos\src\HotelPOS.Domain\bin\Debug\net10.0\HotelPOS.Domain.dll
+  HotelPOS.LicenseGenerator -> C:\a-personal\Project\HotelPOS\Restaurant_Pos\tools\HotelPOS.LicenseGenerator\bin\Debug\net10.0\HotelPOS.LicenseGenerator.dll
+  HotelPOS.Domain.Tests -> C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Domain.Tests\bin\Debug\net10.0\HotelPOS.Domain.Tests.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:03.37

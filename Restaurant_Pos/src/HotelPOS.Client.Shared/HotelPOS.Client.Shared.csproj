@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Razor">
 
-  <!-- Phase 19: the staff client's pages, components and services, shared by the browser host (HotelPOS.Web,
-       served under /app) and the Android host (HotelPOS.Android, .NET MAUI Blazor Hybrid). Hosts supply
+  <!-- The staff client's pages, components and services, used by the Android host (HotelPOS.Android, .NET MAUI Blazor Hybrid).
+       Hosts supply
        IClientHost, ISessionTransport, IBrowserStorage and an HttpClient; everything else lives here. -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -10,7 +10,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <SupportedPlatform Include="browser" />
     <InternalsVisibleTo Include="HotelPOS.Client.Tests" />
   </ItemGroup>
 

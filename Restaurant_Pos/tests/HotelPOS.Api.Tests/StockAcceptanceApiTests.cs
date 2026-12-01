@@ -68,7 +68,7 @@ public class StockAcceptanceApiTests : IClassFixture<ApiFactory>
             var hub = _factory.CreateHubConnection(login.AccessToken);
             var name = role;
             hub.On<MenuChangedEvent>(HubEvents.MenuChanged, _ => changes.AddOrUpdate(name, 1, (_, n) => n + 1));
-            await hub.StartAsync();
+            await hub.StartReadyAsync();
             await hub.InvokeAsync<DateTime>(HubMethods.Ping);
             screens.Add(hub);
             changes[name] = 0;

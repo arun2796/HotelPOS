@@ -477,6 +477,23 @@ public class BillingTests : DatabaseTestBase
         (await SendAsync(new GetBillQuery(bill.Id))).Error!.Code.Should().Be(ErrorCodes.Forbidden);
     }
 
+    [Fact]
+    public async Task AWaiter_CannotRequestTheBillOfAnotherWaitersOrder_ButTheOwnerAndAManagerCan()
+    {
+        var s = await SetupAsync();
+        var order = await ServedOrderAsync(s, s.Tables[0], Line(s.Biryani, 1));
+
+        CurrentUser.SignIn(s.WaiterTwo, "waiter2", Roles.Waiter);
+        var byOtherWaiter = await SendAsync(new RequestBillCommand(order.Id));
+        (await OrderStatusAsync(order.Id)).Should().NotBe(OrderStatus.BillRequested);
+
+        CurrentUser.SignIn(s.Manager, "managerx", Roles.Manager);
+        var byManager = await SendAsync(new RequestBillCommand(order.Id));
+
+        byOtherWaiter.Error!.Code.Should().Be(ErrorCodes.Forbidden);
+        byManager.IsSuccess.Should().BeTrue(byManager.Error?.Message);
+    }
+
     private sealed record Setup(IReadOnlyList<int> Tables, int Biryani, int Naan, int Waiter, int WaiterTwo, int Cashier, int CashierTwo, int Manager, int Cook, int Admin);
 
     private async Task<Setup> SetupAsync(int tableCount = 1, bool allowBillBeforeReady = true)

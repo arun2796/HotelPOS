@@ -1,0 +1,127 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  HotelPOS.Contracts -> C:\a-personal\Project\HotelPOS\Restaurant_Pos\src\HotelPOS.Contracts\bin\Debug\net10.0\HotelPOS.Contracts.dll
+  HotelPOS.Domain -> C:\a-personal\Project\HotelPOS\Restaurant_Pos\src\HotelPOS.Domain\bin\Debug\net10.0\HotelPOS.Domain.dll
+  HotelPOS.Application -> C:\a-personal\Project\HotelPOS\Restaurant_Pos\src\HotelPOS.Application\bin\Debug\net10.0\HotelPOS.Application.dll
+  HotelPOS.Infrastructure -> C:\a-personal\Project\HotelPOS\Restaurant_Pos\src\HotelPOS.Infrastructure\bin\Debug\net10.0\HotelPOS.Infrastructure.dll
+  HotelPOS.Api -> C:\a-personal\Project\HotelPOS\Restaurant_Pos\src\HotelPOS.Api\bin\Debug\net10.0\HotelPOS.Api.dll
+C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Api.Tests\StaffClientFlowTests.cs(86,94): warning CS8602: Dereference of a possibly null reference. [C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Api.Tests\HotelPOS.Api.Tests.csproj]
+  HotelPOS.Api.Tests -> C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Api.Tests\bin\Debug\net10.0\HotelPOS.Api.Tests.dll
+Test run for C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Api.Tests\bin\Debug\net10.0\HotelPOS.Api.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:48.90]     HotelPOS.Api.Tests.DayEndApiTests.DayEnd_OverHttp_PrecheckRunLockReopenRerun [FAIL]
+[xUnit.net 00:00:48.95]     [Test Class Cleanup Failure (HotelPOS.Api.Tests.DayEndApiTests)] System.ObjectDisposedException
+[xUnit.net 00:00:48.99]     HotelPOS.Api.Tests.PrePaymentBillingAndIdempotencyApiTests.ScenarioD_RequestBill_ProducesCompletePrePaymentBill_WithGstParcelAndPreviewPrint [FAIL]
+[xUnit.net 00:00:48.99]     HotelPOS.Api.Tests.PrePaymentBillingAndIdempotencyApiTests.ScenarioE_RequestBillIdempotency_RecoversCommittedBillAfterUnacknowledgedResponse_AndRejectsPayloadMismatch [FAIL]
+[xUnit.net 00:00:49.00]     HotelPOS.Api.Tests.PrePaymentBillingAndIdempotencyApiTests.ScenarioE_ConcurrentBillRequests_AndHostRestart_NeverCreateDuplicateBills_AndRecoverOriginal [FAIL]
+[xUnit.net 00:00:49.00]     [Test Class Cleanup Failure (HotelPOS.Api.Tests.PrePaymentBillingAndIdempotencyApiTests)] System.ObjectDisposedException
+  Failed HotelPOS.Api.Tests.DayEndApiTests.DayEnd_OverHttp_PrecheckRunLockReopenRerun [1 ms]
+  Error Message:
+   System.ObjectDisposedException : Cannot access a disposed object.
+Object name: 'IServiceProvider'.
+  Stack Trace:
+     at Microsoft.Extensions.DependencyInjection.ServiceLookup.ThrowHelper.ThrowObjectDisposedException()
+   at Microsoft.Extensions.DependencyInjection.ServiceProvider.GetService(ServiceIdentifier serviceIdentifier, ServiceProviderEngineScope serviceProviderEngineScope)
+   at Microsoft.Extensions.DependencyInjection.ServiceProvider.GetService(Type serviceType)
+   at Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService(IServiceProvider provider, Type serviceType)
+   at Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService[T](IServiceProvider provider)
+   at Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory`1.ConfigureHostBuilder(IHostBuilder hostBuilder)
+   at Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory`1.StartServer()
+   at Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory`1.get_Services()
+   at HotelPOS.Api.Tests.Support.ApiFactory.InitializeAsync() in C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Api.Tests\Support\ApiFactory.cs:line 70
+  Failed HotelPOS.Api.Tests.DayEndApiTests.DayEnd_OverHttp_PrecheckRunLockReopenRerun [1 ms]
+  Error Message:
+   [Test Class Cleanup Failure (HotelPOS.Api.Tests.DayEndApiTests)]: System.ObjectDisposedException : Cannot access a disposed object.
+Object name: 'IServiceProvider'.
+  Stack Trace:
+     at Microsoft.Extensions.DependencyInjection.ServiceLookup.ThrowHelper.ThrowObjectDisposedException()
+   at Microsoft.Extensions.DependencyInjection.ServiceProvider.GetService(ServiceIdentifier serviceIdentifier, ServiceProviderEngineScope serviceProviderEngineScope)
+   at Microsoft.Extensions.DependencyInjection.ServiceProvider.GetService(Type serviceType)
+   at Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService(IServiceProvider provider, Type serviceType)
+   at Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService[T](IServiceProvider provider)
+   at Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.CreateScope(IServiceProvider provider)
+   at Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.CreateAsyncScope(IServiceProvider provider)
+   at HotelPOS.Api.Tests.Support.ApiFactory.DisposeAsync() in C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Api.Tests\Support\ApiFactory.cs:line 77
+  Failed HotelPOS.Api.Tests.PrePaymentBillingAndIdempotencyApiTests.ScenarioD_RequestBill_ProducesCompletePrePaymentBill_WithGstParcelAndPreviewPrint [1 ms]
+  Error Message:
+   System.ObjectDisposedException : Cannot access a disposed object.
+Object name: 'IServiceProvider'.
+  Stack Trace:
+     at Microsoft.Extensions.DependencyInjection.ServiceLookup.ThrowHelper.ThrowObjectDisposedException()
+   at Microsoft.Extensions.DependencyInjection.ServiceProvider.GetService(ServiceIdentifier serviceIdentifier, ServiceProviderEngineScope serviceProviderEngineScope)
+   at Microsoft.Extensions.DependencyInjection.ServiceProvider.GetService(Type serviceType)
+   at Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService(IServiceProvider provider, Type serviceType)
+   at Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService[T](IServiceProvider provider)
+   at Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory`1.ConfigureHostBuilder(IHostBuilder hostBuilder)
+   at Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory`1.StartServer()
+   at Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory`1.get_Services()
+   at HotelPOS.Api.Tests.Support.ApiFactory.InitializeAsync() in C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Api.Tests\Support\ApiFactory.cs:line 70
+  Failed HotelPOS.Api.Tests.PrePaymentBillingAndIdempotencyApiTests.ScenarioE_RequestBillIdempotency_RecoversCommittedBillAfterUnacknowledgedResponse_AndRejectsPayloadMismatch [1 ms]
+  Error Message:
+   System.ObjectDisposedException : Cannot access a disposed object.
+Object name: 'IServiceProvider'.
+  Stack Trace:
+     at Microsoft.Extensions.DependencyInjection.ServiceLookup.ThrowHelper.ThrowObjectDisposedException()
+   at Microsoft.Extensions.DependencyInjection.ServiceProvider.GetService(ServiceIdentifier serviceIdentifier, ServiceProviderEngineScope serviceProviderEngineScope)
+   at Microsoft.Extensions.DependencyInjection.ServiceProvider.GetService(Type serviceType)
+   at Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService(IServiceProvider provider, Type serviceType)
+   at Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService[T](IServiceProvider provider)
+   at Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory`1.ConfigureHostBuilder(IHostBuilder hostBuilder)
+   at Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory`1.StartServer()
+   at Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory`1.get_Services()
+   at HotelPOS.Api.Tests.Support.ApiFactory.InitializeAsync() in C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Api.Tests\Support\ApiFactory.cs:line 70
+  Failed HotelPOS.Api.Tests.PrePaymentBillingAndIdempotencyApiTests.ScenarioE_ConcurrentBillRequests_AndHostRestart_NeverCreateDuplicateBills_AndRecoverOriginal [1 ms]
+  Error Message:
+   System.ObjectDisposedException : Cannot access a disposed object.
+Object name: 'IServiceProvider'.
+  Stack Trace:
+     at Microsoft.Extensions.DependencyInjection.ServiceLookup.ThrowHelper.ThrowObjectDisposedException()
+   at Microsoft.Extensions.DependencyInjection.ServiceProvider.GetService(ServiceIdentifier serviceIdentifier, ServiceProviderEngineScope serviceProviderEngineScope)
+   at Microsoft.Extensions.DependencyInjection.ServiceProvider.GetService(Type serviceType)
+   at Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService(IServiceProvider provider, Type serviceType)
+   at Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService[T](IServiceProvider provider)
+   at Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory`1.ConfigureHostBuilder(IHostBuilder hostBuilder)
+   at Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory`1.StartServer()
+   at Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory`1.get_Services()
+   at HotelPOS.Api.Tests.Support.ApiFactory.InitializeAsync() in C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Api.Tests\Support\ApiFactory.cs:line 70
+  Failed HotelPOS.Api.Tests.PrePaymentBillingAndIdempotencyApiTests.ScenarioD_RequestBill_ProducesCompletePrePaymentBill_WithGstParcelAndPreviewPrint [1 ms]
+  Error Message:
+   [Test Class Cleanup Failure (HotelPOS.Api.Tests.PrePaymentBillingAndIdempotencyApiTests)]: System.ObjectDisposedException : Cannot access a disposed object.
+Object name: 'IServiceProvider'.
+  Stack Trace:
+     at Microsoft.Extensions.DependencyInjection.ServiceLookup.ThrowHelper.ThrowObjectDisposedException()
+   at Microsoft.Extensions.DependencyInjection.ServiceProvider.GetService(ServiceIdentifier serviceIdentifier, ServiceProviderEngineScope serviceProviderEngineScope)
+   at Microsoft.Extensions.DependencyInjection.ServiceProvider.GetService(Type serviceType)
+   at Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService(IServiceProvider provider, Type serviceType)
+   at Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService[T](IServiceProvider provider)
+   at Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.CreateScope(IServiceProvider provider)
+   at Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.CreateAsyncScope(IServiceProvider provider)
+   at HotelPOS.Api.Tests.Support.ApiFactory.DisposeAsync() in C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Api.Tests\Support\ApiFactory.cs:line 77
+  Failed HotelPOS.Api.Tests.PrePaymentBillingAndIdempotencyApiTests.ScenarioE_RequestBillIdempotency_RecoversCommittedBillAfterUnacknowledgedResponse_AndRejectsPayloadMismatch [1 ms]
+  Error Message:
+   [Test Class Cleanup Failure (HotelPOS.Api.Tests.PrePaymentBillingAndIdempotencyApiTests)]: System.ObjectDisposedException : Cannot access a disposed object.
+Object name: 'IServiceProvider'.
+  Stack Trace:
+     at Microsoft.Extensions.DependencyInjection.ServiceLookup.ThrowHelper.ThrowObjectDisposedException()
+   at Microsoft.Extensions.DependencyInjection.ServiceProvider.GetService(ServiceIdentifier serviceIdentifier, ServiceProviderEngineScope serviceProviderEngineScope)
+   at Microsoft.Extensions.DependencyInjection.ServiceProvider.GetService(Type serviceType)
+   at Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService(IServiceProvider provider, Type serviceType)
+   at Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService[T](IServiceProvider provider)
+   at Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.CreateScope(IServiceProvider provider)
+   at Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.CreateAsyncScope(IServiceProvider provider)
+   at HotelPOS.Api.Tests.Support.ApiFactory.DisposeAsync() in C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Api.Tests\Support\ApiFactory.cs:line 77
+  Failed HotelPOS.Api.Tests.PrePaymentBillingAndIdempotencyApiTests.ScenarioE_ConcurrentBillRequests_AndHostRestart_NeverCreateDuplicateBills_AndRecoverOriginal [1 ms]
+  Error Message:
+   [Test Class Cleanup Failure (HotelPOS.Api.Tests.PrePaymentBillingAndIdempotencyApiTests)]: System.ObjectDisposedException : Cannot access a disposed object.
+Object name: 'IServiceProvider'.
+  Stack Trace:
+     at Microsoft.Extensions.DependencyInjection.ServiceLookup.ThrowHelper.ThrowObjectDisposedException()
+   at Microsoft.Extensions.DependencyInjection.ServiceProvider.GetService(ServiceIdentifier serviceIdentifier, ServiceProviderEngineScope serviceProviderEngineScope)
+   at Microsoft.Extensions.DependencyInjection.ServiceProvider.GetService(Type serviceType)
+   at Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService(IServiceProvider provider, Type serviceType)
+   at Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService[T](IServiceProvider provider)
+   at Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.CreateScope(IServiceProvider provider)
+   at Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.CreateAsyncScope(IServiceProvider provider)
+   at HotelPOS.Api.Tests.Support.ApiFactory.DisposeAsync() in C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Api.Tests\Support\ApiFactory.cs:line 77
+
+Failed!  - Failed:     8, Passed:   264, Skipped:     0, Total:   272, Duration: 1 m 45 s - HotelPOS.Api.Tests.dll (net10.0)

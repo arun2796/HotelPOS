@@ -1,6 +1,6 @@
 # 09 — HotelPOS Staff: the Android app for waiters and the kitchen
 
-The Android app shows the same screens as the browser client (`http(s)://<server>/app`, see [01 § 5a](01-installation.md)):
+The Android app (there is no browser client) shows these screens:
 Tables, Table details, Order builder and My orders for waiters; Station, Kitchen Display and Completed for the kitchen.
 Use the app when staff should have an icon and a full-screen experience without certificates, or when the phones are
 the restaurant's own. Cashiers, managers and administrators keep the Windows client.
