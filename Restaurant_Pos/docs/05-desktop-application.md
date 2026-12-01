@@ -303,12 +303,10 @@ copy 2. Reports has Export Excel and Save PDF, Audit Log has Export Excel; Close
   SHA-256, closes and lets the installer replace it; HotelPOS starts again by itself (Windows asks for administrator
   permission).
 
-## 11. Browser client (Phase 18)
+## 11. Companion Android app
 
-`src/HotelPOS.Web` is the companion to this desktop application for devices that cannot run WPF: waiters on phones
-(Tables, Table details, Order Builder, My orders) and kitchen staff on tablets (Station, Kitchen Display, Completed).
-It is served by the API under `/app`, reuses the same contracts, routes, events and permissions, and keeps the
-desktop's rules (option-group Min/Max, quantities and guests 1–99, notes ≤ 500, idempotency keys reused on retries,
-drafts per table on the device, same status colours). Browser sessions keep the access token in memory and the refresh
-token in an HttpOnly cookie (`/api/auth/web/*`); the device registers itself as `WEB-WAITER-xxxxxx` or
-`WEB-KITCHEN-xxxxxx`. Billing, cash, reports, administration and all printing remain here, on Windows.
+Waiters (phones) and kitchen staff (tablets) use the **HotelPOS Staff** Android app, which reuses the same contracts,
+routes, events and permissions and keeps the desktop's rules (option-group Min/Max, quantities and guests 1–99, notes
+≤ 500, idempotency keys reused on retries, drafts per table on the device, same status colours). The device registers
+itself under Administration → Devices. Billing, cash, reports, administration and all printing remain here, on Windows.
+The earlier browser client (Phase 18) has been removed. See [ops/09](ops/09-android-app.md).

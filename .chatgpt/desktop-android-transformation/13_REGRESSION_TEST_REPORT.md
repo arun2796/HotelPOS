@@ -8,3 +8,20 @@ Evidence: `evidence/baseline-test.utf8.log`, `evidence/api-baseline.log`, `evide
 | Api.Tests | 265 | 2 | BL-1, BL-2 (see 05). In the parallel sln run 44 failed — contention, not reproducible |
 | Application.Tests | pending | | first run hung >10 min |
 | Desktop.Tests | pending | | WPF `wpftmp` InitializeComponent errors seen in sln-level build (known glitch per memory) |
+
+## Phase 2 gate (Web/PWA removal) — 2026-12-01, Debug
+Evidence: `evidence/p2-api.log`, `p2-client.log`, `p2-android-build.log`.
+| Check | Result |
+|---|---|
+| `dotnet build src/HotelPOS.Android -c Debug` | 0 warnings, 0 errors |
+| `dotnet build src/HotelPOS.Desktop` + `tests/HotelPOS.Desktop.Tests` | succeeded (Desktop tests not re-run: no Web dependency, source unchanged) |
+| Client.Tests (shared Android UI) | 268/268 pass |
+| Api.Tests | 262/263 pass; `OrdersApiTests.CreateSubmitAppendCancel_PublishesEveryEventToOtherTerminals` failed once under full-suite load (SignalR events missing) and passed 3/3 in isolation → **FLK-1**, carried to Phase 3 (missed real-time events) |
+| Api.Tests count 267 → 263 | −6 `WebAuthTests`, −1 `AppRoutes` theory data replaced; +2 `TheBrowserCookieSignInEndpoints_AreGone`, hosting guard now 9 cases |
+| `dotnet list package --vulnerable --include-transitive` | only `AngleSharp 1.3.0` (Moderate, test-only `Client.Tests`); no src/tools advisories |
+| grep `HotelPOS.Web|WebAssembly|UseBlazorFramework|CookieSessionTransport|auth/web` in src/tests/tools | only 2 historical comments (ShellServices.cs, WebUiFixTests.cs) + intentional guard tests |
+
+### Baseline defects resolved in Phase 2
+- **BL-1** fixed: `TableChairOrderAcceptanceTests` now expects `Table A - Bill A - Chairs 1,3 - Order #n` (current `/api/print/kot` format).
+- **BL-2** root cause found: `BackupService.Gate` is a process-wide static (correct in production); parallel test hosts collided → "A backup is already running" → Day End 422 (Scenario H) and a cascade of `ObjectDisposedException` in `CashApiTests`. Fixed in tests by `[Collection(BackupCollection.Name)]` on the 5 Day-End/backup classes (`Support/BackupCollection.cs`). No product change.
+- Stale-build trap: `src/HotelPOS.Api/bin/**/*.staticwebassets.*.json` still pointed at `src/HotelPOS.Web/wwwroot` after removal (all tests failed with `DirectoryNotFoundException`). Cleaned the ignored bin/obj outputs; a fresh clone is unaffected.

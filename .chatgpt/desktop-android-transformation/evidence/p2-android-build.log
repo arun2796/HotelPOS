@@ -1,0 +1,15 @@
+  Determining projects to restore...
+  Restored c:\a-personal\Project\HotelPOS\Restaurant_Pos\src\HotelPOS.Android\HotelPOS.Android.csproj (in 1.42 sec).
+  2 of 3 projects are up-to-date for restore.
+  HotelPOS.Contracts -> C:\a-personal\Project\HotelPOS\Restaurant_Pos\src\HotelPOS.Contracts\bin\Debug\net10.0\HotelPOS.Contracts.dll
+  HotelPOS.Client.Shared -> c:\a-personal\Project\HotelPOS\Restaurant_Pos\src\HotelPOS.Client.Shared\bin\Debug\net10.0\HotelPOS.Client.Shared.dll
+  HotelPOS.Android -> c:\a-personal\Project\HotelPOS\Restaurant_Pos\src\HotelPOS.Android\bin\Debug\net10.0-android\HotelPOS.Android.dll
+  HotelPOS.Contracts -> C:\a-personal\Project\HotelPOS\Restaurant_Pos\src\HotelPOS.Contracts\bin\Debug\net10.0\HotelPOS.Contracts.dll
+  HotelPOS.Client.Shared -> c:\a-personal\Project\HotelPOS\Restaurant_Pos\src\HotelPOS.Client.Shared\bin\Debug\net10.0\HotelPOS.Client.Shared.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:06:40.05
+exit=0

@@ -38,8 +38,8 @@ public static class ClientHostExtensions
         : host.Resolve(imageUrl).ToString();
 }
 
-/// <summary>How sign-in, refresh and sign-out travel to the server. The browser uses the cookie endpoints
-/// (/api/auth/web/*); the Android app the token endpoints (/api/auth/*) with the refresh token in SecureStorage.</summary>
+/// <summary>How sign-in, refresh and sign-out travel to the server. The Android app uses the token endpoints
+/// (/api/auth/*) with the refresh token kept in SecureStorage.</summary>
 public interface ISessionTransport
 {
     Task<ApiResult<LoginResponse>> SignInAsync(LoginRequest request, CancellationToken cancellationToken);
@@ -50,7 +50,7 @@ public interface ISessionTransport
     Task SignOutAsync(CancellationToken cancellationToken);
 }
 
-/// <summary>Where the Android app keeps the refresh token (SecureStorage). The browser has no such store: the cookie is the store.</summary>
+/// <summary>Where the Android app keeps the refresh token (SecureStorage). </summary>
 public interface ISecureTokenStore
 {
     ValueTask<string?> GetRefreshTokenAsync();

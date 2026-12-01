@@ -17,6 +17,7 @@ using Npgsql;
 
 namespace HotelPOS.Api.Tests;
 
+[Collection(BackupCollection.Name)]
 public class OperationsApiTests : IClassFixture<ApiFactory>
 {
     private readonly ApiFactory _factory;

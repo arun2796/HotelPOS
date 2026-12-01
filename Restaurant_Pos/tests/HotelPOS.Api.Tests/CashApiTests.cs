@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.SignalR.Client;
 
 namespace HotelPOS.Api.Tests;
 
+[Collection(BackupCollection.Name)]
 public class CashApiTests : IClassFixture<ApiFactory>
 {
     private readonly ApiFactory _factory;

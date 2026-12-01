@@ -42,19 +42,16 @@ Responsibilities:
 The desktop app contains **no business rules** beyond UI conveniences (e.g. computing a provisional cart
 total for display). The server recalculates everything.
 
-### Browser client (Phase 18)
+### Staff client for waiters and kitchen (Android)
 
-`src/HotelPOS.Web` is a Blazor WebAssembly progressive web app for waiters (phones) and kitchen staff (tablets). The
-API serves it from `/app` (same origin: no CORS), so it calls the same REST routes, the same policies and the same
-`RestaurantHub` as the desktop; it shares `HotelPOS.Contracts` for DTOs, event names and permissions. Its only
-backend additions are `POST /api/auth/web/login|refresh|logout` (refresh token in an HttpOnly cookie) and the
-static hosting lines in `Program.cs`. Billing, management and printing stay on the WPF client. See
-`docs/phases/phase-18-web-clients-waiter-kitchen.md`.
-
-Since Phase 19 the pages live in `src/HotelPOS.Client.Shared` (a Razor class library) with two hosts: the browser
-(`HotelPOS.Web`, served at `/app`) and the Android app **HotelPOS Staff** (`src/HotelPOS.Android`, .NET MAUI Blazor
-Hybrid, package `com.hotelpos.staff`). The app keeps its refresh token in Android SecureStorage and uses the existing
-`/api/auth/login|refresh|logout`; the browser keeps the cookie flow. See `docs/phases/phase-19-android-app.md`.
+The product has exactly two clients: the WPF desktop and the Android app **HotelPOS Staff**
+(`src/HotelPOS.Android`, .NET MAUI Blazor Hybrid, package `com.hotelpos.staff`). The waiter and kitchen pages live in
+`src/HotelPOS.Client.Shared` (a Razor class library) and call the same REST routes, policies and `RestaurantHub` as the
+desktop, sharing `HotelPOS.Contracts` for DTOs, event names and permissions. The app keeps its refresh token in Android
+SecureStorage and uses `/api/auth/login|refresh|logout`. Billing, management and printing stay on the WPF client. The
+former Blazor WebAssembly/PWA host (`HotelPOS.Web`, served at `/app`) and the cookie endpoints `/api/auth/web/*` were
+removed in the Desktop & Android transformation (see `.chatgpt/desktop-android-transformation/`); historical phase
+documents under `docs/phases/` still describe the removed browser client.
 
 ## 2. Network layout and addressing
 

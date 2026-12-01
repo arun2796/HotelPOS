@@ -7,7 +7,7 @@ Statuses: NOT STARTED · ANALYZED · IN PROGRESS · IMPLEMENTED · BUILD VERIFIE
 | P1.2 | Baseline build & tests at `8a758a1` | AUTOMATED TEST VERIFIED (2 baseline failures logged) |
 | P1.3 | Web removal impact analysis (02) | ANALYZED |
 | P1.4 | Re-verify prior audit findings against current source | NOT STARTED |
-| P2.1 | Remove Web project, API wiring, WebAuth, WASM packages, docs | NOT STARTED |
+| P2.1 | Remove Web project, API wiring, WebAuth, WASM packages, docs | AUTOMATED TEST VERIFIED (Android Debug build OK; Api 262/263 + 1 load-flaky FLK-1; Client 268/268). Device not verified |
 | P3.1–P3.8 | Security items (see 06 SEC-*) | NOT STARTED |
 | P3.9 | CI workflow (build, test, vuln gate) | NOT STARTED |
 | P4 | Design system | NOT STARTED |

@@ -14,6 +14,7 @@ namespace HotelPOS.Api.Tests;
 
 // Its own database (class fixture): closing the real current business day must not affect the other API tests.
 // Day End takes a real pg_dump backup; without the PostgreSQL client tools the test returns early.
+[Collection(BackupCollection.Name)]
 public class DayEndApiTests : IClassFixture<ApiFactory>
 {
     private readonly ApiFactory _factory;

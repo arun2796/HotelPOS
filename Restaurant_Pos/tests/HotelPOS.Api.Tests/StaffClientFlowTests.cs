@@ -21,21 +21,21 @@ namespace HotelPOS.Api.Tests;
 /// web pages call — browser sign-in, table map, occupy, create + submit with an Idempotency-Key (and its replay),
 /// kitchen list and accept, order status back to the waiter — with nothing but the existing API.
 /// </summary>
-public class WebFlowTests : IClassFixture<ApiFactory>
+public class StaffClientFlowTests : IClassFixture<ApiFactory>
 {
     private readonly ApiFactory _factory;
 
-    public WebFlowTests(ApiFactory factory)
+    public StaffClientFlowTests(ApiFactory factory)
     {
         _factory = factory;
         _factory.ResetRateLimiter();
     }
 
     [Fact]
-    public async Task WaiterPhone_OrdersThroughTheWebSignIn_AndTheKitchenTabletSeesTheTicket()
+    public async Task WaiterPhone_OrdersThroughTheStaffSignIn_AndTheKitchenTabletSeesTheTicket()
     {
-        using var waiter = await WebClientAsync("waiter1", "WEB-WAITER-FLOW01", DeviceType.Waiter);
-        using var kitchen = await WebClientAsync("kitchen1", "WEB-KITCHEN-FLOW01", DeviceType.Kitchen);
+        using var waiter = await StaffClientAsync("waiter1", "WEB-WAITER-FLOW01", DeviceType.Waiter);
+        using var kitchen = await StaffClientAsync("kitchen1", "WEB-KITCHEN-FLOW01", DeviceType.Kitchen);
 
         // Table map and menu, as the Tables and Order Builder pages load them.
         var map = (await (await waiter.GetAsync("/api/tables")).ReadEnvelopeAsync<TableMapDto>()).Data!;
@@ -76,14 +76,13 @@ public class WebFlowTests : IClassFixture<ApiFactory>
         (await waiter.PostAsync($"/api/kitchen/orders/{ticket.Id}/start", null)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
-    private async Task<HttpClient> WebClientAsync(string username, string deviceName, DeviceType type)
+    private async Task<HttpClient> StaffClientAsync(string username, string deviceName, DeviceType type)
     {
         var client = _factory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
-        var login = await client.PostAsJsonAsync("/api/auth/web/login",
+        var login = await client.PostAsJsonAsync("/api/auth/login",
             new LoginRequest { Username = username, Password = ApiFactory.DemoPassword, DeviceName = deviceName, DeviceType = type }, PosJson.Options);
         var body = await login.ReadEnvelopeAsync<LoginResponse>();
         body.Success.Should().BeTrue(body.Message);
-        body.Data!.RefreshToken.Should().BeEmpty();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", body.Data.AccessToken);
         return client;
     }

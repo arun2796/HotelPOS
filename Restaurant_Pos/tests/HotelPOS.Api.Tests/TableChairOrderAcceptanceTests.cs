@@ -88,7 +88,7 @@ public class TableChairOrderAcceptanceTests : IClassFixture<ApiFactory>
         }
 
         var kot = (await (await waiter.GetAsync($"/api/print/kot/{order1.Tickets[0].Id}")).ReadEnvelopeAsync<KitchenTicketDocument>()).Data!;
-        kot.KotHeader.Should().StartWith($"Table A - Chairs 1,3 - Order #{order1.OrderNumber}");
+        kot.KotHeader.Should().StartWith($"Table A - Bill A - Chairs 1,3 - Order #{order1.OrderNumber}");
 
         // 2. Waiter 2 (manager) opens a separate independent order on free Chair 2
         var p2Resp = await PostJsonAsync(manager, $"/api/tables/{tableA.Id}/orders", new CreateTableOrderRequest
