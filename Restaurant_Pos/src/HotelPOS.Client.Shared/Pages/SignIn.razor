@@ -1,0 +1,186 @@
+@page "/signin"
+@layout EmptyLayout
+@implements IDisposable
+@inject WebAuthState Auth
+@inject DeviceIdentity Device
+@inject WebRealtimeClient Realtime
+@inject WebApiClient Api
+@inject NavigationManager Navigation
+@inject IClientHost Host
+
+<PageTitle>Sign in · HotelPOS</PageTitle>
+
+@* Phase 21 W7 restyle: same fields, same calls (api/system/info, WebAuthState.SignInAsync), same device-type choice. *@
+<div class="signin">
+    <div class="card signin-card">
+        <div class="signin-hero" aria-hidden="true">
+            <span class="signin-mark"><Icon Name="utensils" Size="40" /></span>
+        </div>
+        <div class="signin-brand">@(_restaurant ?? "HotelPOS")</div>
+        <h1 class="signin-title">Sign in</h1>
+
+        @if (!string.IsNullOrEmpty(Auth.SessionEndedReason))
+        {
+            <div class="banner warning">@Auth.SessionEndedReason</div>
+        }
+        @if (!string.IsNullOrEmpty(_error))
+        {
+            <div class="banner error" role="alert">@_error</div>
+        }
+
+        <div class="field">
+            <span>This device is used by</span>
+            <Segmented Items="DeviceTypes" Selected="@_type.ToString()" SelectedChanged="SetTypeAsync" />
+        </div>
+
+        <EditForm Model="this" OnValidSubmit="SubmitAsync">
+            <label class="field">
+                <span>Username</span>
+                @* oninput, not onchange: the Sign in button enables while the field still has focus. *@
+                <input class="input" @bind="_username" @bind:event="oninput" autocomplete="username" autocapitalize="none" inputmode="text" />
+            </label>
+            <label class="field">
+                <span>Password</span>
+                <span class="input-wrap">
+                    <input class="input" type="@(_showPassword ? "text" : "password")" data-testid="password" @bind="_password" @bind:event="oninput" autocomplete="current-password" />
+                    <button type="button" class="input-eye" data-testid="toggle-password" aria-label="@(_showPassword ? "Hide password" : "Show password")" aria-pressed="@(_showPassword ? "true" : "false")" @onclick="() => _showPassword = !_showPassword">
+                        <Icon Name="@(_showPassword ? "ban" : "circle")" Size="18" />
+                    </button>
+                </span>
+            </label>
+            <button type="submit" class="btn primary block lg" disabled="@(_busy || string.IsNullOrWhiteSpace(_username) || string.IsNullOrWhiteSpace(_password))">
+                @(_busy ? "Signing in…" : "Sign in")
+            </button>
+        </EditForm>
+
+        <div class="signin-foot">
+            <span class="muted small">Terminal <b data-testid="signin-device">@_deviceName</b></span>
+            <StatusBadge Display="ServerDisplay" />
+        </div>
+        @if (Host.CanChangeServer)
+        {
+            <div class="signin-server" data-testid="signin-server">
+                @if (Host.IsConfigured)
+                {
+                    <div class="muted small signin-server-url" data-testid="server-address">@Host.ServerBase.ToString().TrimEnd('/')</div>
+                }
+                <a class="btn block" href="server" data-testid="change-server">
+                    <Icon Name="swap" Size="18" /> Change server
+                </a>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    [SupplyParameterFromQuery] public string? ReturnUrl { get; set; }
+
+    private static readonly IReadOnlyList<TabItem> DeviceTypes = new[] { new TabItem(nameof(DeviceType.Waiter), "Waiter"), new TabItem(nameof(DeviceType.Kitchen), "Kitchen") };
+
+    private readonly CancellationTokenSource _dispose = new();
+    private string _username = string.Empty;
+    private string _password = string.Empty;
+    private string? _error;
+    private bool _busy;
+    private bool _showPassword;
+    private DeviceType _type = DeviceType.Waiter;
+    private string _deviceName = string.Empty;
+    private string? _restaurant;
+    private bool? _serverOnline;
+
+    private StatusDisplay ServerDisplay => _serverOnline switch
+    {
+        true => new StatusDisplay("Server online", StatusTone.Success, "check"),
+        false => new StatusDisplay("Server unreachable", StatusTone.Danger, "wifi-off"),
+        _ => new StatusDisplay("Checking the server…", StatusTone.Neutral, "refresh"),
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Auth.IsSignedIn)
+        {
+            Navigation.NavigateTo(ReturnUrl ?? string.Empty, replace: true);
+            return;
+        }
+
+        _type = await Device.GetPreferredTypeAsync();
+        _deviceName = await Device.GetOrCreateNameAsync(_type);
+        if (!Host.IsConfigured)
+        {
+            _serverOnline = false;
+            return;
+        }
+
+        try
+        {
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(_dispose.Token);
+            cts.CancelAfter(TimeSpan.FromSeconds(5));
+            var info = await Api.GetAsync<SystemInfoDto>("api/system/info", cts.Token);
+            if (info.Success && info.Data is { } data)
+            {
+                _restaurant = data.RestaurantName;
+                _serverOnline = true;
+            }
+            else
+            {
+                _serverOnline = false;
+            }
+        }
+        catch (OperationCanceledException) when (!_dispose.IsCancellationRequested)
+        {
+            _serverOnline = false;
+        }
+        catch (OperationCanceledException)
+        {
+            // Disposing while navigating away (for example to the Server page).
+        }
+    }
+
+    private Task SetTypeAsync(string key) => SetTypeAsync(Enum.Parse<DeviceType>(key));
+
+    // Where to go after signing in: the return URL, unless it belongs to the other role's app (a kitchen user must not land on
+    // the waiter's home, nor a waiter on the kitchen board).
+    internal static string Destination(IReadOnlyList<string>? roles, string? returnUrl)
+    {
+        var target = returnUrl ?? string.Empty;
+        var kitchenOnly = roles is { Count: > 0 } && roles.All(r => string.Equals(r, "Kitchen", StringComparison.OrdinalIgnoreCase));
+        var kitchenPage = target.TrimStart('/').StartsWith("kitchen", StringComparison.OrdinalIgnoreCase);
+        return kitchenOnly && !kitchenPage ? "kitchen" : !kitchenOnly && kitchenPage ? string.Empty : target;
+    }
+
+    private async Task SetTypeAsync(DeviceType type)
+    {
+        _type = type;
+        await Device.SetPreferredTypeAsync(type);
+        _deviceName = await Device.GetOrCreateNameAsync(type);
+    }
+
+    private async Task SubmitAsync()
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            var result = await Auth.SignInAsync(_username.Trim(), _password, _deviceName, _type);
+            if (!result.Success)
+            {
+                _error = result.Message;
+                return;
+            }
+
+            await Realtime.StartAsync();
+            // A password set by an administrator must be replaced first; the server allows nothing else until then.
+            Navigation.NavigateTo(result.Data?.User.MustChangePassword == true ? "change-password" : Destination(result.Data?.User.Roles, ReturnUrl), replace: true);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    public void Dispose()
+    {
+        _dispose.Cancel();
+        _dispose.Dispose();
+    }
+}

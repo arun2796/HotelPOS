@@ -4,6 +4,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using HotelPOS.Contracts.Admin;
 using HotelPOS.Contracts.Enums;
+using HotelPOS.Contracts.Realtime;
+using HotelPOS.Desktop.Modules.Common;
 using HotelPOS.Desktop.Services.Api;
 using HotelPOS.Desktop.Services.Navigation;
 using HotelPOS.Desktop.Services.Ui;
@@ -24,7 +26,6 @@ public sealed partial class SettingItemViewModel : ObservableObject
 
     public string Key { get; }
 
-    /// <summary>"KitchenWarnMinutes" -> "Kitchen warn minutes".</summary>
     public string DisplayName => Humanize(Key);
 
     public string? Description { get; }
@@ -78,26 +79,67 @@ public sealed partial class SettingItemViewModel : ObservableObject
     }
 }
 
-/// <summary>Admin: restaurant settings stored on the server (name, invoice details, thresholds...).</summary>
-public sealed partial class SettingsViewModel : ObservableObject, INavigationAware, IRefreshable
+// One row of the "Notifications" section: a kind of notification with its two per-terminal switches.
+public sealed partial class NotificationPreferenceItemViewModel : ObservableObject
+{
+    private readonly NotificationPreferences _preferences;
+
+    public NotificationPreferenceItemViewModel(NotificationKind kind, NotificationPreferences preferences)
+    {
+        _preferences = preferences;
+        Kind = kind;
+        var current = preferences.Get(kind);
+        _toast = current.Toast;
+        _sound = current.Sound;
+    }
+
+    public NotificationKind Kind { get; }
+
+    public string Label => NotificationPreferenceDefaults.Label(Kind);
+
+    [ObservableProperty]
+    private bool _toast;
+
+    [ObservableProperty]
+    private bool _sound;
+
+    partial void OnToastChanged(bool value) => _preferences.Set(Kind, value, Sound);
+
+    partial void OnSoundChanged(bool value) => _preferences.Set(Kind, Toast, value);
+}
+
+public sealed partial class SettingsViewModel : ViewModelBase, INavigationAware, IRefreshable
 {
     private readonly IAdminSettingsApi _api;
     private readonly INotificationService _notifications;
 
-    public SettingsViewModel(IAdminSettingsApi api, INotificationService notifications)
+    public SettingsViewModel(IAdminSettingsApi api, INotificationService notifications, NotificationPreferences preferences)
     {
         _api = api;
         _notifications = notifications;
+        foreach (var kind in NotificationPreferenceDefaults.AllKinds)
+        {
+            Notifications.Add(new NotificationPreferenceItemViewModel(kind, preferences));
+        }
     }
 
     public ObservableCollection<SettingItemViewModel> Items { get; } = new();
 
-    [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
-    private bool _isBusy;
+    // The same items under their headings (SettingSections), which the side navigation jumps to.
+    public ObservableCollection<SettingGroupViewModel> Groups { get; } = new();
 
+    // Headings for the side navigation: the groups, then the per-terminal Notifications section.
+    public ObservableCollection<string> Sections { get; } = new();
+
+    // The heading the side navigation has selected; the view scrolls to it. A deep link (Phase 21 A7) asks for one
+    // before the list is loaded, so the request is applied once the sections exist.
     [ObservableProperty]
-    private string? _errorMessage;
+    private string? _selectedSection;
+
+    public string? RequestedSection { get; set; }
+
+    // Per-terminal toast and sound choices (Phase 20.2); saved as soon as a box is ticked, not by "Save changes".
+    public ObservableCollection<NotificationPreferenceItemViewModel> Notifications { get; } = new();
 
     public Task OnNavigatedToAsync(object? parameter) => LoadAsync();
 
@@ -108,31 +150,38 @@ public sealed partial class SettingsViewModel : ObservableObject, INavigationAwa
     public Task RefreshAsync() => Items.Any(i => i.IsDirty) ? Task.CompletedTask : LoadAsync();
 
     [RelayCommand]
-    private async Task LoadAsync()
+    private Task LoadAsync() => ExecuteAsync(async () =>
     {
-        IsBusy = true;
-        ErrorMessage = null;
-        try
+        var settings = await FetchAsync(_api.GetAllAsync());
+        if (settings is null)
         {
-            var result = await _api.GetAllAsync();
-            if (!result.Success || result.Data is null)
-            {
-                ErrorMessage = result.Message;
-                return;
-            }
+            return;
+        }
 
-            Items.Clear();
-            // MenuVersion is maintained by the system; it is not an admin setting.
-            foreach (var dto in result.Data.Where(s => s.Key != SettingKeys.MenuVersion))
-            {
-                Items.Add(new SettingItemViewModel(dto));
-            }
-        }
-        finally
+        Items.Clear();
+        // MenuVersion is maintained by the system; it is not an admin setting.
+        foreach (var dto in settings.Where(s => s.Key != SettingKeys.MenuVersion))
         {
-            IsBusy = false;
+            Items.Add(new SettingItemViewModel(dto));
         }
-    }
+
+        Groups.Clear();
+        Sections.Clear();
+        foreach (var group in SettingSections.Group(Items))
+        {
+            Groups.Add(group);
+            Sections.Add(group.Name);
+        }
+
+        Sections.Add(SettingSections.Notifications);
+        if (RequestedSection is { } requested)
+        {
+            RequestedSection = null;
+            SelectedSection = Sections.FirstOrDefault(s => s == requested);
+        }
+    });
+
+    protected override void OnBusyChanged() => SaveCommand.NotifyCanExecuteChanged();
 
     private bool CanSave() => !IsBusy;
 
@@ -151,8 +200,7 @@ public sealed partial class SettingsViewModel : ObservableObject, INavigationAwa
             item.Error = null;
         }
 
-        IsBusy = true;
-        try
+        await ExecuteAsync(async () =>
         {
             var result = await _api.UpdateAsync(new UpdateSettingsRequest
             {
@@ -186,10 +234,6 @@ public sealed partial class SettingsViewModel : ObservableObject, INavigationAwa
             }
 
             ErrorMessage = result.Message;
-        }
-        finally
-        {
-            IsBusy = false;
-        }
+        });
     }
 }

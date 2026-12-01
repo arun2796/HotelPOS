@@ -1,0 +1,25 @@
+@* Phase 21 W4: the sticky cart summary under the menu, one compact row: item count, estimated total and the button that opens
+   the review sheet (the confirm-before-send step). Guests, line pictures and notes live in the review sheet. *@
+
+<div class="cart cart-bar" data-testid="cart-bar">
+    <div class="cart-bar-row">
+        <div class="cart-bar-main">
+            <h2>Order · @TextFormat.Count(Cart.ItemCount, "item")</h2>
+            <div class="cart-total-wrap">
+                <span class="muted small">Total</span>
+                <b class="cart-total num-tab">@Cart.ApproxTotal.ToString("N2")</b>
+            </div>
+        </div>
+        <button type="button" class="btn primary lg" data-testid="cart-review" disabled="@(Cart.IsEmpty || Busy)" @onclick="OnReview"><Icon Name="receipt" /> @ReviewLabel</button>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public OrderComposer Cart { get; set; } = new();
+
+    [Parameter] public string ReviewLabel { get; set; } = "Review order";
+
+    [Parameter] public bool Busy { get; set; }
+
+    [Parameter] public EventCallback OnReview { get; set; }
+}

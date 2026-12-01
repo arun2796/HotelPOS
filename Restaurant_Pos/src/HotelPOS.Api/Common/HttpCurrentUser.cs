@@ -3,10 +3,10 @@ using System.Security.Claims;
 using HotelPOS.Application.Common.Interfaces;
 using HotelPOS.Application.Common.Security;
 using HotelPOS.Contracts.Common;
+using HotelPOS.Contracts.Security;
 
 namespace HotelPOS.Api.Common;
 
-/// <summary>Reads the caller's identity from the JWT claims and the device headers.</summary>
 public sealed class HttpCurrentUser : ICurrentUser
 {
     private readonly IHttpContextAccessor _accessor;
@@ -62,4 +62,24 @@ public sealed class HttpCurrentUser : ICurrentUser
     public string? CorrelationId => Context?.TraceIdentifier;
 
     public bool IsInRole(string role) => Principal?.IsInRole(role) == true;
+
+    public bool HasPermission(string permission)
+    {
+        if (string.Equals(permission, Permissions.KitchenOperate, StringComparison.Ordinal))
+        {
+            // HPOS-F002: Never bypass KitchenOperate via Admin role; require an explicit claim from Kitchen/Manager.
+            return Principal?.HasClaim(c => c.Type == PosClaimTypes.Permission && string.Equals(c.Value, permission, StringComparison.Ordinal)) == true;
+        }
+
+        if (string.Equals(permission, Permissions.KitchenView, StringComparison.Ordinal))
+        {
+            return IsInRole(Contracts.Security.Roles.Admin)
+                || Principal?.HasClaim(c => c.Type == PosClaimTypes.Permission
+                    && (string.Equals(c.Value, Permissions.KitchenView, StringComparison.Ordinal)
+                        || string.Equals(c.Value, Permissions.KitchenOperate, StringComparison.Ordinal))) == true;
+        }
+
+        return IsInRole(Contracts.Security.Roles.Admin)
+            || Principal?.HasClaim(c => c.Type == PosClaimTypes.Permission && string.Equals(c.Value, permission, StringComparison.Ordinal)) == true;
+    }
 }

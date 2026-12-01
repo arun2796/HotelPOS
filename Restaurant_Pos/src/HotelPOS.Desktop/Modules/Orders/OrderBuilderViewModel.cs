@@ -1,0 +1,1235 @@
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Globalization;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using HotelPOS.Contracts.Admin;
+using HotelPOS.Contracts.Common;
+using HotelPOS.Contracts.Enums;
+using HotelPOS.Contracts.Floor;
+using HotelPOS.Contracts.Menu;
+using HotelPOS.Contracts.Orders;
+using HotelPOS.Contracts.Security;
+using HotelPOS.Desktop.Modules.Billing;
+using HotelPOS.Desktop.Modules.Common;
+using HotelPOS.Desktop.Services.Api;
+using HotelPOS.Desktop.Services.Auth;
+using HotelPOS.Desktop.Services.Configuration;
+using HotelPOS.Desktop.Services.Menu;
+using HotelPOS.Desktop.Services.Navigation;
+using HotelPOS.Desktop.Services.Orders;
+using HotelPOS.Desktop.Services.Ui;
+
+namespace HotelPOS.Desktop.Modules.Orders;
+
+public sealed record OrderBuilderContext(
+    int? TableId,
+    string TableCode,
+    OrderBuilderMode Mode,
+    int GuestCount,
+    int? OrderId = null,
+    int? OrderNumber = null,
+    OrderType OrderType = OrderType.DineIn);
+
+public sealed partial class MenuTileViewModel : ObservableObject
+{
+    public MenuTileViewModel(MenuEntryDto item, string priceText)
+    {
+        Item = item;
+        PriceText = priceText;
+    }
+
+    public MenuEntryDto Item { get; }
+
+    public string Name => Item.Name;
+
+    public string PriceText { get; }
+
+    public bool IsSoldOut => !Item.IsAvailable;
+
+    // What is left of a counted item, as the waiter and cashier read it on the tile ("Only 4 left" when it is running low).
+    public StockStatus StockState => StockStatusRules.For(Item.StockMode, Item.StockRemaining, Item.IsAvailable, Item.ReorderLevel);
+
+    public bool ShowLowStock => StockState == StockStatus.Low;
+
+    public bool ShowStockCount => StockState == StockStatus.Available && Item.StockRemaining is not null;
+
+    public string StockCountText => Item.StockRemaining is { } left
+        ? (Item.StockMode == StockTrackingMode.Approximate ? $"About {left} left" : StockState == StockStatus.Low ? $"Only {left} left" : $"{left} left")
+        : string.Empty;
+
+    public bool HasModifiers => Item.ModifierGroupIds.Count > 0;
+
+    // An item sold in several portions: its tile opens the picker with the Portion group first.
+    public bool HasPortions => Item.Portions.Count > 1;
+
+    public string PortionsText => HasPortions ? $"{Item.Portions.Count} portions" : string.Empty;
+
+    // Presentation only (Phase 17): the cached picture file for the tile, loaded after the tile is shown.
+    [ObservableProperty]
+    private string? _imageFile;
+
+    // Favourites (Phase 20.7): pinned on this terminal; the tile's star shows it.
+    [ObservableProperty]
+    private bool _isPinned;
+}
+
+public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAware
+{
+    // Pseudo-category id of the "Favourites" chip (never a real category id).
+    public const int FavouritesCategoryId = -1;
+
+    public const string FavouritesName = "★ Favourites";
+
+    // How many most-ordered items the Favourites chip adds after the pinned ones, and how many counters we keep.
+    public const int MostOrderedCount = 8;
+
+    public const int MaxTrackedItems = 200;
+
+        public static readonly IReadOnlyList<string> QuickNotes = new[]
+    {
+        "Less spicy", "Extra spicy", "No onion", "No garlic", "Less oil", "Jain",
+    };
+
+    private readonly IMenuCache _menuCache;
+    private readonly IFloorApi? _floorApi;
+    private readonly IOrdersApi _ordersApi;
+    private readonly ISystemApi _systemApi;
+    private readonly ILocalDraftStore _drafts;
+    private readonly IOrderSubmitter _submitter;
+    private readonly INavigationService _navigation;
+    private readonly IDialogService _dialogs;
+    private readonly INotificationService _notifications;
+    private readonly IUserPreferences _preferences;
+    private readonly IBillingApi? _billingApi;
+    private readonly IAuthSession? _session;
+    private OrderBuilderContext _context = new(0, string.Empty, OrderBuilderMode.NewOrder, 1);
+    private string _orderRowVersion = string.Empty;
+    private Guid? _pendingKey;
+    private string _currency = string.Empty;
+    // Nothing is saved until the stored draft has been restored, or opening the page would overwrite it.
+    private bool _restoring = true;
+
+    public OrderBuilderViewModel(
+        IMenuCache menuCache,
+        IOrdersApi ordersApi,
+        ISystemApi systemApi,
+        ILocalDraftStore drafts,
+        IOrderSubmitter submitter,
+        INavigationService navigation,
+        IDialogService dialogs,
+        INotificationService notifications,
+        IUserPreferences preferences,
+        IFloorApi? floorApi = null,
+        IBillingApi? billingApi = null,
+        IAuthSession? session = null)
+    {
+        _floorApi = floorApi;
+        _billingApi = billingApi;
+        _session = session;
+        _menuCache = menuCache;
+        _ordersApi = ordersApi;
+        _systemApi = systemApi;
+        _drafts = drafts;
+        _submitter = submitter;
+        _navigation = navigation;
+        _dialogs = dialogs;
+        _notifications = notifications;
+        _preferences = preferences;
+        Cart.CollectionChanged += (_, _) => OnCartChanged();
+    }
+
+    public ObservableCollection<MenuCategoryDto> Categories { get; } = new();
+
+    public ObservableCollection<MenuTileViewModel> Items { get; } = new();
+
+    public ObservableCollection<CartItemViewModel> Cart { get; } = new();
+
+    public IReadOnlyList<string> Notes => QuickNotes;
+
+    [ObservableProperty]
+    private MenuCategoryDto? _selectedCategory;
+
+    // Search-as-you-type over item name and code, across the whole menu (Phase 20.7).
+    [ObservableProperty]
+    private string _searchText = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(GuestText), nameof(GuestInputText))]
+    private int _guestCount = 1;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SendCommand), nameof(SaveDraftCommand))]
+    private bool _isSending;
+
+    [ObservableProperty]
+    private string? _connectionBanner;
+
+    [ObservableProperty]
+    private ModifierPickerViewModel? _picker;
+
+    [ObservableProperty]
+    private CartItemViewModel? _noteTarget;
+
+    [ObservableProperty]
+    private string _noteText = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Title), nameof(IsDelivery), nameof(IsTakeaway), nameof(IsDineIn), nameof(CanChangeGuests), nameof(BillOnSend), nameof(SendText), nameof(IsPackedOrder), nameof(ShowParcelControls), nameof(ShowForTable))]
+    private OrderType _orderType = OrderType.DineIn;
+
+    [ObservableProperty]
+    private string _customerName = string.Empty;
+
+    [ObservableProperty]
+    private string _customerPhone = string.Empty;
+
+    [ObservableProperty]
+    private string _deliveryAddress = string.Empty;
+
+    [ObservableProperty]
+    private string _deliveryNotes = string.Empty;
+
+    [ObservableProperty]
+    private bool _isDeliveryDetailsOpen;
+
+    public const string WholeTable = "Whole table";
+
+    // Seats of the table (and of any table merged into it): "4A".."4D". The captain picks one before tapping dishes.
+    public ObservableCollection<string> SeatChoices { get; } = new() { WholeTable };
+
+    [ObservableProperty]
+    private string _selectedSeat = WholeTable;
+
+    // While on, every dish tapped is added as a parcel (packed to take away, with its packaging charge).
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ParcelModeText))]
+    private bool _isParcelMode;
+
+    public string ParcelModeText => IsParcelMode ? "PARCEL ✓ ON" : "PARCEL";
+
+    [RelayCommand]
+    private void ToggleParcelMode() => IsParcelMode = !IsParcelMode;
+
+    // Seats offered = the guests the waiter entered (2 guests at a 4-seater: seats A and B), never more than the table has.
+    public bool HasSeats => SeatPicks.Count > 1;
+
+    private List<string> _allSeatCodes = new();
+
+    // The admin sets a table's seats (and merged tables add theirs): that is as many guests as can sit.
+    private int MaxGuests => IsDineIn && _allSeatCodes.Count > 0 ? _allSeatCodes.Count : 99;
+
+    private void RebuildSeatPicks()
+    {
+        if (_allSeatCodes.Count == 0)
+        {
+            return;
+        }
+
+        var keep = SeatPicks.Where(p => p.IsOn).Select(p => p.Code).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var shown = _allSeatCodes.Take(Math.Clamp(GuestCount, 1, _allSeatCodes.Count)).ToList();
+        SeatPicks.Clear();
+        foreach (var seat in shown)
+        {
+            var pick = new SeatPickViewModel(seat) { IsOn = keep.Contains(seat) };
+            pick.PropertyChanged += (sender, args) =>
+            {
+                if (args.PropertyName == nameof(SeatPickViewModel.IsOn))
+                {
+                    OnSeatPickChanged(sender as SeatPickViewModel);
+                }
+            };
+            SeatPicks.Add(pick);
+        }
+
+        RefreshSeatOwners();
+        OnSeatPickChanged();
+        OnPropertyChanged(nameof(HasSeats));
+    }
+
+    public bool HasForTableChoices => ForTableChoices.Count > 1;
+
+    public bool ShowForTable => IsTakeaway && Mode == OrderBuilderMode.NewOrder && HasForTableChoices;
+
+    private string? SeatForNewLine => SelectedSeat == WholeTable ? null : SelectedSeat;
+
+    // The seat chips: tap one seat and the next dishes are for it. None tapped means the whole table.
+    public ObservableCollection<SeatPickViewModel> SeatPicks { get; } = new();
+
+    public bool IsWholeTable => SeatPicks.All(p => !p.IsOn);
+
+    [RelayCommand]
+    private void ClearSeatPicks()
+    {
+        foreach (var pick in SeatPicks)
+        {
+            pick.IsOn = false;
+        }
+    }
+
+    private bool _adjustingSeats;
+
+    // The seat groups of dishes already sent for this order (loaded when dishes are added to it).
+    private IReadOnlyList<string> _serverSeatGroups = Array.Empty<string>();
+
+    // Tapping a seat chip toggles it on or off (supports multi-seat selection).
+    // Tapping a chair of an existing multi-seat group ("T01C+D") toggles that whole group.
+    private void OnSeatPickChanged(SeatPickViewModel? changed = null)
+    {
+        if (_adjustingSeats)
+        {
+            return;
+        }
+
+        _adjustingSeats = true;
+        try
+        {
+            if (changed is not null)
+            {
+                if (changed.IsOn)
+                {
+                    if (changed.OwnerGroup is { } owner)
+                    {
+                        foreach (var pick in SeatPicks.Where(p => p.OwnerGroup == owner))
+                        {
+                            pick.IsOn = true;
+                        }
+                    }
+                }
+                else if (changed.OwnerGroup is { } offGroup)
+                {
+                    foreach (var pick in SeatPicks.Where(p => p.OwnerGroup == offGroup))
+                    {
+                        pick.IsOn = false;
+                    }
+                }
+            }
+        }
+        finally
+        {
+            _adjustingSeats = false;
+        }
+
+        var on = SeatPicks.Where(p => p.IsOn).Select(p => p.Code).ToList();
+        SelectedSeat = on.Count == 0 ? WholeTable : SeatSelection.Join(on);
+        OnPropertyChanged(nameof(IsWholeTable));
+    }
+
+    // Marks every seat with the group it already belongs to, from the cart and from the dishes already on the order.
+    private void RefreshSeatOwners()
+    {
+        var owner = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var raw in _serverSeatGroups.Concat(Cart.Select(c => c.SeatCode ?? string.Empty)).Where(g => !string.IsNullOrWhiteSpace(g)))
+        {
+            var group = SeatSelection.Join(SeatSelection.Parse(raw));
+            foreach (var seat in SeatSelection.Parse(group))
+            {
+                owner.TryAdd(seat, group);
+            }
+        }
+
+        _adjustingSeats = true;
+        try
+        {
+            foreach (var pick in SeatPicks)
+            {
+                pick.OwnerGroup = owner.GetValueOrDefault(pick.Code);
+            }
+        }
+        finally
+        {
+            _adjustingSeats = false;
+        }
+    }
+
+    // Takeaway for a table already dining: the kitchen sees which table the parcel belongs to.
+    public ObservableCollection<string> ForTableChoices { get; } = new();
+
+    [ObservableProperty]
+    private string? _forTable;
+
+    public const string NoTable = "No table";
+
+    // A takeaway or delivery is packed to go: every dish is a parcel, so the Parcel switches are not offered.
+    public bool IsPackedOrder => OrderType != OrderType.DineIn;
+    public bool ShowParcelControls => !IsPackedOrder;
+
+    partial void OnOrderTypeChanged(OrderType value)
+    {
+        if (value == OrderType.DineIn)
+        {
+            return;
+        }
+
+        foreach (var line in Cart.Where(c => !c.IsParcel))
+        {
+            line.IsParcel = true;
+        }
+    }
+
+    public bool IsDineIn => OrderType == OrderType.DineIn;
+    public bool IsTakeaway => OrderType == OrderType.Takeaway;
+    public bool IsDelivery => OrderType == OrderType.Delivery;
+
+    public bool IsDeliveryComplete =>
+        !string.IsNullOrWhiteSpace(CustomerName) &&
+        !string.IsNullOrWhiteSpace(CustomerPhone) &&
+        !string.IsNullOrWhiteSpace(DeliveryAddress);
+
+    public string DeliverySummaryText => IsDeliveryComplete
+        ? $"{CustomerName} · {CustomerPhone}"
+        : "Add delivery details *";
+
+    [RelayCommand]
+    private void SelectOrderType(string? typeName)
+    {
+        if (Enum.TryParse<OrderType>(typeName, true, out var type))
+        {
+            OrderType = type;
+            if (type == OrderType.Delivery && !IsDeliveryComplete)
+            {
+                IsDeliveryDetailsOpen = true;
+            }
+        }
+    }
+
+    [RelayCommand]
+    private void OpenDeliveryDetails() => IsDeliveryDetailsOpen = true;
+
+    [RelayCommand]
+    private void CloseDeliveryDetails()
+    {
+        IsDeliveryDetailsOpen = false;
+        OnPropertyChanged(nameof(DeliverySummaryText));
+    }
+
+    public OrderBuilderMode Mode => _context.Mode;
+
+    public bool IsAppendMode => Mode == OrderBuilderMode.AppendItems;
+
+    public bool CanSaveDraft => !IsAppendMode;
+
+    // Guests only matter at a table: a takeaway customer just says what they want.
+    public bool CanChangeGuests => !IsAppendMode && IsDineIn;
+
+    // A takeaway is paid at the counter while the kitchen cooks: sending it also generates the bill.
+    public bool BillOnSend => Mode == OrderBuilderMode.NewOrder && IsTakeaway;
+
+    public string Title => Mode switch
+    {
+        OrderBuilderMode.AppendItems => $"{_context.TableCode} · Adding to order #{_context.OrderNumber}",
+        OrderBuilderMode.EditDraft => $"{_context.TableCode} · Draft order #{_context.OrderNumber}",
+        _ => OrderType switch
+        {
+            OrderType.Takeaway => string.IsNullOrEmpty(_context.TableCode) ? "Takeaway · New order" : $"{_context.TableCode} · Takeaway",
+            OrderType.Delivery => string.IsNullOrEmpty(_context.TableCode) ? "Delivery · New order" : $"{_context.TableCode} · Delivery",
+            _ => $"{_context.TableCode} · New order",
+        },
+    };
+
+    public string GuestText => GuestCount == 1 ? "1 guest" : $"{GuestCount} guests";
+
+    // The box the waiter types the number of guests into; anything that is not 1 to 99 is ignored until it is.
+    public string GuestInputText
+    {
+        get => GuestCount.ToString(CultureInfo.InvariantCulture);
+        set
+        {
+            if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var guests) && guests is >= 1 and <= 99)
+            {
+                if (guests > MaxGuests)
+                {
+                    ErrorMessage = $"This table has {MaxGuests} seats. Merge another table for a bigger party.";
+                    guests = MaxGuests;
+                    OnPropertyChanged(nameof(GuestInputText));
+                }
+
+                GuestCount = guests;
+            }
+        }
+    }
+
+    public int ItemCount => Cart.Sum(c => c.Quantity);
+
+    public decimal ApproxTotal => Cart.Sum(c => c.LineTotal);
+
+    public string SummaryText => ItemCount == 0
+        ? "Cart is empty"
+        : $"{ItemCount} item{(ItemCount == 1 ? string.Empty : "s")} · total {_currency}{ApproxTotal.ToString("N2", CultureInfo.CurrentCulture)}";
+
+    public string SendText => IsSending ? "Sending…" : IsAppendMode ? "Send added items" : BillOnSend ? "Bill & send to kitchen" : "Send to kitchen";
+
+    public bool IsCartEmpty => Cart.Count == 0;
+
+    public async Task OnNavigatedToAsync(object? parameter)
+    {
+        if (parameter is OrderBuilderContext context)
+        {
+            _context = context;
+            OrderType = context.OrderType;
+        }
+
+        GuestCount = Math.Max(1, _context.GuestCount);
+        OnPropertyChanged(string.Empty);
+
+        if (_menuCache.Menu is null)
+        {
+            await _menuCache.RefreshAsync();
+        }
+
+        var settings = await _systemApi.GetPublicSettingsAsync();
+        _currency = settings.Data?.FirstOrDefault(s => s.Key == SettingKeys.CurrencySymbol)?.Value ?? string.Empty;
+
+        BuildMenu();
+        _menuCache.Changed += OnMenuChanged;
+        await LoadSeatsAsync();
+        await RestoreAsync();
+    }
+
+    // The seats come from the floor map: this table's own plus those of the tables merged into it.
+    private async Task LoadSeatsAsync()
+    {
+        SeatChoices.Clear();
+        SeatChoices.Add(WholeTable);
+        _allSeatCodes = new List<string>();
+        SeatPicks.Clear();
+        SelectedSeat = WholeTable;
+        ForTableChoices.Clear();
+        ForTableChoices.Add(NoTable);
+        ForTable = NoTable;
+        var map = _floorApi is null ? null : await _floorApi.GetMapAsync();
+        if (map is { Success: true, Data: not null })
+        {
+            var tables = map.Data.Sections.SelectMany(s => s.Tables).ToList();
+            if (_context.TableId is { } tableId && OrderType == OrderType.DineIn)
+            {
+                foreach (var table in tables.Where(t => t.Id == tableId).Concat(tables.Where(t => t.MergedIntoTableId == tableId)))
+                {
+                    foreach (var seat in table.SeatCodes)
+                    {
+                        SeatChoices.Add(seat);
+                        _allSeatCodes.Add(seat);
+                    }
+                }
+            }
+
+            foreach (var table in tables.Where(t => t.Status is not (TableStatus.Available or TableStatus.OutOfService)).OrderBy(t => t.Code, StringComparer.OrdinalIgnoreCase))
+            {
+                ForTableChoices.Add(table.Code);
+            }
+        }
+
+        _serverSeatGroups = Array.Empty<string>();
+        await LoadServerSeatGroupsAsync();
+
+        RebuildSeatPicks();
+        OnPropertyChanged(nameof(HasSeats));
+        OnPropertyChanged(nameof(IsWholeTable));
+        OnPropertyChanged(nameof(HasForTableChoices));
+    }
+
+    // The seat groups the order already has on the server (another terminal may have added some since this screen opened).
+    private async Task LoadServerSeatGroupsAsync()
+    {
+        if (_context.OrderId is not { } existingOrderId || OrderType != OrderType.DineIn)
+        {
+            return;
+        }
+
+        var existing = await _ordersApi.GetAsync(existingOrderId);
+        if (existing.Success && existing.Data is not null)
+        {
+            _serverSeatGroups = existing.Data.SeatGroups.Select(g => g.SeatCode).ToList();
+        }
+    }
+
+    public void OnNavigatedFrom() => _menuCache.Changed -= OnMenuChanged;
+
+    partial void OnSelectedCategoryChanged(MenuCategoryDto? value) => ShowItems();
+
+    partial void OnSearchTextChanged(string value) => ShowItems();
+
+    partial void OnGuestCountChanged(int value)
+    {
+        RebuildSeatPicks();
+        SaveLocalDraft();
+    }
+
+    partial void OnIsSendingChanged(bool value) => OnPropertyChanged(nameof(SendText));
+
+    [RelayCommand]
+    private void AddItem(MenuTileViewModel? tile)
+    {
+        if (tile is null || tile.IsSoldOut)
+        {
+            return;
+        }
+
+        ErrorMessage = null;
+        if ((tile.HasModifiers || tile.HasPortions) && _menuCache.Menu is { } menu)
+        {
+            var groups = tile.Item.ModifierGroupIds
+                .Select(id => menu.ModifierGroups.FirstOrDefault(g => g.Id == id))
+                .Where(g => g is not null)
+                .Cast<MenuModifierGroupDto>();
+            Picker = new ModifierPickerViewModel(tile.Item, groups);
+            return;
+        }
+
+        // One price: the item's only portion (an older server sends none, then the item's price is used).
+        var portion = tile.Item.Portions.FirstOrDefault(p => p.IsDefault) ?? tile.Item.Portions.FirstOrDefault();
+        AddLine(new DraftLine
+        {
+            MenuItemId = tile.Item.Id,
+            Name = tile.Item.Name,
+            UnitPrice = portion?.Price ?? tile.Item.Price,
+            PortionId = portion?.Id,
+            PackagingCharge = tile.Item.PackagingCharge,
+            IsParcel = IsParcelMode || IsPackedOrder,
+            SeatCode = SeatForNewLine,
+        });
+    }
+
+    [RelayCommand]
+    private void ToggleParcel(CartItemViewModel? line)
+    {
+        if (line is not null && !IsPackedOrder)
+        {
+            line.IsParcel = !line.IsParcel;
+            OnCartChanged();
+        }
+    }
+
+    [RelayCommand]
+    private void ToggleOption(PickerOptionViewModel? option)
+    {
+        if (option is not null && Picker?.GroupOf(option) is { } group)
+        {
+            group.Toggle(option);
+            Picker.ErrorMessage = null;
+        }
+    }
+
+    [RelayCommand]
+    private void SelectPortion(PickerPortionViewModel? portion) => Picker?.Select(portion);
+
+    [RelayCommand]
+    private void PickerQuantity(string? delta)
+    {
+        if (Picker is not null && int.TryParse(delta, out var step))
+        {
+            Picker.Quantity = Math.Clamp(Picker.Quantity + step, 1, OrderLimits.MaxQuantity);
+        }
+    }
+
+    [RelayCommand]
+    private void ConfirmPicker()
+    {
+        if (Picker?.TryBuild() is { } line)
+        {
+            var packaging = _menuCache.Menu?.Items.FirstOrDefault(i => i.Id == line.MenuItemId)?.PackagingCharge ?? 0m;
+            AddLine(line with { PackagingCharge = packaging, IsParcel = IsParcelMode || IsPackedOrder, SeatCode = SeatForNewLine });
+            Picker = null;
+        }
+    }
+
+    [RelayCommand]
+    private void CancelPicker() => Picker = null;
+
+    [RelayCommand]
+    private void Increase(CartItemViewModel? line)
+    {
+        if (line is { CanIncrease: true })
+        {
+            line.Quantity++;
+        }
+    }
+
+    [RelayCommand]
+    private void Decrease(CartItemViewModel? line)
+    {
+        if (line is null)
+        {
+            return;
+        }
+
+        if (line.Quantity > 1)
+        {
+            line.Quantity--;
+        }
+        else
+        {
+            Cart.Remove(line);
+        }
+    }
+
+    [RelayCommand]
+    private void Remove(CartItemViewModel? line)
+    {
+        if (line is not null)
+        {
+            Cart.Remove(line);
+        }
+    }
+
+    [RelayCommand]
+    private void EditNote(CartItemViewModel? line)
+    {
+        NoteTarget = line;
+        NoteText = line?.Notes ?? string.Empty;
+    }
+
+    [RelayCommand]
+    private void AddQuickNote(string? note)
+    {
+        if (string.IsNullOrWhiteSpace(note) || NoteText.Contains(note, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        NoteText = string.IsNullOrWhiteSpace(NoteText) ? note : $"{NoteText.TrimEnd()}, {note}";
+    }
+
+    [RelayCommand]
+    private void ApplyNote()
+    {
+        if (NoteTarget is not null)
+        {
+            var text = NoteText.Trim();
+            NoteTarget.Notes = text.Length == 0 ? null : text[..Math.Min(text.Length, OrderLimits.NotesMaxLength)];
+        }
+
+        NoteTarget = null;
+    }
+
+    [RelayCommand]
+    private void CancelNote() => NoteTarget = null;
+
+    [RelayCommand]
+    private void IncreaseGuests()
+    {
+        if (GuestCount >= MaxGuests)
+        {
+            ErrorMessage = $"This table has {MaxGuests} seats. Merge another table for a bigger party.";
+            return;
+        }
+
+        GuestCount = GuestCount + 1;
+    }
+
+    [RelayCommand]
+    private void DecreaseGuests() => GuestCount = Math.Max(GuestCount - 1, 1);
+
+    [RelayCommand]
+    private Task BackAsync() => _context.TableId.HasValue
+        ? _navigation.NavigateToAsync(ModuleRegistry.Tables, _context.TableId.Value)
+        : _navigation.NavigateToAsync(ModuleRegistry.Tables);
+
+    private bool CanSend() => !IsSending;
+
+    [RelayCommand(CanExecute = nameof(CanSend))]
+    private async Task SaveDraftAsync()
+    {
+        if (IsAppendMode)
+        {
+            return;
+        }
+
+        await RunAsync(submit: false);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanSend))]
+    private async Task SendAsync()
+    {
+        if (Cart.Count == 0)
+        {
+            ErrorMessage = "Add at least one item.";
+            return;
+        }
+
+        await RunAsync(submit: true);
+    }
+
+    // A line whose portion is no longer on the menu is never sent with a guessed portion: it has to be removed and added again.
+    private string? UnresolvedPortionMessage()
+    {
+        var names = Cart.Where(c => c.NeedsPortionChoice).Select(c => c.DisplayName).Distinct().ToList();
+        return names.Count == 0
+            ? null
+            : $"The portion of {string.Join(", ", names)} is no longer on the menu. Remove the line and add it again to choose a portion.";
+    }
+
+    // After a draft or a saved order was loaded: ties each line to a portion of today's menu (by id, then by name). An item with a
+    // single portion needs no choice; a line whose portion is gone, or that never had one on an item with several, is flagged.
+    private void ResolvePortions()
+    {
+        if (_menuCache.Menu is not { } menu)
+        {
+            return;
+        }
+
+        foreach (var line in Cart)
+        {
+            var item = menu.Items.FirstOrDefault(i => i.Id == line.MenuItemId);
+            if (item is null || item.Portions.Count == 0)
+            {
+                continue;
+            }
+
+            var found = (line.PortionId is { } id ? item.Portions.FirstOrDefault(p => p.Id == id) : null)
+                ?? (string.IsNullOrWhiteSpace(line.PortionName)
+                    ? null
+                    : item.Portions.FirstOrDefault(p => string.Equals(p.Name, line.PortionName, StringComparison.OrdinalIgnoreCase)));
+            if (found is not null)
+            {
+                line.ResolvePortion(found.Id);
+            }
+            else if (line.PortionId is null && string.IsNullOrWhiteSpace(line.PortionName) && item.Portions.Count == 1)
+            {
+                line.ResolvePortion(item.Portions[0].Id);
+            }
+            else
+            {
+                line.NeedsPortionChoice = true;
+            }
+        }
+    }
+
+    private async Task RunAsync(bool submit)
+    {
+        if (UnresolvedPortionMessage() is { } portionMessage)
+        {
+            ErrorMessage = portionMessage;
+            return;
+        }
+
+        IsSending = true;
+        ErrorMessage = null;
+        ConnectionBanner = null;
+        try
+        {
+            var outcome = Mode switch
+            {
+                OrderBuilderMode.AppendItems => await AppendAsync(),
+                OrderBuilderMode.EditDraft => await SaveServerDraftAsync(submit),
+                _ => await CreateAsync(submit),
+            };
+            await HandleOutcomeAsync(outcome, submit);
+        }
+        finally
+        {
+            IsSending = false;
+        }
+    }
+
+    private Task<SendOutcome<OrderDetailDto>> CreateAsync(bool submit)
+    {
+        if (OrderType == OrderType.Delivery && submit && !IsDeliveryComplete)
+        {
+            ErrorMessage = "Customer name, phone and delivery address are required for delivery.";
+            IsDeliveryDetailsOpen = true;
+            return Task.FromResult(new SendOutcome<OrderDetailDto>(SendStatus.Rejected,
+                ApiResult<OrderDetailDto>.Fail(ErrorCodes.ValidationError, ErrorMessage)));
+        }
+
+        var key = EnsurePendingKey();
+        var request = new CreateOrderRequest
+        {
+            OrderType = OrderType,
+            TableId = OrderType == OrderType.DineIn ? _context.TableId : null,
+            CustomerName = OrderType == OrderType.Delivery ? CustomerName : null,
+            CustomerPhone = OrderType == OrderType.Delivery ? CustomerPhone : null,
+            DeliveryAddress = OrderType == OrderType.Delivery ? DeliveryAddress : null,
+            DeliveryNotes = OrderType == OrderType.Delivery ? DeliveryNotes : null,
+            Notes = OrderType == OrderType.Takeaway && ForTable is { Length: > 0 } forTable && forTable != NoTable ? $"Parcel for table {forTable}" : null,
+            GuestCount = GuestCount,
+            Items = Cart.Select(c => c.ToInput()).ToList(),
+            Submit = submit,
+        };
+        return _submitter.SendAsync(ct => _ordersApi.CreateAsync(request, key, ct));
+    }
+
+    private Task<SendOutcome<OrderDetailDto>> AppendAsync()
+    {
+        var key = EnsurePendingKey();
+        var request = new AppendOrderItemsRequest { Items = Cart.Select(c => c.ToInput()).ToList() };
+        return _submitter.SendAsync(ct => _ordersApi.AppendItemsAsync(_context.OrderId!.Value, request, key, ct));
+    }
+
+    private async Task<SendOutcome<OrderDetailDto>> SaveServerDraftAsync(bool submit)
+    {
+        var orderId = _context.OrderId!.Value;
+        var replaced = await _submitter.SendAsync(ct => _ordersApi.ReplaceItemsAsync(orderId, new ReplaceOrderItemsRequest
+        {
+            Items = Cart.Select(c => c.ToInput()).ToList(),
+            RowVersion = _orderRowVersion,
+        }, ct));
+        if (replaced.Status != SendStatus.Succeeded || !submit)
+        {
+            return replaced;
+        }
+
+        _orderRowVersion = replaced.Data!.RowVersion;
+        var submitted = await _submitter.SendAsync(ct => _ordersApi.SubmitAsync(orderId, ct));
+
+        // A retry after a lost response finds the order already sent: that is the success we were waiting for.
+        return submitted.Status == SendStatus.Rejected && submitted.Data is { Status: not OrderStatus.Draft }
+            ? submitted with { Status = SendStatus.Succeeded, LastResult = ApiResult<OrderDetailDto>.Ok(submitted.Data) }
+            : submitted;
+    }
+
+    private async Task HandleOutcomeAsync(SendOutcome<OrderDetailDto> outcome, bool submit)
+    {
+        switch (outcome.Status)
+        {
+            case SendStatus.Succeeded:
+                _pendingKey = null;
+                if (submit)
+                {
+                    RecordOrdered();
+                }
+
+                var draftKey = _context.TableId ?? (OrderType == OrderType.Delivery ? -2 : -1);
+                _drafts.Delete(draftKey);
+                var order = outcome.Data!;
+                _notifications.Success(submit
+                    ? IsAppendMode ? $"Added items sent for order #{order.OrderNumber}." : $"Order #{order.OrderNumber} sent to the kitchen."
+                    : $"Draft saved as order #{order.OrderNumber}.");
+                if (submit && BillOnSend)
+                {
+                    await BillTakeawayAsync(order);
+                    return;
+                }
+
+                if (_context.TableId.HasValue && OrderType == OrderType.DineIn)
+                {
+                    await _navigation.NavigateToAsync(ModuleRegistry.Tables, _context.TableId.Value);
+                }
+                else
+                {
+                    await _navigation.NavigateToAsync(ModuleRegistry.Orders);
+                }
+                return;
+
+            case SendStatus.Rejected:
+                _pendingKey = null;
+                SaveLocalDraft();
+                ErrorMessage = DescribeRejection(outcome.LastResult);
+                if (_context.OrderId is not null)
+                {
+                    // Another terminal may have taken some of these seats: show what is really taken now, so the next tap is right.
+                    await LoadServerSeatGroupsAsync();
+                    RefreshSeatOwners();
+                }
+
+                return;
+
+            default:
+                SaveLocalDraft();
+                ConnectionBanner = "Connection unavailable — the order was NOT confirmed. Your items are kept on this terminal.";
+                if (await _dialogs.ConfirmAsync(
+                        "Order not confirmed",
+                        "The server did not answer. Check the Wi-Fi/LAN connection, then retry. Retrying can never create a second order.",
+                        "Retry",
+                        "Keep draft"))
+                {
+                    await RunAsync(submit);
+                }
+
+                return;
+        }
+    }
+
+    // The order is with the kitchen; now its bill. A cashier (or manager or admin) goes straight to taking payment, a
+    // waiter's bill waits in the counter queue.
+    private async Task BillTakeawayAsync(OrderDetailDto order)
+    {
+        var bill = await _ordersApi.RequestBillAsync(order.Id, Guid.NewGuid());
+        if (!bill.Success || bill.Data is null)
+        {
+            _notifications.Error($"Order #{order.OrderNumber} is with the kitchen, but its bill could not be generated: {ApiFailures.Describe(bill)} Request it from Orders.", bill.CorrelationId);
+            await _navigation.NavigateToAsync(ModuleRegistry.Orders);
+            return;
+        }
+
+        // The cashier workspace (Billing) opens the bill, claims it and has the payment column ready.
+        if (_session?.User?.Permissions.Contains(Permissions.BillingOperate) == true)
+        {
+            await _navigation.NavigateToAsync(ModuleRegistry.Billing, bill.Data.Id);
+            return;
+        }
+
+        _notifications.Success($"Bill {bill.Data.BillNumber} for order #{order.OrderNumber} is waiting at the counter.");
+        await _navigation.NavigateToAsync(ModuleRegistry.Orders);
+    }
+
+    private static string DescribeRejection(ApiResult<OrderDetailDto> result)
+    {
+        if (result.HasError(ErrorCodes.TableNotAvailable))
+        {
+            return $"{result.Message} Go back and open the table's current order.";
+        }
+
+        if (result.HasError(ErrorCodes.IdempotencyKeyReused))
+        {
+            return "This order may already have been sent from an earlier attempt. Go back and check the table before sending again.";
+        }
+
+        if (result.HasError(ErrorCodes.ConcurrencyConflict))
+        {
+            return "The order was changed on another terminal. Go back and open it again.";
+        }
+
+        return ApiFailures.Describe(result);
+    }
+
+    private Guid EnsurePendingKey()
+    {
+        _pendingKey ??= Guid.NewGuid();
+        SaveLocalDraft();
+        return _pendingKey.Value;
+    }
+
+    private void AddLine(DraftLine line)
+    {
+        var existing = Cart.FirstOrDefault(c => c.IsSameChoice(line.MenuItemId, line.ModifierOptionIds.ToList(), line.IsParcel, line.SeatCode, line.PortionId));
+        if (existing is not null)
+        {
+            existing.Quantity = Math.Min(existing.Quantity + line.Quantity, OrderLimits.MaxQuantity);
+            return;
+        }
+
+        Cart.Add(new CartItemViewModel(line));
+    }
+
+    private async Task RestoreAsync()
+    {
+        _restoring = true;
+        try
+        {
+            Cart.Clear();
+            var draftKey = _context.TableId ?? (OrderType == OrderType.Delivery ? -2 : -1);
+            var local = _drafts.Load(draftKey);
+            if (local is not null && local.Mode == _context.Mode && local.OrderId == _context.OrderId)
+            {
+                GuestCount = Math.Max(1, local.GuestCount);
+                _pendingKey = local.PendingKey;
+                foreach (var line in local.Lines)
+                {
+                    Cart.Add(new CartItemViewModel(line));
+                }
+            }
+
+            if (Mode == OrderBuilderMode.EditDraft && _context.OrderId is { } orderId)
+            {
+                var order = await _ordersApi.GetAsync(orderId);
+                if (order.Success && order.Data is not null)
+                {
+                    _orderRowVersion = order.Data.RowVersion;
+                    if (local is null || local.Mode != Mode)
+                    {
+                        GuestCount = order.Data.GuestCount;
+                        foreach (var item in order.Data.Items.Where(i => i.Status != OrderItemStatus.Cancelled))
+                        {
+                            Cart.Add(new CartItemViewModel(new DraftLine
+                            {
+                                MenuItemId = item.MenuItemId,
+                                Name = item.IsParcel && item.ItemName.EndsWith(" (Parcel)", StringComparison.Ordinal) ? item.ItemName[..^" (Parcel)".Length] : item.ItemName,
+                                UnitPrice = item.UnitPrice - item.PackagingCharge,
+                                IsParcel = item.IsParcel,
+                                PackagingCharge = item.PackagingCharge,
+                                SeatCode = item.SeatCode,
+                                Quantity = item.Quantity,
+                                Notes = item.Notes,
+                                ModifierOptionIds = item.Modifiers.Select(m => m.ModifierOptionId).ToList(),
+                                ModifierNames = item.Modifiers.Select(m => m.Name).ToList(),
+                                ModifierTotal = item.Modifiers.Sum(m => m.PriceDelta),
+                                PortionId = item.PortionId,
+                                PortionName = item.PortionName,
+                                PortionQuantity = item.PortionQuantity,
+                                PortionUnit = item.PortionUnit,
+                            }));
+                        }
+                    }
+                }
+                else
+                {
+                    ErrorMessage = order.Message;
+                }
+            }
+
+            ResolvePortions();
+        }
+        finally
+        {
+            _restoring = false;
+        }
+
+        OnCartChanged();
+    }
+
+    private void OnCartChanged()
+    {
+        foreach (var line in Cart)
+        {
+            line.PropertyChanged -= OnLineChanged;
+            line.PropertyChanged += OnLineChanged;
+        }
+
+        OnPropertyChanged(nameof(ItemCount));
+        OnPropertyChanged(nameof(ApproxTotal));
+        OnPropertyChanged(nameof(SummaryText));
+        OnPropertyChanged(nameof(IsCartEmpty));
+        RefreshSeatOwners();
+        SaveLocalDraft();
+    }
+
+    private void OnLineChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(CartItemViewModel.Quantity) or nameof(CartItemViewModel.Notes) or nameof(CartItemViewModel.IsParcel) or nameof(CartItemViewModel.SeatCode))
+        {
+            OnCartChanged();
+        }
+    }
+
+    private void SaveLocalDraft()
+    {
+        var draftKey = _context.TableId ?? (OrderType == OrderType.Delivery ? -2 : -1);
+        if (_restoring || draftKey == 0)
+        {
+            return;
+        }
+
+        if (Cart.Count == 0 && _pendingKey is null)
+        {
+            _drafts.Delete(draftKey);
+            return;
+        }
+
+        _drafts.Save(new LocalDraft
+        {
+            TableId = draftKey,
+            TableCode = _context.TableCode,
+            Mode = _context.Mode,
+            OrderId = _context.OrderId,
+            OrderNumber = _context.OrderNumber,
+            GuestCount = GuestCount,
+            PendingKey = _pendingKey,
+            Lines = Cart.Select(c => c.ToLine()).ToList(),
+        });
+    }
+
+    [RelayCommand]
+    private void TogglePin(MenuTileViewModel? tile)
+    {
+        if (tile is null)
+        {
+            return;
+        }
+
+        var pins = _preferences.PinnedItemIds.ToList();
+        if (!pins.Remove(tile.Item.Id))
+        {
+            pins.Add(tile.Item.Id);
+        }
+
+        _preferences.PinnedItemIds = pins;
+        BuildMenu();
+    }
+
+    // Counts one more send of every distinct item in the cart; the store keeps only the most-ordered MaxTrackedItems.
+    private void RecordOrdered()
+    {
+        var counts = _preferences.ItemOrderCounts.ToDictionary(p => p.Key, p => p.Value);
+        foreach (var id in Cart.Select(c => c.MenuItemId).Distinct())
+        {
+            counts[id] = counts.GetValueOrDefault(id) + 1;
+        }
+
+        if (counts.Count > MaxTrackedItems)
+        {
+            counts = counts.OrderByDescending(p => p.Value).ThenBy(p => p.Key).Take(MaxTrackedItems).ToDictionary(p => p.Key, p => p.Value);
+        }
+
+        _preferences.ItemOrderCounts = counts;
+    }
+
+    // Pinned items first (in pin order), then the most-ordered ones on this terminal; only items still on the menu.
+    private List<MenuEntryDto> FavouriteItems(MenuDto menu)
+    {
+        var byId = menu.Items.ToDictionary(i => i.Id);
+        var pinned = _preferences.PinnedItemIds.Where(byId.ContainsKey).Distinct().ToList();
+        var frequent = _preferences.ItemOrderCounts
+            .Where(p => p.Value > 0 && byId.ContainsKey(p.Key) && !pinned.Contains(p.Key))
+            .OrderByDescending(p => p.Value)
+            .ThenBy(p => byId[p.Key].Name, StringComparer.OrdinalIgnoreCase)
+            .Take(MostOrderedCount)
+            .Select(p => p.Key);
+        return pinned.Concat(frequent).Select(id => byId[id]).ToList();
+    }
+
+    private void OnMenuChanged(object? sender, EventArgs e) => BuildMenu();
+
+    private void BuildMenu()
+    {
+        var menu = _menuCache.Menu;
+        var selectedId = SelectedCategory?.Id;
+        Categories.Clear();
+        if (menu is not null && FavouriteItems(menu).Count > 0)
+        {
+            Categories.Add(new MenuCategoryDto(FavouritesCategoryId, FavouritesName, -1));
+        }
+
+        foreach (var category in menu?.Categories ?? Array.Empty<MenuCategoryDto>())
+        {
+            Categories.Add(category);
+        }
+
+        SelectedCategory = Categories.FirstOrDefault(c => c.Id == selectedId) ?? Categories.FirstOrDefault();
+        ShowItems();
+    }
+
+    private void ShowItems()
+    {
+        Items.Clear();
+        if (_menuCache.Menu is not { } menu)
+        {
+            return;
+        }
+
+        IEnumerable<MenuEntryDto> source;
+        var query = SearchText.Trim();
+        if (query.Length > 0)
+        {
+            source = menu.Items
+                .Where(i => i.Name.Contains(query, StringComparison.OrdinalIgnoreCase)
+                    || (i.Code?.Contains(query, StringComparison.OrdinalIgnoreCase) ?? false))
+                .OrderBy(i => i.SortOrder);
+        }
+        else if (SelectedCategory is null)
+        {
+            return;
+        }
+        else if (SelectedCategory.Id == FavouritesCategoryId)
+        {
+            source = FavouriteItems(menu);
+        }
+        else
+        {
+            source = menu.Items.Where(i => i.CategoryId == SelectedCategory.Id);
+        }
+
+        var pins = _preferences.PinnedItemIds;
+        foreach (var item in source)
+        {
+            var tile = new MenuTileViewModel(item, $"{_currency}{item.Price.ToString("N2", CultureInfo.CurrentCulture)}")
+            {
+                IsPinned = pins.Contains(item.Id),
+            };
+            Items.Add(tile);
+            _ = LoadImageAsync(tile);
+        }
+    }
+
+    private async Task LoadImageAsync(MenuTileViewModel tile) => tile.ImageFile = await _menuCache.GetImageFileAsync(tile.Item.ImageUrl);
+}

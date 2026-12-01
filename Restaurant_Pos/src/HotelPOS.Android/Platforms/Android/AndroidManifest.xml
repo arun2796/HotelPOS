@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- Cleartext HTTP is allowed so a staff LAN without certificates works; user-installed CAs are trusted so the
+       Phase 18 internal CA works for HTTPS. See Resources/xml/network_security_config.xml. -->
+  <application android:allowBackup="false"
+               android:icon="@mipmap/appicon"
+               android:roundIcon="@mipmap/appicon_round"
+               android:supportsRtl="true"
+               android:usesCleartextTraffic="true"
+               android:networkSecurityConfig="@xml/network_security_config"
+               android:label="HotelPOS Staff">
+    <!-- Required on Android 14+ (API 34+) for FOREGROUND_SERVICE_SPECIAL_USE so realtime order/kitchen alerts stay connected while signed in. -->
+    <service android:name="com.hotelpos.staff.AlertForegroundService"
+             android:exported="false"
+             android:foregroundServiceType="specialUse">
+      <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Maintains live SignalR order and kitchen ticket connection while POS staff are signed in during restaurant service." />
+    </service>
+  </application>
+  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+  <uses-permission android:name="android.permission.INTERNET" />
+  <uses-permission android:name="android.permission.VIBRATE" />
+  <!-- Alerts while the app is off the screen: a foreground service keeps the connection while signed in, system
+       notifications carry the events, and the phone is asked once not to put the app to sleep. -->
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+  <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+</manifest>

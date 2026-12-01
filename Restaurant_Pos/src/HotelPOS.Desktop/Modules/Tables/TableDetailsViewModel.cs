@@ -1,0 +1,837 @@
+using System.Globalization;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using HotelPOS.Contracts.Billing;
+using HotelPOS.Contracts.Common;
+using HotelPOS.Contracts.Enums;
+using HotelPOS.Contracts.Floor;
+using HotelPOS.Contracts.Kitchen;
+using HotelPOS.Contracts.Orders;
+using HotelPOS.Contracts.Print;
+using HotelPOS.Contracts.Reservations;
+using HotelPOS.Desktop.Modules.Billing;
+using HotelPOS.Desktop.Modules.Common;
+using HotelPOS.Desktop.Modules.Orders;
+using HotelPOS.Desktop.Services.Api;
+using HotelPOS.Desktop.Services.Navigation;
+using HotelPOS.Desktop.Services.Orders;
+using HotelPOS.Desktop.Services.Printing;
+using HotelPOS.Desktop.Services.Ui;
+
+namespace HotelPOS.Desktop.Modules.Tables;
+
+public sealed record OrderBatchViewModel(string Title, IReadOnlyList<OrderLineViewModel> Lines);
+
+public sealed record OrderTicketRowViewModel(
+    OrderTicketDto Ticket,
+    string Label,
+    string StatusText,
+    bool IsWaitingForPickup,
+    bool IsPicked,
+    bool CanConfirmPickup);
+
+public sealed record OrderLineViewModel(int ItemId, string Text, string Detail, string Total, bool IsCancelled, bool CanCancel)
+{
+    public bool HasDetail => Detail.Length > 0;
+}
+
+public sealed partial class TableDetailsViewModel : ViewModelBase
+{
+    public const string ChangedByAnotherTerminal = "Table was changed by another terminal. The latest status is shown.";
+
+    private const int MaxGuestDigits = 2;
+
+    private readonly IFloorApi _floorApi;
+    private readonly IOrdersApi _ordersApi;
+    private readonly ILocalDraftStore _drafts;
+    private readonly INavigationService _navigation;
+    private readonly IDialogService _dialogs;
+    private readonly INotificationService _notifications;
+    private readonly Action<TableDto> _applyTable;
+    private readonly Func<Task> _refreshMap;
+    private readonly bool _canTakeOrders;
+    private readonly bool _isManager;
+    private readonly bool _isCashier;
+    private readonly IReservationsApi? _reservationsApi;
+    private readonly Func<IEnumerable<TableTileViewModel>>? _mergeCandidates;
+    private readonly IDocumentPrinter? _printer;
+    private Guid? _billRequestKey;
+
+    public TableDetailsViewModel(
+        IFloorApi floorApi,
+        IOrdersApi ordersApi,
+        ILocalDraftStore drafts,
+        INavigationService navigation,
+        IDialogService dialogs,
+        INotificationService notifications,
+        Action<TableDto> applyTable,
+        Func<Task> refreshMap,
+        bool canTakeOrders,
+        bool isManager = false,
+        bool isCashier = false,
+        IReservationsApi? reservationsApi = null,
+        Func<IEnumerable<TableTileViewModel>>? mergeCandidates = null,
+        IDocumentPrinter? printer = null)
+    {
+        _mergeCandidates = mergeCandidates;
+        _printer = printer;
+        _floorApi = floorApi;
+        _ordersApi = ordersApi;
+        _drafts = drafts;
+        _navigation = navigation;
+        _dialogs = dialogs;
+        _notifications = notifications;
+        _applyTable = applyTable;
+        _refreshMap = refreshMap;
+        _canTakeOrders = canTakeOrders;
+        _isManager = isManager;
+        _isCashier = isCashier;
+        _reservationsApi = reservationsApi;
+    }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsOpen), nameof(OccupiedSinceText), nameof(ShowKeypad))]
+    private TableTileViewModel? _table;
+
+    [ObservableProperty]
+    private string _guestInput = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasOrder), nameof(OrderTitle), nameof(OrderStatusText), nameof(OrderTotalText), nameof(ShowKeypad),
+        nameof(HasBill), nameof(BillStatusText))]
+    private OrderDetailDto? _order;
+
+    [ObservableProperty]
+    private IReadOnlyList<OrderBatchViewModel> _batches = Array.Empty<OrderBatchViewModel>();
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasTickets))]
+    private IReadOnlyList<OrderTicketRowViewModel> _tickets = Array.Empty<OrderTicketRowViewModel>();
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(
+        nameof(HasBillDetail),
+        nameof(BillHeaderText),
+        nameof(BillPaymentStateText),
+        nameof(BillFoodSubtotalText),
+        nameof(BillParcelChargesText),
+        nameof(HasBillParcelCharges),
+        nameof(BillDiscountText),
+        nameof(HasBillDiscount),
+        nameof(BillTaxableText),
+        nameof(BillTaxRows),
+        nameof(BillRoundOffText),
+        nameof(HasBillRoundOff),
+        nameof(CanPreviewOrPrintBill),
+        nameof(BillGrandTotalText),
+        nameof(BillPaidText),
+        nameof(BillOutstandingText))]
+    private BillDetailDto? _billDetail;
+
+    public bool HasTickets => Tickets.Count > 0;
+    public bool HasBillDetail => BillDetail is not null;
+    public string BillHeaderText => BillDetail is null ? string.Empty : (BillDetail.InvoiceNumber ?? $"Pre-payment Bill #{BillDetail.BillNumber}");
+    public string BillPaymentStateText => BillDetail switch
+    {
+        null => string.Empty,
+        { Status: BillStatus.Settled } => "Paid",
+        { PaidAmount: > 0 } => "Partially paid",
+        _ => "Payment pending",
+    };
+    public string BillFoodSubtotalText => BillDetail is null ? string.Empty : Money.Format(BillDetail.FoodSubtotal);
+    public string BillParcelChargesText => BillDetail is null ? string.Empty : Money.Format(BillDetail.ParcelCharges);
+    public bool HasBillParcelCharges => BillDetail is { ParcelCharges: > 0 };
+    public string BillDiscountText => BillDetail is null ? string.Empty : "-" + Money.Format(BillDetail.DiscountAmount);
+    public bool HasBillDiscount => BillDetail is { DiscountAmount: > 0 };
+    public string BillTaxableText => BillDetail is null ? string.Empty : Money.Format(BillDetail.TaxableAmount);
+    public IReadOnlyList<string> BillTaxRows => BillDetail?.TaxBreakup.Select(t => $"{t.Label}: {Money.Format(t.TaxAmount)}").ToList() ?? (IReadOnlyList<string>)Array.Empty<string>();
+    public string BillRoundOffText => BillDetail is null ? string.Empty : Money.Format(BillDetail.RoundOff);
+    public bool HasBillRoundOff => BillDetail is { RoundOff: not 0 };
+    public string BillGrandTotalText => BillDetail is null ? string.Empty : Money.Format(BillDetail.GrandTotal);
+    public string BillPaidText => BillDetail is null ? string.Empty : Money.Format(BillDetail.PaidAmount);
+    public string BillOutstandingText => BillDetail is null ? string.Empty : Money.Format(BillDetail.BalanceDue);
+
+    // "Seat A+B · Preparing": each seat group's own kitchen status, so one group's progress is never shown as another's.
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSeatGroups))]
+    private IReadOnlyList<string> _seatGroupLines = Array.Empty<string>();
+
+    public bool HasSeatGroups => SeatGroupLines.Count > 0;
+
+    private static string SeatGroupText(HotelPOS.Contracts.Orders.SeatGroupStatusDto group) =>
+        $"Seat {group.SeatCode}  ·  " + group.KitchenStatus switch
+        {
+            null => "not sent",
+            HotelPOS.Contracts.Enums.KitchenOrderStatus.New => "waiting for the kitchen",
+            HotelPOS.Contracts.Enums.KitchenOrderStatus.Accepted => "accepted",
+            HotelPOS.Contracts.Enums.KitchenOrderStatus.Preparing => "preparing",
+            HotelPOS.Contracts.Enums.KitchenOrderStatus.Ready => "waiting for pickup",
+            HotelPOS.Contracts.Enums.KitchenOrderStatus.Completed => "picked",
+            _ => "served",
+        };
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NewOrderText))]
+    private bool _hasLocalDraft;
+
+    public bool IsOpen => Table is not null;
+
+    public bool HasOrder => Order is not null;
+
+    public bool ShowKeypad => Table?.IsAvailable == true;
+
+    public string OccupiedSinceText => Table?.OccupiedAtUtc is { } since ? since.ToLocalTime().ToString("HH:mm", CultureInfo.CurrentCulture) : "—";
+
+    public string OrderTitle => Order is null ? "No order" : $"Order #{Order.OrderNumber} · {Order.WaiterName}";
+
+    public string OrderStatusText => Order is null ? string.Empty : StatusLabels.For(Order.Status);
+
+    public string OrderTotalText => Order is null ? string.Empty : $"Total {Order.ApproxSubtotal.ToString("N2", CultureInfo.CurrentCulture)}";
+
+    public bool HasBill => Order?.Bill is not null;
+
+    public string BillStatusText => Order?.Bill switch
+    {
+        null => string.Empty,
+        { Status: BillStatus.Settled } bill => $"Paid · {Money.Format(bill.GrandTotal)}",
+        { PaidAmount: > 0 } bill => $"Bill at counter · {Money.Format(bill.PaidAmount)} of {Money.Format(bill.GrandTotal)} paid",
+        var bill => $"Bill at counter · {Money.Format(bill.GrandTotal)}",
+    };
+
+    public IReadOnlyList<string> Keys { get; } = new[] { "1", "2", "3", "4", "5", "6", "7", "8", "9" };
+
+    public bool ShowOccupy => Table?.IsAvailable == true;
+
+    public bool ShowSeatReservation => Table is { HasUpcomingReservation: true, IsAvailable: true };
+
+    public bool ShowRelease => Table is { IsOccupied: true, CurrentOrderId: null, IsMerged: false };
+
+    public bool ShowNewOrder => _canTakeOrders && Table is { CurrentOrderId: null, IsMerged: false } table && (table.IsAvailable || table.IsOccupied);
+
+    // Merge: a party too big for one table pushes a second, free table against it. Only while the party is seated
+    // and the bill has not been asked for.
+    public bool ShowMerge => _canTakeOrders && Table is { IsMerged: false } table
+        && table.Status is TableStatus.Occupied or TableStatus.Ordering or TableStatus.Preparing or TableStatus.Ready;
+
+    public bool ShowUnmerge => _canTakeOrders && Table is { IsMerged: true };
+
+    [ObservableProperty]
+    private bool _isMergePickerOpen;
+
+    [ObservableProperty]
+    private IReadOnlyList<TableTileViewModel> _mergeChoices = Array.Empty<TableTileViewModel>();
+
+    public bool HasMergeChoices => MergeChoices.Count > 0;
+
+    public bool ShowOpenOrder => Order is { Status: OrderStatus.Draft, CanModify: true };
+
+    public bool ShowAddItems => Order is { CanModify: true } order
+        && order.Status is OrderStatus.Submitted or OrderStatus.Accepted or OrderStatus.Preparing or OrderStatus.Ready or OrderStatus.Served;
+
+    public bool ShowServe => _canTakeOrders && Order is { } order && order.Tickets.Any(t => t.Status == KitchenOrderStatus.Ready);
+
+    public bool ShowCancelOrder => Order is { CanModify: true } order
+        && order.Status is OrderStatus.Draft or OrderStatus.Submitted or OrderStatus.Accepted or OrderStatus.Preparing or OrderStatus.Ready;
+
+    public bool ShowRequestBill => Order is { Bill: null, Status: OrderStatus.Served or OrderStatus.Ready } order
+        && (order.CanModify || _isCashier || _isManager);
+
+    public string NewOrderText => HasLocalDraft ? "Resume order" : "New order";
+
+    public void Show(TableTileViewModel? table)
+    {
+        Table = table;
+        GuestInput = string.Empty;
+        ErrorMessage = null;
+        Order = null;
+        BillDetail = null;
+        Batches = Array.Empty<OrderBatchViewModel>();
+        Tickets = Array.Empty<OrderTicketRowViewModel>();
+        _ = ReloadOrderAsync();
+    }
+
+    public void OnTableChanged()
+    {
+        OnPropertyChanged(nameof(OccupiedSinceText));
+        OnPropertyChanged(nameof(ShowKeypad));
+        if (Table?.CurrentOrderId != Order?.Id)
+        {
+            _ = ReloadOrderAsync();
+        }
+
+        RefreshCommands();
+    }
+
+    public async Task ReloadOrderAsync()
+    {
+        var table = Table;
+        HasLocalDraft = table is not null && _drafts.Exists(table.Id);
+        if (table?.CurrentOrderId is not { } orderId)
+        {
+            Order = null;
+            BillDetail = null;
+            Batches = Array.Empty<OrderBatchViewModel>();
+            Tickets = Array.Empty<OrderTicketRowViewModel>();
+            SeatGroupLines = Array.Empty<string>();
+            RefreshCommands();
+            return;
+        }
+
+        var result = await _ordersApi.GetAsync(orderId);
+        if (!ReferenceEquals(table, Table))
+        {
+            return;
+        }
+
+        if (result.Success && result.Data is not null)
+        {
+            Order = result.Data;
+            var order = result.Data;
+            SeatGroupLines = order.SeatGroups.Select(SeatGroupText).ToList();
+            Tickets = order.Tickets
+                .OrderBy(t => t.BatchNumber)
+                .ThenBy(t => t.Id)
+                .Select(t => ToTicketRow(t))
+                .ToList();
+            Batches = order.Items
+                .GroupBy(i => i.BatchNumber)
+                .OrderBy(g => g.Key)
+                .Select(g => new OrderBatchViewModel(
+                    order.Status == OrderStatus.Draft ? "Not sent yet" : BatchTitle(order, g.Key),
+                    g.Select(i => ToLine(i, CanCancelItem(order, i))).ToList()))
+                .ToList();
+
+            if (order.Bill is { } billRef)
+            {
+                var billRes = await _ordersApi.GetBillAsync(billRef.Id);
+                BillDetail = billRes is { Success: true, Data: not null } ? billRes.Data : null;
+            }
+            else
+            {
+                BillDetail = null;
+            }
+        }
+        else
+        {
+            ErrorMessage = result.Message;
+        }
+
+        RefreshCommands();
+    }
+
+    [RelayCommand]
+    private void Close() => Table = null;
+
+    [RelayCommand]
+    private void Digit(string? digit)
+    {
+        if (digit is { Length: 1 } && char.IsAsciiDigit(digit[0]) && GuestInput.Length < MaxGuestDigits
+            && !(GuestInput.Length == 0 && digit == "0"))
+        {
+            GuestInput += digit;
+            ErrorMessage = null;
+        }
+    }
+
+    [RelayCommand]
+    private void Backspace()
+    {
+        if (GuestInput.Length > 0)
+        {
+            GuestInput = GuestInput[..^1];
+        }
+    }
+
+    [RelayCommand]
+    private void ClearInput() => GuestInput = string.Empty;
+
+    private bool CanOccupy() => !IsBusy && Table?.IsAvailable == true;
+
+    [RelayCommand(CanExecute = nameof(CanOccupy))]
+    private async Task OccupyAsync()
+    {
+        var table = Table;
+        if (table is null || !TryGuests(out var guests))
+        {
+            return;
+        }
+
+        await ExecuteAsync(async () =>
+        {
+            var result = await _floorApi.OccupyAsync(table.Id, new OccupyTableRequest { GuestCount = guests, RowVersion = table.RowVersion });
+            if (result.Success && result.Data is not null)
+            {
+                _applyTable(result.Data);
+                GuestInput = string.Empty;
+                _notifications.Success($"Table {table.Code} occupied ({guests} guests).");
+                return;
+            }
+
+            HandleFailure(result, "occupied");
+        });
+        RefreshCommands();
+    }
+
+    private bool CanSeatReservation() => !IsBusy && ShowSeatReservation;
+
+    [RelayCommand(CanExecute = nameof(CanSeatReservation))]
+    private async Task SeatReservationAsync()
+    {
+        var table = Table;
+        if (table?.UpcomingReservation is not { } res || _reservationsApi is null)
+        {
+            return;
+        }
+
+        await ExecuteAsync(async () =>
+        {
+            var result = await _reservationsApi.SeatAsync(res.Id, new SeatReservationRequest { RowVersion = res.RowVersion });
+            if (!result.Success)
+            {
+                ErrorMessage = result.Message;
+                return;
+            }
+
+            var occupy = await _floorApi.OccupyAsync(table.Id, new OccupyTableRequest { GuestCount = res.PartySize, RowVersion = table.RowVersion });
+            if (occupy.Success && occupy.Data is not null)
+            {
+                _applyTable(occupy.Data);
+                _notifications.Success($"Table {table.Code} seated ({res.CustomerName}, {res.PartySize} guests).");
+                return;
+            }
+
+            HandleFailure(occupy, "occupied");
+        });
+        RefreshCommands();
+    }
+
+    private bool CanRelease() => !IsBusy && ShowRelease;
+
+    [RelayCommand(CanExecute = nameof(CanRelease))]
+    private async Task ReleaseAsync()
+    {
+        var table = Table;
+        if (table is null || !await _dialogs.ConfirmAsync(
+                "Release table",
+                $"Release table {table.Code}? It becomes available for new guests.",
+                "Release"))
+        {
+            return;
+        }
+
+        await ExecuteAsync(async () =>
+        {
+            var result = await _floorApi.ReleaseAsync(table.Id);
+            if (result.Success && result.Data is not null)
+            {
+                _applyTable(result.Data);
+                _notifications.Success($"Table {table.Code} released.");
+                return;
+            }
+
+            HandleFailure(result, "released");
+        });
+        RefreshCommands();
+    }
+
+    private bool CanMerge() => !IsBusy && ShowMerge;
+
+    // Opens the list of free tables to push against this one.
+    [RelayCommand(CanExecute = nameof(CanMerge))]
+    private void Merge()
+    {
+        var table = Table;
+        if (table is null)
+        {
+            return;
+        }
+
+        MergeChoices = (_mergeCandidates?.Invoke() ?? Array.Empty<TableTileViewModel>())
+            .Where(t => t.Id != table.Id && t.IsAvailable && !t.IsMerged && t.Status == TableStatus.Available)
+            .OrderBy(t => t.Code, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        OnPropertyChanged(nameof(HasMergeChoices));
+        IsMergePickerOpen = true;
+    }
+
+    [RelayCommand]
+    private void CancelMerge() => IsMergePickerOpen = false;
+
+    [RelayCommand]
+    private async Task MergeWithAsync(TableTileViewModel? companion)
+    {
+        var table = Table;
+        if (table is null || companion is null)
+        {
+            return;
+        }
+
+        IsMergePickerOpen = false;
+        await ExecuteAsync(async () =>
+        {
+            var result = await _floorApi.MergeAsync(table.Id, companion.Id);
+            if (result.Success)
+            {
+                _notifications.Success($"Table {companion.Code} merged into table {table.Code}. Orders now go on one bill.");
+                await _refreshMap();
+                return;
+            }
+
+            ErrorMessage = ApiFailures.Describe(result);
+        });
+        RefreshCommands();
+    }
+
+    private bool CanUnmerge() => !IsBusy && ShowUnmerge;
+
+    [RelayCommand(CanExecute = nameof(CanUnmerge))]
+    private async Task UnmergeAsync()
+    {
+        var table = Table;
+        if (table is null || !await _dialogs.ConfirmAsync(
+                "Unmerge table",
+                $"Take table {table.Code} out of the merged party? It becomes free again.",
+                "Unmerge"))
+        {
+            return;
+        }
+
+        await ExecuteAsync(async () =>
+        {
+            var result = await _floorApi.UnmergeAsync(table.Id);
+            if (result.Success)
+            {
+                _notifications.Success($"Table {table.Code} is free again.");
+                await _refreshMap();
+                return;
+            }
+
+            ErrorMessage = ApiFailures.Describe(result);
+        });
+        RefreshCommands();
+    }
+
+    private bool CanNewOrder() => !IsBusy && ShowNewOrder;
+
+    [RelayCommand(CanExecute = nameof(CanNewOrder))]
+    private async Task NewOrderAsync()
+    {
+        var table = Table!;
+        int guests;
+        if (table.IsAvailable)
+        {
+            var draft = _drafts.Load(table.Id);
+            if (GuestInput.Length == 0 && draft is { Mode: OrderBuilderMode.NewOrder })
+            {
+                guests = draft.GuestCount;
+            }
+            else if (!TryGuests(out guests))
+            {
+                return;
+            }
+        }
+        else
+        {
+            guests = table.GuestCount ?? 1;
+        }
+
+        await _navigation.NavigateToPageAsync<OrderBuilderViewModel>(
+            new OrderBuilderContext(table.Id, table.Code, OrderBuilderMode.NewOrder, guests));
+    }
+
+    private bool CanOpenOrder() => !IsBusy && ShowOpenOrder;
+
+    [RelayCommand(CanExecute = nameof(CanOpenOrder))]
+    private Task OpenOrderAsync() =>
+        _navigation.NavigateToPageAsync<OrderBuilderViewModel>(
+            new OrderBuilderContext(Table!.Id, Table.Code, OrderBuilderMode.EditDraft, Order!.GuestCount, Order.Id, Order.OrderNumber));
+
+    private bool CanAddItems() => !IsBusy && ShowAddItems;
+
+    [RelayCommand(CanExecute = nameof(CanAddItems))]
+    private Task AddItemsAsync() =>
+        _navigation.NavigateToPageAsync<OrderBuilderViewModel>(
+            new OrderBuilderContext(Table!.Id, Table.Code, OrderBuilderMode.AppendItems, Order!.GuestCount, Order.Id, Order.OrderNumber));
+
+    private bool CanCancelOrder() => !IsBusy && ShowCancelOrder;
+
+    [RelayCommand(CanExecute = nameof(CanCancelOrder))]
+    private async Task CancelOrderAsync()
+    {
+        var order = Order!;
+        var reason = await _dialogs.PromptAsync(
+            $"Cancel order #{order.OrderNumber}",
+            "Why is the order cancelled? (Required once the kitchen has started.)",
+            "Cancel order");
+        if (reason is null)
+        {
+            return;
+        }
+
+        await ExecuteAsync(async () =>
+        {
+            var result = await _ordersApi.CancelAsync(order.Id, new CancelOrderRequest { Reason = reason });
+            if (result.Success)
+            {
+                if (order.TableId is { } tid)
+                {
+                    _drafts.Delete(tid);
+                }
+                _notifications.Success($"Order #{order.OrderNumber} cancelled.");
+                await _refreshMap();
+            }
+            else
+            {
+                ErrorMessage = ApiFailures.Describe(result);
+            }
+        });
+        await ReloadOrderAsync();
+    }
+
+    private bool CanServe() => !IsBusy && ShowServe;
+
+    [RelayCommand(CanExecute = nameof(CanServe))]
+    private async Task ServeAsync()
+    {
+        var order = Order!;
+        await ExecuteAsync(async () =>
+        {
+            var result = await _ordersApi.ServeAsync(order.Id);
+            if (result.Success)
+            {
+                _notifications.Success($"Order #{order.OrderNumber} served.");
+            }
+            else
+            {
+                ErrorMessage = ApiFailures.Describe(result);
+            }
+        });
+        await ReloadOrderAsync();
+    }
+
+    [RelayCommand]
+    private async Task ConfirmPickupAsync(OrderTicketRowViewModel? ticketRow)
+    {
+        if (ticketRow is null || IsBusy || !ticketRow.CanConfirmPickup)
+        {
+            return;
+        }
+
+        await ExecuteAsync(async () =>
+        {
+            var result = await _ordersApi.ConfirmTicketPickupAsync(ticketRow.Ticket.Id);
+            if (result.Success)
+            {
+                _notifications.Success($"Pickup confirmed for {ticketRow.Ticket.TicketNumber}.");
+                await _refreshMap();
+            }
+            else
+            {
+                ErrorMessage = ApiFailures.Describe(result);
+            }
+        });
+        await ReloadOrderAsync();
+    }
+
+    private bool CanRequestBill() => !IsBusy && ShowRequestBill;
+
+    [RelayCommand(CanExecute = nameof(CanRequestBill))]
+    private async Task RequestBillAsync()
+    {
+        var order = Order!;
+
+        // Guests seated apart (seats 1 and 2, seat 3, seat 4): offer a bill for each group, so the cashier has them ready.
+        var seatGroups = order.Items.Where(i => i.Status != OrderItemStatus.Cancelled)
+            .Select(i => string.IsNullOrWhiteSpace(i.SeatCode) ? string.Empty : i.SeatCode!).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var splitBySeat = false;
+        if (seatGroups.Count >= 2 && _billRequestKey is null)
+        {
+            splitBySeat = await _dialogs.ConfirmAsync(
+                "Separate bills?",
+                $"This table ordered for {seatGroups.Count} seat groups ({string.Join(", ", seatGroups.Select(s => s.Length == 0 ? "whole table" : s))}). Give each its own bill?",
+                "Separate bills",
+                "One bill");
+        }
+
+        await ExecuteAsync(async () =>
+        {
+            // The key survives a lost response, so pressing again cannot create a second bill.
+            _billRequestKey ??= Guid.NewGuid();
+            var result = await _ordersApi.RequestBillAsync(order.Id, _billRequestKey.Value, default, splitBySeat);
+            if (!result.IsConnectionFailure)
+            {
+                _billRequestKey = null;
+            }
+
+            if (result.Success && result.Data is not null)
+            {
+                _notifications.Success($"Bill for table {result.Data.TableCode} sent to the counter ({Money.Format(result.Data.GrandTotal)}).");
+            }
+            else
+            {
+                ErrorMessage = result.IsConnectionFailure
+                    ? "Could not confirm the bill request. Check the connection and press REQUEST BILL again."
+                    : ApiFailures.Describe(result);
+            }
+        });
+        await ReloadOrderAsync();
+    }
+
+    public bool CanPreviewOrPrintBill => Order?.Bill is not null && _printer is not null;
+
+    [RelayCommand]
+    private Task PreviewPrePaymentBillAsync() =>
+        Order?.Bill is { } bill && _printer is not null
+            ? _printer.PreviewAsync(PrintDocumentType.Invoice, bill.Id, ModuleRegistry.Tables)
+            : Task.CompletedTask;
+
+    [RelayCommand]
+    private Task PrintPrePaymentBillAsync() =>
+        Order?.Bill is { } bill && _printer is not null
+            ? _printer.PrintAsync(PrintDocumentType.Invoice, bill.Id)
+            : Task.CompletedTask;
+
+    [RelayCommand]
+    private async Task CancelItemAsync(OrderLineViewModel? line)
+    {
+        var order = Order;
+        if (line is null || order is null || !line.CanCancel)
+        {
+            return;
+        }
+
+        var reason = await _dialogs.PromptAsync("Cancel item", $"Cancel {line.Text}? Enter the reason for the kitchen.", "Cancel item", cancelText: "Keep item");
+        if (reason is null)
+        {
+            return;
+        }
+
+        await ExecuteAsync(async () =>
+        {
+            var result = await _ordersApi.CancelItemAsync(order.Id, line.ItemId, new CancelOrderItemRequest { Reason = reason });
+            if (result.Success)
+            {
+                _notifications.Success($"{line.Text} cancelled.");
+            }
+            else
+            {
+                ErrorMessage = ApiFailures.Describe(result);
+            }
+        });
+        await ReloadOrderAsync();
+    }
+
+    protected override void OnBusyChanged() => RefreshCommands();
+
+    private bool CanCancelItem(OrderDetailDto order, OrderItemDto item) => order.CanModify && item.Status == OrderItemStatus.Sent
+        && (item.TicketStatus is KitchenOrderStatus.New or KitchenOrderStatus.Accepted
+            || (item.TicketStatus == KitchenOrderStatus.Preparing && _isManager));
+
+    private OrderTicketRowViewModel ToTicketRow(OrderTicketDto ticket)
+    {
+        var seat = string.IsNullOrWhiteSpace(ticket.SeatCode) ? string.Empty : $" · Seat {ticket.SeatCode}";
+        var status = ticket.Status switch
+        {
+            KitchenOrderStatus.Ready => "Waiting for pickup",
+            KitchenOrderStatus.Completed => "Picked",
+            _ => ticket.Status.ToString(),
+        };
+        return new OrderTicketRowViewModel(
+            ticket,
+            $"{ticket.TicketNumber} · {ticket.StationCode}{seat}",
+            status,
+            ticket.Status == KitchenOrderStatus.Ready,
+            ticket.Status == KitchenOrderStatus.Completed,
+            _canTakeOrders && ticket.Status == KitchenOrderStatus.Ready);
+    }
+
+    private static string TicketStatusWord(KitchenOrderStatus status) => status switch
+    {
+        KitchenOrderStatus.Completed => "Picked",
+        KitchenOrderStatus.Ready => "Ready for pickup",
+        _ => status.ToString(),
+    };
+
+    private static string BatchTitle(OrderDetailDto order, int batch)
+    {
+        var tickets = order.Tickets.Where(t => t.BatchNumber == batch).ToList();
+        var states = tickets.Count == 1
+            ? TicketStatusWord(tickets[0].Status)
+            : string.Join(" · ", tickets.Select(t => $"{t.StationCode} {TicketStatusWord(t.Status)}"));
+        return tickets.Count == 0 ? $"Batch {batch}" : $"Batch {batch} · {states}";
+    }
+
+    private bool TryGuests(out int guests)
+    {
+        if (int.TryParse(GuestInput, out guests) && guests is >= FloorLimits.MinGuests and <= FloorLimits.MaxGuests)
+        {
+            if (Table is { IsAvailable: true } free && guests > free.Capacity)
+            {
+                ErrorMessage = $"Table {free.Code} has {free.Capacity} seats. Seat {free.Capacity} guests, then merge another table for the rest.";
+                return false;
+            }
+
+            return true;
+        }
+
+        ErrorMessage = "Enter the number of guests on the keypad.";
+        return false;
+    }
+
+    private void RefreshCommands()
+    {
+        SeatReservationCommand.NotifyCanExecuteChanged();
+        ServeCommand.NotifyCanExecuteChanged();
+        RequestBillCommand.NotifyCanExecuteChanged();
+        foreach (var name in new[] { nameof(ShowSeatReservation), nameof(ShowServe), nameof(ShowRequestBill), nameof(ShowOccupy), nameof(ShowRelease), nameof(ShowMerge), nameof(ShowUnmerge), nameof(ShowNewOrder), nameof(ShowOpenOrder), nameof(ShowAddItems), nameof(ShowCancelOrder), nameof(NewOrderText) })
+        {
+            OnPropertyChanged(name);
+        }
+
+        OccupyCommand.NotifyCanExecuteChanged();
+        ReleaseCommand.NotifyCanExecuteChanged();
+        MergeCommand.NotifyCanExecuteChanged();
+        UnmergeCommand.NotifyCanExecuteChanged();
+        NewOrderCommand.NotifyCanExecuteChanged();
+        OpenOrderCommand.NotifyCanExecuteChanged();
+        AddItemsCommand.NotifyCanExecuteChanged();
+        CancelOrderCommand.NotifyCanExecuteChanged();
+    }
+
+    private static OrderLineViewModel ToLine(OrderItemDto item, bool canCancel) => new(
+        item.Id,
+        $"{item.Quantity} × {item.DisplayName}",
+        string.Join(" · ", (string.IsNullOrWhiteSpace(item.SeatCode) ? Array.Empty<string>() : new[] { $"Seat {item.SeatCode}" })
+            .Concat(item.Modifiers.Select(m => m.Name))
+            .Concat(item.Notes is null ? Array.Empty<string>() : new[] { $"“{item.Notes}”" })),
+        item.LineTotal.ToString("N2", CultureInfo.CurrentCulture),
+        item.Status == OrderItemStatus.Cancelled,
+        canCancel);
+
+    private void HandleFailure(ApiResult<TableDto> result, string action)
+    {
+        if (result.IsConnectionFailure)
+        {
+            ErrorMessage = $"Connection unavailable. The table may not have been {action}; its status will refresh when the connection is back.";
+            return;
+        }
+
+        if (result.HasError(ErrorCodes.ConcurrencyConflict) || result.HasError(ErrorCodes.TableNotAvailable)
+            || result.HasError(ErrorCodes.InvalidStateTransition))
+        {
+            if (result.Data is not null)
+            {
+                _applyTable(result.Data);
+            }
+            else
+            {
+                _ = _refreshMap();
+            }
+
+            ErrorMessage = ChangedByAnotherTerminal;
+            return;
+        }
+
+        ErrorMessage = result.Message;
+    }
+}

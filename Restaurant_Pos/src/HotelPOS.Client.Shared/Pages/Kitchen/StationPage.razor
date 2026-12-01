@@ -1,0 +1,76 @@
+@page "/kitchen/station"
+@attribute [Authorize]
+@using HotelPOS.Contracts.Menu
+@inject WebAuthState Auth
+@inject KitchenApi Api
+@inject WebRealtimeClient Realtime
+@inject ShellState Shell
+@inject NavigationManager Navigation
+
+<PageTitle>Station · HotelPOS</PageTitle>
+
+@if (!Auth.Has(Permissions.KitchenView) && !Auth.Has(Permissions.KitchenOperate))
+{
+    <div class="banner error">You do not have access to the kitchen display.</div>
+}
+else
+{
+    <KitchenHeader />
+    <div class="card">
+        <h2>Which station is this tablet?</h2>
+        <p class="muted">Only that station's tickets are shown and pushed to this tablet. "All stations" shows everything.</p>
+        <div class="kds-station-list">
+            <button class="btn block lg @(_stationId is null ? "primary" : "outline")" aria-pressed="@((_stationId is null).ToString().ToLowerInvariant())" @onclick="() => ChooseAsync(null)">@if (_stationId is null) { <Icon Name="check" /> }All stations</button>
+            @foreach (var station in _stations)
+            {
+                <button class="btn block lg @(_stationId == station.Id ? "primary" : "outline")" aria-pressed="@((_stationId == station.Id).ToString().ToLowerInvariant())" @onclick="() => ChooseAsync(station.Id)">@if (_stationId == station.Id) { <Icon Name="check" /> }@station.Name <span class="muted small">(@station.Code)</span></button>
+            }
+        </div>
+        @if (_error is not null)
+        {
+            <div class="banner error" style="margin-top:12px">@_error</div>
+        }
+        <label class="kds-pictures-toggle" style="display:flex;align-items:center;gap:10px;margin-top:16px;min-height:44px">
+            <input type="checkbox" data-testid="show-pictures" checked="@_showPictures" @onchange="TogglePicturesAsync" />
+            <span>Show item pictures on tickets <span class="muted small">(this device only; the ticket detail always shows them)</span></span>
+        </label>
+    </div>
+}
+
+@code {
+    private List<StationDto> _stations = new();
+    private int? _stationId;
+    private string? _error;
+    private bool _showPictures;
+
+    private async Task TogglePicturesAsync(ChangeEventArgs e)
+    {
+        _showPictures = e.Value is true;
+        await Api.SetShowPicturesAsync(_showPictures);
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        Shell.Set("Station", "Choose this tablet's preparation station");
+        _stationId = await Api.GetStationPreferenceAsync();
+        _showPictures = await Api.GetShowPicturesAsync();
+        var stations = await Api.GetStationsAsync();
+        if (stations.Success && stations.Data is { } list)
+        {
+            _stations = list.Where(s => s.IsActive).OrderBy(s => s.SortOrder).ToList();
+        }
+        else
+        {
+            _error = stations.Message;
+        }
+    }
+
+    private async Task ChooseAsync(int? stationId)
+    {
+        _stationId = stationId;
+        await Api.SetStationPreferenceAsync(stationId);
+        await Realtime.StartAsync();
+        await Realtime.JoinStationAsync(stationId);
+        Navigation.NavigateTo("kitchen");
+    }
+}

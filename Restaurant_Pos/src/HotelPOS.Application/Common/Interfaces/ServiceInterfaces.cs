@@ -2,7 +2,6 @@ using HotelPOS.Domain.Identity;
 
 namespace HotelPOS.Application.Common.Interfaces;
 
-/// <summary>Source of the current time. Never use DateTime.Now in Domain/Application code.</summary>
 public interface IClock
 {
     DateTime UtcNow { get; }
@@ -33,21 +32,15 @@ public interface ITokenService
         Guid? deviceId,
         string? deviceName);
 
-    /// <summary>Creates a new random refresh token (returned to the client once, never stored in clear).</summary>
     string GenerateRefreshToken();
 
     string HashRefreshToken(string refreshToken);
 }
 
-/// <summary>Who performed an audited action when it is not the authenticated caller (e.g. login).</summary>
 public sealed record AuditActor(int? UserId, string? UserName);
 
 public interface IAuditService
 {
-    /// <summary>
-    /// Adds an audit entry to the current unit of work. It is saved together with the business change
-    /// by the caller's SaveChangesAsync, so both succeed or fail together.
-    /// </summary>
     void Record(
         string action,
         string entityType,
@@ -55,4 +48,31 @@ public interface IAuditService
         object? oldValues = null,
         object? newValues = null,
         AuditActor? actor = null);
+}
+
+public interface IOnlineDeviceTracker
+{
+    IReadOnlySet<Guid> OnlineDeviceIds();
+    bool IsDeviceOnline(Guid deviceId);
+
+    // Closes every open real-time connection of the device; returns how many were closed.
+    Task<int> DisconnectDeviceAsync(Guid deviceId, CancellationToken cancellationToken = default);
+
+    // Closes every open real-time connection of the user (deactivated account); returns how many were closed.
+    Task<int> DisconnectUserAsync(int userId, CancellationToken cancellationToken = default);
+}
+
+// Phase 22 P4: one live real-time (hub) connection, as the presence snapshot reports it.
+public sealed record PresenceEntry(
+    int UserId,
+    string UserName,
+    IReadOnlyList<string> Roles,
+    Guid? DeviceId,
+    string? DeviceName,
+    DateTime ConnectedSinceUtc);
+
+// Snapshot of who is connected right now. In-memory on the API process: empty after a restart, so it is "live", not attendance.
+public interface IPresenceTracker
+{
+    IReadOnlyList<PresenceEntry> Snapshot();
 }

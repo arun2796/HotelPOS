@@ -1,0 +1,152 @@
+using HotelPOS.Contracts.Billing;
+using HotelPOS.Contracts.Common;
+using HotelPOS.Contracts.Floor;
+using HotelPOS.Contracts.Kitchen;
+using HotelPOS.Contracts.Menu;
+using HotelPOS.Contracts.Orders;
+
+namespace HotelPOS.Client.Services;
+
+/// <summary>The existing endpoints the waiter screens use (same routes, policies and DTOs as the desktop OrdersApi/TablesApi).</summary>
+public sealed class WaiterApi
+{
+    private readonly WebApiClient _api;
+    private MenuDto? _menu;
+
+    public WaiterApi(WebApiClient api)
+    {
+        _api = api;
+    }
+
+    /// <summary>Shown when the server answers 409 CONCURRENCY_CONFLICT (<see cref="ApiResult{T}.IsConflict"/>).</summary>
+    public const string ConflictMessage = "Changed on another device — reloaded";
+
+    public MenuDto? CachedMenu => _menu;
+
+    public Task<ApiResult<TableMapDto>> GetTableMapAsync(CancellationToken ct = default) =>
+        _api.GetAsync<TableMapDto>("api/tables", ct);
+
+    public Task<ApiResult<WaiterTablesOverviewDto>> GetMyTablesAsync(CancellationToken ct = default) =>
+        _api.GetAsync<WaiterTablesOverviewDto>("api/tables/my", ct);
+
+    public Task<ApiResult<TableDetailDto>> GetTableAsync(int tableId, CancellationToken ct = default) =>
+        _api.GetAsync<TableDetailDto>($"api/tables/{tableId}", ct);
+
+    public Task<ApiResult<OrderDetailDto>> TransferOrderAsync(int orderId, TransferOrderRequest request, CancellationToken ct = default) =>
+        _api.PostAsync<OrderDetailDto>($"api/orders/{orderId}/transfer", request, null, ct);
+
+    public Task<ApiResult<TableDto>> OccupyAsync(int tableId, int guests, string rowVersion, CancellationToken ct = default) =>
+        _api.PostAsync<TableDto>($"api/tables/{tableId}/occupy", new OccupyTableRequest { GuestCount = guests, RowVersion = rowVersion }, null, ct);
+
+    public Task<ApiResult<TableDto>> ReleaseAsync(int tableId, CancellationToken ct = default) =>
+        _api.PostAsync<TableDto>($"api/tables/{tableId}/release", null, null, ct);
+
+    /// <summary>Merges a free companion table into the table the party sits at; the companion is locked and its guests are billed on the primary table's order.</summary>
+    public Task<ApiResult<TableDto>> MergeAsync(int primaryTableId, int companionTableId, CancellationToken ct = default) =>
+        _api.PostAsync<TableDto>($"api/tables/{primaryTableId}/merge", new MergeTablesRequest { CompanionTableId = companionTableId }, null, ct);
+
+    /// <summary>Frees a merged companion table (the id is the companion's, not the primary's).</summary>
+    public Task<ApiResult<TableDto>> UnmergeAsync(int companionTableId, CancellationToken ct = default) =>
+        _api.PostAsync<TableDto>($"api/tables/{companionTableId}/unmerge", null, null, ct);
+
+    /// <summary>The compact menu, cached until <see cref="InvalidateMenu"/> (MenuChanged event) or a newer version arrives.</summary>
+    public async Task<ApiResult<MenuDto>> GetMenuAsync(CancellationToken ct = default)
+    {
+        if (_menu is not null)
+        {
+            return ApiResult<MenuDto>.Ok(_menu, System.Net.HttpStatusCode.OK);
+        }
+
+        var result = await _api.GetAsync<MenuDto>("api/menu", ct);
+        if (result.Success && result.Data is { } menu)
+        {
+            _menu = menu;
+        }
+
+        return result;
+    }
+
+    public void InvalidateMenu() => _menu = null;
+
+    public Task<ApiResult<OrderDetailDto>> GetOrderAsync(int orderId, CancellationToken ct = default) =>
+        _api.GetAsync<OrderDetailDto>($"api/orders/{orderId}", ct);
+
+    public Task<ApiResult<List<OrderSummaryDto>>> GetActiveOrdersAsync(CancellationToken ct = default) =>
+        _api.GetAsync<List<OrderSummaryDto>>("api/orders/active", ct);
+
+    public Task<ApiResult<OrderDetailDto>> CreateOrderAsync(CreateOrderRequest request, Guid key, CancellationToken ct = default) =>
+        _api.PostAsync<OrderDetailDto>("api/orders", request, key, ct);
+
+    public Task<ApiResult<OrderDetailDto>> CreateTableOrderAsync(int tableId, CreateTableOrderRequest request, Guid key, CancellationToken ct = default) =>
+        _api.PostAsync<OrderDetailDto>($"api/tables/{tableId}/orders", request, key, ct);
+
+    public Task<ApiResult<OrderDetailDto>> AssignOrderChairsAsync(int orderId, AssignOrderChairsRequest request, CancellationToken ct = default) =>
+        _api.PostAsync<OrderDetailDto>($"api/orders/{orderId}/chairs", request, null, ct);
+
+    public Task<ApiResult<OrderDetailDto>> AppendItemsAsync(int orderId, AppendOrderItemsRequest request, Guid key, CancellationToken ct = default) =>
+        _api.PostAsync<OrderDetailDto>($"api/orders/{orderId}/items", request, key, ct);
+
+    public Task<ApiResult<OrderDetailDto>> ServeAsync(int orderId, CancellationToken ct = default) =>
+        _api.PostAsync<OrderDetailDto>($"api/orders/{orderId}/serve", null, null, ct);
+
+    public Task<ApiResult<OrderDetailDto>> CancelOrderAsync(int orderId, string? reason, CancellationToken ct = default) =>
+        _api.PostAsync<OrderDetailDto>($"api/orders/{orderId}/cancel", new CancelOrderRequest { Reason = reason }, null, ct);
+
+    public Task<ApiResult<BillDetailDto>> RequestBillAsync(int orderId, Guid key, CancellationToken ct = default) =>
+        _api.PostAsync<BillDetailDto>($"api/orders/{orderId}/request-bill", null, key, ct);
+
+    public Task<ApiResult<BillDetailDto>> GetBillAsync(int billId, CancellationToken ct = default) =>
+        _api.GetAsync<BillDetailDto>($"api/billing/{billId}", ct);
+
+    public Task<ApiResult<byte[]>> GetBillPdfAsync(int billId, CancellationToken ct = default) =>
+        _api.GetBytesAsync($"api/print/invoice/{billId}.pdf?paper=80", ct);
+
+    // ---- Phase 21.1 (W5/W6): existing endpoints the phone did not call before. Same routes and policies as the desktop OrdersApi.
+
+    /// <summary>The signed-in waiter's orders of one day (any status), newest first: the "Completed" tab. Single page, up to 200.</summary>
+    public Task<ApiResult<PagedResult<OrderSummaryDto>>> GetOrdersAsync(int waiterId, DateTime fromUtc, CancellationToken ct = default) =>
+        _api.GetAsync<PagedResult<OrderSummaryDto>>($"api/orders?waiterId={waiterId}&fromUtc={Uri.EscapeDataString(fromUtc.ToString("O"))}&pageSize={PagedQuery.MaxPageSize}", ct);
+
+    /// <summary>The signed-in waiter's held/draft orders: the "Held" tab.</summary>
+    public Task<ApiResult<PagedResult<OrderSummaryDto>>> GetHeldOrdersAsync(CancellationToken ct = default) =>
+        _api.GetAsync<PagedResult<OrderSummaryDto>>($"api/orders?status=Draft&mine=true&pageSize={PagedQuery.MaxPageSize}", ct);
+
+    /// <summary>Submits a draft order to the kitchen.</summary>
+    public Task<ApiResult<OrderDetailDto>> SubmitOrderAsync(int orderId, CancellationToken ct = default) =>
+        _api.PostAsync<OrderDetailDto>($"api/orders/{orderId}/submit", null, null, ct);
+
+    public Task<ApiResult<OrderDetailDto>> CancelItemAsync(int orderId, int itemId, string? reason, CancellationToken ct = default) =>
+        _api.PostAsync<OrderDetailDto>($"api/orders/{orderId}/items/{itemId}/cancel", new CancelOrderItemRequest { Reason = reason }, null, ct);
+
+    /// <summary>One kitchen ticket with its stage times (accepted, started, ready, served); waiters may read it (controller role list).</summary>
+    public Task<ApiResult<KitchenTicketDto>> GetTicketAsync(int ticketId, CancellationToken ct = default) =>
+        _api.GetAsync<KitchenTicketDto>($"api/kitchen/orders/{ticketId}", ct);
+
+    public Task<ApiResult<KitchenTicketDto>> ConfirmTicketPickupAsync(int ticketId, CancellationToken ct = default) =>
+        _api.PostAsync<KitchenTicketDto>($"api/kitchen/orders/{ticketId}/pickup", null, cancellationToken: ct);
+
+    public Task<ApiResult<PagedResult<HotelPOS.Contracts.Reservations.ReservationDto>>> GetReservationsAsync(HotelPOS.Contracts.Reservations.ReservationQuery query, CancellationToken ct = default)
+    {
+        var url = new System.Text.StringBuilder("api/reservations?page=").Append(query.Page.ToString(System.Globalization.CultureInfo.InvariantCulture))
+            .Append("&pageSize=").Append(query.PageSize.ToString(System.Globalization.CultureInfo.InvariantCulture));
+
+        if (query.TableId is { } tableId)
+            url.Append("&tableId=").Append(tableId.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        if (query.Status is { } status)
+            url.Append("&status=").Append(((int)status).ToString(System.Globalization.CultureInfo.InvariantCulture));
+        if (query.FromUtc is { } fromUtc)
+            url.Append("&fromUtc=").Append(Uri.EscapeDataString(fromUtc.ToString("O")));
+        if (query.ToUtc is { } toUtc)
+            url.Append("&toUtc=").Append(Uri.EscapeDataString(toUtc.ToString("O")));
+        if (!string.IsNullOrWhiteSpace(query.Search))
+            url.Append("&search=").Append(Uri.EscapeDataString(query.Search.Trim()));
+
+        return _api.GetAsync<PagedResult<HotelPOS.Contracts.Reservations.ReservationDto>>(url.ToString(), ct);
+    }
+
+    public Task<ApiResult<HotelPOS.Contracts.Reservations.ReservationDto>> SeatReservationAsync(int reservationId, HotelPOS.Contracts.Reservations.SeatReservationRequest request, CancellationToken ct = default) =>
+        _api.PostAsync<HotelPOS.Contracts.Reservations.ReservationDto>($"api/reservations/{reservationId}/seat", request, null, ct);
+
+    public Task<ApiResult<HotelPOS.Contracts.Reservations.ReservationDto>> CancelReservationAsync(int reservationId, HotelPOS.Contracts.Reservations.CancelReservationRequest request, CancellationToken ct = default) =>
+        _api.PostAsync<HotelPOS.Contracts.Reservations.ReservationDto>($"api/reservations/{reservationId}/cancel", request, null, ct);
+}

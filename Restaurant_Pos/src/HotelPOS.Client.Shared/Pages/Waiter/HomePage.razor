@@ -1,0 +1,314 @@
+@page "/home"
+@attribute [Authorize]
+@implements IDisposable
+@using HotelPOS.Contracts.Orders
+@using HotelPOS.Contracts.Realtime
+@inject WebAuthState Auth
+@inject WaiterApi Api
+@inject WebRealtimeClient Realtime
+@inject NotificationCenter Notifications
+@inject ShellState Shell
+@inject NavigationManager Navigation
+
+<PageTitle>Home · HotelPOS</PageTitle>
+
+<OfflineBanner>Offline — counts may be out of date until the connection is back.</OfflineBanner>
+
+@if (_error is not null)
+{
+    <ErrorState Message="@_error" OnRetry="@RefreshAsync" />
+}
+else if (_mine is null)
+{
+    <Skeleton Variant="Skeleton.SkeletonVariant.Card" Count="3" Label="Loading your tables" />
+}
+else
+{
+    @* Only counts the existing active-orders call can answer: no revenue, no section, no shift. *@
+    <div class="kpi-grid" data-testid="home-kpis">
+        <button type="button" class="kpi-link" id="home-my-tables" @onclick="@(() => Navigation.NavigateTo("tables?view=mine"))">
+            <KpiTile Label="My tables" Value="@MyTableCount.ToString()" Icon="table" Tone="StatusTone.Info" />
+        </button>
+        <button type="button" class="kpi-link" id="home-open-orders" @onclick="@(() => Navigation.NavigateTo("my-orders"))">
+            <KpiTile Label="Open orders" Value="@OpenOrderCount.ToString()" Icon="receipt" Tone="StatusTone.Neutral" />
+        </button>
+        <button type="button" class="kpi-link" id="home-ready" @onclick="@(() => Navigation.NavigateTo("my-orders"))">
+            <KpiTile Label="Ready to serve" Value="@ReadyOrders.Count.ToString()" Icon="check" Tone="StatusTone.Success" />
+        </button>
+        <button type="button" class="kpi-link" id="home-bills" @onclick="@(() => Navigation.NavigateTo("my-orders"))">
+            <KpiTile Label="Bills requested" Value="@BillRequestsCount.ToString()" Icon="receipt" Tone="StatusTone.Warning" />
+        </button>
+    </div>
+
+    <h2 class="section-head">Quick actions</h2>
+    <div class="quick-actions" data-testid="quick-actions">
+        <button type="button" class="quick-action primary" data-testid="quick-new-order" aria-haspopup="dialog" @onclick="() => _pick = true"><Icon Name="plus" Size="22" /><span>New order</span></button>
+        <button type="button" class="quick-action" data-testid="quick-my-orders" @onclick="@(() => Navigation.NavigateTo("my-orders"))"><Icon Name="receipt" Size="22" /><span>My orders</span></button>
+        <button type="button" class="quick-action" data-testid="quick-tables" @onclick="@(() => Navigation.NavigateTo("tables"))"><Icon Name="table" Size="22" /><span>All tables</span></button>
+    </div>
+
+    @if (_floorTables.Count > 0)
+    {
+        <div class="row between" style="margin-top:16px">
+            <h2 class="section-head" style="margin:0">Floor status</h2>
+            <button type="button" class="btn ghost" @onclick="@(() => Navigation.NavigateTo("tables"))">Full floor</button>
+        </div>
+        <div class="table-grid" data-testid="home-floor-map">
+            @foreach (var ft in _floorTables)
+            {
+                var tableItem = ft;
+                <TableCard Table="tableItem" OnClick="@(() => Navigation.NavigateTo($"tables/{tableItem.Id}"))" />
+            }
+        </div>
+    }
+
+    <div class="row between" style="margin-top:16px">
+        <h2 class="section-head" style="margin:0">My tables · @MyTablesList.Count</h2>
+        <button type="button" class="btn ghost" data-testid="my-tables-open" @onclick="@(() => Navigation.NavigateTo("tables?view=mine"))">View all mine</button>
+    </div>
+    @if (MyTablesList.Count == 0)
+    {
+        <EmptyState Small="true" Icon="table" Text="No active tables assigned to you.">
+            <button class="btn ghost" @onclick="@(() => Navigation.NavigateTo("tables"))">Open All tables</button>
+        </EmptyState>
+    }
+    else
+    {
+        <div class="stack" data-testid="my-tables">
+            @foreach (var mt in MyTablesList)
+            {
+                var table = mt;
+                <button type="button" class="card order-card" data-testid="my-table-card" @onclick="@(() => Navigation.NavigateTo($"tables/{table.TableId}"))">
+                    <div class="row between">
+                        <div>
+                            <div class="bold">@table.DisplayTableLabel @(string.IsNullOrEmpty(table.SectionName) ? null : $"· {table.SectionName}")</div>
+                            <div class="muted small">@TextFormat.Count(table.GuestCount, "guest") · @TextFormat.Count(table.ActiveOrderCount, "active order") · @table.LastActivityUtc.ToLocalTime().ToString("HH:mm")</div>
+                        </div>
+                        <StatusBadge Display="StatusPresentation.For(table.PrimaryOrderStatus)" />
+                    </div>
+                    <div class="row between" style="margin-top:6px">
+                        <div class="row" style="gap:6px;flex-wrap:wrap">
+                            @if (table.ReadyItemCount > 0)
+                            {
+                                <span class="chip success">@TextFormat.Count(table.ReadyItemCount, "ready item")</span>
+                            }
+                            @if (table.HasBillRequested)
+                            {
+                                <span class="chip warning">@table.BillRequestStatus</span>
+                            }
+                            @if (table.HasOtherWaiterOrders)
+                            {
+                                <span class="chip info">+@TextFormat.Count(table.OtherWaiterOrderCount, "other waiter order")</span>
+                            }
+                        </div>
+                        @if (table.OrderAmount is { } amt)
+                        {
+                            <b class="num-tab">@amt.ToString("N2")</b>
+                        }
+                    </div>
+                </button>
+            }
+        </div>
+    }
+
+    @if (Attention.Count > 0)
+    {
+        <h2 class="section-head">Needs attention · @Attention.Count</h2>
+        <div class="stack" data-testid="attention">
+            @foreach (var order in Attention)
+            {
+                var o = order;
+                <OrderCard Order="o" ShowProgress="false" OnClick="() => Open(o)" />
+            }
+        </div>
+    }
+    else if (MyTablesList.Count == 0)
+    {
+        <EmptyState Small="true" Icon="table" Text="No tables with an open order. ">
+            <button class="btn ghost" @onclick="@(() => Navigation.NavigateTo("tables"))">Open tables</button>
+        </EmptyState>
+    }
+    else
+    {
+        <EmptyState Small="true" Text="Nothing ready to serve and no bills waiting." />
+    }
+
+    <div class="row between" style="margin-top:16px">
+        <h2 class="section-head" style="margin:0">Recent activity</h2>
+        <button type="button" class="btn ghost" data-testid="activity-all" @onclick="Shell.OpenMore">View all</button>
+    </div>
+    @if (Recent.Count == 0)
+    {
+        <EmptyState Small="true" Text="No activity yet on this device." />
+    }
+    else
+    {
+        <ul class="activity" data-testid="activity">
+            @foreach (var entry in Recent)
+            {
+                var e = entry;
+                <li class="activity-item @(e.IsRead ? "read" : "unread")">
+                    <button type="button" class="activity-main" @onclick="() => OpenActivity(e)">
+                        <span class="activity-ico @e.Level.ToString().ToLowerInvariant()"><Icon Name="@NotificationIcons.For(e.Kind)" Size="18" /></span>
+                        <span class="activity-text">
+                            <span class="activity-title">@e.Title</span>
+                            @if (!string.IsNullOrWhiteSpace(e.Body))
+                            {
+                                <span class="muted small">@e.Body</span>
+                            }
+                        </span>
+                        <span class="muted small num-tab">@e.ReceivedAt.ToString("HH:mm")</span>
+                    </button>
+                </li>
+            }
+        </ul>
+    }
+}
+
+@if (_pick)
+{
+    <TablePickerSheet Open="true" OnClose="() => _pick = false" />
+}
+
+@code {
+    private List<OrderSummaryDto>? _mine;
+    private HotelPOS.Contracts.Floor.WaiterTablesOverviewDto? _myTablesOverview;
+    private List<HotelPOS.Contracts.Floor.TableDto> _floorTables = new();
+    private string? _error;
+    private bool _pick;
+    private readonly List<IDisposable> _subscriptions = new();
+    private CancellationTokenSource? _debounce;
+
+    private List<HotelPOS.Contracts.Floor.MyTableDto> MyTablesList =>
+        _myTablesOverview?.Tables.ToList() ?? BuildFallbackTables();
+
+    private int MyTableCount => _myTablesOverview?.TableCount ?? MyTablesList.Count;
+    private int OpenOrderCount => _myTablesOverview?.ActiveOrderCount ?? _mine!.Count;
+    private int BillRequestsCount => _myTablesOverview?.BillRequestedCount ?? BillRequests.Count;
+
+    private List<HotelPOS.Contracts.Floor.MyTableDto> BuildFallbackTables() => (_mine ?? new List<OrderSummaryDto>())
+        .Where(o => o.TableId is not null)
+        .GroupBy(o => o.TableId!.Value)
+        .Select(g =>
+        {
+            var first = g.OrderByDescending(x => x.CreatedAtUtc).First();
+            return new HotelPOS.Contracts.Floor.MyTableDto
+            {
+                TableId = g.Key,
+                TableCode = first.TableCode,
+                GuestCount = g.Max(x => x.GuestCount),
+                ActiveOrderCount = g.Count(),
+                PrimaryOrderId = first.Id,
+                PrimaryOrderNumber = first.OrderNumber,
+                PrimaryOrderStatus = first.Status,
+                ReadyItemCount = g.Count(x => x.Status == OrderStatus.Ready),
+                BillRequestStatus = g.Any(x => x.Status == OrderStatus.Billed) ? "Billed"
+                    : g.Any(x => x.Status == OrderStatus.BillRequested) ? "Bill requested" : "None",
+                HasBillRequested = g.Any(x => x.Status is OrderStatus.BillRequested or OrderStatus.Billed),
+                LastActivityUtc = g.Max(x => x.CreatedAtUtc),
+                OrderAmount = g.Sum(x => x.ApproxTotal),
+            };
+        })
+        .OrderBy(t => t.TableCode, StringComparer.OrdinalIgnoreCase)
+        .ToList();
+
+    private List<OrderSummaryDto> ReadyOrders => _mine!.Where(o => o.Status == OrderStatus.Ready).OrderBy(o => o.CreatedAtUtc).ToList();
+
+    private List<OrderSummaryDto> BillRequests => _mine!.Where(o => o.Status is OrderStatus.BillRequested or OrderStatus.Billed).OrderBy(o => o.CreatedAtUtc).ToList();
+
+    private List<OrderSummaryDto> Attention => ReadyOrders.Concat(BillRequests).ToList();
+
+    private IReadOnlyList<NotificationEntry> Recent => Notifications.Items.Take(5).ToList();
+
+    private static string Greeting(string? name)
+    {
+        var hour = DateTime.Now.Hour;
+        var part = hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening";
+        var first = (name ?? string.Empty).Split(' ', '(', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
+        return string.IsNullOrEmpty(first) ? $"Good {part}" : $"Good {part}, {first}";
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        Shell.Set(Greeting(Auth.User?.DisplayName), Auth.User?.Roles.FirstOrDefault());
+        Notifications.Changed += OnNotificationsChanged;
+        await Notifications.LoadAsync();
+        await Realtime.StartAsync();
+        foreach (var name in new[] { HubEvents.OrderCreated, HubEvents.OrderUpdated, HubEvents.OrderCancelled, HubEvents.TableStatusChanged, HubEvents.ChairStatusChanged, HubEvents.TableJoined, HubEvents.ReservationChanged, HubEvents.BillUpdated,
+                                     HubEvents.OrderReady, HubEvents.OrderAccepted, HubEvents.OrderPreparing, HubEvents.OrderServed, HubEvents.PaymentCompleted })
+        {
+            _subscriptions.Add(Realtime.Subscribe<System.Text.Json.JsonElement>(name, _ => ScheduleRefresh()));
+        }
+
+        Realtime.Reconnected += RefreshAsync;
+        await RefreshAsync();
+    }
+
+    private async Task RefreshAsync()
+    {
+        var ordersTask = Api.GetActiveOrdersAsync();
+        var myTablesTask = Api.GetMyTablesAsync();
+        var floorTask = Api.GetTableMapAsync();
+        await Task.WhenAll(ordersTask, myTablesTask, floorTask);
+
+        var result = await ordersTask;
+        var myTablesResult = await myTablesTask;
+        var floorResult = await floorTask;
+
+        if (myTablesResult is { Success: true, Data: { } overview })
+        {
+            _myTablesOverview = overview;
+        }
+
+        if (floorResult is { Success: true, Data: { } map })
+        {
+            _floorTables = map.Sections.Where(s => s.IsActive).OrderBy(s => s.SortOrder)
+                .SelectMany(s => s.Tables.Where(t => t.IsActive)).ToList();
+        }
+
+        if (result.Success && result.Data is { } orders)
+        {
+            var me = Auth.User?.Id;
+            _mine = orders.Where(o => o.WaiterId == me).ToList();
+            _error = null;
+        }
+        else if (_mine is null && _myTablesOverview is null)
+        {
+            _error = result.Message;
+        }
+
+        await InvokeAsync(StateHasChanged);
+    }
+
+    // Several events arrive for one change; one refresh a quarter second later is enough.
+    private void ScheduleRefresh()
+    {
+        _debounce?.Cancel();
+        var cts = _debounce = new CancellationTokenSource();
+        _ = Task.Delay(250, cts.Token).ContinueWith(t => { if (!t.IsCanceled) { _ = InvokeAsync(RefreshAsync); } }, TaskScheduler.Default);
+    }
+
+    private void OnNotificationsChanged() => _ = InvokeAsync(StateHasChanged);
+
+    private void Open(OrderSummaryDto order) => Navigation.NavigateTo($"tables/{order.TableId}");
+
+    private void OpenActivity(NotificationEntry entry)
+    {
+        Notifications.MarkRead(entry.Id);
+        if (NotificationRouter.UrlFor(entry.Target) is { } url)
+        {
+            Navigation.NavigateTo(url);
+        }
+    }
+
+    public void Dispose()
+    {
+        Notifications.Changed -= OnNotificationsChanged;
+        Realtime.Reconnected -= RefreshAsync;
+        _debounce?.Cancel();
+        foreach (var subscription in _subscriptions)
+        {
+            subscription.Dispose();
+        }
+    }
+}

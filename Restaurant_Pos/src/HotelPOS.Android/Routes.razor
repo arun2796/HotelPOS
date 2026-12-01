@@ -1,0 +1,92 @@
+@using HotelPOS.Android.Services
+@using HotelPOS.Client.Layout
+@using HotelPOS.Client.Services
+@using HotelPOS.Client.Shared
+@implements IDisposable
+@inject IClientHost Host
+@inject WebAuthState Auth
+@inject NavigationManager Navigation
+@inject BackgroundAlerts Alerts
+
+@if (!_ready)
+{
+    <div class="splash"><div class="splash-logo">HotelPOS</div><div class="splash-text">Starting…</div></div>
+}
+else
+{
+    <CascadingAuthenticationState>
+        <Router AppAssembly="@typeof(Routes).Assembly" AdditionalAssemblies="new[] { typeof(MainLayout).Assembly }">
+            <Found Context="routeData">
+                <AuthorizeRouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)">
+                    <NotAuthorized>
+                        @if (Host.IsConfigured)
+                        {
+                            <RedirectToSignIn />
+                        }
+                        else
+                        {
+                            <RedirectToServer />
+                        }
+                    </NotAuthorized>
+                    <Authorizing>
+                        <div class="splash"><div class="splash-text">Checking sign-in…</div></div>
+                    </Authorizing>
+                </AuthorizeRouteView>
+                <FocusOnNavigate RouteData="@routeData" Selector="h1" />
+            </Found>
+            <NotFound>
+                <LayoutView Layout="@typeof(MainLayout)">
+                    <div class="empty">This page does not exist. <a href="">Go to the start</a>.</div>
+                </LayoutView>
+            </NotFound>
+        </Router>
+    </CascadingAuthenticationState>
+}
+
+@code {
+    private bool _ready;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Same as the browser host's Program.cs: restore the session (SecureStorage) before the first route renders.
+        // Cap the startup check so switching from office Wi-Fi to home Wi-Fi reaches Sign-in / Change server quickly.
+        if (Host.IsConfigured)
+        {
+            using var startupTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            await Auth.TryRestoreAsync(startupTimeout.Token);
+        }
+
+        _ready = true;
+        if (!Host.IsConfigured)
+        {
+            Navigation.NavigateTo("server", replace: true);
+        }
+
+        // Background alerts follow the sign-in state: on while someone is signed in, off at sign-out.
+        Auth.AuthenticationStateChanged += OnAuthenticationStateChanged;
+        AppState.RouteRequested += OnRouteRequested;
+        await Alerts.SetSignedInAsync(Auth.IsSignedIn);
+        OpenPendingRoute();
+    }
+
+    private void OnAuthenticationStateChanged(Task<AuthenticationState> state) =>
+        _ = InvokeAsync(() => Alerts.SetSignedInAsync(Auth.IsSignedIn));
+
+    // A tapped notification: the activity stored the page; open it now that the app is in front.
+    private void OnRouteRequested() => _ = InvokeAsync(OpenPendingRoute);
+
+    private void OpenPendingRoute()
+    {
+        if (AppState.PendingRoute is { } route && Auth.IsSignedIn)
+        {
+            AppState.PendingRoute = null;
+            Navigation.NavigateTo(route);
+        }
+    }
+
+    public void Dispose()
+    {
+        Auth.AuthenticationStateChanged -= OnAuthenticationStateChanged;
+        AppState.RouteRequested -= OnRouteRequested;
+    }
+}

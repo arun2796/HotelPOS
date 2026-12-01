@@ -1,0 +1,352 @@
+using HotelPOS.Contracts.Gst;
+using HotelPOS.Contracts.Enums;
+
+namespace HotelPOS.Contracts.Billing;
+
+public static class BillingLimits
+{
+    public const int NameMaxLength = 100;
+    public const int CodeMaxLength = 20;
+    public const int ReasonMaxLength = 300;
+    public const int ReferenceMaxLength = 100;
+    public const int CustomerNameMaxLength = 100;
+    public const int PhoneMaxLength = 20;
+    public const int GstinMaxLength = 20;
+    public const int LegalNameMaxLength = 200;
+    public const int SearchMaxLength = 50;
+    public const decimal MaxAmount = 10_000_000m;
+    public const int ClaimMinutes = 5;
+}
+
+public static class PaymentMethodCodes
+{
+    public const string Cash = "CASH";
+    public const string Card = "CARD";
+    public const string Upi = "UPI";
+    public const string Wallet = "WALLET";
+}
+
+// Action types an approval token is bound to (POST /api/auth/approval).
+public static class ApprovalActions
+{
+    public const string Discount = "discount";
+    public const string Void = "void";
+    public const string Refund = "refund";
+    public const string Reopen = "reopen";
+    public const string CashVariance = "cash-variance";
+    public const string PayOut = "pay-out";
+    public const string ReopenShift = "reopen-shift";
+    public const string ReopenDay = "reopen-day";
+
+    public static IReadOnlyList<string> All { get; } = new[] { Discount, Void, Refund, Reopen, CashVariance, PayOut, ReopenShift, ReopenDay };
+}
+
+public sealed record ManagerApprovalDto
+{
+    public string? ApproverUsername { get; init; }
+    public string? ApproverPassword { get; init; }
+    public string? ApprovalToken { get; init; }
+}
+
+public sealed record BillSummaryDto
+{
+    // 0 for an unsplit bill or the first part of a split one; 1, 2 ... for the other parts (A, B, C ...).
+    public int SplitIndex { get; init; }
+
+    public int Id { get; init; }
+    public int BillNumber { get; init; }
+    public string? InvoiceNumber { get; init; }
+    public int OrderId { get; init; }
+    public int OrderNumber { get; init; }
+    public string TableCode { get; init; } = string.Empty;
+    public string? BillLetter { get; init; }
+    public IReadOnlyList<int> ChairNumbers { get; init; } = Array.Empty<int>();
+    public string? SeatingLabel { get; init; }
+    public OrderType OrderType { get; init; } = OrderType.DineIn;
+    public string WaiterName { get; init; } = string.Empty;
+    public BillStatus Status { get; init; }
+    public PaymentStatus PaymentStatus { get; init; }
+    public decimal GrandTotal { get; init; }
+    public decimal PaidAmount { get; init; }
+    public decimal RefundedAmount { get; init; }
+    public DateTime RequestedAtUtc { get; init; }
+    public DateTime? SettledAtUtc { get; init; }
+    public DateTime? VoidedAtUtc { get; init; }
+    public string? ClaimedByDevice { get; init; }
+    public string? ClaimedByUser { get; init; }
+    public DateTime? ClaimExpiresAtUtc { get; init; }
+}
+
+public sealed record BillItemDto
+{
+    // The seat the dish was ordered for ("4A"); null = the whole table. Used to split a table's bill by seat.
+    public string? SeatCode { get; init; }
+
+    public int Id { get; init; }
+    public int OrderItemId { get; init; }
+    public string ItemName { get; init; } = string.Empty;
+
+    // The portion sold, frozen on the bill; null for an item with a single price. DisplayName: "Chicken Biryani (Half)".
+    public string? PortionName { get; init; }
+    public decimal? PortionQuantity { get; init; }
+    public string? PortionUnit { get; init; }
+    public string DisplayName { get; init; } = string.Empty;
+    public int Quantity { get; init; }
+    public decimal UnitPrice { get; init; }
+    public decimal ModifiersAmount { get; init; }
+    public decimal LineSubtotal { get; init; }
+    public decimal DiscountShare { get; init; }
+    public decimal TaxRatePercent { get; init; }
+    public decimal TaxAmount { get; init; }
+    public decimal LineTotal { get; init; }
+    public bool IsParcel { get; init; }
+    public decimal PackagingCharge { get; init; }
+    public string? ModifiersSummary { get; init; }
+}
+
+public sealed record TaxBreakupDto
+{
+    public string Label { get; init; } = string.Empty;
+    public decimal RatePercent { get; init; }
+    public decimal TaxableAmount { get; init; }
+    public decimal TaxAmount { get; init; }
+}
+
+public sealed record PaymentDto
+{
+    public int Id { get; init; }
+    public int PaymentMethodId { get; init; }
+    public string MethodName { get; init; } = string.Empty;
+    public string MethodCode { get; init; } = string.Empty;
+    public decimal Amount { get; init; }
+    public decimal? TenderedAmount { get; init; }
+    public decimal? ChangeAmount { get; init; }
+    public string? Reference { get; init; }
+    public PaymentRecordStatus Status { get; init; }
+    public string ReceivedBy { get; init; } = string.Empty;
+    public DateTime PaidAtUtc { get; init; }
+    public int? RefundOfPaymentId { get; init; }
+    public string? RefundReason { get; init; }
+    public decimal RefundableAmount { get; init; }
+}
+
+public sealed record BillDetailDto
+{
+    // Split bill: this part's index (0 = A) and every live part of the same order, this one included.
+    public int SplitIndex { get; init; }
+    public IReadOnlyList<int> SiblingBillIds { get; init; } = Array.Empty<int>();
+
+    public int Id { get; init; }
+    public int BillNumber { get; init; }
+    public string? InvoiceNumber { get; init; }
+    public int OrderId { get; init; }
+    public int OrderNumber { get; init; }
+    public int? TableId { get; init; }
+    public string TableCode { get; init; } = string.Empty;
+    public string? BillLetter { get; init; }
+    public IReadOnlyList<int> ChairNumbers { get; init; } = Array.Empty<int>();
+    public string? SeatingLabel { get; init; }
+    public bool ShowChairColumn { get; init; }
+    public OrderType OrderType { get; init; } = OrderType.DineIn;
+    public int WaiterId { get; init; }
+    public string WaiterName { get; init; } = string.Empty;
+    public int GuestCount { get; init; }
+    public BillStatus Status { get; init; }
+    public PaymentStatus PaymentStatus { get; init; }
+    public IReadOnlyList<BillItemDto> Items { get; init; } = Array.Empty<BillItemDto>();
+    public decimal Subtotal { get; init; }
+    public decimal ParcelCharges { get; init; }
+    public decimal FoodSubtotal { get; init; }
+    public DateOnly? BusinessDay { get; init; }
+    public string? RestaurantName { get; init; }
+    public string? RestaurantAddress { get; init; }
+    public string? RestaurantPhone { get; init; }
+    public string? RestaurantGstin { get; init; }
+    public string CurrencySymbol { get; init; } = "₹";
+    public int? DiscountId { get; init; }
+    public string? DiscountName { get; init; }
+    public DiscountType? DiscountType { get; init; }
+    public decimal? DiscountValue { get; init; }
+    public decimal DiscountAmount { get; init; }
+    public string? DiscountReason { get; init; }
+    public string? DiscountApprovedBy { get; init; }
+    public decimal TaxableAmount { get; init; }
+    public decimal TaxAmount { get; init; }
+    public IReadOnlyList<TaxBreakupDto> TaxBreakup { get; init; } = Array.Empty<TaxBreakupDto>();
+    public decimal RoundOff { get; init; }
+    public decimal GrandTotal { get; init; }
+    public decimal PaidAmount { get; init; }
+    public decimal RefundedAmount { get; init; }
+    public decimal BalanceDue { get; init; }
+    public IReadOnlyList<PaymentDto> Payments { get; init; } = Array.Empty<PaymentDto>();
+    public string? CustomerName { get; init; }
+    public string? CustomerPhone { get; init; }
+    public string? CustomerGstin { get; init; }
+    public string? CustomerLegalName { get; init; }
+    public string? CustomerStateCode { get; init; }
+    public string? PlaceOfSupply { get; init; }
+    public GstSupplyType? SupplyType { get; init; }
+    public string? ClaimedByDevice { get; init; }
+    public string? ClaimedByUser { get; init; }
+    public DateTime? ClaimExpiresAtUtc { get; init; }
+    public bool IsClaimedByMe { get; init; }
+    public DateTime RequestedAtUtc { get; init; }
+    public DateTime? FinalizedAtUtc { get; init; }
+    public DateTime? SettledAtUtc { get; init; }
+    public string? SettledBy { get; init; }
+    public DateTime? VoidedAtUtc { get; init; }
+    public string? VoidReason { get; init; }
+    public DateTime ServerTimeUtc { get; init; }
+    public string RowVersion { get; init; } = string.Empty;
+}
+
+public sealed record ClaimBillRequest
+{
+    public bool Override { get; init; }
+}
+
+public sealed record ApplyDiscountRequest
+{
+    public int? DiscountId { get; init; }
+    public DiscountType? Type { get; init; }
+    public decimal? Value { get; init; }
+    public string? Reason { get; init; }
+    public ManagerApprovalDto? Approval { get; init; }
+    public string RowVersion { get; init; } = string.Empty;
+}
+
+public sealed record UpdateCustomerRequest
+{
+    public string? Name { get; init; }
+    public string? Phone { get; init; }
+    public string? Gstin { get; init; }
+    public string? LegalName { get; init; }
+    public string? StateCode { get; init; }
+    public string? PlaceOfSupply { get; init; }
+
+    // A customer picked from the customer list: the server copies its details onto the bill (Name, Phone, Gstin,
+    // LegalName and StateCode are then ignored; PlaceOfSupply still applies). The bill keeps its own copy, not a link.
+    public int? CustomerId { get; init; }
+    public string RowVersion { get; init; } = string.Empty;
+}
+
+public sealed record BillActionRequest
+{
+    public string RowVersion { get; init; } = string.Empty;
+}
+
+public sealed record AddPaymentRequest
+{
+    public int PaymentMethodId { get; init; }
+    public decimal Amount { get; init; }
+    public decimal? Tendered { get; init; }
+    public string? Reference { get; init; }
+    public string RowVersion { get; init; } = string.Empty;
+}
+
+public sealed record RefundRequest
+{
+    public int PaymentId { get; init; }
+    public decimal Amount { get; init; }
+    public string Reason { get; init; } = string.Empty;
+    public ManagerApprovalDto? Approval { get; init; }
+    public string RowVersion { get; init; } = string.Empty;
+
+    // Only used when this refund returns the whole bill: what happens to the food (see StockDisposition).
+    public Enums.StockDisposition? FoodDisposition { get; init; }
+}
+
+public sealed record VoidBillRequest
+{
+    public string Reason { get; init; } = string.Empty;
+    public ManagerApprovalDto? Approval { get; init; }
+    public string RowVersion { get; init; } = string.Empty;
+
+    // What happens to the food already sent to the kitchen. Left empty: it goes back on the count when the kitchen had
+    // not started it, and is written off when it had.
+    public Enums.StockDisposition? FoodDisposition { get; init; }
+}
+
+// Splits a table's bill into separate bills (one per guest or seat group). Every part lists the bill lines that move
+// to a NEW bill; whatever is not listed stays on the bill being split. Nothing is split after the bill is finalized.
+public sealed record SplitBillRequest
+{
+    public IReadOnlyList<SplitBillPart> Parts { get; init; } = Array.Empty<SplitBillPart>();
+    public string RowVersion { get; init; } = string.Empty;
+}
+
+public sealed record SplitBillPart
+{
+    public IReadOnlyList<int> BillItemIds { get; init; } = Array.Empty<int>();
+}
+
+public static class BillParts
+{
+    public const int MaxParts = 9;
+
+    // 0 -> "A", 1 -> "B" ...
+    public static string Letter(int splitIndex) => ((char)('A' + Math.Clamp(splitIndex, 0, 25))).ToString();
+}
+
+public sealed record ReopenBillRequest
+{
+    public string? Reason { get; init; }
+    public ManagerApprovalDto? Approval { get; init; }
+    public string RowVersion { get; init; } = string.Empty;
+}
+
+public sealed record ClosedBillQuery
+{
+    public DateOnly? Date { get; init; }
+    public string? Search { get; init; }
+}
+
+public sealed record DiscountDto
+{
+    public int Id { get; init; }
+    public string Name { get; init; } = string.Empty;
+    public DiscountType Type { get; init; }
+    public decimal Value { get; init; }
+    public bool RequiresApproval { get; init; }
+    public bool IsActive { get; init; }
+}
+
+public sealed record SaveDiscountRequest
+{
+    public string Name { get; init; } = string.Empty;
+    public DiscountType Type { get; init; }
+    public decimal Value { get; init; }
+    public bool RequiresApproval { get; init; }
+    public bool IsActive { get; init; } = true;
+}
+
+public sealed record PaymentMethodDto
+{
+    public int Id { get; init; }
+    public string Name { get; init; } = string.Empty;
+    public string Code { get; init; } = string.Empty;
+    public bool RequiresReference { get; init; }
+    public bool IsCash { get; init; }
+    public int SortOrder { get; init; }
+    public bool IsActive { get; init; }
+}
+
+public sealed record SavePaymentMethodRequest
+{
+    public string Name { get; init; } = string.Empty;
+    public string Code { get; init; } = string.Empty;
+    public bool RequiresReference { get; init; }
+    public int SortOrder { get; init; }
+    public bool IsActive { get; init; } = true;
+}
+
+public sealed record OrderBillDto
+{
+    public int Id { get; init; }
+    public int BillNumber { get; init; }
+    public string? InvoiceNumber { get; init; }
+    public BillStatus Status { get; init; }
+    public PaymentStatus PaymentStatus { get; init; }
+    public decimal GrandTotal { get; init; }
+    public decimal PaidAmount { get; init; }
+}

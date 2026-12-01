@@ -1,12 +1,10 @@
 namespace HotelPOS.Contracts.Realtime;
 
-/// <summary>SignalR hub route and method names.</summary>
 public static class HubRoutes
 {
     public const string Restaurant = "/hubs/restaurant";
 }
 
-/// <summary>Server-to-client event names. See docs/04-realtime-events.md.</summary>
 public static class HubEvents
 {
     public const string TableStatusChanged = "TableStatusChanged";
@@ -25,9 +23,22 @@ public static class HubEvents
     public const string PaymentCompleted = "PaymentCompleted";
     public const string DeviceStatusChanged = "DeviceStatusChanged";
     public const string ServerNotice = "ServerNotice";
+    public const string TemplateActivated = "TemplateActivated";
+    public const string DocumentPrinted = "DocumentPrinted";
+    public const string ShiftChanged = "ShiftChanged";
+    public const string BusinessDayClosed = "BusinessDayClosed";
+    public const string BusinessDayReopened = "BusinessDayReopened";
+    public const string PeriodStatusChanged = "PeriodStatusChanged";
+    public const string PrintFailed = "PrintFailed";
+    public const string PaymentFailed = "PaymentFailed";
+    public const string DayEndDue = "DayEndDue";
+    public const string ReservationChanged = "ReservationChanged";
+    public const string ExpenseChanged = "ExpenseChanged";
+    public const string FloorLayoutChanged = "FloorLayoutChanged";
+    public const string ChairStatusChanged = "ChairStatusChanged";
+    public const string TableJoined = "TableJoined";
 }
 
-/// <summary>Client-to-server hub methods.</summary>
 public static class HubMethods
 {
     public const string Ping = "Ping";
@@ -35,14 +46,62 @@ public static class HubMethods
     public const string LeaveStation = "LeaveStation";
 }
 
-/// <summary>
-/// Base shape of every real-time payload. Events are notifications only: clients fetch the
-/// authoritative state from the REST API when they need details.
-/// </summary>
 public abstract record RealtimeEvent
 {
     public Guid EventId { get; init; } = Guid.NewGuid();
     public DateTime OccurredAtUtc { get; init; }
     public int EntityId { get; init; }
     public string? EntityVersion { get; init; }
+}
+
+// A reserved print copy was reported failed. Sent to the reporting terminal and to managers.
+public sealed record PrintFailedEvent : RealtimeEvent
+{
+    public Print.PrintDocumentType DocumentType { get; init; }
+    public int DocumentId { get; init; }
+    public int CopyNumber { get; init; }
+    public Print.PrintOutput Output { get; init; }
+    public string? Error { get; init; }
+    public string? DeviceName { get; init; }
+
+    // The number people know the document by (invoice number, ticket number); null for a document without one.
+    public string? DocumentNumber { get; init; }
+}
+
+// A payment was rejected (validation or a changed bill). Sent only to the terminal that tried it; EntityId is the bill.
+public sealed record PaymentFailedEvent : RealtimeEvent
+{
+    public int BillId { get; init; }
+    public string Code { get; init; } = string.Empty;
+    public string Message { get; init; } = string.Empty;
+}
+
+// Reminder that the business day is still open at the configured time. Sent to managers and admins.
+public sealed record DayEndDueEvent : RealtimeEvent
+{
+    public DateOnly BusinessDay { get; init; }
+    public string ReminderTime { get; init; } = string.Empty;
+}
+
+public sealed record ReservationChangedEvent : RealtimeEvent
+{
+    public int ReservationId { get; init; }
+    public int TableId { get; init; }
+    public string TableCode { get; init; } = string.Empty;
+    public Enums.ReservationStatus Status { get; init; }
+    public DateTime StartTimeUtc { get; init; }
+    public DateTime EndTimeUtc { get; init; }
+}
+
+public sealed record FloorLayoutChangedEvent : RealtimeEvent
+{
+    public int SectionId { get; init; }
+}
+
+public sealed record ExpenseChangedEvent : RealtimeEvent
+{
+    public int ExpenseId { get; init; }
+    public DateOnly ExpenseDate { get; init; }
+    public decimal Amount { get; init; }
+    public string ChangeType { get; init; } = string.Empty;
 }

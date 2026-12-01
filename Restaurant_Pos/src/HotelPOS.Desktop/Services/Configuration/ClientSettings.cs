@@ -1,31 +1,46 @@
 using System.Text.Json.Serialization;
 using HotelPOS.Contracts.Enums;
+using HotelPOS.Contracts.Print;
 
 namespace HotelPOS.Desktop.Services.Configuration;
 
-/// <summary>
-/// Machine configuration of this terminal (settings.json). Contains no secrets: never a database
-/// connection string, never credentials.
-/// </summary>
 public sealed class ClientSettings
 {
-    /// <summary>Base address of the HotelPOS API, e.g. http://192.168.1.100:5000.</summary>
     public string ApiBaseUrl { get; set; } = string.Empty;
 
-    /// <summary>Server-assigned id of this device, filled after the first login.</summary>
     public Guid? DeviceId { get; set; }
 
     public string DeviceName { get; set; } = string.Empty;
 
     public DeviceType DeviceType { get; set; } = DeviceType.Waiter;
 
-    /// <summary>Preparation station shown by a kitchen display (Phase 5).</summary>
     public int? StationId { get; set; }
 
     public string Theme { get; set; } = "Light";
 
+    // "Comfort" or "Compact"; null chooses from the terminal type (touch terminals get Comfort).
+    public string? Density { get; set; }
+
+    public bool SidebarCollapsed { get; set; }
+
+    public Dictionary<PrintDocumentType, PrinterProfile> Printers { get; set; } = new();
+
+    public bool AutoPrintKot { get; set; } = true;
+
+    public bool AutoPrintInvoice { get; set; } = true;
+
+    public bool AutoPrintReceipt { get; set; } = true;
+
+    // Phase 22 P5: kitchen display shows the menu item's picture beside each ticket line. Off until a cook turns it on.
+    public bool ShowTicketPictures { get; set; }
+
     [JsonIgnore]
     public bool IsConfigured => !string.IsNullOrWhiteSpace(ApiBaseUrl) && !string.IsNullOrWhiteSpace(DeviceName);
 
-    public ClientSettings Clone() => (ClientSettings)MemberwiseClone();
+    public ClientSettings Clone()
+    {
+        var copy = (ClientSettings)MemberwiseClone();
+        copy.Printers = new Dictionary<PrintDocumentType, PrinterProfile>(Printers);
+        return copy;
+    }
 }

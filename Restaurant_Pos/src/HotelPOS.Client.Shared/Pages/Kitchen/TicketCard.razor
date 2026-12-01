@@ -1,0 +1,115 @@
+@using HotelPOS.Contracts.Enums
+@using HotelPOS.Contracts.Kitchen
+@inject IClientHost Host
+@* Phase 21.2 K3: one kitchen ticket. No prices; pictures only when this device turned them on (Phase 22 P5). Tapping the card opens the detail; the big buttons never do. *@
+<article class="ticket @TimingClass @(Selected ? "selected" : null)" data-ticket="@Ticket.Id" data-status="@Ticket.Status">
+    <div class="ticket-top" role="button" tabindex="0" aria-label="@($"Details of {Ticket.TableCode}, order {Ticket.OrderNumber}")" @onclick="() => OnOpen.InvokeAsync(Ticket)" @onkeydown="OnKey">
+        <div class="ticket-id">
+            @if (Ticket.OrderType == OrderType.Takeaway)
+            {
+                <span class="chip primary ticket-channel">Counter</span>
+            }
+            else if (Ticket.OrderType == OrderType.Delivery)
+            {
+                <span class="chip warning ticket-channel">Delivery</span>
+            }
+            <span class="ticket-table">@Ticket.TableCode</span>
+            @if (ShowStation && !string.IsNullOrEmpty(Ticket.StationCode))
+            {
+                @* One order makes one ticket per station; the station tells two "T05" tickets apart at a glance. *@
+                <span class="chip info ticket-station">@Ticket.StationCode</span>
+            }
+            @if (Ticket.Status == KitchenOrderStatus.Accepted)
+            {
+                <span class="chip info">Accepted</span>
+            }
+            @if (KitchenRules.IsAddedItems(Ticket))
+            {
+                <span class="chip primary">+ADD</span>
+            }
+        </div>
+        <span class="chip ticket-elapsed @(Timing == TicketTiming.Late ? "danger" : Timing == TicketTiming.Warn ? "warning" : null)" data-testid="elapsed"><Icon Name="clock" Size="16" /> @ElapsedLabel</span>
+    </div>
+    <div class="ticket-meta muted">#@Ticket.OrderNumber · @Ticket.WaiterName · @ItemCount @(ItemCount == 1 ? "item" : "items")</div>
+    <ul class="ticket-lines">
+        @foreach (var line in Ticket.Items)
+        {
+            var (seat, note) = KitchenRules.SplitSeat(line.Notes);
+            <li class="@(line.IsCancelled ? "cancelled" : null)">
+                <div class="ticket-line">
+                    @if (ShowPictures && Host.ImageUrl(line.ImageUrl) is { } src)
+                    {
+                        <img class="ticket-thumb" src="@src" alt="" loading="lazy" width="40" height="40" onerror="this.style.display='none'" />
+                    }
+                    <b class="ticket-qty">@line.Quantity ×</b> <span class="ticket-name">@line.Name</span>
+                    <span class="chip @(line.IsParcel ? "warning" : "info")" data-testid="ticket-item-channel">@(line.IsParcel ? "Parcel" : "Dine-in")</span>
+                    @if (seat is not null)
+                    {
+                        <span class="ticket-seat" data-testid="ticket-seat">@seat</span>
+                    }
+                </div>
+                @if (line.Modifiers.Count > 0)
+                {
+                    <div class="ticket-mods muted">@string.Join(", ", line.Modifiers)</div>
+                }
+                @if (!string.IsNullOrEmpty(note))
+                {
+                    <div class="ticket-note"><Icon Name="edit" Size="16" /> @note</div>
+                }
+            </li>
+        }
+    </ul>
+    @if (Ticket.Status == KitchenOrderStatus.Ready)
+    {
+        <div class="ticket-pickup-note" data-testid="waiting-pickup">
+            <span class="chip warning">Waiting for waiter pickup</span>
+        </div>
+    }
+    @{ var actions = ReadOnly ? Array.Empty<string>() : KitchenRules.ActionsFor(Ticket.Status); }
+    @if (actions.Count > 0)
+    {
+        <div class="ticket-actions">
+            @foreach (var action in actions)
+            {
+                var act = action;
+                <button type="button" class="btn lg @ButtonClass(act, act == actions[0])" data-action="@act" disabled="@Busy" @onclick="() => OnAct.InvokeAsync((Ticket, act))" @onclick:stopPropagation="true">@KitchenRules.ButtonLabel(act)</button>
+            }
+        </div>
+    }
+</article>
+
+@code {
+    [Parameter, EditorRequired] public KitchenTicketDto Ticket { get; set; } = default!;
+    [Parameter] public DateTime Now { get; set; } = DateTime.UtcNow;
+    [Parameter] public int Warn { get; set; } = KitchenRules.DefaultWarnMinutes;
+    [Parameter] public int Late { get; set; } = KitchenRules.DefaultLateMinutes;
+    [Parameter] public bool ShowStation { get; set; }
+    [Parameter] public bool ShowPictures { get; set; }
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public bool Selected { get; set; }
+    [Parameter] public bool ReadOnly { get; set; }
+    [Parameter] public EventCallback<KitchenTicketDto> OnOpen { get; set; }
+    [Parameter] public EventCallback<(KitchenTicketDto Ticket, string Action)> OnAct { get; set; }
+
+    // Late and warn always count from the time the ticket was created, whatever column it is in.
+    private TicketTiming Timing => KitchenRules.Timing(Ticket.CreatedAtUtc, Now, Warn, Late);
+
+    private string? TimingClass => Timing == TicketTiming.Late ? "late" : Timing == TicketTiming.Warn ? "warn" : null;
+
+    private int ItemCount => Ticket.Items.Where(i => !i.IsCancelled).Sum(i => i.Quantity);
+
+    // A Ready ticket shows how long it has been waiting for pick-up; every other ticket shows its age.
+    private string ElapsedLabel => Ticket.Status == KitchenOrderStatus.Ready && Ticket.ReadyAtUtc is { } ready
+        ? "Ready · waiting " + KitchenRules.ElapsedText(ready, Now)
+        : KitchenRules.ElapsedText(Ticket.CreatedAtUtc, Now);
+
+    private static string ButtonClass(string action, bool first) => action switch
+    {
+        KitchenRules.Ready => "warning",
+        _ when first => "primary",
+        _ => "outline",
+    };
+
+    private Task OnKey(KeyboardEventArgs e) =>
+        e.Key is "Enter" or " " ? OnOpen.InvokeAsync(Ticket) : Task.CompletedTask;
+}

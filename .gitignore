@@ -1,0 +1,14 @@
+
+# Local publish output (built with dotnet publish; never committed)
+publish/
+
+# Licence signing keys (Phase 16): the private key lives outside the repository, never commit one.
+*.pem
+license-private*
+*.hpkey
+
+# Claude Code agent worktrees (temporary checkouts, never committed)
+.claude/worktrees/
+
+# superpowers workflow scratch (ledgers, review packages, mockup sessions)
+.superpowers/

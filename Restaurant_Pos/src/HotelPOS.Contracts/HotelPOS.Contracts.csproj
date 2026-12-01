@@ -1,8 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>HotelPOS.Contracts</RootNamespace>
   </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="HotelPOS.Domain" />
+    <InternalsVisibleTo Include="HotelPOS.LicenseGenerator" />
+    <InternalsVisibleTo Include="HotelPOS.Domain.Tests" />
+  </ItemGroup>
 
 </Project>

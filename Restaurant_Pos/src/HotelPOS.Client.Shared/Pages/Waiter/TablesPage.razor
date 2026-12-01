@@ -1,0 +1,429 @@
+@page "/tables"
+@attribute [Authorize]
+@implements IDisposable
+@using HotelPOS.Contracts.Floor
+@using HotelPOS.Contracts.Realtime
+@inject WebAuthState Auth
+@inject WaiterApi Api
+@inject FloorLayoutApi Layouts
+@using Microsoft.JSInterop
+@inject IJSRuntime Js
+@inject WebRealtimeClient Realtime
+@inject DraftStore Drafts
+@inject ShellState Shell
+@inject ToastService Toasts
+@inject NavigationManager Navigation
+
+<PageTitle>Tables · HotelPOS</PageTitle>
+
+@if (!Auth.Has(Permissions.TablesView))
+{
+    <div class="banner error">You do not have access to the tables.</div>
+}
+else
+{
+    <OfflineBanner>Offline — table states may be out of date until the connection is back.</OfflineBanner>
+
+    <div class="tables-toolbar" style="margin-bottom: 10px;" data-testid="table-scope">
+        <Segmented Items="ScopeItems" Selected="@_scope" SelectedChanged="SetScopeAsync" />
+        @if (_scope == MyTablesScope && _myTables is not null)
+        {
+            <span class="muted small" data-testid="my-tables-summary">
+                @TextFormat.Count(_myTables.TableCount, "table") · @TextFormat.Count(_myTables.TotalGuestCount, "guest") · @TextFormat.Count(_myTables.ActiveOrderCount, "active order")@(_myTables.ReadyItemCount > 0 ? $" · {_myTables.ReadyItemCount} ready" : null)
+            </span>
+        }
+    </div>
+
+    @if (_scope == MyTablesScope)
+    {
+        @if (_myError is not null)
+        {
+            <ErrorState Message="@_myError" OnRetry="RefreshAsync" />
+        }
+        else if (_myTables is null)
+        {
+            <Skeleton Variant="Skeleton.SkeletonVariant.Card" Count="4" Label="Loading your tables" />
+        }
+        else if (_myTables.Tables.Count == 0)
+        {
+            <EmptyState Icon="table" Text="No active tables assigned to you.">
+                <button type="button" class="btn ghost" @onclick="() => SetScopeAsync(AllTablesScope)">Browse All tables</button>
+            </EmptyState>
+        }
+        else
+        {
+            <div class="stack" data-testid="my-tables-list">
+                @foreach (var mt in _myTables.Tables)
+                {
+                    var table = mt;
+                    <button type="button" class="card order-card" data-testid="my-table-card" @onclick="@(() => Navigation.NavigateTo($"tables/{table.TableId}"))">
+                        <div class="row between">
+                            <div>
+                                <div class="bold">@table.DisplayTableLabel @(string.IsNullOrEmpty(table.SectionName) ? null : $"· {table.SectionName}")</div>
+                                <div class="muted small">@TextFormat.Count(table.GuestCount, "guest") · @TextFormat.Count(table.ActiveOrderCount, "active order") · Last activity @table.LastActivityUtc.ToLocalTime().ToString("HH:mm")</div>
+                            </div>
+                            <StatusBadge Display="StatusPresentation.For(table.PrimaryOrderStatus)" />
+                        </div>
+                        <div class="row between" style="margin-top:6px">
+                            <div class="row" style="gap:6px;flex-wrap:wrap">
+                                @if (table.ReadyItemCount > 0)
+                                {
+                                    <span class="chip success">@TextFormat.Count(table.ReadyItemCount, "ready item")</span>
+                                }
+                                @if (table.HasBillRequested)
+                                {
+                                    <span class="chip warning">@table.BillRequestStatus</span>
+                                }
+                                @if (table.HasOtherWaiterOrders)
+                                {
+                                    <span class="chip info">+@TextFormat.Count(table.OtherWaiterOrderCount, "other waiter order")</span>
+                                }
+                            </div>
+                            @if (table.OrderAmount is { } amt)
+                            {
+                                <b class="num-tab">@amt.ToString("N2")</b>
+                            }
+                        </div>
+                    </button>
+                }
+            </div>
+        }
+    }
+    else
+    {
+    <div class="chip-row" data-testid="section-chips">
+        <FilterChip Label="All" Count="@(_map is null ? null : AllTables.Count)" Selected="@(_sectionId is null)" OnClick="() => _sectionId = null" />
+        @foreach (var sec in Sections)
+        {
+            var zone = sec;
+            <FilterChip Label="@zone.Name" Count="@ActiveTables(zone).Count" Selected="@(_sectionId == zone.Id)" OnClick="() => _sectionId = zone.Id" />
+        }
+    </div>
+
+    @if (_error is not null)
+    {
+        <ErrorState Message="@_error" OnRetry="RefreshAsync" />
+    }
+    else if (_map is null)
+    {
+        <Skeleton Variant="Skeleton.SkeletonVariant.Card" Count="6" Label="Loading tables" />
+    }
+    else
+    {
+        <div class="tables-toolbar">
+            <span class="muted small" data-testid="tables-summary">@Summary</span>
+            <div class="tables-toolbar-controls">
+                <Segmented Items="ViewItems" Selected="@_mode" SelectedChanged="SetModeAsync" />
+                @if (_mode == FloorLayoutApi.ListMode)
+                {
+                    <Segmented Items="SortItems" Selected="@_sort" SelectedChanged="s => _sort = s" />
+                }
+            </div>
+        </div>
+
+        @if (_mode == FloorLayoutApi.MapMode)
+        {
+            @foreach (var sec in VisibleSections)
+            {
+                var active = ActiveTables(sec);
+                var byId = active.ToDictionary(t => t.Id);
+                _layouts.TryGetValue(sec.Id, out var layout);
+                var placedIds = layout is null
+                    ? new HashSet<int>()
+                    : layout.Tables.Where(g => g.HasLayout && byId.ContainsKey(g.TableId)).Select(g => g.TableId).ToHashSet();
+                @if (_sectionId is null)
+                {
+                    <h2 class="section-head">@sec.Name</h2>
+                }
+                @if (layout is not null && placedIds.Count > 0)
+                {
+                    <FloorMap Layout="layout" Tables="byId" OnOpen="Open" />
+                    var unplaced = active.Where(t => !placedIds.Contains(t.Id)).ToList();
+                    @if (unplaced.Count > 0)
+                    {
+                        <h3 class="section-head" data-testid="not-on-map">Not on the map</h3>
+                        <div class="table-grid" data-testid="table-grid">
+                            @foreach (var table in unplaced)
+                            {
+                                var t = table;
+                                <TableCard Table="t" Elapsed="@Elapsed(t)" HasDraft="@_draftTables.Contains(t.Id)" OnClick="() => Open(t)" />
+                            }
+                        </div>
+                    }
+                }
+                else
+                {
+                    @if (layout is not null && active.Count > 0)
+                    {
+                        <p class="muted small map-hint" data-testid="map-hint">No floor plan for this section yet</p>
+                    }
+                    <div class="table-grid" data-testid="table-grid">
+                        @foreach (var table in active)
+                        {
+                            var t = table;
+                            <TableCard Table="t" Elapsed="@Elapsed(t)" HasDraft="@_draftTables.Contains(t.Id)" OnClick="() => Open(t)" />
+                        }
+                    </div>
+                }
+            }
+        }
+        else if (_sort == AvailableFirst)
+        {
+            <div class="table-grid" data-testid="table-grid">
+                @foreach (var table in VisibleSections.SelectMany(ActiveTables).OrderBy(SortRank).ThenBy(t => t.Code, StringComparer.OrdinalIgnoreCase))
+                {
+                    var t = table;
+                    <TableCard Table="t" Elapsed="@Elapsed(t)" HasDraft="@_draftTables.Contains(t.Id)" OnClick="() => Open(t)" />
+                }
+            </div>
+        }
+        else
+        {
+            @foreach (var sec in VisibleSections)
+            {
+                @if (_sectionId is null)
+                {
+                    <h2 class="section-head">@sec.Name</h2>
+                }
+                <div class="table-grid" data-testid="table-grid">
+                    @foreach (var table in ActiveTables(sec))
+                    {
+                        var t = table;
+                        <TableCard Table="t" Elapsed="@Elapsed(t)" HasDraft="@_draftTables.Contains(t.Id)" OnClick="() => Open(t)" />
+                    }
+                </div>
+            }
+        }
+
+        @if (AllTables.Count == 0)
+        {
+            <EmptyState Icon="table" Text="No active tables in this section." />
+        }
+    }
+    }
+}
+
+@code {
+    [SupplyParameterFromQuery]
+    public string? View { get; set; }
+
+    private const string MyTablesScope = "mine";
+    private const string AllTablesScope = "all";
+    private const string BySection = "section";
+    private const string AvailableFirst = "available";
+
+    private static readonly IReadOnlyList<TabItem> ScopeItems = new[] { new TabItem(MyTablesScope, "My Tables"), new TabItem(AllTablesScope, "All Tables") };
+
+    private static readonly IReadOnlyList<TabItem> SortItems = new[] { new TabItem(BySection, "By section"), new TabItem(AvailableFirst, "Available first") };
+
+    private static readonly IReadOnlyList<TabItem> ViewItems = new[] { new TabItem(FloorLayoutApi.ListMode, "List"), new TabItem(FloorLayoutApi.MapMode, "Map") };
+
+    // Geometry per section (layout query); live status always comes from _map, merged by table id in FloorMap.
+    private readonly Dictionary<int, FloorLayoutDto> _layouts = new();
+    private string _scope = AllTablesScope;
+    private string _mode = FloorLayoutApi.MapMode;
+    private TableMapDto? _map;
+    private WaiterTablesOverviewDto? _myTables;
+    private string? _error;
+    private string? _myError;
+    private int? _sectionId;
+    private string _sort = BySection;
+    private TimeSpan _clockOffset;
+    private HashSet<int> _draftTables = new();
+    private readonly List<IDisposable> _subscriptions = new();
+    private CancellationTokenSource? _debounce;
+    private Timer? _tick;
+
+    private IEnumerable<TableMapSectionDto> Sections => (_map?.Sections ?? Array.Empty<TableMapSectionDto>()).Where(s => s.IsActive).OrderBy(s => s.SortOrder);
+    private IEnumerable<TableMapSectionDto> VisibleSections => Sections.Where(s => _sectionId is null || s.Id == _sectionId);
+    private static List<TableDto> ActiveTables(TableMapSectionDto section) => section.Tables.Where(t => t.IsActive).ToList();
+    private List<TableDto> AllTables => Sections.SelectMany(ActiveTables).ToList();
+
+    private string Summary
+    {
+        get
+        {
+            var tables = AllTables;
+            var free = tables.Count(t => t.Status == TableStatus.Available);
+            var inUse = tables.Count(t => t.Status is not TableStatus.Available and not TableStatus.OutOfService);
+            return $"{free} available · {inUse} in use · {TextFormat.Count(tables.Count, "table")}";
+        }
+    }
+
+    // Available first, then the tables that need a hand (ready, bill), then the rest; out of service last.
+    private static int SortRank(TableDto table) => table.Status switch
+    {
+        TableStatus.Available => 0,
+        TableStatus.Ready => 1,
+        TableStatus.Billing => 2,
+        TableStatus.OutOfService => 9,
+        _ => 3,
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        Shell.Set("Tables", "Live table map");
+        _scope = string.Equals(View, MyTablesScope, StringComparison.OrdinalIgnoreCase) ? MyTablesScope : AllTablesScope;
+        await Realtime.StartAsync();
+        foreach (var name in new[] { HubEvents.TableStatusChanged, HubEvents.OrderCreated, HubEvents.OrderUpdated, HubEvents.OrderCancelled, HubEvents.BillUpdated,
+                                     HubEvents.BillRequested, HubEvents.KitchenTicketUpdated, HubEvents.OrderReady, HubEvents.OrderAccepted, HubEvents.OrderPreparing, HubEvents.OrderServed, HubEvents.PaymentCompleted })
+        {
+            _subscriptions.Add(Realtime.Subscribe<System.Text.Json.JsonElement>(name, _ => ScheduleRefresh()));
+        }
+
+        _subscriptions.Add(Realtime.Subscribe<FloorLayoutChangedEvent>(HubEvents.FloorLayoutChanged, e => _ = InvokeAsync(() => ReloadLayoutAsync(e.SectionId))));
+
+        // The saved choice wins; otherwise phones (under 600 px) start on the list and wider screens on the map.
+        _mode = await Layouts.GetViewModeAsync() ?? (await IsNarrowAsync() ? FloorLayoutApi.ListMode : FloorLayoutApi.MapMode);
+
+        Realtime.Reconnected += RefreshAsync;
+        _tick = new Timer(_ => _ = InvokeAsync(StateHasChanged), null, TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30));
+        await RefreshAsync();
+    }
+
+    private async Task SetScopeAsync(string scope)
+    {
+        _scope = scope;
+        if (_scope == MyTablesScope && _myTables is null)
+        {
+            await RefreshMyTablesAsync();
+        }
+        else if (_scope == AllTablesScope && _map is null)
+        {
+            await RefreshAsync();
+        }
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task RefreshAsync()
+    {
+        if (_scope == MyTablesScope)
+        {
+            await RefreshMyTablesAsync();
+        }
+
+        var result = await Api.GetTableMapAsync();
+        if (result.Success && result.Data is { } map)
+        {
+            _map = map;
+            _clockOffset = map.ServerTimeUtc - DateTime.UtcNow;
+            _error = null;
+        }
+        else if (_map is null)
+        {
+            _error = result.Message;
+        }
+        else if (_scope == AllTablesScope)
+        {
+            Toasts.Error(result.Message);
+        }
+
+        _draftTables = (await Drafts.TablesWithDraftsAsync()).ToHashSet();
+        if (_mode == FloorLayoutApi.MapMode && _scope == AllTablesScope)
+        {
+            await LoadLayoutsAsync();
+        }
+
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task RefreshMyTablesAsync()
+    {
+        var result = await Api.GetMyTablesAsync();
+        if (result.Success && result.Data is { } data)
+        {
+            _myTables = data;
+            _myError = null;
+        }
+        else if (_myTables is null)
+        {
+            _myError = result.Message;
+        }
+        else
+        {
+            Toasts.Error(result.Message);
+        }
+    }
+
+    private async Task LoadLayoutsAsync()
+    {
+        foreach (var section in Sections.ToList())
+        {
+            await ReloadLayoutAsync(section.Id, render: false);
+        }
+    }
+
+    // A failed layout call leaves the section without a plan, so it shows as the list; nothing disappears.
+    private async Task ReloadLayoutAsync(int sectionId, bool render = true)
+    {
+        if (_mode != FloorLayoutApi.MapMode)
+        {
+            return;
+        }
+
+        var result = await Layouts.GetLayoutAsync(sectionId);
+        if (result.Success && result.Data is { } layout)
+        {
+            _layouts[sectionId] = layout;
+        }
+
+        if (render)
+        {
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private async Task SetModeAsync(string mode)
+    {
+        _mode = mode;
+        await Layouts.SetViewModeAsync(mode);
+        if (mode == FloorLayoutApi.MapMode)
+        {
+            await LoadLayoutsAsync();
+        }
+    }
+
+    private async Task<bool> IsNarrowAsync()
+    {
+        try
+        {
+            return await Js.InvokeAsync<bool>("hotelposViewport.isNarrow");
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    // Several events arrive for one change; one refresh a quarter second later is enough.
+    private void ScheduleRefresh()
+    {
+        _debounce?.Cancel();
+        var cts = _debounce = new CancellationTokenSource();
+        _ = Task.Delay(250, cts.Token).ContinueWith(t => { if (!t.IsCanceled) { _ = InvokeAsync(RefreshAsync); } }, TaskScheduler.Default);
+    }
+
+    private void Open(TableDto table) => Navigation.NavigateTo($"tables/{table.Id}");
+
+    private string? Elapsed(TableDto table)
+    {
+        if (table.OccupiedAtUtc is not { } since)
+        {
+            return null;
+        }
+
+        var span = DateTime.UtcNow + _clockOffset - since;
+        return span.TotalHours >= 1 ? $"{(int)span.TotalHours} h {span.Minutes} min" : $"{Math.Max(0, (int)span.TotalMinutes)} min";
+    }
+
+    public void Dispose()
+    {
+        Realtime.Reconnected -= RefreshAsync;
+        _debounce?.Cancel();
+        _tick?.Dispose();
+        foreach (var subscription in _subscriptions)
+        {
+            subscription.Dispose();
+        }
+    }
+}

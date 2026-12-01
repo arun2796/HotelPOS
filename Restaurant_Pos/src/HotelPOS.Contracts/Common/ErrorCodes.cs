@@ -1,6 +1,5 @@
 namespace HotelPOS.Contracts.Common;
 
-/// <summary>Machine-readable error codes. Clients branch on these, never on message text.</summary>
 public static class ErrorCodes
 {
     public const string ValidationError = "VALIDATION_ERROR";
@@ -10,6 +9,8 @@ public static class ErrorCodes
     public const string AccountLocked = "ACCOUNT_LOCKED";
     public const string AccountDisabled = "ACCOUNT_DISABLED";
     public const string DeviceDisabled = "DEVICE_DISABLED";
+    // 403 on every API call except /api/auth/* until the user replaces a password an administrator set.
+    public const string PasswordChangeRequired = "PASSWORD_CHANGE_REQUIRED";
     public const string NotFound = "NOT_FOUND";
     public const string MethodNotAllowed = "METHOD_NOT_ALLOWED";
     public const string Duplicate = "DUPLICATE";
@@ -23,10 +24,18 @@ public static class ErrorCodes
     public const string ApprovalRequired = "APPROVAL_REQUIRED";
     public const string ApprovalInvalid = "APPROVAL_INVALID";
     public const string PaymentExceedsBalance = "PAYMENT_EXCEEDS_BALANCE";
+    public const string ShiftRequired = "SHIFT_REQUIRED";
+    public const string ShiftAlreadyOpen = "SHIFT_ALREADY_OPEN";
+    public const string DayClosed = "DAY_CLOSED";
+    public const string PeriodClosed = "PERIOD_CLOSED";
+    public const string LicenseTerminalLimit = "LICENSE_TERMINAL_LIMIT";
+    public const string LicenseExpired = "LICENSE_EXPIRED";
+    public const string LicenseInvalid = "LICENSE_INVALID";
+    public const string ImportHasErrors = "IMPORT_HAS_ERRORS";
+    public const string VarianceApprovalRequired = "VARIANCE_APPROVAL_REQUIRED";
     public const string BusinessRule = "BUSINESS_RULE";
     public const string RateLimited = "RATE_LIMITED";
     public const string ServerError = "SERVER_ERROR";
 
-    /// <summary>Client-side only: the request never reached the server or no response arrived.</summary>
     public const string ConnectionUnavailable = "CONNECTION_UNAVAILABLE";
 }
