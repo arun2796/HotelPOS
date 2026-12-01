@@ -30,7 +30,7 @@
 .ticket-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; min-height: var(--touch); }
 .ticket-id { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; }
 .ticket-table { font-size: var(--fs-28); line-height: 1.1; margin-right: 4px; }
-.ticket-elapsed { font-size: var(--fs-label); font-weight: 700; display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.ticket-elapsed { font-size: var(--fs-20); font-weight: 700; font-variant-numeric: tabular-nums; display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
 .ticket-meta { font-size: var(--fs-label); margin-top: 2px; }
 .ticket-lines { list-style: none; margin: 10px 0 0; padding: 0; font-size: var(--fs-20); }
 .ticket-lines li { padding: 4px 0; border-top: 1px solid var(--border); }
@@ -115,3 +115,12 @@
 
 /* KPI labels stay on one line: "Completed today" used to wrap out of its tile. */
 .kds-kpis .kpi-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; font-size: var(--fs-13, 13px); }
+
+/* ---- Kitchen display from a distance: wall monitors and 4K screens get larger table numbers, timers and lines ---- */
+@media (min-width: 1600px) {
+  .ticket-table { font-size: 36px; }
+  .ticket-elapsed { font-size: var(--fs-28); }
+  .ticket-lines { font-size: 24px; }
+  .ticket-meta { font-size: var(--fs-16); }
+  .kds .btn { min-height: 56px; font-size: var(--fs-18); }
+}
