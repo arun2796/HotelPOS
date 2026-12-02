@@ -10,6 +10,9 @@ namespace HotelPOS.Api.Common;
 [AttributeUsage(AttributeTargets.Method)]
 public sealed class IdempotentAttribute : Attribute
 {
+    // An endpoint that older clients already call without a key (submit of a held draft): a request that carries a key is replayed
+    // like any other, one that carries none runs as it always did instead of being refused with 400.
+    public bool KeyOptional { get; init; }
 }
 
 public sealed class IdempotencyMiddleware
@@ -35,6 +38,12 @@ public sealed class IdempotencyMiddleware
 
         if (!Guid.TryParse(context.Request.Headers[PosHeaders.IdempotencyKey], out var key) || key == Guid.Empty)
         {
+            if (context.GetEndpoint()?.Metadata.GetMetadata<IdempotentAttribute>() is { KeyOptional: true })
+            {
+                await _next(context);
+                return;
+            }
+
             await ApiResponseWriter.WriteErrorAsync(context, StatusCodes.Status400BadRequest, ErrorCodes.ValidationError,
                 $"The {PosHeaders.IdempotencyKey} header (a GUID) is required for this request.");
             return;

@@ -82,6 +82,32 @@ public sealed record AppendOrderItemsRequest
     public IReadOnlyList<OrderItemInput> Items { get; init; } = Array.Empty<OrderItemInput>();
 }
 
+// What an append that could not be applied (409) says about the order as it is now, so the client keeps its cart and can
+// "Review & resend" (ORD-010). OrderRowVersion is the order's version right now; CurrentItemsCount the lines on it that are not cancelled.
+public sealed record AppendConflictDto
+{
+    public string OrderRowVersion { get; init; } = string.Empty;
+    public string Reason { get; init; } = string.Empty;
+    public int CurrentItemsCount { get; init; }
+}
+
+// Values of AppendConflictDto.Reason.
+public static class AppendConflictReasons
+{
+    // Another terminal changed the order at the same moment; nothing was added.
+    public const string Changed = "changed";
+    // Another user has the order open for editing.
+    public const string Locked = "locked";
+    // The bill was requested: withdraw it first (AO3).
+    public const string BillRequested = "bill_requested";
+    // The invoice is finalized: a manager must reopen the bill first (AO3).
+    public const string InvoiceFinalized = "invoice_finalized";
+    // The order is paid or part paid: add a supplemental order (AO3).
+    public const string Paid = "paid";
+    // The order is cancelled or otherwise closed.
+    public const string Closed = "closed";
+}
+
 public sealed record UpdateOrderRequest
 {
     public int GuestCount { get; init; }

@@ -50,6 +50,14 @@ internal sealed class OrderSteps
         return null;
     }
 
+    // How the order stands, for the client of an append that was refused (ORD-010).
+    public AppendConflictDto AppendConflict(Order order, string reason) => new()
+    {
+        OrderRowVersion = RowVersions.Encode(order.RowVersion),
+        Reason = reason,
+        CurrentItemsCount = order.ActiveItems.Count(),
+    };
+
     public Task<bool> IsAnyWaiterEditAllowedAsync(CancellationToken cancellationToken) => AnyWaiterMayEditAsync(cancellationToken);
 
     public IQueryable<Order> WithItems() =>

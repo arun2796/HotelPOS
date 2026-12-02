@@ -62,6 +62,7 @@ public sealed class OrdersController : ApiControllerBase
         FromResult(await Sender.Send(new ReplaceOrderItemsCommand(id, request), cancellationToken), message: "Draft saved.");
 
     [HttpPost("{id:int}/submit")]
+    [Idempotent(KeyOptional = true)]
     [Authorize(Policy = Permissions.OrdersCreate)]
     [ProducesResponseType<ApiResponse<OrderDetailDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Submit(int id, CancellationToken cancellationToken) =>

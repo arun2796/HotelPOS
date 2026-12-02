@@ -17,9 +17,13 @@ namespace HotelPOS.Application.Features.Orders.Commands;
 // A new batch for an order that is already with the kitchen.
 // IdempotencyKey: the request's Idempotency-Key when it came through the API, remembered on the order (Order.LastAppendKey).
 public sealed record AppendOrderItemsCommand(int Id, AppendOrderItemsRequest Input, Guid? IdempotencyKey = null)
-    : ICommand<OrderDetailDto>, IHasInput<AppendOrderItemsRequest>, IRequirePermission, IAuditedCommand
+    : ICommand<OrderDetailDto>, IHasInput<AppendOrderItemsRequest>, IRequirePermission, IAuditedCommand, IRetryOnConflict
 {
     public string Permission => Permissions.OrdersCreate;
+
+    public bool RetryOnConflict => IdempotencyKey is not null;
+
+    public int OrderId => Id;
 }
 
 public sealed class AppendOrderItemsRequestValidator : AbstractValidator<AppendOrderItemsRequest>
@@ -101,10 +105,10 @@ internal sealed class AppendOrderItemsHandler : ICommandHandler<AppendOrderItems
         if (order!.LockedByUserId is { } lockerId
             && lockerId != _orders.UserId
             && order.LockedAtUtc is { } lockedAt
-            && lockedAt > DateTime.UtcNow.AddMinutes(-5))
+            && lockedAt > _clock.UtcNow.AddMinutes(-5))
         {
             return AppErrors.OrderLocked($"Order #{order.OrderNumber} is in use by {order.LockedByWaiterName ?? "another waiter"}.",
-                await _orders.GetDetailAsync(order.Id, cancellationToken));
+                _orders.AppendConflict(order, AppendConflictReasons.Locked));
         }
 
         if (order!.Status == OrderStatus.Draft)
