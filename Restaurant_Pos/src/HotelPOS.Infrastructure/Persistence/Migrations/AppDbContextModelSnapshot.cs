@@ -3193,6 +3193,11 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsParcel")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("IsShareLine")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
                     b.Property<string>("ItemName")
                         .IsRequired()
                         .HasMaxLength(100)

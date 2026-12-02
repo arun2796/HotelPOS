@@ -5,6 +5,7 @@ using HotelPOS.Application.Common.Cqrs;
 using HotelPOS.Application.Common.Interfaces;
 using HotelPOS.Application.Common.Results;
 using HotelPOS.Application.Features.Floor;
+using HotelPOS.Contracts.Common;
 using HotelPOS.Contracts.Enums;
 using HotelPOS.Contracts.Floor;
 using HotelPOS.Contracts.Orders;
@@ -27,7 +28,6 @@ public sealed class SplitOrderRequestValidator : AbstractValidator<SplitOrderReq
     public SplitOrderRequestValidator()
     {
         RuleFor(x => x.Mode).IsInEnum();
-        RuleFor(x => x.Parts).InclusiveBetween(2, 12).When(x => x.Mode == SplitOrderMode.EqualShare);
     }
 }
 
@@ -62,6 +62,13 @@ internal sealed class SplitOrderHandler : ICommandHandler<SplitOrderCommand, Spl
     public async Task<Result<SplitOrderResponseDto>> Handle(SplitOrderCommand command, CancellationToken cancellationToken)
     {
         var req = command.Input;
+        // BD-28, FLR-009: an equal share used to rewrite the real dishes into made-up lines (wrong tax, wrong reports, phantom stock).
+        // Sharing a bill equally is a bill split; the mode value stays in the contract so old clients get this answer, not a crash.
+        if (req.Mode == SplitOrderMode.EqualShare)
+        {
+            return new AppError(ErrorCodes.UseBillSplit, "An order is not split equally any more: it would rewrite the dishes. Request the bill and split the bill equally instead.");
+        }
+
         // Ownership and the edit lock like every other order change: another waiter's order is split by a manager only (FLR-008).
         var (loaded, loadError) = await _orders.LoadForChangeAsync(command.OrderId, cancellationToken);
         if (loadError is not null)
@@ -180,47 +187,6 @@ internal sealed class SplitOrderHandler : ICommandHandler<SplitOrderCommand, Spl
                 {
                     source.ReleaseItem(item);
                     child.AbsorbItem(item);
-                }
-
-                break;
-            }
-
-            case SplitOrderMode.EqualShare:
-            {
-                var parts = Math.Max(2, req.Parts);
-                var total = source.ApproxSubtotal;
-                var perPart = Math.Round(total / parts, 2, MidpointRounding.AwayFromZero);
-                var remainder = total - (perPart * parts);
-                var template = activeItems[0];
-
-                var firstShareItem = new OrderItem(
-                    template.MenuItemId,
-                    $"Equal Share 1/{parts} (Order #{source.OrderNumber})",
-                    perPart + remainder,
-                    1,
-                    notes: null,
-                    template.TaxId,
-                    template.TaxRatePercent,
-                    template.PreparationStationId,
-                    Array.Empty<OrderItemModifier>());
-                source.ReplaceActiveItemsWithSingleLine(_orders.UserId, $"Split equally across {parts} bills", firstShareItem);
-
-                for (var partIndex = 2; partIndex <= parts; partIndex++)
-                {
-                    var child = Order.CreateSplitChild(source, 1, now);
-                    var shareItem = new OrderItem(
-                        template.MenuItemId,
-                        $"Equal Share {partIndex}/{parts} (Order #{source.OrderNumber})",
-                        perPart,
-                        1,
-                        notes: null,
-                        template.TaxId,
-                        template.TaxRatePercent,
-                        template.PreparationStationId,
-                        Array.Empty<OrderItemModifier>());
-                    child.AbsorbItem(shareItem);
-                    _db.Orders.Add(child);
-                    createdOrders.Add(child);
                 }
 
                 break;

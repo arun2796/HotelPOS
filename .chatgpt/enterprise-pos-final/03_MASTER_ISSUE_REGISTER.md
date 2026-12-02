@@ -47,7 +47,7 @@ collapse to 6 distinct defects. Phase column = plan in 30.
 | FLR-025 | P3 | Group A's order id broadcast to every terminal | 4 | Fixed (Phase 4 T8) |
 | FLR-005 | P1 | Chair resolution scoped to one table; joined companions chairs unusable | 5 | Fixed (5-T3) |
 | FLR-006 | P1 | JoinTables groups never released at settle/cancel | 5 | Fixed (5-T4; group ends with its party, BD-03) |
-| FLR-009 | P1 | Equal-share order split rewrites real items (tax/report wrong) (+ STK-011) | 5 | Open |
+| FLR-009 | P1 | Equal-share order split rewrites real items (tax/report wrong) (+ STK-011) | 5 | Fixed (5-T7) |
 | FLR-014 | P2 | Concurrent merge/join can create a cycle | 5 | Fixed (5-T1: unique open membership per table + TableGroup rules) |
 | FLR-015 | P2 | Three overlapping merge workflows with divergent rules | 5 | Fixed (5-T2: merge, join, unjoin, unmerge are adapters over JoinTablesToGroup/RemoveTableFromGroup; consolidation = Task 5) |
 | FLR-016 | P2 | MoveOrder leaves merged companions on an empty primary | 5 | Fixed (5-T4: a party holding chairs on joined tables is not moved until they are released; the group ends with the table it leaves) |
@@ -112,7 +112,7 @@ collapse to 6 distinct defects. Phase column = plan in 30.
 | STK-008 | P3 | Tracking-off writes no ledger row | 11 | Open |
 | STK-009 | P3 | Non-deterministic reservation order (deadlock), stale approx ledger, first shortage only | 11 | Open |
 | STK-010 | P3 | Docs contradict code/template | 11 | Open |
-| STK-011 | P3 | Equal-split share lines carry real MenuItemId → phantom restock (→ FLR-009) | 5 | Open |
+| STK-011 | P3 | Equal-split share lines carry real MenuItemId → phantom restock (→ FLR-009) | 5 | Fixed (5-T7) |
 | STK-012 | P3 | Menu export / template round-trip missing; no image/subcategory columns | 11 | Open |
 | SEC-001 | P1 | Device identity client-asserted + optional → revocation/licence bypass | 12 | Open |
 | SEC-002 | P2 | Permission revocation takes ≤60 min; hub groups never re-evaluated | 12 | Open |

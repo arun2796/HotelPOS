@@ -25,6 +25,7 @@ public static class ErrorStatusCodes
         [ErrorCodes.TableHasOtherGuests] = StatusCodes.Status409Conflict,
         [ErrorCodes.TableGroupHasSeparateOrder] = StatusCodes.Status409Conflict,
         [ErrorCodes.TableReservedSoon] = StatusCodes.Status409Conflict,
+        [ErrorCodes.UseBillSplit] = StatusCodes.Status400BadRequest,
         [ErrorCodes.OrderLocked] = StatusCodes.Status409Conflict,
         [ErrorCodes.BillClaimed] = StatusCodes.Status409Conflict,
         [ErrorCodes.IdempotencyKeyReused] = StatusCodes.Status409Conflict,

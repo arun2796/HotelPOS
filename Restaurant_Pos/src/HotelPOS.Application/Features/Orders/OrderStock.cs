@@ -140,7 +140,7 @@ internal sealed class OrderStock
         var waste = new Dictionary<int, int>();
         foreach (var (item, started) in lines)
         {
-            if (item.Status == OrderItemStatus.Cancelled)
+            if (item.Status == OrderItemStatus.Cancelled || item.IsShareLine)
             {
                 continue;
             }
@@ -219,7 +219,7 @@ internal sealed class OrderStock
     }
 
     private static Dictionary<int, int> Quantities(IEnumerable<OrderItem> items) =>
-        items.Where(i => i.Status != OrderItemStatus.Cancelled)
+        items.Where(i => i.Status != OrderItemStatus.Cancelled && !i.IsShareLine)
             .GroupBy(i => i.MenuItemId)
             .ToDictionary(g => g.Key, g => g.Sum(i => i.Quantity));
 }

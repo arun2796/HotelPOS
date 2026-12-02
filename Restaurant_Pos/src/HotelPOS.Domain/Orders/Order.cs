@@ -182,17 +182,6 @@ public sealed class Order : BaseEntity, IHasRowVersion
         return child;
     }
 
-    public void ReplaceActiveItemsWithSingleLine(int userId, string reason, OrderItem splitLine)
-    {
-        foreach (var item in _items.Where(i => i.Status != OrderItemStatus.Cancelled))
-        {
-            item.Cancel(userId, reason);
-        }
-
-        splitLine.AssignToBatch(CurrentBatch + 1, Status == OrderStatus.Draft ? OrderItemStatus.Draft : OrderItemStatus.Sent);
-        _items.Add(splitLine);
-    }
-
     public int CurrentBatch => _items.Count == 0 ? 0 : _items.Max(i => i.BatchNumber);
 
     public IEnumerable<OrderItem> ActiveItems => _items.Where(i => i.Status != OrderItemStatus.Cancelled);

@@ -27,6 +27,8 @@ public static class ErrorCodes
     public const string TableGroupHasSeparateOrder = "TABLE_GROUP_HAS_SEPARATE_ORDER";
     // The table to join has a booking starting soon; a manager may override.
     public const string TableReservedSoon = "TABLE_RESERVED_SOON";
+    // The order split no longer shares a bill equally (BD-28): that is done on the bill.
+    public const string UseBillSplit = "USE_BILL_SPLIT";
     public const string OrderLocked = "ORDER_LOCKED";
     public const string BillClaimed = "BILL_CLAIMED";
     public const string IdempotencyKeyReused = "IDEMPOTENCY_KEY_REUSED";

@@ -260,22 +260,21 @@ public class TableChairOrderAcceptanceTests : IClassFixture<ApiFactory>
         splitResult.ChildOrders.Should().ContainSingle();
         (splitResult.SourceOrder.ApproxSubtotal + splitResult.ChildOrders[0].ApproxSubtotal).Should().Be(originalTotal);
 
-        // Split the source order further by EqualShare across 3 bills -> exact decimal rounding sum preservation
+        // Phase 5 (BD-28, FLR-009): an order is no longer split equally (it rewrote the dishes); that is a bill split. The request is refused and nothing changes.
         var preEqualTotal = splitResult.SourceOrder.ApproxSubtotal;
         var equalResp = await waiter.PostAsJsonAsync($"/api/orders/{order.Id}/split", new SplitOrderRequest
         {
             Mode = SplitOrderMode.EqualShare,
             Parts = 3,
         }, PosJson.Options);
-        equalResp.EnsureSuccessStatusCode();
-        var equalResult = (await equalResp.ReadEnvelopeAsync<SplitOrderResponseDto>()).Data!;
-        equalResult.ChildOrders.Should().HaveCount(2);
-        var sumEqual = equalResult.SourceOrder.ApproxSubtotal + equalResult.ChildOrders.Sum(c => c.ApproxSubtotal);
-        sumEqual.Should().Be(preEqualTotal);
+        equalResp.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await equalResp.ReadEnvelopeAsync<SplitOrderResponseDto>()).Errors.Should().Contain(e => e.Code == "USE_BILL_SPLIT");
+        var afterRefusal = (await (await waiter.GetAsync($"/api/orders/{order.Id}")).ReadEnvelopeAsync<OrderDetailDto>()).Data!;
+        afterRefusal.ApproxSubtotal.Should().Be(preEqualTotal);
 
         // Cleanup via manager
         var manager = await _factory.CreateAuthenticatedClientAsync("manager1", ApiFactory.DemoPassword);
-        foreach (var id in new[] { order.Id, splitResult.ChildOrders[0].Id }.Concat(equalResult.ChildOrders.Select(x => x.Id)))
+        foreach (var id in new[] { order.Id, splitResult.ChildOrders[0].Id })
         {
             await manager.PostAsJsonAsync($"/api/orders/{id}/cancel", new CancelOrderRequest { Reason = "Cleanup" }, PosJson.Options);
         }

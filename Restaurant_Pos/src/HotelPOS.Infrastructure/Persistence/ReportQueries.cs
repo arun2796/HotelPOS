@@ -59,7 +59,9 @@ public sealed class ReportQueries : IReportQueries
             SELECT bi."ItemName" AS "ItemName", SUM(bi."Quantity")::int AS "Quantity", SUM(bi."LineSubtotal") AS "Amount"
             FROM "BillItems" bi
             JOIN "Bills" b ON b."Id" = bi."BillId"
+            LEFT JOIN "OrderItems" oi ON oi."Id" = bi."OrderItemId"
             WHERE b."Status" = {BillSettled} AND b."SettledAt" >= {window.FromUtc} AND b."SettledAt" < {window.ToUtc}
+              AND COALESCE(oi."IsShareLine", FALSE) = FALSE
             GROUP BY bi."ItemName"
             ORDER BY "Quantity" DESC, "Amount" DESC
             LIMIT {count}
@@ -176,6 +178,7 @@ public sealed class ReportQueries : IReportQueries
             JOIN "MenuItems" mi ON mi."Id" = oi."MenuItemId"
             JOIN "Categories" c ON c."Id" = mi."CategoryId"
             WHERE b."Status" = {BillSettled} AND b."SettledAt" >= {window.FromUtc} AND b."SettledAt" < {window.ToUtc}
+              AND oi."IsShareLine" = FALSE
             GROUP BY bi."ItemName", COALESCE(bi."PortionName", ''), c."Name"
             ORDER BY "Amount" DESC, "ItemName", "Portion"
             """).ToListAsync(cancellationToken);

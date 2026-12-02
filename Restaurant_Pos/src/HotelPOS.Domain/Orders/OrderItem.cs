@@ -63,6 +63,10 @@ public sealed class OrderItem : BaseEntity
 
     // MT5: the table of a joined group the dish is served at (T01: Dosa x4 / T02: Idli x6); null = whole party. The code is copied so the
     // KOT and the kitchen board read it without a join, and keep it if the table is later renamed.
+    // A made-up line left by the old equal split of an order ("Equal Share 1/3 (Order #1001)"): it carries a real dish id but was never cooked, so it takes
+    // no stock, gives none back and is not an item in the item reports (BD-28, STK-011).
+    public bool IsShareLine { get; private set; }
+
     public int? ServingTableId { get; private set; }
     public string? ServingTableCode { get; private set; }
 

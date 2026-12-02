@@ -222,3 +222,13 @@ Migrations: `Phase39_ChairLifecycle`, `Phase40_ReservationChairs` (needs the `bt
 | Clients | Android table card shows the badge (replacing the plain "Merged with" chip when the table is in a group), the floor-plan tile title carries it, details, map and builder pages reload on `TableGroupChanged`. Desktop tile (map and list view) shows the badge, the details banner reads "Joined tables · G3 ...", and the map refreshes on `TableGroupChanged`. |
 | Authorization matrix | No change. |
 
+### Task 7 - no equal-share order split (FLR-009, STK-011, BD-28)
+| Item | Change |
+|---|---|
+| `POST api/orders/{id}/split` | `SplitOrderMode.EqualShare` (value 2, kept in the enum: append-only) is **refused**: 400 `USE_BILL_SPLIT` "...Request the bill and split the bill equally instead." Nothing is created or rewritten. `ByChair` and `SelectedItems` are unchanged. The equal split of a bill (`api/billing/{id}/split`) is the way to share a bill. |
+| Migration `Phase41_ShareLines` | `OrderItems.IsShareLine boolean NOT NULL DEFAULT false`. Backfill (`ShareLineBackfill.Sql`, idempotent): `ItemName LIKE 'Equal Share %/% (Order #%)'` becomes a share line. Ran on an empty table in the migration and on a seeded row in `EqualShareTests`; **verify on a copy of a real database in Phase 21**. |
+| Share lines | `OrderStock.RestoreAsync` / `DisposeAsync` skip them: cancelling an order or voiding a bill that holds one no longer puts phantom portions back on the stock count (it never took any). The dashboard top items and the item sales report leave them out (no "Equal Share 1/3" rows). The category report still counts their value under their template dish category (their amount is real bill money). |
+| Domain | `Order.ReplaceActiveItemsWithSingleLine` is deleted (only the equal split used it). |
+| Contracts | New error code `USE_BILL_SPLIT` (400). |
+| Authorization matrix | No change. |
+
