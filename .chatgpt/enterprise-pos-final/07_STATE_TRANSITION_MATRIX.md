@@ -1,0 +1,145 @@
+# 07 State Transition Matrix
+
+Read from the code on 2026-12-02 (branch `feature/enterprise-restaurant-pos-final`, after Phase 2B). Persisted enum ints are
+never renumbered; only appended. **Pinned by tests**: the Order and Kitchen-ticket tables below are enumerated pair by pair in
+`tests/HotelPOS.Domain.Tests/StateMachines/TransitionMatrixTests.cs`. A code change without a change here (and in that file)
+fails the build. The other machines are documented from the code but not yet pinned pair by pair (see "Pinning" at the end).
+
+Roles: A = Admin, M = Manager, C = Cashier, W = Waiter, K = Kitchen. `perm` = server policy. "Event" = SignalR event raised after commit.
+
+---
+
+## 1. Order (`OrderStatus` 1-11, `OrderStateMachine.CanTransition`)
+
+Persisted: Draft=1, Submitted=2, Accepted=3, Preparing=4, Ready=5, Served=6, BillRequested=7, Billed=8, Paid=9, Completed=10, Cancelled=11.
+
+**Kitchen band** = Submitted, Accepted, Preparing, Ready, Served. The status inside the band is *derived* from the tickets
+(`OrderStatusDeriver`), so any move between two band states is allowed in both directions (Ready -> Preparing on recall, Served -> Preparing
+on an appended batch). No command sets these directly except Submit.
+
+| From | To | Trigger | Who | Side effects |
+|---|---|---|---|---|
+| Draft | Submitted | `POST orders/{id}/submit`, create-with-submit | perm `orders.create` (W, C, M; A excluded) | items Draft->Sent, tickets created per station/seat, stock deducted, table follows, events |
+| Draft | Cancelled | `POST orders/{id}/cancel` | owner or M | items cancelled, chair links released, table recomputed |
+| Submitted / Accepted / Preparing / Ready | Cancelled | `POST orders/{id}/cancel` | Submitted/Accepted: owner or M. Preparing/Ready: M with reason (`OrderStateMachine.CanCancel`) | tickets cancelled, stock restocked only for unprepared items (BD-21), chairs released |
+| Submitted, Accepted, Preparing, Ready, Served | any other member of the band | ticket change (`KitchenSync.Recompute`), appended batch | kitchen.operate / orders.create | derived; `ServedAt` stamped on entry to Served |
+| Ready / Served | BillRequested | `POST orders/{id}/request-bill` (dine-in; takeaway/delivery may request from any band state) | W, C, M | chairs -> AwaitingBill, table Billing, bill created |
+| BillRequested | Billed | bill finalized (`BillWorkflow`) | cashier flow | invoice number issued |
+| BillRequested / Billed | Served | bill reopened or voided (`ReopenFromBill`) | `billing.operate` | order is re-derived from its tickets afterwards |
+| Billed | Paid | bill settled (full payment) | `billing.operate` | chairs/table freed (Phase 4 changes this to PaidSeated), live tickets stay open (BD-04) |
+| Billed | Cancelled | order cancelled with a finalized bill (`CanTransition` allows it; `CanCancel` returns NotCancellable for Billed, so no command reaches it) | -- | unreachable through the API |
+| Paid | Completed | `Close` at settle when no ticket is open (`BillWorkflow`), `POST billing/{id}/close`, or when the last ticket finishes (`KitchenSync`) | billing.operate / system | `ClosedAt` |
+
+Not allowed (examples the test pins): Draft -> anything but Submitted/Cancelled; Served -> Cancelled; BillRequested -> Cancelled;
+Paid -> Cancelled; Completed and Cancelled are terminal; no state moves back to Draft; a state never "moves" to itself.
+
+## 2. Kitchen ticket (`KitchenOrderStatus` 1-6, `KitchenOrderStateMachine.CanTransition`)
+
+Persisted: New=1, Accepted=2, Preparing=3, Ready=4, Completed=5, Cancelled=6. `Completed` is shown to users as "Picked".
+
+| From | To | Domain method | Endpoint | Who | Side effects |
+|---|---|---|---|---|---|
+| New | Accepted | `Accept` | `POST kitchen/orders/{id}/accept` | perm `kitchen.operate` (K, M; A excluded) | stamps AcceptedAt/By. **Phase 3 Task 2 changes Accept to go straight to Preparing** |
+| New | Preparing | `Start` (stamps Accepted* too) | `POST .../start` | kitchen.operate | stamps StartedAt; order -> Preparing; table follows; `OrderPreparing` |
+| Accepted | Preparing | `Start` | `POST .../start` | kitchen.operate | stamps StartedAt |
+| Preparing | Ready | `MarkReady` | `POST .../ready` | kitchen.operate | ReadyAt; `OrderReady` to waiter/cashier/manager; table Ready |
+| Ready | Preparing | `Recall` | `POST .../recall` | kitchen.operate | ReadyAt cleared (no reason/approval today, Phase 8) |
+| Ready | Completed | `Complete` | `POST .../complete`, `.../pickup`; bulk `POST orders/{id}/serve` | complete/pickup: W, M. serve: orders.create | CompletedAt/By; order derived (all tickets done -> Served) |
+| Ready | Completed | `CloseOnSettle` (not through the state machine check) | bill settled | cashier settling | only Ready tickets close; New/Accepted/Preparing stay open (BD-04). Phase 3 Task 3 records this as `SettledHandover` |
+| New / Accepted / Preparing / Ready | Cancelled | `Cancel`, `CancelItem` (last item) | cancel order / cancel item / merge (cancelled source tickets only) | orders.create (+approval rules) | items marked cancelled, stock per BD-21 |
+
+Not allowed (pinned): Completed and Cancelled are terminal; Preparing -> New/Accepted/Completed; New -> Ready/Completed; New/Accepted ->
+Completed; Ready -> New/Accepted; nothing returns to New. Same-state moves are not transitions (`ChangeIdempotentAsync` answers 200 for a repeat).
+
+## 3. Bill (`BillStatus` 1-4) and Payment (`PaymentStatus` 1-5, `PaymentRecordStatus` 1-3)
+
+Bill: Open=1, Finalized=2, Settled=3, Voided=4. Payment status on the bill: Pending=1, PartiallyPaid=2, Paid=3, Refunded=4, Cancelled=5.
+
+| Machine | From | To | Method | Who | Side effects |
+|---|---|---|---|---|---|
+| Bill | Open | Finalized | `Finalize` | `billing.operate` (C, M, W-on-own per BillingRoles) | invoice number; a zero total settles at once |
+| Bill | Finalized | Settled | `AddPayment` reaching GrandTotal (or `Finalize` of a 0 total) | billing.operate | PaymentStatus Paid; claim released; order Paid; tickets: Ready closed (BD-04) |
+| Bill | Open | Voided | `Reopen` | billing.operate | PaymentStatus Cancelled; order back to Served |
+| Bill | Finalized | Voided | `Void` (no payments yet) | billing.operate | invoice number retained |
+| Bill | Settled | Settled | `Refund` (partial or full) | billing.operate (+manager approval rules) | PaymentStatus Refunded when refunds >= paid |
+| Payment status | Pending | PartiallyPaid | `AddPayment` below total | billing.operate | |
+| Payment status | Pending / PartiallyPaid | Paid | `AddPayment` reaching total | billing.operate | |
+| Payment status | Paid | Refunded | `Refund` covering all paid | billing.operate | |
+| Payment status | Pending / PartiallyPaid | Cancelled | `Void` / `Reopen` | billing.operate | refused when `PaidAmount > 0` |
+| Payment record | Completed | Refunded | `MarkRefunded` when the full refundable amount is refunded | -- | |
+| Payment record | Completed | Voided | payment filters treat Voided as not counting toward money (2B) | -- | |
+
+Refused: Settled/Voided cannot be finalized, paid or voided; a Settled bill can only be refunded; payment on an Open bill ("Finalize first").
+
+## 4. Cash shift (`CashShiftStatus` 1-4)
+
+Open=1, HandedOver=2, Closed=3, ForceClosed=4.
+
+| From | To | Method | Who | Side effects |
+|---|---|---|---|---|
+| (new) | Open | open shift | perm `shift.operate` | opening float |
+| Open | Closed | `Close` | shift.operate (own shift) | closing count, expected cash, variance (approval above the threshold, BD-25) |
+| Open | HandedOver | `HandOver` | shift.operate | count recorded; successor shift linked by `LinkSuccessor` (only a HandedOver shift) |
+| Open | ForceClosed | `ForceClose` | perm `shift.manage` | reason mandatory |
+| Closed / ForceClosed | Open | `Reopen` | shift.manage | closing count/expected/variance cleared |
+
+Refused: HandedOver cannot be reopened; movements/close on a non-Open shift.
+
+## 5. Chair (`ChairStatus` 1-5)
+
+Free=1, Occupied=2, AwaitingBill=3, Cleaning=4, Reserved=5. Phase 4 adds PaidSeated (appended).
+
+| From | To | Method | Trigger | Notes |
+|---|---|---|---|---|
+| Free / Reserved / Cleaning | Occupied | `Occupy` | order created with chairs, seat party | Occupied again is a no-op; AwaitingBill -> Occupied refused (409) |
+| Occupied / AwaitingBill | AwaitingBill | `MarkAwaitingBill` | bill requested | from Free/Cleaning/Reserved refused |
+| any not in use | Cleaning | `MarkCleaning` | cleaning policy | refused while Occupied/AwaitingBill |
+| any not in use | Reserved | `Reserve` | reservation sync | refused while in use |
+| any | Free | `Release` | payment (today), order cancelled/moved, reservation released | Phase 4: payment moves to PaidSeated instead |
+
+## 6. Table (`TableStatus` 1-7)
+
+Available=1, Occupied=2, Ordering=3, Preparing=4, Ready=5, Billing=6, OutOfService=7. Phase 4 adds Cleaning=8 (appended).
+
+| From | To | Method / writer | Trigger |
+|---|---|---|---|
+| Available | Occupied | `Occupy` | seat guests (needs capacity) |
+| Occupied | Available | `Release` | only with no current order and not merged |
+| Available | OutOfService / back | `SetOutOfService`, `ReturnToService` | `tables.manage` |
+| Available | Occupied (companion) | `Merge`, `Join` (companion locked, `MergedIntoTableId`) | `tables.operate` |
+| Occupied (companion) | Available | `Unmerge` | `tables.operate` |
+| any live | Ordering / Preparing / Ready / Billing / Occupied | **derived from the active groups** (Phase 3 Task 4: `TableOccupancy`, single writer; before: `FollowOrder`/`FollowKitchen` followed one pointer order, FLR-013) | order/ticket/bill/chair changes |
+
+Derivation rule (Phase 3): most urgent across active groups, Ready > Billing > Preparing > Ordering > Occupied; no active group and no
+occupied/awaiting-bill chair -> Available; OutOfService is preserved; GuestCount = sum of active groups; `CurrentOrderId` = oldest active
+group (compat field that clients read).
+
+## 7. Reservation (`ReservationStatus` 1-5) and waitlist
+
+Booked=1, Seated=2, Cancelled=3, NoShow=4, AutoReleased=5. Every transition starts from Booked only.
+
+| From | To | Method | Who |
+|---|---|---|---|
+| Booked | Seated | `Seat` | `reservations.manage` |
+| Booked | Cancelled | `Cancel` (reason) | reservations.manage |
+| Booked | NoShow | `MarkNoShow` | reservations.manage |
+| Booked | AutoReleased | `AutoRelease` (grace elapsed) | system / reservations.manage |
+| Seated / Cancelled / NoShow / AutoReleased | -- | terminal | |
+
+Waitlist entry (flag `IsWaiting`, not an enum): waiting -> seated (`Seat`, assigns table) or cancelled (`Cancel`, idempotent); a non-waiting entry cannot be seated.
+
+---
+
+## Pinning
+
+| Machine | Pinned by test | Status |
+|---|---|---|
+| Order | `TransitionMatrixTests.OrderTransitions_MatchTheDocumentedMatrix` (121 pairs) | pinned |
+| Kitchen ticket | `TransitionMatrixTests.KitchenTransitions_MatchTheDocumentedMatrix` (36 pairs) | pinned |
+| Bill, Payment, CashShift, Chair, Table, Reservation, Waitlist | existing behaviour tests in `Billing/BillTests`, `Cash/CashShiftTests`, `Floor/*` | documented from code; per-pair pinning deferred |
+
+## Discrepancies found while documenting
+
+- `OrderStateMachine` allows Billed -> Cancelled but `CanCancel` says Billed is NotCancellable; no API path reaches it (harmless, kept).
+- Order `Close` (Paid -> Completed) has three callers: BillWorkflow (settle with no open ticket), CloseBill, KitchenSync (last ticket finishes after payment).
+- The kitchen "Accepted" state is dead weight after Phase 3 Task 2 (kept only for persisted rows).
