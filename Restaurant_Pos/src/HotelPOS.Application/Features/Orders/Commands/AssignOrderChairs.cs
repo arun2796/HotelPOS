@@ -56,6 +56,13 @@ internal sealed class AssignOrderChairsHandler : ICommandHandler<AssignOrderChai
 
     public async Task<Result<OrderDetailDto>> Handle(AssignOrderChairsCommand command, CancellationToken cancellationToken)
     {
+        // One chair change per table at a time: read the order, its table and the chairs only after any group being seated has committed.
+        var lockTableId = await _db.Orders.AsNoTracking().Where(o => o.Id == command.OrderId).Select(o => o.TableId).FirstOrDefaultAsync(cancellationToken);
+        if (lockTableId is { } toLock)
+        {
+            await _db.LockTableAsync(toLock, cancellationToken);
+        }
+
         var (order, error) = await _orders.LoadForChangeAsync(command.OrderId, cancellationToken);
         if (error is not null)
         {
@@ -97,7 +104,7 @@ internal sealed class AssignOrderChairsHandler : ICommandHandler<AssignOrderChai
         catch (DbUpdateException)
         {
             _db.ChangeTracker.Clear();
-            return new AppError(ErrorCodes.ConcurrencyConflict, "One or more selected chairs were just occupied by another waiter.");
+            return await _chairs.ConflictAfterRaceAsync(tableId, command.Input.ChairIds, command.Input.ChairNumbers, cancellationToken);
         }
 
         _afterCommit.Enqueue(() => _tableEvents.PublishStatusAsync(table, order.OrderNumber));

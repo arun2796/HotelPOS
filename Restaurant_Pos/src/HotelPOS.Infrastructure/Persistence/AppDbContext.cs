@@ -78,6 +78,12 @@ public sealed class AppDbContext : DbContext, IAppDbContext
     public DbSet<Expense> Expenses => Set<Expense>();
     public DbSet<ExpenseCategory> ExpenseCategories => Set<ExpenseCategory>();
 
+    // Seating serialiser (Phase 4, TC5): takes the table row lock for the rest of the command's transaction, so two groups
+    // choosing chairs on one table are seated one after the other, each reading what the other committed, instead of both
+    // writing the table row and one failing on its row version. Take it before the table or its chairs are first read.
+    public async Task LockTableAsync(int tableId, CancellationToken cancellationToken = default) =>
+        await Database.SqlQuery<int>($"SELECT \"Id\" AS \"Value\" FROM \"Tables\" WHERE \"Id\" = {tableId} FOR UPDATE").ToListAsync(cancellationToken);
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasSequence<int>(OrderConfiguration.NumberSequence).StartsAt(1001);

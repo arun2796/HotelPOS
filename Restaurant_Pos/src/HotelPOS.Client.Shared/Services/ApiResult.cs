@@ -28,6 +28,9 @@ public sealed record ApiResult<T>
     /// <summary>Typed outcome for HTTP 409 CONCURRENCY_CONFLICT: another device changed the record; reload and let the user retry.</summary>
     public bool IsConflict => !Success && ErrorCode == ErrorCodes.ConcurrencyConflict;
 
+    /// <summary>HTTP 409 CHAIR_CONFLICT: somebody else took a chair first. The message names it (T01-C3); keep what the waiter built and ask for another chair.</summary>
+    public bool IsChairConflict => !Success && ErrorCode == ErrorCodes.ChairConflict;
+
     public static ApiResult<T> Ok(T? data, HttpStatusCode status, bool replayed = false) =>
         new() { Success = true, Data = data, StatusCode = status, Replayed = replayed };
 

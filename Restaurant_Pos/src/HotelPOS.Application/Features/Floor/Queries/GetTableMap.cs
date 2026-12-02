@@ -134,6 +134,7 @@ internal sealed class GetTableMapHandler : IQueryHandler<GetTableMapQuery, Table
                             {
                                 Id = c.Id,
                                 TableId = c.TableId,
+                                TableCode = t.Code,
                                 Number = c.Number,
                                 Status = c.Status,
                                 BillLetter = hasOrder ? holder!.BillLetter : null,

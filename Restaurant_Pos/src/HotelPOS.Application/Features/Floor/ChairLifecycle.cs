@@ -5,6 +5,7 @@ using HotelPOS.Application.Common.Results;
 using HotelPOS.Contracts.Admin;
 using HotelPOS.Contracts.Common;
 using HotelPOS.Contracts.Enums;
+using HotelPOS.Contracts.Floor;
 using HotelPOS.Domain.Floor;
 using HotelPOS.Domain.Orders;
 using Microsoft.EntityFrameworkCore;
@@ -41,6 +42,9 @@ internal sealed class ChairLifecycle
             return new List<Chair>();
         }
 
+        // Idempotent inside the command's transaction: callers take it before they first read the table, so the chairs below are fresh.
+        await _db.LockTableAsync(table.Id, cancellationToken);
+
         var tableChairs = await _db.Chairs
             .Where(c => c.TableId == table.Id)
             .OrderBy(c => c.Number)
@@ -76,33 +80,29 @@ internal sealed class ChairLifecycle
         var selectedIds = selected.Select(c => c.Id).ToList();
         var activeLinks = await _db.OrderChairs.AsNoTracking()
             .Where(oc => oc.IsActive && selectedIds.Contains(oc.ChairId) && oc.OrderId != order.Id)
-            .Join(_db.Orders.AsNoTracking(), oc => oc.OrderId, o => o.Id, (oc, o) => new { oc.ChairId, o.OrderNumber, o.WaiterId })
+            .Join(_db.Orders.AsNoTracking(), oc => oc.OrderId, o => o.Id, (oc, o) => new { oc.ChairId, o.BillLetter })
             .ToListAsync(cancellationToken);
 
-        if (activeLinks.Count > 0)
+        // A chair that is in use without a group of its own (or one of this order's own links still unsaved) also blocks.
+        var blockedByStatus = selected
+            .Where(c => c.IsInUse && !_db.OrderChairs.Local.Any(oc => oc.ChairId == c.Id && oc.OrderId == order.Id && oc.IsActive))
+            .Select(c => c.Id)
+            .Except(activeLinks.Select(l => l.ChairId))
+            .ToList();
+        if (blockedByStatus.Count > 0)
         {
-            var blocker = activeLinks[0];
-            var holderName = await _db.Users.AsNoTracking()
-                .Where(u => u.Id == blocker.WaiterId)
-                .Select(u => u.DisplayName)
-                .FirstOrDefaultAsync(cancellationToken) ?? "another waiter";
-            var chairNum = selected.First(c => c.Id == blocker.ChairId).Number;
-            return new AppError(
-                ErrorCodes.ConcurrencyConflict,
-                $"Chair {chairNum} was just taken on table {table.Code}.");
+            var ownedAlready = await _db.OrderChairs.AsNoTracking()
+                .Where(oc => blockedByStatus.Contains(oc.ChairId) && oc.OrderId == order.Id && oc.IsActive)
+                .Select(oc => oc.ChairId)
+                .ToListAsync(cancellationToken);
+            blockedByStatus = blockedByStatus.Except(ownedAlready).ToList();
         }
 
-        var blockedByStatus = selected.FirstOrDefault(c => c.IsInUse && !_db.OrderChairs.Local.Any(oc => oc.ChairId == c.Id && oc.OrderId == order.Id && oc.IsActive));
-        if (blockedByStatus is not null)
+        var taken = activeLinks.Select(l => l.ChairId).Concat(blockedByStatus).Distinct().ToList();
+        if (taken.Count > 0)
         {
-            var alreadyOwned = await _db.OrderChairs.AsNoTracking()
-                .AnyAsync(oc => oc.ChairId == blockedByStatus.Id && oc.OrderId == order.Id && oc.IsActive, cancellationToken);
-            if (!alreadyOwned)
-            {
-                return new AppError(
-                    ErrorCodes.ConcurrencyConflict,
-                    $"Chair {blockedByStatus.Number} was just taken on table {table.Code} ({blockedByStatus.Status}).");
-            }
+            var held = activeLinks.FirstOrDefault()?.BillLetter;
+            return AppErrors.ChairConflict(ConflictOf(table.Code, selected.Where(c => taken.Contains(c.Id)), held));
         }
 
         var now = _clock.UtcNow;
@@ -120,6 +120,36 @@ internal sealed class ChairLifecycle
 
         _afterCommit.Enqueue(() => _tableEvents.PublishChairChangesAsync(selected, table.Code, order.Id, order.OrderNumber, waiterName, billLetter: order.BillLetter));
         return selected;
+    }
+
+    internal static ChairConflictDto ConflictOf(string tableCode, IEnumerable<Chair> chairs, string? heldByBillLetter)
+    {
+        var list = chairs.OrderBy(c => c.Number).ToList();
+        return new ChairConflictDto
+        {
+            TableCode = tableCode,
+            ChairNumbers = list.Select(c => c.Number).ToList(),
+            ChairLabels = list.Select(c => ChairDto.LabelFor(tableCode, c.Number)).ToList(),
+            HeldByBillLetter = heldByBillLetter,
+        };
+    }
+
+    // A save failed on IX_OrderChairs_ChairId_Active (the real double-allocation guard) although the seating was checked:
+    // read again who holds the chairs that were asked for, so the loser is told which one went (FLR-022). Call after the
+    // change tracker was cleared.
+    public async Task<AppError> ConflictAfterRaceAsync(int tableId, IReadOnlyCollection<int> chairIds, IReadOnlyCollection<int> chairNumbers, CancellationToken cancellationToken)
+    {
+        var tableCode = await _db.Tables.AsNoTracking().Where(t => t.Id == tableId).Select(t => t.Code).FirstOrDefaultAsync(cancellationToken) ?? string.Empty;
+        var requested = await _db.Chairs.AsNoTracking()
+            .Where(c => c.TableId == tableId && (chairIds.Contains(c.Id) || chairNumbers.Contains(c.Number)))
+            .ToListAsync(cancellationToken);
+        var requestedIds = requested.Select(c => c.Id).ToList();
+        var holders = await _db.OrderChairs.AsNoTracking()
+            .Where(oc => oc.IsActive && requestedIds.Contains(oc.ChairId))
+            .Join(_db.Orders.AsNoTracking(), oc => oc.OrderId, o => o.Id, (oc, o) => new { oc.ChairId, o.BillLetter })
+            .ToListAsync(cancellationToken);
+        var taken = holders.Count == 0 ? requested : requested.Where(c => holders.Any(h => h.ChairId == c.Id)).ToList();
+        return AppErrors.ChairConflict(ConflictOf(tableCode, taken, holders.FirstOrDefault()?.BillLetter));
     }
 
     public async Task MarkAwaitingBillAsync(Order order, Table? table, CancellationToken cancellationToken)

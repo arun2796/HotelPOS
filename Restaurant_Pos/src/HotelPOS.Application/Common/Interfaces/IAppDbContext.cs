@@ -79,4 +79,7 @@ public interface IAppDbContext
         where TEntity : class;
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
+
+    // SELECT ... FOR UPDATE on the table row, held until the command's transaction ends. Seating commands call it first.
+    Task LockTableAsync(int tableId, CancellationToken cancellationToken = default);
 }

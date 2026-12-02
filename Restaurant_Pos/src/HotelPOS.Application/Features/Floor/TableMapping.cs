@@ -48,6 +48,7 @@ internal static class TableMapping
         {
             Id = c.Id,
             TableId = c.TableId,
+            TableCode = table.Code,
             Number = c.Number,
             Status = c.Status,
             RowVersion = RowVersions.Encode(c.RowVersion),

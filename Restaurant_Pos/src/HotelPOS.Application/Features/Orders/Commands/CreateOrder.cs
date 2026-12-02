@@ -114,6 +114,12 @@ internal sealed class CreateOrderHandler : ICommandHandler<CreateOrderCommand, O
         var hasChairSelection = request.ChairIds.Count > 0 || request.ChairNumbers.Count > 0;
         if (request.OrderType == OrderType.DineIn)
         {
+            // Seat one group at a time per table (TC5, FLR-010): wait for any group being seated right now, then read the table and its chairs.
+            if (request.TableId is { } lockTableId)
+            {
+                await _db.LockTableAsync(lockTableId, cancellationToken);
+            }
+
             table = await _db.Tables.Include(t => t.CurrentOrder).Include(t => t.Chairs).FirstOrDefaultAsync(t => t.Id == request.TableId, cancellationToken);
             if (table is null)
             {
@@ -261,7 +267,7 @@ internal sealed class CreateOrderHandler : ICommandHandler<CreateOrderCommand, O
         catch (DbUpdateException ex) when (ex.InnerException?.Message.Contains("IX_OrderChairs_ChairId_Active", StringComparison.OrdinalIgnoreCase) == true)
         {
             _db.ChangeTracker.Clear();
-            return new AppError(Contracts.Common.ErrorCodes.ConcurrencyConflict, "Chair was just taken by another waiter.");
+            return await _chairs.ConflictAfterRaceAsync(request.TableId ?? 0, request.ChairIds, request.ChairNumbers, cancellationToken);
         }
         catch (DbUpdateException ex) when (ex.InnerException?.Message.Contains("IX_Orders_TableId_BillLetter_Active", StringComparison.OrdinalIgnoreCase) == true)
         {

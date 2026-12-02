@@ -93,3 +93,10 @@ Not in this migration (plan T1 text): `OrderChairs.ChairId` FK stays **Cascade**
 | `ReleasePaidSeatedGroupsCommand` (server-internal) | Sent by the new `PaidSeatedReleaseService` every 60 s: a Paid group whose last bill settled more than `Floor.PaidSeatedReleaseMinutes` ago is departed automatically; audited as `Order.GroupDeparted` with `Automatic = true`. |
 | Realtime | New `GroupDeparted` event (`OrderId, TableId, TableCode, ChairIds, ChairNumbers`) to Admin, Manager, Cashier and Waiter (not Kitchen); `ChairStatusChanged` is published for every chair that changed. |
 | Authorization matrix | Two lines added: `POST api/orders/{id:int}/departed`, `POST api/tables/{id:int}/chairs/clean`. |
+
+### Task 3 - seating concurrency and named conflicts (FLR-010, FLR-022)
+| Item | Change |
+|---|---|
+| Error `CHAIR_CONFLICT` (HTTP 409) | **New** code (`ErrorCodes.ChairConflict`). Returned by `POST api/tables/{id}/orders` and `POST api/orders/{id}/chairs` when a requested chair was taken first. `message`: "Chair T01-C3 was just taken. Pick another." (several chairs: "Chairs T01-C3, T01-C4 were just taken. Pick other chairs."). `data` = `ChairConflictDto { TableCode, ChairNumbers, ChairLabels, HeldByBillLetter }`. Older clients see a 409 with an unknown code; they treat it as a failed request and reload. State-dependent, so an Idempotency-Key is not kept for it. |
+| `ChairDto` | New `TableCode` and read-only `Label` ("T01-C3", not serialized). |
+| Seating `POST api/tables/{id}/orders` and `POST api/orders/{id}/chairs` | Behaviour: the table row is locked (`SELECT ... FOR UPDATE`, `IAppDbContext.LockTableAsync`) first, so two groups seated on one table at the same moment are processed one after the other. Different chairs both succeed (was a false 409 TABLE_NOT_AVAILABLE from the table row version); the same chair gives exactly one winner. |

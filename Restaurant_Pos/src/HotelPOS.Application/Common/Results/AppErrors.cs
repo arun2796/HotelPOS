@@ -1,4 +1,5 @@
 using HotelPOS.Contracts.Common;
+using HotelPOS.Contracts.Floor;
 
 namespace HotelPOS.Application.Common.Results;
 
@@ -71,6 +72,15 @@ public static class AppErrors
     public static AppError VarianceApprovalRequired(decimal variance, decimal limit) =>
         new(ErrorCodes.VarianceApprovalRequired,
             $"The count is {(variance < 0 ? "short" : "over")} by {Math.Abs(variance):0.00}, more than the {limit:0.00} a cashier may close with. A manager must approve it.");
+
+    // Somebody else got these chairs first (TC5, FLR-022). Names them (T01-C3) so the client can keep the cart and ask for another.
+    public static AppError ChairConflict(ChairConflictDto conflict) =>
+        new(ErrorCodes.ChairConflict, conflict.ChairLabels.Count == 1
+            ? $"Chair {conflict.ChairLabels[0]} was just taken. Pick another."
+            : $"Chairs {string.Join(", ", conflict.ChairLabels)} were just taken. Pick other chairs.")
+        {
+            Data = conflict,
+        };
 
     public static AppError TableNotAvailable(string tableCode, object? current = null) =>
         new(ErrorCodes.TableNotAvailable, $"Table {tableCode} is no longer available. The latest status has been loaded.")

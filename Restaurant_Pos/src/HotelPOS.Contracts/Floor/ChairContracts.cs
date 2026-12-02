@@ -24,6 +24,7 @@ public sealed record ChairDto
 {
     public int Id { get; init; }
     public int TableId { get; init; }
+    public string TableCode { get; init; } = string.Empty;
     public int Number { get; init; }
     public ChairStatus Status { get; init; }
     public string? BillLetter { get; init; }
@@ -34,6 +35,12 @@ public sealed record ChairDto
     public int? ReservationId { get; init; }
     public string? ReservationName { get; init; }
     public string RowVersion { get; init; } = string.Empty;
+
+    // "T01-C3": the table code qualifies the number, so two tables of a joined group never show the same label (FLR-005).
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string Label => LabelFor(TableCode, Number);
+
+    public static string LabelFor(string tableCode, int number) => string.IsNullOrEmpty(tableCode) ? $"C{number}" : $"{tableCode}-C{number}";
 
     public static ChairPickerShape ShapeForCount(int chairCount) => chairCount switch
     {

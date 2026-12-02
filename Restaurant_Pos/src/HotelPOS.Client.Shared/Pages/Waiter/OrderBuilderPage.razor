@@ -895,14 +895,14 @@ else
                 return;
             }
 
-            if (result.IsConflict)
+            if (result.IsConflict || result.IsChairConflict)
             {
-                // Another device changed the table/order and the server rolled this send back: the key is spent. Keep
+                // Another device changed the table/order (or took a chair first) and the server rolled this send back: the key is spent. Keep
                 // the cart, drop the key, re-read the server state and let the waiter send again as a new operation.
                 _pendingKey = null;
                 _pendingRequest = null;
                 await PersistAsync(spentKey: key);
-                Toasts.Error(WaiterApi.ConflictMessage);
+                Toasts.Error(result.IsChairConflict ? result.Message : WaiterApi.ConflictMessage);
                 await RefreshTableContextAsync(applyQueryChairs: false);
                 await LoadAsync();
             }

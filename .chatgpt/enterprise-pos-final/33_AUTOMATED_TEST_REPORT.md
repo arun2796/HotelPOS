@@ -110,3 +110,9 @@ Only the projects each task touched were run while working; the full five-projec
 
 ### Flakiness seen
 `Acceptance_ChairPartyFlow_*` failed once at "chair events contain 1 and 3" (it waits for one SignalR signal, then asserts two events); passed on two re-runs; the wait is racy by construction, not related to this task.
+
+### Task 3 (FLR-010, FLR-022)
+| Tests | Red first because |
+|---|---|
+| `Floor.SeatingConcurrencyTests` 4 (Application); Client `ChairConflict_KeepsTheCart_AndNamesTheChair`; Api `TableBillLetterChairSeatingTests` +1 assertion (`CHAIR_CONFLICT` naming C2) | with the table lock disabled `TwoWaitersDifferentChairsSameTableConcurrently_BothSucceed` fails ("Bill A was just taken by another waiter"); the others failed to compile (no `ChairConflict`) |
+Pre-existing failure observed when run alone, also at 27575b7: Client `WaiterScreensTests.Builder_ContinueOrder_PerItemDineInOrParcel_*` ("Uri to end with tables/5").

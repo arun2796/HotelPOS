@@ -17,6 +17,8 @@ public static class ErrorCodes
     public const string InvalidStateTransition = "INVALID_STATE_TRANSITION";
     public const string ConcurrencyConflict = "CONCURRENCY_CONFLICT";
     public const string TableNotAvailable = "TABLE_NOT_AVAILABLE";
+    // A chair the caller asked for was taken first; the error data is a ChairConflictDto naming it (FLR-022).
+    public const string ChairConflict = "CHAIR_CONFLICT";
     public const string OrderLocked = "ORDER_LOCKED";
     public const string BillClaimed = "BILL_CLAIMED";
     public const string IdempotencyKeyReused = "IDEMPOTENCY_KEY_REUSED";

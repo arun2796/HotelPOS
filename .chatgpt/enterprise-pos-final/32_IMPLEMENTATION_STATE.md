@@ -147,3 +147,13 @@
   PaidSeated, then `/departed` and Free so the shared demo table is left clean) and `TableChairOrderAcceptanceTests.Acceptance_ChairPartyFlow_*` (PaidSeated and label "A 3/4"
   after payment, `/departed`, then Free and "A 1/4"); `authorization-matrix.txt` +2 lines. Flake seen: the same acceptance test once failed waiting for chair event 3 (it waits for
   one SignalR signal then asserts two events); passed on two re-runs, not caused by this task.
+- 2026-12-02 — Phase 4 Task 3 done (FLR-010, FLR-022). `IAppDbContext.LockTableAsync` (row lock on `Tables`, taken first in `CreateOrder` and `AssignOrderChairs` and again, harmlessly, in `ResolveAndOccupyAsync`),
+  `AppErrors.ChairConflict`, `ErrorCodes.ChairConflict`, `ChairConflictDto`, `ChairDto.TableCode/Label`, `ChairLifecycle.ConflictAfterRaceAsync` (the unique-index fallback names the chairs too).
+  Rulings: (1) a new error code `CHAIR_CONFLICT` instead of reusing `CONCURRENCY_CONFLICT`: both are 409; Android `ApiResult.IsChairConflict` keeps the cart exactly like `IsConflict` but toasts the
+  server message; the desktop builder gets its handling in Task 4 (desktop orders have no chairs before it). Cost if wrong: an old client shows its generic 409 text. (2) The lock is a
+  row lock on the table, not an advisory lock: it also queues table-status updates of that table made by the same commands, and cannot deadlock with the settle/depart/clean paths because they
+  never wait on chair rows the seating transaction holds (disjoint chairs) and meet at the table row last. Settle/depart/clean do NOT lock first (a concurrent seating can still make one of
+  them fail with the usual 409 row-version answer and be retried by the client). (3) `AppDbContext` implements the lock; the interface method is on `IAppDbContext` as the plan says (single implementer).
+  (4) `ApiResult.IsConflict` is unchanged (CONCURRENCY_CONFLICT only); the page-level `RunAsync` conflict toast on Android therefore shows the server's chair message for a chair clash. Tests added only (no
+  existing test changed except one added assertion in the Api bill-letter test). Pre-existing, NOT caused by this task: Client `Builder_ContinueOrder_PerItemDineInOrParcel_*` fails when run on its own
+  (also at 27575b7, checked in a throw-away worktree); it passed in the Phase 3 full run, so it depends on test order or load.

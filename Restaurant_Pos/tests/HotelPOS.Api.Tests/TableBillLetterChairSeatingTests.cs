@@ -58,6 +58,8 @@ public class TableBillLetterChairSeatingTests : IClassFixture<ApiFactory>
             Submit = false,
         }, Guid.NewGuid());
         conflictChairResp.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        var conflictBody = await conflictChairResp.ReadEnvelopeAsync<object>();
+        conflictBody.Errors.Should().Contain(e => e.Code == "CHAIR_CONFLICT" && e.Message.Contains("C2"), "the loser is told which chair went (FLR-022)");
 
         // 3. Table 02 (5 chairs -> A..E) is completely independent: Bill A + chairs 1, 2 can be locked on Table 02
         var lockT02Resp = await PostJsonAsync(waiter1, $"/api/tables/{t02.Id}/orders", new CreateTableOrderRequest

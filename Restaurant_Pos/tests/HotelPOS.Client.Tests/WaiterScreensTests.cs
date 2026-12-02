@@ -1030,6 +1030,44 @@ public sealed partial class WaiterScreensTests : TestContext
         await StopRealtimeAsync();
     }
 
+    // Phase 4 Task 3 (FLR-022): the loser of a chair race keeps the cart, learns which chair went, and can pick another.
+    [Fact]
+    public async Task ChairConflict_KeepsTheCart_AndNamesTheChair()
+    {
+        var posts = 0;
+        var handler = new RouteHandler
+        {
+            Raw = r => r.Method.Method == "POST" && r.RequestUri!.AbsolutePath == "/api/orders/1/items" && ++posts == 1
+                ? new HttpResponseMessage(HttpStatusCode.Conflict)
+                {
+                    Content = new StringContent(
+                        "{\"success\":false,\"message\":\"Chair T05-C3 was just taken. Pick another.\",\"errors\":[{\"code\":\"CHAIR_CONFLICT\",\"message\":\"Chair T05-C3 was just taken. Pick another.\"}]}",
+                        System.Text.Encoding.UTF8,
+                        "application/json"),
+                }
+                : null,
+            Respond = r => (r.Method.Method, r.RequestUri!.AbsolutePath) switch
+            {
+                ("GET", "/api/menu") => Menu,
+                ("GET", "/api/tables/5") => Table5(TableStatus.Preparing, 1),
+                ("GET", "/api/orders/1") => Detail(OrderStatus.Preparing, true),
+                ("POST", "/api/orders/1/items") => Detail(OrderStatus.Preparing, true),
+                _ => null,
+            },
+        };
+        var page = await RenderBuilderAsync(handler, orderId: 1);
+        await page.InvokeAsync(() => page.FindAll("button.chip-btn").Single(c => c.TextContent == "Breads").Click());
+        await page.InvokeAsync(() => page.Find("button.item-card").Click());
+        await page.InvokeAsync(() => page.Find("[data-testid=options-confirm]").Click());
+        await page.InvokeAsync(() => page.Find("[data-testid=cart-review]").Click());
+
+        await page.InvokeAsync(() => page.Find("[data-testid=send]").Click());
+
+        Services.GetRequiredService<ToastService>().Items.Should().Contain(t => t.Text.Contains("T05-C3") && t.Text.Contains("just taken"));
+        JsonSerializer.Deserialize<WebDraft>(_storage.Items["hotelpos.draft.5"], PosJson.Options)!.Lines.Should().NotBeEmpty("the cart is kept");
+        await StopRealtimeAsync();
+    }
+
     [Fact]
     public async Task Builder_OnASlotHoldingAnotherUnconfirmedSend_NeverOverwritesIt()
     {

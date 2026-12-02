@@ -35,14 +35,14 @@ collapse to 6 distinct defects. Phase column = plan in 30.
 | FLR-003 | P1 | MoveOrder within same table orphans a chair | 4 | Open |
 | FLR-004 | P1 | Payment = departure; no paid-still-seated, no cleaning | 4 | Fixed (Phase 4 T2) |
 | FLR-008 | P1 | Move/Merge/Split bypass ownership, edit lock, row version | 4 | Open |
-| FLR-010 | P2 | Seating two groups on one table at once → false conflict | 4 | Open |
+| FLR-010 | P2 | Seating two groups on one table at once → false conflict | 4 | Fixed (Phase 4 T3) |
 | FLR-011 | P2 | No command to release/change individual chairs | 4 | Open |
 | FLR-012 | P2 | Abandoned drafts hold chairs and bill letters forever | 4 | Open |
 | FLR-017 | P2 | Server lets a new group take Reserved/Cleaning chairs | 4 | Open |
 | FLR-018 | P2 | Reservation integrity: chair holds, seating, capacity, overlap race | 4 | Open |
 | FLR-019 | P2 | Waitlist "seat" is bookkeeping only | 4 | Open |
 | FLR-020 | P2 | OrderItem.ChairId never validated | 4 | Open |
-| FLR-022 | P3 | DB chair-conflict message does not name the chair | 4 | Open |
+| FLR-022 | P3 | DB chair-conflict message does not name the chair | 4 | Fixed (Phase 4 T3) |
 | FLR-024 | P3 | Reducing table capacity deletes allocation history | 4 | Open |
 | FLR-025 | P3 | Group A's order id broadcast to every terminal | 4 | Open |
 | FLR-005 | P1 | Chair resolution scoped to one table; joined companions' chairs unusable | 5 | Open |
