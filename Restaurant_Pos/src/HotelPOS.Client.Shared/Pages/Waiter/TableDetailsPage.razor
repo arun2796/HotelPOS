@@ -449,6 +449,18 @@ else
     </BottomSheet>
 }
 
+@if (_withdrawOpen)
+{
+    <BottomSheet Open="true" Title="@($"Withdraw the bill request of order #{_order?.OrderNumber}")" OnClose="() => _withdrawOpen = false">
+        <label class="field"><span>Reason (required)</span>
+            <textarea class="input" data-testid="withdraw-reason" @bind="_withdrawReason" maxlength="@OrderLimits.ReasonMaxLength" placeholder="e.g. guest is ordering dessert"></textarea></label>
+        <div class="actions">
+            <button class="btn" @onclick="() => _withdrawOpen = false">Keep the bill request</button>
+            <button class="btn primary" data-testid="confirm-withdraw" @onclick="WithdrawBillAsync" disabled="@(_busy || string.IsNullOrWhiteSpace(_withdrawReason))">Withdraw bill request</button>
+        </div>
+    </BottomSheet>
+}
+
 @if (_cancelOpen)
 {
     <BottomSheet Open="true" Title="@($"Cancel order #{_order?.OrderNumber}")" OnClose="() => _cancelOpen = false">
@@ -498,6 +510,8 @@ else
     private string? _mergeError;
     private int? _mergePick;
     private List<TableDto> _mergeCandidates = new();
+    private bool _withdrawOpen;
+    private string _withdrawReason = string.Empty;
     private bool _cancelOpen;
     private string _cancelReason = string.Empty;
     private OrderItemDto? _cancelLine;
@@ -640,6 +654,10 @@ else
     private bool ShowUnmerge => OrderId is null && CanOperateTables && _detail is { Table.MergedIntoTableId: not null };
     private bool ShowOpenPrimary => OrderId is null && _detail is { Table.MergedIntoTableId: not null };
     private bool ShowAddItems => CanTakeOrders && _order is { CanModify: true, Status: OrderStatus.Submitted or OrderStatus.Accepted or OrderStatus.Preparing or OrderStatus.Ready or OrderStatus.Served };
+    // AO3 (Phase 6): a bill request is taken back by the order's waiter or the counter (the server checks the same and a claimed bill).
+    private bool ShowWithdrawBill => CanTakeOrders && _order is { Status: OrderStatus.BillRequested } o && (o.WaiterId == Auth.User?.Id || Auth.Has(Permissions.BillingOperate));
+    // A paid order is never changed: new items become a supplemental order ("Bill A+"); the builder sends them that way.
+    private bool ShowAddSupplemental => CanTakeOrders && _order is { Status: OrderStatus.Paid or OrderStatus.Completed };
     private bool ShowServe => CanTakeOrders && _order is { } o && o.Tickets.Any(t => t.Status == KitchenOrderStatus.Ready);
     private bool ShowRequestBill => _order is { Bill: null, Status: OrderStatus.Served or OrderStatus.Ready };
     // The group has paid and is still sitting (PaidSeated): its own waiter or a manager marks it gone, which frees only its chairs. The server checks the same.
@@ -674,6 +692,8 @@ else
             var list = new List<ActionItem>();
             if (ShowNewOrder) { list.Add(new ActionItem("new-order", _hasDraft ? "Resume order" : "New order", "plus", ActionStyle.Primary)); }
             if (ShowAddItems) { list.Add(new ActionItem("add-items", "Continue order", "plus", ActionStyle.Primary)); }
+            if (ShowAddSupplemental) { list.Add(new ActionItem("add-supplemental", "Add items (new bill)", "plus", ActionStyle.Primary)); }
+            if (ShowWithdrawBill) { list.Add(new ActionItem("withdraw-bill", "Withdraw bill request", "undo")); }
             if (ShowServe) { list.Add(new ActionItem("serve", "Mark served", "utensils")); }
             if (ShowRequestBill) { list.Add(new ActionItem("request-bill", "Request bill", "receipt")); }
             if (ShowMarkDeparted) { list.Add(new ActionItem("depart", "Mark departed", "check")); }
@@ -859,6 +879,7 @@ else
                 Navigation.NavigateTo($"tables/{Id}/order");
                 break;
             case "add-items":
+            case "add-supplemental":
                 Navigation.NavigateTo(_order!.TableId is { } tid ? $"tables/{tid}/order/{_order!.Id}/add" : $"orders/{_order!.Id}/add");
                 break;
             case "serve":
@@ -886,6 +907,10 @@ else
                     Navigation.NavigateTo($"tables/{primaryId}");
                 }
 
+                break;
+            case "withdraw-bill":
+                _withdrawReason = string.Empty;
+                _withdrawOpen = true;
                 break;
             case "cancel":
                 _cancelOpen = true;
@@ -1105,6 +1130,17 @@ else
         {
             var result = await Api.CancelOrderAsync(_order!.Id, OrderComposer.TrimNotes(_cancelReason));
             return (result.Success, result.Message, result.Success ? "Order cancelled." : null, result.IsConflict);
+        });
+    }
+
+    private async Task WithdrawBillAsync()
+    {
+        var order = _order!;
+        _withdrawOpen = false;
+        await RunAsync(async () =>
+        {
+            var result = await Api.WithdrawBillAsync(order.Id, new WithdrawBillRequest { Reason = _withdrawReason.Trim(), RowVersion = order.RowVersion });
+            return (result.Success, result.Message, result.Success ? $"Bill request for order #{order.OrderNumber} withdrawn. Items can be added again." : null, result.IsConflict);
         });
     }
 

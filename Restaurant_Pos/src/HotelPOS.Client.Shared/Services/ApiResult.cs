@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 using HotelPOS.Contracts.Common;
 
 namespace HotelPOS.Client.Services;
@@ -30,6 +31,27 @@ public sealed record ApiResult<T>
 
     /// <summary>HTTP 409 CHAIR_CONFLICT: somebody else took a chair first. The message names it (T01-C3); keep what the waiter built and ask for another chair.</summary>
     public bool IsChairConflict => !Success && ErrorCode == ErrorCodes.ChairConflict;
+
+    /// <summary>The data the server sent with a refusal (for example the <c>AppendConflictDto</c> of an append 409); null when there was none.</summary>
+    public JsonElement? ErrorData { get; init; }
+
+    /// <summary>The refusal's data read as <typeparamref name="TData"/>; default when there is none or it has another shape.</summary>
+    public TData? ErrorDataAs<TData>()
+    {
+        if (ErrorData is not { ValueKind: JsonValueKind.Object or JsonValueKind.Array } data)
+        {
+            return default;
+        }
+
+        try
+        {
+            return data.Deserialize<TData>(PosJson.Options);
+        }
+        catch (JsonException)
+        {
+            return default;
+        }
+    }
 
     public static ApiResult<T> Ok(T? data, HttpStatusCode status, bool replayed = false) =>
         new() { Success = true, Data = data, StatusCode = status, Replayed = replayed };

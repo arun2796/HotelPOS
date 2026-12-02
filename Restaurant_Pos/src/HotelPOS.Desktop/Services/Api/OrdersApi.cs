@@ -17,7 +17,14 @@ public interface IOrdersApi
 
     Task<ApiResult<OrderDetailDto>> ReplaceItemsAsync(int id, ReplaceOrderItemsRequest request, CancellationToken cancellationToken = default);
 
-    Task<ApiResult<OrderDetailDto>> SubmitAsync(int id, CancellationToken cancellationToken = default);
+    // With the key a retry after a lost answer is replayed by the server (ORD-009).
+    Task<ApiResult<OrderDetailDto>> SubmitAsync(int id, Guid idempotencyKey, CancellationToken cancellationToken = default);
+
+    /// <summary>Takes a bill request back so items can be added again (AO3); RowVersion is the order version the screen saw.</summary>
+    Task<ApiResult<OrderDetailDto>> WithdrawBillAsync(int id, WithdrawBillRequest request, Guid idempotencyKey, CancellationToken cancellationToken = default);
+
+    /// <summary>New items for a paid (or part paid) order: a supplemental order billed on its own ("Bill A+"); the key is required.</summary>
+    Task<ApiResult<OrderDetailDto>> CreateSupplementalAsync(int id, AppendOrderItemsRequest request, Guid idempotencyKey, CancellationToken cancellationToken = default);
 
     Task<ApiResult<OrderDetailDto>> AppendItemsAsync(int id, AppendOrderItemsRequest request, Guid idempotencyKey, CancellationToken cancellationToken = default);
 
@@ -71,8 +78,14 @@ public sealed class OrdersApi : IOrdersApi
     public Task<ApiResult<OrderDetailDto>> ReplaceItemsAsync(int id, ReplaceOrderItemsRequest request, CancellationToken cancellationToken = default) =>
         _api.PutAsync<OrderDetailDto>($"api/orders/{id}/items", request, cancellationToken);
 
-    public Task<ApiResult<OrderDetailDto>> SubmitAsync(int id, CancellationToken cancellationToken = default) =>
-        _api.PostAsync<OrderDetailDto>($"api/orders/{id}/submit", null, cancellationToken);
+    public Task<ApiResult<OrderDetailDto>> SubmitAsync(int id, Guid idempotencyKey, CancellationToken cancellationToken = default) =>
+        _api.PostAsync<OrderDetailDto>($"api/orders/{id}/submit", null, cancellationToken, new ApiRequestOptions { IdempotencyKey = idempotencyKey });
+
+    public Task<ApiResult<OrderDetailDto>> WithdrawBillAsync(int id, WithdrawBillRequest request, Guid idempotencyKey, CancellationToken cancellationToken = default) =>
+        _api.PostAsync<OrderDetailDto>($"api/orders/{id}/withdraw-bill", request, cancellationToken, new ApiRequestOptions { IdempotencyKey = idempotencyKey });
+
+    public Task<ApiResult<OrderDetailDto>> CreateSupplementalAsync(int id, AppendOrderItemsRequest request, Guid idempotencyKey, CancellationToken cancellationToken = default) =>
+        _api.PostAsync<OrderDetailDto>($"api/orders/{id}/supplemental", request, cancellationToken, new ApiRequestOptions { IdempotencyKey = idempotencyKey });
 
     public Task<ApiResult<OrderDetailDto>> AppendItemsAsync(int id, AppendOrderItemsRequest request, Guid idempotencyKey, CancellationToken cancellationToken = default) =>
         _api.PostAsync<OrderDetailDto>($"api/orders/{id}/items", request, cancellationToken, new ApiRequestOptions { IdempotencyKey = idempotencyKey });

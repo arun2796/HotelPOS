@@ -24,7 +24,7 @@ public sealed partial class OrderBuilderViewModelTests
     {
         _orders.GetAsync(7, Arg.Any<CancellationToken>()).Returns(ApiResult<OrderDetailDto>.Ok(held));
         _orders.ReplaceItemsAsync(7, Arg.Any<ReplaceOrderItemsRequest>(), Arg.Any<CancellationToken>()).Returns(ApiResult<OrderDetailDto>.Ok(held with { RowVersion = "RV2" }));
-        _orders.SubmitAsync(7, Arg.Any<CancellationToken>()).Returns(ApiResult<OrderDetailDto>.Ok(held with { Status = OrderStatus.Submitted }));
+        _orders.SubmitAsync(7, Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(ApiResult<OrderDetailDto>.Ok(held with { Status = OrderStatus.Submitted }));
     }
 
     [Fact]
@@ -39,7 +39,7 @@ public sealed partial class OrderBuilderViewModelTests
         NSubstitute.Received.InOrder(() =>
         {
             _orders.ReplaceItemsAsync(7, Arg.Is<ReplaceOrderItemsRequest>(r => r.RowVersion == "RV1" && r.Items.Single().MenuItemId == 20 && r.Items.Single().Quantity == 2), Arg.Any<CancellationToken>());
-            _orders.SubmitAsync(7, Arg.Any<CancellationToken>());
+            _orders.SubmitAsync(7, Arg.Any<Guid>(), Arg.Any<CancellationToken>());
         });
         await _orders.DidNotReceiveWithAnyArgs().AppendItemsAsync(default, default!, default, default);
         _drafts.List(0).Should().BeEmpty();
@@ -58,7 +58,7 @@ public sealed partial class OrderBuilderViewModelTests
         await vm.SendCommand.ExecuteAsync(null);
 
         await _orders.Received(1).ReplaceItemsAsync(7, Arg.Is<ReplaceOrderItemsRequest>(r => r.Items.Single().MenuItemId == 20), Arg.Any<CancellationToken>());
-        await _orders.Received(1).SubmitAsync(7, Arg.Any<CancellationToken>());
+        await _orders.Received(1).SubmitAsync(7, Arg.Any<Guid>(), Arg.Any<CancellationToken>());
         await _orders.DidNotReceiveWithAnyArgs().AppendItemsAsync(default, default!, default, default);
     }
 
@@ -73,6 +73,6 @@ public sealed partial class OrderBuilderViewModelTests
         await vm.SaveDraftCommand.ExecuteAsync(null);
 
         await _orders.Received(1).ReplaceItemsAsync(7, Arg.Any<ReplaceOrderItemsRequest>(), Arg.Any<CancellationToken>());
-        await _orders.DidNotReceiveWithAnyArgs().SubmitAsync(default, default);
+        await _orders.DidNotReceiveWithAnyArgs().SubmitAsync(default, default, default);
     }
 }

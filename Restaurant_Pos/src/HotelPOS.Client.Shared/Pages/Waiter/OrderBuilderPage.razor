@@ -65,6 +65,13 @@ else
             <button type="button" class="btn small outline" data-testid="check-status" style="margin-top: 8px;" disabled="@_sending" @onclick="CheckStatusAsync">Check status</button>
         </div>
     }
+    else if (_refusalCode is not null)
+    {
+        @if (!_review)
+        {
+            @RefusalBanner
+        }
+    }
     else if (_lastError is not null)
     {
         <div class="banner warning" data-testid="draft-failed" role="status">@DraftTerms.Failed: @_lastError Your items are kept.</div>
@@ -189,6 +196,10 @@ else
 @if (_review && _menu is not null)
 {
     <BottomSheet Open="true" Title="@(IsAppend ? (_activeOrderNumber is { } ord ? $"Continue order #{ord}" : "Continue order") : _tableCode is null ? "Review order" : $"Order · {_tableCode}")" OnClose="() => _review = false">
+        @if (_refusalCode is not null)
+        {
+            @RefusalBanner
+        }
         @if (_cart.IsEmpty)
         {
             <EmptyState Small="true" Text="Nothing in the order yet." />
@@ -230,7 +241,7 @@ else
                     <button type="button" class="btn" data-testid="save-draft" @onclick="SaveDraftAndBackAsync" disabled="@(_sending || IsWriteBlocked)">Save draft</button>
                 }
                 <button type="button" class="btn primary lg" data-testid="send" @onclick="SendAsync" disabled="@(_sending || _cart.IsEmpty || IsWriteBlocked)">
-                    <Icon Name="send" /> @(_sending ? (IsAppend && !_editsHeldOrder ? "Placing…" : "Sending…") : IsAppend && !_editsHeldOrder ? "Place order" : "Send to kitchen")
+                    <Icon Name="send" /> @(_sending ? (IsAppend && !_editsHeldOrder ? "Placing…" : "Sending…") : IsSupplemental ? OrderWorkspace.SupplementalSendText(_activeOrder) : IsAppend && !_editsHeldOrder ? "Place order" : "Send to kitchen")
                 </button>
             </div>
         </div>
@@ -610,6 +621,7 @@ else
 
     private void ApplyOrderMetadata(OrderDetailDto order)
     {
+        _activeOrder = order;
         var wasHeld = _editsHeldOrder;
         _metadataLoaded = true;
         _editsHeldOrder = order.Status == OrderStatus.Draft;
@@ -1083,7 +1095,13 @@ else
             return;
         }
 
-        var submitted = await Api.SubmitOrderAsync(orderId);
+        _submitKey ??= IdempotentSender.NewKey();
+        var submitted = await Api.SubmitOrderAsync(orderId, _submitKey);
+        if (!submitted.IsTransient)
+        {
+            _submitKey = null;
+        }
+
         if (submitted.Success && submitted.Data is { } sent)
         {
             await FinishHeldAsync(sent: true, sent.OrderNumber);
@@ -1257,7 +1275,7 @@ else
                         return;
                     }
 
-                    var submitted = await Api.SubmitOrderAsync(heldOrder.Id);
+                    var submitted = await Api.SubmitOrderAsync(heldOrder.Id, IdempotentSender.NewKey());
                     if (submitted.Success && submitted.Data is { } sent)
                     {
                         await FinishAsync(sent, holdKey);
@@ -1305,6 +1323,14 @@ else
                 _pendingKey = null; // the server never saw it: this send is a new operation
             }
 
+            if (IsSupplemental)
+            {
+                await SendSupplementalCoreAsync();
+                return;
+            }
+
+            ClearAppendRefusal();
+
             // One key per logical send. The exact request is stored with the key before it leaves the phone, so a retry
             // after a lost reply, a reopened builder or a restart sends the identical request, never a rebuilt one.
             if (_pendingRequest is null)
@@ -1332,7 +1358,17 @@ else
                 return;
             }
 
-            if (result.IsConflict || result.IsChairConflict)
+            if (_pendingIsAppend && OrderWorkspace.IsAppendRefusal(result.ErrorCode))
+            {
+                // The server would not add the items (ORD-010, AO3): nothing was added and the key is spent. The cart stays; the banner says why and
+                // offers the way on (Review & resend, Withdraw bill request, a supplemental order, or a manager's reopen).
+                _pendingKey = null;
+                _pendingRequest = null;
+                await ApplyAppendRefusalAsync(result.ErrorCode, result.ErrorDataAs<AppendConflictDto>(), result.Message);
+                await PersistAsync(spentKey: key);
+                Toasts.Error(_refusalText!);
+            }
+            else if (result.IsConflict || result.IsChairConflict)
             {
                 // Another device changed the table/order (or took a chair first) and the server rolled this send back: the key is spent. Keep
                 // the cart, drop the key, re-read the server state and let the waiter send again as a new operation.
@@ -1375,6 +1411,165 @@ else
         finally
         {
             _sending = false;
+        }
+    }
+
+    // ---- Phase 6: what the server says when items cannot be added (ORD-010, AO3, ORD-008) --------------------------------------------
+    private string? _refusalCode;
+    private string? _refusalText;
+    private AppendConflictDto? _refusalConflict;
+    private string _withdrawReason = string.Empty;
+    // One key per supplemental send, kept on this screen until the server answers definitely (a retry after a lost answer is replayed).
+    private Guid? _supplementalKey;
+    // The same for Submit of a held order (ORD-009).
+    private Guid? _submitKey;
+    private OrderDetailDto? _activeOrder;
+
+    // A paid (or part paid) order takes new items only as a supplemental order, billed on its own ("Bill A+").
+    private bool IsSupplemental => IsAppend && !_editsHeldOrder && (OrderWorkspace.TakesSupplementalOrder(_activeOrder) || _refusalCode == ErrorCodes.OrderPaid);
+
+    // The order's own waiter or the counter (billing.operate) may take a bill request back; the server checks the same, and a claimed bill.
+    private bool CanWithdrawBill => _refusalCode == ErrorCodes.WithdrawBillFirst && _activeOrder is { } order
+        && (order.WaiterId == Auth.User?.Id || Auth.Has(Permissions.BillingOperate));
+
+    private bool OffersReviewAndResend => _refusalCode is ErrorCodes.ConcurrencyConflict or ErrorCodes.OrderLocked;
+
+    // Shown on the page, or at the top of the review sheet while it is open (never both).
+    private RenderFragment RefusalBanner => @<div class="banner warning" data-testid="append-refusal" role="alert">
+        <div>@_refusalText</div>
+        @if (OffersReviewAndResend)
+        {
+            <button type="button" class="btn small" data-testid="review-resend" style="margin-top: 8px;" disabled="@_sending" @onclick="ReviewAndResendAsync">Review &amp; resend</button>
+        }
+        @if (CanWithdrawBill)
+        {
+            <label class="field" style="margin-top: 8px;"><span>Why is the bill request withdrawn?</span>
+                <textarea class="input" data-testid="withdraw-reason" @bind="_withdrawReason" maxlength="@OrderLimits.ReasonMaxLength" placeholder="e.g. guest is ordering dessert"></textarea></label>
+            <button type="button" class="btn small" data-testid="withdraw-bill" style="margin-top: 8px;" disabled="@_sending" @onclick="WithdrawBillAsync">Withdraw bill request</button>
+        }
+        @if (_refusalCode == ErrorCodes.OrderPaid)
+        {
+            <button type="button" class="btn small primary" data-testid="send-supplemental" style="margin-top: 8px;" disabled="@(_sending || _cart.IsEmpty)" @onclick="SendSupplementalAsync">@OrderWorkspace.SupplementalSendText(_activeOrder)</button>
+        }
+    </div>;
+
+    private void ClearAppendRefusal()
+    {
+        _refusalCode = null;
+        _refusalText = null;
+        _refusalConflict = null;
+    }
+
+    private async Task ApplyAppendRefusalAsync(string code, AppendConflictDto? conflict, string serverMessage)
+    {
+        if (EffectiveOrderId is { } orderId)
+        {
+            // What is on the order now: the "Already ordered" list and the version a withdraw needs.
+            await LoadActiveOrderMetadataAsync(orderId);
+        }
+
+        _refusalCode = code;
+        _refusalConflict = conflict;
+        _refusalText = OrderWorkspace.DescribeAppendRefusal(code, conflict, _activeOrder, serverMessage);
+        _lastError = _refusalText;
+    }
+
+    // "Review & resend": the order as it is now is read again and the review sheet opens on the kept items; Send is a new operation.
+    private async Task ReviewAndResendAsync()
+    {
+        if (EffectiveOrderId is { } orderId)
+        {
+            await LoadActiveOrderMetadataAsync(orderId);
+        }
+
+        ClearAppendRefusal();
+        _review = true;
+    }
+
+    private async Task WithdrawBillAsync()
+    {
+        if (_sending || EffectiveOrderId is not { } orderId || _activeOrder is not { } order)
+        {
+            return;
+        }
+
+        var reason = _withdrawReason.Trim();
+        if (reason.Length == 0)
+        {
+            Toasts.Error("Enter why the bill request is withdrawn.");
+            return;
+        }
+
+        _sending = true;
+        try
+        {
+            var result = await Api.WithdrawBillAsync(orderId, new WithdrawBillRequest { Reason = reason, RowVersion = _refusalConflict?.OrderRowVersion is { Length: > 0 } v ? v : order.RowVersion });
+            if (result.Success && result.Data is { } reopened)
+            {
+                ApplyOrderMetadata(reopened);
+                ClearAppendRefusal();
+                _lastError = null;
+                _withdrawReason = string.Empty;
+                await PersistAsync();
+                Toasts.Success($"Bill request for order #{reopened.OrderNumber} withdrawn. Send your new items again.");
+            }
+            else
+            {
+                Toasts.Error(result.Message);
+            }
+        }
+        finally
+        {
+            _sending = false;
+        }
+    }
+
+    private async Task SendSupplementalAsync()
+    {
+        if (_sending || _cart.IsEmpty)
+        {
+            return;
+        }
+
+        _sending = true;
+        try
+        {
+            await SendSupplementalCoreAsync();
+        }
+        finally
+        {
+            _sending = false;
+        }
+    }
+
+    // A supplemental order (AO3): the paid order is never changed; the new items become an order of their own, billed separately.
+    private async Task SendSupplementalCoreAsync()
+    {
+        if (EffectiveOrderId is not { } parentId)
+        {
+            return;
+        }
+
+        _supplementalKey ??= IdempotentSender.NewKey();
+        var key = _supplementalKey.Value;
+        var request = new AppendOrderItemsRequest { Items = _cart.ToInputs() };
+        var result = await Sender.SendAsync(key, (k, ct) => Api.CreateSupplementalOrderAsync(parentId, request, k, ct));
+        if (result.Success && result.Data is { } created)
+        {
+            _supplementalKey = null;
+            ClearAppendRefusal();
+            await FinishAsync(created, key);
+        }
+        else if (result.IsTransient)
+        {
+            Toasts.Error("Not confirmed by the server. Your items are kept; try again when the connection is back.");
+        }
+        else
+        {
+            _supplementalKey = null;
+            _lastError = result.Message;
+            await PersistAsync();
+            Toasts.Error(result.Message);
         }
     }
 
@@ -1426,6 +1621,7 @@ else
         await Drafts.TryRemoveAsync(CurrentDraftKey, key);
         Toasts.Success(order.Status == OrderStatus.Draft
             ? $"Order #{order.OrderNumber} was already saved as a held order (My orders → Held)."
+            : order.ParentOrderId is not null ? $"Order #{order.OrderNumber} ({OrderWorkspace.SupplementalLabel(_activeOrder)}) sent to the kitchen."
             : IsAppend ? $"Order #{order.OrderNumber} updated." : $"Order #{order.OrderNumber} sent to the kitchen.");
         Navigation.NavigateTo(TableId.HasValue && _orderType == OrderType.DineIn ? $"tables/{TableId.Value}" : IsAppend ? $"orders/{order.Id}" : "my-orders");
     }

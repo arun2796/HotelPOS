@@ -57,7 +57,7 @@ public sealed partial class OrderBuilderViewModelTests
         _orders.CreateAsync(Arg.Any<CreateOrderRequest>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(ApiResult<OrderDetailDto>.ConnectionFailure("offline"));
         _orders.GetByKeyAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(ApiResult<OrderDetailDto>.Ok(Received(9, OrderStatus.Draft)));
         _orders.ReplaceItemsAsync(9, Arg.Any<ReplaceOrderItemsRequest>(), Arg.Any<CancellationToken>()).Returns(ApiResult<OrderDetailDto>.Ok(Received(9, OrderStatus.Draft)));
-        _orders.SubmitAsync(9, Arg.Any<CancellationToken>()).Returns(ApiResult<OrderDetailDto>.Ok(Received(9)));
+        _orders.SubmitAsync(9, Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(ApiResult<OrderDetailDto>.Ok(Received(9)));
         var vm = await OpenAsync(Offline());
         AddNaan(vm);
         await vm.SaveDraftCommand.ExecuteAsync(null);
@@ -65,7 +65,7 @@ public sealed partial class OrderBuilderViewModelTests
         await vm.SendCommand.ExecuteAsync(null);
 
         await _orders.Received(1).CreateAsync(Arg.Any<CreateOrderRequest>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
-        await _orders.Received(1).SubmitAsync(9, Arg.Any<CancellationToken>());
+        await _orders.Received(1).SubmitAsync(9, Arg.Any<Guid>(), Arg.Any<CancellationToken>());
         _drafts.HasDraftForTable(0, 5).Should().BeFalse("the held order is sent: nothing is left on this terminal");
     }
 

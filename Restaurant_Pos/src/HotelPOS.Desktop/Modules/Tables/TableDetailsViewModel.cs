@@ -456,6 +456,13 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
     public bool ShowAddItems => Order is { CanModify: true } order
         && order.Status is OrderStatus.Submitted or OrderStatus.Accepted or OrderStatus.Preparing or OrderStatus.Ready or OrderStatus.Served;
 
+    // AO3 (Phase 6): a bill request is taken back by the order's waiter, a manager or the counter; the server checks the same and a claimed bill.
+    public bool ShowWithdrawBill => _canTakeOrders && Order is { Status: OrderStatus.BillRequested } order
+        && (_isManager || _isCashier || _currentUserId is null || order.WaiterId == _currentUserId);
+
+    // A paid order is never changed: new items become a supplemental order ("Bill A+"); the builder sends them that way.
+    public bool ShowAddSupplemental => _canTakeOrders && Order is { Status: OrderStatus.Paid or OrderStatus.Completed };
+
     public bool ShowServe => _canTakeOrders && Order is { } order && order.Tickets.Any(t => t.Status == KitchenOrderStatus.Ready);
 
     public bool ShowCancelOrder => Order is { CanModify: true } order
@@ -832,6 +839,44 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
         _navigation.NavigateToPageAsync<OrderBuilderViewModel>(
             new OrderBuilderContext(Table!.Id, Table.Code, OrderBuilderMode.AppendItems, Order!.GuestCount, Order.Id, Order.OrderNumber));
 
+    private bool CanAddSupplemental() => !IsBusy && ShowAddSupplemental;
+
+    [RelayCommand(CanExecute = nameof(CanAddSupplemental))]
+    private Task AddSupplementalAsync() =>
+        _navigation.NavigateToPageAsync<OrderBuilderViewModel>(
+            new OrderBuilderContext(Table!.Id, Table.Code, OrderBuilderMode.AppendItems, Order!.GuestCount, Order.Id, Order.OrderNumber));
+
+    private bool CanWithdrawBill() => !IsBusy && ShowWithdrawBill;
+
+    [RelayCommand(CanExecute = nameof(CanWithdrawBill))]
+    private async Task WithdrawBillAsync()
+    {
+        var order = Order!;
+        var reason = await _dialogs.PromptAsync(
+            $"Withdraw the bill request of order #{order.OrderNumber}",
+            "Why is the bill request withdrawn? The bill is voided and items can be added again.",
+            "Withdraw bill request");
+        if (string.IsNullOrWhiteSpace(reason))
+        {
+            return;
+        }
+
+        await ExecuteAsync(async () =>
+        {
+            var result = await _ordersApi.WithdrawBillAsync(order.Id, new WithdrawBillRequest { Reason = reason.Trim(), RowVersion = order.RowVersion }, Guid.NewGuid());
+            if (result.Success)
+            {
+                _notifications.Success($"Bill request for order #{order.OrderNumber} withdrawn. Items can be added again.");
+                await _refreshMap();
+            }
+            else
+            {
+                ErrorMessage = ApiFailures.Describe(result);
+            }
+        });
+        await ReloadOrderAsync();
+    }
+
     private bool CanCancelOrder() => !IsBusy && ShowCancelOrder;
 
     [RelayCommand(CanExecute = nameof(CanCancelOrder))]
@@ -1156,7 +1201,7 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
         SeatReservationCommand.NotifyCanExecuteChanged();
         ServeCommand.NotifyCanExecuteChanged();
         RequestBillCommand.NotifyCanExecuteChanged();
-        foreach (var name in new[] { nameof(ShowSeatReservation), nameof(ShowServe), nameof(ShowRequestBill), nameof(ShowOccupy), nameof(ShowRelease), nameof(ShowMerge), nameof(ShowUnmerge), nameof(ShowNewOrder), nameof(ShowOpenOrder), nameof(ShowAddItems), nameof(ShowCancelOrder), nameof(NewOrderText), nameof(ShowMarkDeparted), nameof(ShowReleaseChair), nameof(ShowCleanChairs), nameof(ChairChips), nameof(ShowCombine) })
+        foreach (var name in new[] { nameof(ShowSeatReservation), nameof(ShowServe), nameof(ShowRequestBill), nameof(ShowOccupy), nameof(ShowRelease), nameof(ShowMerge), nameof(ShowUnmerge), nameof(ShowNewOrder), nameof(ShowOpenOrder), nameof(ShowAddItems), nameof(ShowWithdrawBill), nameof(ShowAddSupplemental), nameof(ShowCancelOrder), nameof(NewOrderText), nameof(ShowMarkDeparted), nameof(ShowReleaseChair), nameof(ShowCleanChairs), nameof(ChairChips), nameof(ShowCombine) })
         {
             OnPropertyChanged(name);
         }
@@ -1168,6 +1213,8 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
         NewOrderCommand.NotifyCanExecuteChanged();
         OpenOrderCommand.NotifyCanExecuteChanged();
         AddItemsCommand.NotifyCanExecuteChanged();
+        WithdrawBillCommand.NotifyCanExecuteChanged();
+        AddSupplementalCommand.NotifyCanExecuteChanged();
         CancelOrderCommand.NotifyCanExecuteChanged();
         MarkDepartedCommand.NotifyCanExecuteChanged();
         MarkChairsCleanCommand.NotifyCanExecuteChanged();

@@ -188,11 +188,19 @@ public sealed class ApiClient : IApiClient
     private async Task<ApiResult<T>> ReadAsync<T>(HttpResponseMessage response, HttpMethod method, string path, CancellationToken cancellationToken)
     {
         ApiResponse<T>? envelope = null;
+        JsonElement? errorData = null;
         try
         {
             if (response.Content.Headers.ContentType?.MediaType?.Contains("json", StringComparison.OrdinalIgnoreCase) == true)
             {
-                envelope = await response.Content.ReadFromJsonAsync<ApiResponse<T>>(PosJson.Options, cancellationToken);
+                var body = await response.Content.ReadAsStringAsync(cancellationToken);
+                envelope = JsonSerializer.Deserialize<ApiResponse<T>>(body, PosJson.Options);
+                if (envelope is { Success: false } || !response.IsSuccessStatusCode)
+                {
+                    // A refusal's data has its own shape (AppendConflictDto, ChairConflictDto...): kept as raw JSON for the caller.
+                    var raw = JsonSerializer.Deserialize<ApiResponse<JsonElement>>(body, PosJson.Options);
+                    errorData = raw?.Data is { ValueKind: not (JsonValueKind.Undefined or JsonValueKind.Null) } data ? data.Clone() : null;
+                }
             }
         }
         catch (JsonException ex)
@@ -222,6 +230,7 @@ public sealed class ApiClient : IApiClient
             Errors = envelope.Errors,
             StatusCode = response.StatusCode,
             CorrelationId = envelope.CorrelationId,
+            ErrorData = errorData,
         };
     }
 }

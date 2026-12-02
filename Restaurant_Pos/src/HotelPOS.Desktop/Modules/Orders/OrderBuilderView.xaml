@@ -123,6 +123,20 @@
               Visibility="{Binding ConnectionBanner, Converter={StaticResource StringToVisibility}}">
         <TextBlock Text="{Binding ConnectionBanner}" Foreground="{DynamicResource Brush.TextPrimary}" FontWeight="SemiBold" TextWrapping="Wrap" />
       </Border>
+      <Border Background="{DynamicResource Brush.WarningSoft}" CornerRadius="8" Padding="14,10" Margin="0,0,0,10" AutomationProperties.AutomationId="AppendRefusal"
+              Visibility="{Binding HasAppendRefusal, Converter={StaticResource BoolToVisibility}}">
+        <StackPanel>
+          <TextBlock Text="{Binding AppendRefusal}" Foreground="{DynamicResource Brush.TextPrimary}" FontWeight="SemiBold" TextWrapping="Wrap" />
+          <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+            <Button Content="Review &amp; resend" Command="{Binding ReviewAndResendCommand}" Margin="0,0,8,0"
+                    Visibility="{Binding ShowReviewAndResend, Converter={StaticResource BoolToVisibility}}" />
+            <Button Content="Withdraw bill request" Command="{Binding WithdrawBillCommand}" Margin="0,0,8,0"
+                    Visibility="{Binding CanWithdrawBill, Converter={StaticResource BoolToVisibility}}" />
+            <Button Content="{Binding SupplementalSendText}" Command="{Binding SendSupplementalCommand}"
+                    Visibility="{Binding CanSendSupplemental, Converter={StaticResource BoolToVisibility}}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
       <Border Style="{StaticResource Banner.Error}" Margin="0,0,0,10"
               Visibility="{Binding ErrorMessage, Converter={StaticResource StringToVisibility}}">
         <TextBlock Text="{Binding ErrorMessage}" Style="{StaticResource Text.Error}" />

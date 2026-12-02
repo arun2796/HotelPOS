@@ -726,8 +726,8 @@ public sealed partial class WaiterScreensTests : TestContext
     [InlineData(OrderStatus.Preparing, true, KitchenOrderStatus.Preparing, false, "add-items|merge|cancel")]
     [InlineData(OrderStatus.Ready, true, KitchenOrderStatus.Ready, false, "add-items|serve|request-bill|merge|cancel")]
     [InlineData(OrderStatus.Served, false, KitchenOrderStatus.Completed, false, "request-bill|merge")]
-    [InlineData(OrderStatus.BillRequested, false, KitchenOrderStatus.Completed, true, "")]
-    [InlineData(OrderStatus.Paid, false, KitchenOrderStatus.Completed, true, "")]
+    [InlineData(OrderStatus.BillRequested, false, KitchenOrderStatus.Completed, true, "withdraw-bill")]
+    [InlineData(OrderStatus.Paid, false, KitchenOrderStatus.Completed, true, "add-supplemental")]
     public async Task Details_ActionList_OffersOnlyTheActionsValidForTheStatus_DestructiveLast(OrderStatus status, bool canModify, KitchenOrderStatus ticket, bool bill, string expected)
     {
         var handler = new RouteHandler

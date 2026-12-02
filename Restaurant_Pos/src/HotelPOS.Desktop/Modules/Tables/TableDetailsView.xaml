@@ -390,6 +390,11 @@
         <Button Content="Add items" Command="{Binding AddItemsCommand}"
                 Background="{DynamicResource Brush.Primary}" BorderBrush="{DynamicResource Brush.Primary}" Foreground="{DynamicResource Brush.PrimaryText}"
                 Visibility="{Binding ShowAddItems, Converter={StaticResource BoolToVisibility}}" />
+        <Button Content="Add items (new bill)" Command="{Binding AddSupplementalCommand}"
+                ToolTip="The order is paid: new items become a supplemental order, billed on their own"
+                Visibility="{Binding ShowAddSupplemental, Converter={StaticResource BoolToVisibility}}" />
+        <Button Content="Withdraw bill request" Command="{Binding WithdrawBillCommand}"
+                Visibility="{Binding ShowWithdrawBill, Converter={StaticResource BoolToVisibility}}" />
         <Button Content="Merge table" Command="{Binding MergeCommand}"
                 Visibility="{Binding ShowMerge, Converter={StaticResource BoolToVisibility}}" />
         <Button Content="Combine orders" Command="{Binding CombineCommand}"

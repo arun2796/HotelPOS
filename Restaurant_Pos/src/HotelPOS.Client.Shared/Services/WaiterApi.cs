@@ -136,9 +136,17 @@ public sealed class WaiterApi
     public Task<ApiResult<OrderDetailDto>> ReplaceItemsAsync(int orderId, ReplaceOrderItemsRequest request, CancellationToken ct = default) =>
         _api.PutAsync<OrderDetailDto>($"api/orders/{orderId}/items", request, null, ct);
 
-    /// <summary>Submits a draft order to the kitchen.</summary>
-    public Task<ApiResult<OrderDetailDto>> SubmitOrderAsync(int orderId, CancellationToken ct = default) =>
-        _api.PostAsync<OrderDetailDto>($"api/orders/{orderId}/submit", null, null, ct);
+    /// <summary>Submits a draft order to the kitchen. With a key, a retry after a lost answer is replayed by the server (ORD-009).</summary>
+    public Task<ApiResult<OrderDetailDto>> SubmitOrderAsync(int orderId, Guid? key = null, CancellationToken ct = default) =>
+        _api.PostAsync<OrderDetailDto>($"api/orders/{orderId}/submit", null, key, ct);
+
+    /// <summary>Takes a bill request back so items can be added again (AO3). RowVersion is the order's version as the screen saw it.</summary>
+    public Task<ApiResult<OrderDetailDto>> WithdrawBillAsync(int orderId, WithdrawBillRequest request, Guid? key = null, CancellationToken ct = default) =>
+        _api.PostAsync<OrderDetailDto>($"api/orders/{orderId}/withdraw-bill", request, key, ct);
+
+    /// <summary>New items for a paid (or part paid) order: a supplemental order, billed on its own ("Bill A+"). The server requires the key.</summary>
+    public Task<ApiResult<OrderDetailDto>> CreateSupplementalOrderAsync(int orderId, AppendOrderItemsRequest request, Guid key, CancellationToken ct = default) =>
+        _api.PostAsync<OrderDetailDto>($"api/orders/{orderId}/supplemental", request, key, ct);
 
     public Task<ApiResult<OrderDetailDto>> CancelItemAsync(int orderId, int itemId, string? reason, CancellationToken ct = default) =>
         _api.PostAsync<OrderDetailDto>($"api/orders/{orderId}/items/{itemId}/cancel", new CancelOrderItemRequest { Reason = reason }, null, ct);

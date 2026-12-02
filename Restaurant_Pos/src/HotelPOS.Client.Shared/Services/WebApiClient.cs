@@ -155,6 +155,31 @@ public sealed class WebApiClient
                 : ApiResult<T>.Fail(ErrorCodes.ServerError, $"The server answered {(int)response.StatusCode}.", response.StatusCode);
         }
 
+        if (!response.IsSuccessStatusCode)
+        {
+            // A refusal's data has its own shape (an AppendConflictDto, a ChairConflictDto...), never T: it is kept as raw JSON for the caller.
+            ApiResponse<JsonElement>? refusal;
+            try
+            {
+                refusal = await response.Content.ReadFromJsonAsync<ApiResponse<JsonElement>>(PosJson.Options, cancellationToken);
+            }
+            catch (JsonException)
+            {
+                refusal = null;
+            }
+
+            if (refusal is null)
+            {
+                return ApiResult<T>.Fail(ErrorCodes.ServerError, $"Unexpected answer from the server ({(int)response.StatusCode}).", response.StatusCode);
+            }
+
+            var firstError = refusal.Errors.FirstOrDefault();
+            return ApiResult<T>.Fail(firstError?.Code ?? ErrorCodes.ServerError, refusal.Message ?? firstError?.Message ?? "The request failed.", response.StatusCode, refusal.Errors) with
+            {
+                ErrorData = refusal.Data.ValueKind is JsonValueKind.Undefined or JsonValueKind.Null ? null : refusal.Data.Clone(),
+            };
+        }
+
         ApiResponse<T>? envelope;
         try
         {
