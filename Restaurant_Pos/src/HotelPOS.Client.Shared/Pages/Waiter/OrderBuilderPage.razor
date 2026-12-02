@@ -482,7 +482,7 @@ else
         SetTitle();
         await Realtime.StartAsync();
         _subscriptions.Add(Realtime.Subscribe<MenuChangedEvent>(HubEvents.MenuChanged, changed => { Api.InvalidateMenu(); _ = InvokeAsync(LoadAsync); }));
-        foreach (var ev in new[] { HubEvents.ChairStatusChanged, HubEvents.OrderUpdated, HubEvents.TableJoined, HubEvents.ReservationChanged })
+        foreach (var ev in new[] { HubEvents.ChairStatusChanged, HubEvents.OrderUpdated, HubEvents.TableJoined, HubEvents.TableGroupChanged, HubEvents.ReservationChanged })
         {
             _subscriptions.Add(Realtime.Subscribe<System.Text.Json.JsonElement>(ev, payload => { _ = InvokeAsync(RefreshTableContextAsync); }));
         }

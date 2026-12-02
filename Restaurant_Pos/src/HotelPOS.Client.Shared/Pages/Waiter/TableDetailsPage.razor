@@ -692,7 +692,7 @@ else
     {
         Shell.Set("Table", null, BackHref);
         await Realtime.StartAsync();
-        foreach (var name in new[] { HubEvents.TableStatusChanged, HubEvents.ChairStatusChanged, HubEvents.TableJoined, HubEvents.ReservationChanged,
+        foreach (var name in new[] { HubEvents.TableStatusChanged, HubEvents.ChairStatusChanged, HubEvents.TableJoined, HubEvents.TableGroupChanged, HubEvents.ReservationChanged,
                                      HubEvents.OrderUpdated, HubEvents.OrderCancelled, HubEvents.KitchenTicketUpdated,
                                      HubEvents.OrderReady, HubEvents.OrderAccepted, HubEvents.OrderPreparing, HubEvents.OrderServed, HubEvents.BillUpdated, HubEvents.PaymentCompleted })
         {

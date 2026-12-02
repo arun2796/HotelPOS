@@ -234,7 +234,7 @@ else
         Notifications.Changed += OnNotificationsChanged;
         await Notifications.LoadAsync();
         await Realtime.StartAsync();
-        foreach (var name in new[] { HubEvents.OrderCreated, HubEvents.OrderUpdated, HubEvents.OrderCancelled, HubEvents.TableStatusChanged, HubEvents.ChairStatusChanged, HubEvents.TableJoined, HubEvents.ReservationChanged, HubEvents.BillUpdated,
+        foreach (var name in new[] { HubEvents.OrderCreated, HubEvents.OrderUpdated, HubEvents.OrderCancelled, HubEvents.TableStatusChanged, HubEvents.ChairStatusChanged, HubEvents.TableJoined, HubEvents.TableGroupChanged, HubEvents.ReservationChanged, HubEvents.BillUpdated,
                                      HubEvents.OrderReady, HubEvents.OrderAccepted, HubEvents.OrderPreparing, HubEvents.OrderServed, HubEvents.PaymentCompleted })
         {
             _subscriptions.Add(Realtime.Subscribe<System.Text.Json.JsonElement>(name, _ => ScheduleRefresh()));

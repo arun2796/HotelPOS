@@ -1,0 +1,9 @@
+Phase 5 Task 6 (2026-12-02). Commands run from Restaurant_Pos with HOTELPOS_TEST_POSTGRES set.
+Application JoinedTableFloorTests / Client TableCard badge test / Desktop tile badge test: written first; they did not compile before
+  (TableDto.TableGroupId, JoinBadgeText, TableTileViewModel.JoinBadge missing). Application: build error CS1061 seen for the new TableDto members before the implementation.
+dotnet test tests/HotelPOS.Application.Tests --filter "FullyQualifiedName~JoinedTable|FullyQualifiedName~TableGroup|FullyQualifiedName~FloorTests|FullyQualifiedName~TableOccupancyTests"
+  Passed!  - Failed: 0, Passed: 66, Total: 66
+dotnet test tests/HotelPOS.Client.Tests --filter "FullyQualifiedName~WaiterScreensTests|FullyQualifiedName~TablesFloorMapTests|FullyQualifiedName~WaiterHomePageTests|FullyQualifiedName~WaiterMyTablesTests"
+  Passed!  - Failed: 0, Passed: 82, Total: 82
+dotnet test tests/HotelPOS.Desktop.Tests --filter "FullyQualifiedName~Tables|FullyQualifiedName~ScreenRenderingTests"
+  Passed!  - Failed: 0, Passed: 68, Total: 68, Duration: 2 m 42 s

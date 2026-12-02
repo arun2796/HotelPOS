@@ -148,6 +148,9 @@
                                 <TextBlock Text="{Binding GuestsText}" FontSize="12" HorizontalAlignment="Center" Opacity="0.9" />
                                 <TextBlock Text="{Binding SeatedText}" FontSize="12" HorizontalAlignment="Center" Opacity="0.9" TextTrimming="CharacterEllipsis"
                                            Visibility="{Binding SeatedText, Converter={StaticResource StringToVisibility}}" />
+                                <TextBlock Text="{Binding JoinBadge}" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" Opacity="0.95" TextTrimming="CharacterEllipsis"
+                                           AutomationProperties.Name="{Binding JoinBadge}"
+                                           Visibility="{Binding JoinBadge, Converter={StaticResource StringToVisibility}}" />
                               </StackPanel>
                               <controls:Icon Kind="calendar" Width="14" Height="14" HorizontalAlignment="Right" VerticalAlignment="Top"
                                              Foreground="{DynamicResource Brush.Primary}" ToolTip="{Binding ReservationText}"
@@ -200,6 +203,9 @@
                             <TextBlock Text="{Binding GuestsText}" FontSize="12" Opacity="0.9" />
                             <TextBlock Text="{Binding SeatedText}" FontSize="12" Opacity="0.9" TextTrimming="CharacterEllipsis"
                                        Visibility="{Binding SeatedText, Converter={StaticResource StringToVisibility}}" />
+                            <TextBlock Text="{Binding JoinBadge}" FontSize="11" FontWeight="SemiBold" Opacity="0.95" TextTrimming="CharacterEllipsis"
+                                       AutomationProperties.Name="{Binding JoinBadge}"
+                                       Visibility="{Binding JoinBadge, Converter={StaticResource StringToVisibility}}" />
                           </StackPanel>
                         </Grid>
                       </Button>

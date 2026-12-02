@@ -213,3 +213,12 @@ Migrations: `Phase39_ChairLifecycle`, `Phase40_ReservationChairs` (needs the `bt
 | Authorization matrix | +2 lines (`POST api/orders/consolidate`, `GET api/orders/consolidation-preview`). |
 | Clients | Android: "Combine orders" button on an active order opens a sheet that lists the other active orders, shows the preview (lines, tickets, guests, warnings or the blocked reason) and posts only on "Combine orders" with a reason. Desktop: the same on the table details (`CombineCommand`, `TogglePickCommand`, `ConfirmCombineCommand`). |
 
+### Task 6 - joined tables on the map; unmerge safety (MT3, MT8)
+| Item | Change |
+|---|---|
+| `TableDto` (`GET api/tables`, `GET api/tables/{id}`) | New additive fields `TableGroupId`, `GroupTableCodes` (every table of the party, primary first), `IsGroupPrimary`, `GroupOrderNumber` (the shared order number; null where the viewer may not see that order: the fact that two tables are joined is public, the order is not). `JoinBadgeText` (not serialised) = "G3 · #1001 · with T02", the same text everywhere. Every joined table keeps its own `Capacity`, chairs and `OccupiedChairCount`; on the map and on a joined table details `GuestCount` is the number of guests at its own chairs; the primary details carry the whole party; a joined table never shows the amount (`RunningBillTotal`, `CurrentOrderTotal` are null). |
+| Floor summary (`GET api/tables/overview`) | No change in code: a joined table row has no guests and no amount, so a party of ten with its order is counted once (pinned by `FloorSummary_JoinedTables_CountOrderOnce`). |
+| Unmerge | `POST api/tables/{id}/unmerge` and the group remove are refused with 409 `INVALID_STATE_TRANSITION` while guests sit on the table chairs (Task 2 rule, now pinned for both routes); the way out is "Release a chair" (`chairs/change`, Left). |
+| Clients | Android table card shows the badge (replacing the plain "Merged with" chip when the table is in a group), the floor-plan tile title carries it, details, map and builder pages reload on `TableGroupChanged`. Desktop tile (map and list view) shows the badge, the details banner reads "Joined tables · G3 ...", and the map refreshes on `TableGroupChanged`. |
+| Authorization matrix | No change. |
+

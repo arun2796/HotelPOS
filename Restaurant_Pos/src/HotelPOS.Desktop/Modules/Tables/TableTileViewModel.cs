@@ -94,6 +94,23 @@ public sealed partial class TableTileViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(HasCompanions), nameof(StatusLine), nameof(MergeText), nameof(HasMergeInfo))]
     private IReadOnlyList<string> _mergedTableCodes = Array.Empty<string>();
 
+    // Joined tables (MT3): the group this table sits in, the shared order and the other tables, as one badge text.
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(JoinBadge), nameof(HasJoinBadge), nameof(MergeText))]
+    private int? _tableGroupId;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(JoinBadge))]
+    private int? _groupOrderNumber;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(JoinBadge))]
+    private IReadOnlyList<string> _groupTableCodes = Array.Empty<string>();
+
+    public string JoinBadge => TableDto.FormatJoinBadge(TableGroupId, GroupOrderNumber, Code, GroupTableCodes);
+
+    public bool HasJoinBadge => TableGroupId is not null;
+
     // "4A".."4D": the seats of this table, limited by its capacity.
     [ObservableProperty]
     private IReadOnlyList<string> _seatCodes = Array.Empty<string>();
@@ -163,7 +180,7 @@ public sealed partial class TableTileViewModel : ObservableObject
 
     public bool HasMergeInfo => IsMerged || HasCompanions;
 
-    public string MergeText => IsMerged
+    public string MergeText => HasJoinBadge ? "Joined tables · " + JoinBadge : IsMerged
         ? $"Merged into table {MergedIntoTableCode}"
         : HasCompanions ? $"Merged with {string.Join(", ", MergedTableCodes)}" : string.Empty;
 
@@ -215,6 +232,9 @@ public sealed partial class TableTileViewModel : ObservableObject
         MergedIntoTableId = table.MergedIntoTableId;
         MergedIntoTableCode = table.MergedIntoTableCode;
         MergedTableCodes = table.MergedTableCodes;
+        TableGroupId = table.TableGroupId;
+        GroupOrderNumber = table.GroupOrderNumber;
+        GroupTableCodes = table.GroupTableCodes;
         SeatCodes = table.SeatCodes;
         PosX = table.PosX;
         PosY = table.PosY;

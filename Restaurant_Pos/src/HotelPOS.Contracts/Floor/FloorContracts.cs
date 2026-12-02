@@ -51,6 +51,28 @@ public sealed record TableDto
     public IReadOnlyList<string> MergedTableCodes { get; init; } = Array.Empty<string>();
     public IReadOnlyList<int> MergedTableIds { get; init; } = Array.Empty<int>();
 
+    // Joined tables (Phase 5, MT3): the group the table sits in, the codes of all its tables (primary first), whether this is the primary,
+    // and the number of the shared order (null where the viewer may not see it). Every table keeps its own capacity, chairs and counts.
+    public int? TableGroupId { get; init; }
+    public IReadOnlyList<string> GroupTableCodes { get; init; } = Array.Empty<string>();
+    public bool IsGroupPrimary { get; init; }
+    public int? GroupOrderNumber { get; init; }
+
+    // "G3 · #1001 · with T02": the link mark of a joined table, the same text on the map tile, the card and the details. Empty for a table on its own.
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string JoinBadgeText => FormatJoinBadge(TableGroupId, GroupOrderNumber, Code, GroupTableCodes);
+
+    public static string FormatJoinBadge(int? groupId, int? orderNumber, string ownCode, IReadOnlyList<string> groupCodes)
+    {
+        if (groupId is null)
+        {
+            return string.Empty;
+        }
+
+        var others = groupCodes.Where(c => !string.Equals(c, ownCode, StringComparison.OrdinalIgnoreCase)).ToList();
+        return $"G{groupId}" + (orderNumber is { } n ? $" · #{n}" : string.Empty) + (others.Count > 0 ? $" · with {string.Join(", ", others)}" : string.Empty);
+    }
+
     // The seat codes of this table ("4A".."4D"), limited by its capacity.
     public IReadOnlyList<string> SeatCodes { get; init; } = Array.Empty<string>();
 

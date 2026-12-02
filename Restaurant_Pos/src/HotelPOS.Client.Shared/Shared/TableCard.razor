@@ -27,7 +27,11 @@
     {
         <span class="table-total num-tab" data-testid="table-total" aria-label="@($"Running total {total:N2}")">@total.ToString("N2")</span>
     }
-    @if (!string.IsNullOrEmpty(Table.MergedIntoTableCode))
+    @if (Table.TableGroupId is not null)
+    {
+        <span class="chip info table-merge" data-testid="table-join-badge"><Icon Name="swap" Size="12" /> @Table.JoinBadgeText</span>
+    }
+    else if (!string.IsNullOrEmpty(Table.MergedIntoTableCode))
     {
         <span class="chip info table-merge" data-testid="table-merged-into"><Icon Name="swap" Size="12" /> Merged into @Table.MergedIntoTableCode</span>
     }

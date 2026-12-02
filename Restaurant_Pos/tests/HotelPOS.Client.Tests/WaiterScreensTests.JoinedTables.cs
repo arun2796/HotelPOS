@@ -149,6 +149,22 @@ public sealed partial class WaiterScreensTests
         await StopRealtimeAsync();
     }
 
+    // MT3: a joined table is still a table of its own on the floor, with a link mark naming the group, the shared order and the others.
+    [Fact]
+    public void TableCard_JoinedTable_ShowsTheLinkBadge_InPlaceOfThePlainMergeChip()
+    {
+        var primary = JoinedPrimary() with { TableGroupId = 3, IsGroupPrimary = true, GroupOrderNumber = 1001, GroupTableCodes = new[] { "T01", "T02" } };
+        var companion = JoinedCompanion() with { TableGroupId = 3, GroupOrderNumber = 1001, GroupTableCodes = new[] { "T01", "T02" } };
+
+        var primaryCard = RenderComponent<TableCard>(p => p.Add(x => x.Table, primary));
+        var companionCard = RenderComponent<TableCard>(p => p.Add(x => x.Table, companion));
+
+        primaryCard.Find("[data-testid=table-join-badge]").TextContent.Trim().Should().Be("G3 · #1001 · with T02");
+        companionCard.Find("[data-testid=table-join-badge]").TextContent.Trim().Should().Be("G3 · #1001 · with T01");
+        primaryCard.FindAll("[data-testid=table-merged-with]").Should().BeEmpty("the badge says it already");
+        RenderComponent<TableCard>(p => p.Add(x => x.Table, JoinedPrimary())).FindAll("[data-testid=table-join-badge]").Should().BeEmpty("older data without a group keeps the plain chip");
+    }
+
     [Fact]
     public void ChairPicker_SingleTable_KeepsThePlainChairNumbers()
     {

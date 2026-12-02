@@ -58,4 +58,24 @@ public sealed class JoinedTableChairsTests
 
         vm.ChairChips.Select(c => c.Label).Should().Equal("C1", "C2");
     }
+    // MT3: both tiles carry the link badge; a table on its own has none.
+    [Fact]
+    public void Tile_OfJoinedTables_CarriesTheLinkBadge_OnEveryMember()
+    {
+        var shared = new[] { "T01", "T02" };
+        var primary = new TableTileViewModel(new TableDto
+        {
+            Id = 1, Code = "T01", SectionId = 1, SectionName = "Hall", Capacity = 4, Status = TableStatus.Occupied, IsActive = true, RowVersion = "v1",
+            MergedTableCodes = new[] { "T02" }, TableGroupId = 3, IsGroupPrimary = true, GroupOrderNumber = 1001, GroupTableCodes = shared,
+        }, Now);
+        var companion = new TableTileViewModel(new TableDto
+        {
+            Id = 2, Code = "T02", SectionId = 1, SectionName = "Hall", Capacity = 6, Status = TableStatus.Occupied, IsActive = true, RowVersion = "v2",
+            MergedIntoTableId = 1, MergedIntoTableCode = "T01", TableGroupId = 3, GroupOrderNumber = 1001, GroupTableCodes = shared,
+        }, Now);
+
+        primary.JoinBadge.Should().Be("G3 · #1001 · with T02");
+        companion.JoinBadge.Should().Be("G3 · #1001 · with T01");
+        Primary(joined: false).JoinBadge.Should().BeEmpty();
+    }
 }

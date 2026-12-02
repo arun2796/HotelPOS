@@ -55,7 +55,8 @@
 
     // ", merged into T4" on a companion, ", merged with T5" on the primary; nothing for a table that is not merged.
     private static string MergeTitle(TableDto t) =>
-        !string.IsNullOrEmpty(t.MergedIntoTableCode) ? $", merged into {t.MergedIntoTableCode}"
+        t.TableGroupId is not null ? $", {t.JoinBadgeText}"
+        : !string.IsNullOrEmpty(t.MergedIntoTableCode) ? $", merged into {t.MergedIntoTableCode}"
         : t.MergedTableCodes.Count > 0 ? $", merged with {string.Join(", ", t.MergedTableCodes)}"
         : string.Empty;
 

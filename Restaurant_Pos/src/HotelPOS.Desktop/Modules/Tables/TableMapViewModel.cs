@@ -223,6 +223,7 @@ public sealed partial class TableMapViewModel : ViewModelBase, INavigationAware,
             _subscriptions.Add(_realtime.Subscribe<OrderProgressEvent>(progress, e => OnOrderChanged(e.OrderId)));
         }
         _subscriptions.Add(_realtime.Subscribe<FloorLayoutChangedEvent>(HubEvents.FloorLayoutChanged, change => { _ = RefreshAsync(); }));
+        _subscriptions.Add(_realtime.Subscribe<TableGroupChangedEvent>(HubEvents.TableGroupChanged, change => { _ = RefreshAsync(); }));
         _timer = new CancellationTokenSource();
         _ = RunElapsedTimerAsync(_timer.Token);
         await RefreshAsync();

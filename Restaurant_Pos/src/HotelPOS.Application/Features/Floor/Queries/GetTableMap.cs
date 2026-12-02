@@ -93,6 +93,7 @@ internal sealed class GetTableMapHandler : IQueryHandler<GetTableMapQuery, Table
             .GroupBy(x => x.OrderId)
             .ToDictionary(g => g.Key, g => g.Select(x => x.ChairNumber).OrderBy(n => n).ToList());
 
+        var groupViews = await TableGroupViews.LoadAsync(_db, cancellationToken);
         // The shared order of every open group, by the primary table that carries it.
         var partyOrderByPrimary = (await _db.TableGroups.AsNoTracking()
                 .Where(g => g.Status == HotelPOS.Contracts.Enums.TableGroupStatus.Active && g.PrimaryOrderId != null)
@@ -178,6 +179,25 @@ internal sealed class GetTableMapHandler : IQueryHandler<GetTableMapQuery, Table
                             ActiveTableOrderInfo? party = null;
                             var visible = partyOrderId is { } pid && orderInfoById.TryGetValue(pid, out party) && (isPrivileged || party!.WaiterId == viewerId);
                             dto = dto with { CurrentOrderId = visible ? party!.Id : null, CurrentOrderNumber = visible ? party!.OrderNumber : null, RunningBillTotal = null };
+                        }
+
+                        if (groupViews.TryGetValue(t.Id, out var groupView))
+                        {
+                            int? groupOrderNumber = null;
+                            if (groupView.PrimaryOrderId is { } groupOrderId && orderInfoById.TryGetValue(groupOrderId, out var groupOrder) && (isPrivileged || groupOrder.WaiterId == viewerId))
+                            {
+                                groupOrderNumber = groupOrder.OrderNumber;
+                            }
+
+                            dto = dto with
+                            {
+                                TableGroupId = groupView.GroupId,
+                                GroupTableCodes = groupView.Codes,
+                                IsGroupPrimary = groupView.PrimaryTableId == t.Id,
+                                GroupOrderNumber = groupOrderNumber,
+                                // The tile counts the guests sitting at its own chairs; the whole party is on the primary details.
+                                GuestCount = dto.OccupiedChairCount > 0 ? dto.OccupiedChairCount : dto.GuestCount,
+                            };
                         }
 
                         return dto;
