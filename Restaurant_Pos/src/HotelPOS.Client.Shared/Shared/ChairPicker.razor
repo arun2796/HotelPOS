@@ -68,6 +68,7 @@
     <div class="chair-legend" aria-label="Chair status legend">
         <span class="chair-legend-item chair-free">Free</span>
         <span class="chair-legend-item chair-occupied">Occupied</span>
+        <span class="chair-legend-item chair-occupied chair-paidseated">Paid, still seated</span>
         <span class="chair-legend-item chair-awaitingbill">Awaiting Bill</span>
         <span class="chair-legend-item chair-cleaning">Cleaning</span>
         <span class="chair-legend-item chair-reserved">Reserved</span>
@@ -232,7 +233,7 @@
         var isOwnOrderChair = ActiveOrderId.HasValue && c.ActiveOrderId == ActiveOrderId.Value;
         var isItemChair = ActiveItemChairId.HasValue && ActiveItemChairId.Value == c.Id;
         var isLockedOther = (c.Status == ChairStatus.Occupied || c.Status == ChairStatus.AwaitingBill || c.Status == ChairStatus.PaidSeated) && !isOwnOrderChair;
-        var canClick = !Busy && (CanToggle(c, isOwnOrderChair) || (c.ActiveOrderId.HasValue && OnChairClicked.HasDelegate));
+        var canClick = !Busy && (CanToggle(c, isOwnOrderChair) || ((c.ActiveOrderId.HasValue || isLockedOther) && OnChairClicked.HasDelegate));
         <button type="button"
                 class="chair-node @StatusClass(c.Status) @(isSelected || isOwnOrderChair ? "selected" : null) @(isItemChair ? "item-target" : null)"
                 data-testid="chair-node"
@@ -251,7 +252,11 @@
             <span class="chair-number num-tab">C@(c.Number)</span>
             @if (isLockedOther && c.ActiveOrderNumber is null)
             {
-                <span class="chair-status-label"><Icon Name="lock" Size="11" /> Locked</span>
+                <span class="chair-status-label"><Icon Name="lock" Size="11" /> @ChairDto.StatusLabel(c.Status)</span>
+            }
+            else if (ChairDto.StatusIcon(c.Status) is { } statusIcon)
+            {
+                <span class="chair-status-label"><Icon Name="@statusIcon" Size="11" /> @ChairDto.StatusLabel(c.Status)</span>
             }
             else
             {

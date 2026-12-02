@@ -87,6 +87,16 @@ public sealed class WaiterApi
     public Task<ApiResult<OrderDetailDto>> AssignOrderChairsAsync(int orderId, AssignOrderChairsRequest request, CancellationToken ct = default) =>
         _api.PostAsync<OrderDetailDto>($"api/orders/{orderId}/chairs", request, null, ct);
 
+    // Phase 4: the group has paid and its guests got up (frees only its own chairs); one guest of a group leaves early; a wiped chair becomes free.
+    public Task<ApiResult<OrderDetailDto>> MarkDepartedAsync(int orderId, CancellationToken ct = default) =>
+        _api.PostAsync<OrderDetailDto>($"api/orders/{orderId}/departed", null, null, ct);
+
+    public Task<ApiResult<OrderDetailDto>> ChangeOrderChairsAsync(int orderId, ChangeOrderChairsRequest request, CancellationToken ct = default) =>
+        _api.PostAsync<OrderDetailDto>($"api/orders/{orderId}/chairs/change", request, null, ct);
+
+    public Task<ApiResult<TableDto>> MarkChairsCleanAsync(int tableId, MarkChairsCleanRequest request, CancellationToken ct = default) =>
+        _api.PostAsync<TableDto>($"api/tables/{tableId}/chairs/clean", request, null, ct);
+
     public Task<ApiResult<OrderDetailDto>> AppendItemsAsync(int orderId, AppendOrderItemsRequest request, Guid key, CancellationToken ct = default) =>
         _api.PostAsync<OrderDetailDto>($"api/orders/{orderId}/items", request, key, ct);
 

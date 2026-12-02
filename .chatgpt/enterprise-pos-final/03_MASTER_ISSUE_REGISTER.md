@@ -31,12 +31,12 @@ collapse to 6 distinct defects. Phase column = plan in 30.
 | KIT-004 | P1 | No real Picked/handover model; Completed conflates pickup, bulk serve, settle | 3 | Part-fixed (Phase 3 T3: PickupKind recorded + exposed; HandoverCommand and takeaway flow are Phase 8) |
 | KIT-009 | P3 | Legacy intermediate state/buttons; pickup button shown to rejected roles | 3 | Fixed (Phase 3 T2 server + T5 clients) |
 | FLR-013 | P2 | Table status + guest count driven by one pointer order | 3 | Fixed (Phase 3 T4) |
-| FLR-002 | P1 | Occupancy without chair allocation (desktop, Occupy, reservation seat) | 4 | Part-fixed (Phase 4 T4: chairless orders, reservation and waitlist seating allocate chairs; table-level Occupy stays chair-less) |
+| FLR-002 | P1 | Occupancy without chair allocation (desktop, Occupy, reservation seat) | 4 | Part-fixed (Phase 4 T4: chairless orders, reservation and waitlist seating allocate chairs). REMAINDER, not in any Phase 4 task: the desktop keypad "Occupy" (POST api/tables/{id}/occupy) still seats a party with no chairs on a table that has chairs, so a later chair lock on that table can double-seat. The Android Occupy button is only shown for tables without chairs. Fix = point the desktop keypad at POST api/tables/{id}/seat (Phase 7/14 screens) and drop table-level Occupy for chaired tables |
 | FLR-003 | P1 | MoveOrder within same table orphans a chair | 4 | Fixed (Phase 4 T1 repair SQL + T5) |
 | FLR-004 | P1 | Payment = departure; no paid-still-seated, no cleaning | 4 | Fixed (Phase 4 T2) |
 | FLR-008 | P1 | Move/Merge/Split bypass ownership, edit lock, row version | 4 | Fixed (Phase 4 T5; row version required on Move; Merge/Split enforce ownership and edit lock) |
 | FLR-010 | P2 | Seating two groups on one table at once → false conflict | 4 | Fixed (Phase 4 T3) |
-| FLR-011 | P2 | No command to release/change individual chairs | 4 | Fixed on the server (Phase 4 T5); Android button not built |
+| FLR-011 | P2 | No command to release/change individual chairs | 4 | Fixed (Phase 4 T5 server; T9 Release chair / Mark departed / Mark chairs clean on Desktop and Android) |
 | FLR-012 | P2 | Abandoned drafts hold chairs and bill letters forever | 4 | Fixed (Phase 4 T6) |
 | FLR-017 | P2 | Server lets a new group take Reserved/Cleaning chairs | 4 | Fixed (Phase 4 T4) |
 | FLR-018 | P2 | Reservation integrity: chair holds, seating, capacity, overlap race | 4 | Part-fixed (Phase 4 T7: ReservationChairs + exclusion constraint, capacity check, named clash, release by reservation; the hold job that reserves chairs when the window opens and multi-table bookings are not built) |

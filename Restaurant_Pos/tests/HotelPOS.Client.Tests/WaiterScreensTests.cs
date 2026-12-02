@@ -928,7 +928,8 @@ public sealed partial class WaiterScreensTests : TestContext
         var idx = handler.Calls.FindIndex(c => c == "POST /api/orders/1/items");
         var sent = JsonSerializer.Deserialize<AppendOrderItemsRequest>(handler.Bodies[idx], PosJson.Options)!;
         sent.Items.Select(i => (i.MenuItemId, i.OrderType)).Should().Equal((20, "dine_in"), (10, "parcel"));
-        Services.GetRequiredService<NavigationManager>().Uri.Should().EndWith("tables/5");
+        // The click handler is still finishing after the gate opens; wait for the navigation instead of racing it (flaky when run alone).
+        page.WaitForAssertion(() => Services.GetRequiredService<NavigationManager>().Uri.Should().EndWith("tables/5"));
         await StopRealtimeAsync();
     }
 

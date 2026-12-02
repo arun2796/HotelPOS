@@ -24,6 +24,11 @@ public interface IOrdersApi
 
     Task<ApiResult<OrderDetailDto>> ServeAsync(int id, CancellationToken cancellationToken = default);
 
+    // Phase 4: the group has paid and left (frees only its chairs); one chair of a group is given up (guest left early).
+    Task<ApiResult<OrderDetailDto>> MarkDepartedAsync(int id, CancellationToken cancellationToken = default);
+
+    Task<ApiResult<OrderDetailDto>> ChangeChairsAsync(int id, HotelPOS.Contracts.Floor.ChangeOrderChairsRequest request, CancellationToken cancellationToken = default);
+
     Task<ApiResult<KitchenTicketDto>> ConfirmTicketPickupAsync(int ticketId, CancellationToken cancellationToken = default);
 
     Task<ApiResult<OrderDetailDto>> CancelItemAsync(int id, int itemId, CancelOrderItemRequest request, CancellationToken cancellationToken = default);
@@ -69,6 +74,12 @@ public sealed class OrdersApi : IOrdersApi
 
     public Task<ApiResult<OrderDetailDto>> ServeAsync(int id, CancellationToken cancellationToken = default) =>
         _api.PostAsync<OrderDetailDto>($"api/orders/{id}/serve", null, cancellationToken);
+
+    public Task<ApiResult<OrderDetailDto>> MarkDepartedAsync(int id, CancellationToken cancellationToken = default) =>
+        _api.PostAsync<OrderDetailDto>($"api/orders/{id}/departed", null, cancellationToken);
+
+    public Task<ApiResult<OrderDetailDto>> ChangeChairsAsync(int id, HotelPOS.Contracts.Floor.ChangeOrderChairsRequest request, CancellationToken cancellationToken = default) =>
+        _api.PostAsync<OrderDetailDto>($"api/orders/{id}/chairs/change", request, cancellationToken);
 
     public Task<ApiResult<KitchenTicketDto>> ConfirmTicketPickupAsync(int ticketId, CancellationToken cancellationToken = default) =>
         _api.PostAsync<KitchenTicketDto>($"api/kitchen/orders/{ticketId}/pickup", null, cancellationToken);

@@ -19,6 +19,10 @@
             <span class="table-order num-tab" data-testid="table-order">#@number</span>
         }
     </div>
+    @if (Table.Chairs.Count > 0)
+    {
+        <span class="table-seated muted small num-tab" data-testid="table-seated">@Table.SeatedSummary</span>
+    }
     @if (RunningBill is { } total)
     {
         <span class="table-total num-tab" data-testid="table-total" aria-label="@($"Running total {total:N2}")">@total.ToString("N2")</span>

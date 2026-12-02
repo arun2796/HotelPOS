@@ -167,3 +167,10 @@ Existing test changed: `ReservationTests.UpdateReservation_WithValidFields_Updat
 | `Floor.ChairHistoryTests` 4 (Application) | `ReducingCapacity_KeepsAllocationHistory` failed (chairs 3 and 4 were deleted and their links with them) and `TableStatusEvent_HasNoOrderIdentity` failed (the event carried the order id/number) before the change; the other two guard the refusals |
 | `TableMapViewModelTests` +2 (Desktop) | written before the tile change; see evidence |
 No existing test changed in this task.
+
+### Task 9 (TC3, UX9)
+| Tests | Red first because |
+|---|---|
+| Client `WaiterScreensTests.ChairGroups` 11 (bUnit + page) | `SeatedSummary`, `ChairTapRouting`, `ChairDto.StatusIcon` and the page actions did not exist (compile errors); the page test for the release action failed once for a wrong fixture (two groups open no order, FLR-001) and was fixed |
+| Desktop `ChairGroupsTests` 7 | `SeatedText`, `ChairChips`, the commands and API methods did not exist (compile errors); two tests needed a one-group fixture (same FLR-001 rule) |
+Flaky tests made deterministic without weaker assertions: Api `Acceptance_ChairPartyFlow_*` now waits until both chair events arrived (was: one signal, then two asserts); Client `Builder_ContinueOrder_PerItemDineInOrParcel_*` waits for the navigation after the send gate opens (failed alone, passed in the full run). Existing assertions unchanged. No other existing test changed in this task.

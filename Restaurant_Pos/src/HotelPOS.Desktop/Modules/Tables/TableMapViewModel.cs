@@ -151,7 +151,8 @@ public sealed partial class TableMapViewModel : ViewModelBase, INavigationAware,
         CanTakeOrders = roles.Contains(Roles.Waiter) || roles.Contains(Roles.Cashier) || isManager;
         Details = new TableDetailsViewModel(floorApi, ordersApi, drafts, navigation, dialogs, notifications, ApplyTable, RefreshAsync, CanTakeOrders, isManager,
             roles.Contains(Roles.Cashier), reservationsApi, () => _tiles.Values, printer,
-            canConfirmPickup: roles.Contains(Roles.Waiter) || roles.Contains(Roles.Manager));
+            canConfirmPickup: roles.Contains(Roles.Waiter) || roles.Contains(Roles.Manager),
+            currentUserId: session.User?.Id);
         Overview = new TableOrderOverviewViewModel(floorApi, OpenFromOverviewAsync);
     }
 
@@ -210,6 +211,7 @@ public sealed partial class TableMapViewModel : ViewModelBase, INavigationAware,
         }
 
         _subscriptions.Add(_realtime.Subscribe<TableStatusChangedEvent>(HubEvents.TableStatusChanged, OnTableStatusChanged));
+        _subscriptions.Add(_realtime.Subscribe<ChairStatusChangedEvent>(HubEvents.ChairStatusChanged, OnChairStatusChanged));
         _subscriptions.Add(_realtime.Subscribe<OrderCreatedEvent>(HubEvents.OrderCreated, e => OnOrderChanged(e.OrderId)));
         _subscriptions.Add(_realtime.Subscribe<OrderUpdatedEvent>(HubEvents.OrderUpdated, e => OnOrderChanged(e.OrderId)));
         _subscriptions.Add(_realtime.Subscribe<OrderCancelledEvent>(HubEvents.OrderCancelled, e => OnOrderChanged(e.OrderId)));
@@ -483,6 +485,15 @@ public sealed partial class TableMapViewModel : ViewModelBase, INavigationAware,
         }
 
         RefreshActiveSecondaryViews();
+    }
+
+    // A chair changed (seated, paid, left, cleaned): the tile's "3/4 seated" and the open table's chair chips follow it at once.
+    private void OnChairStatusChanged(ChairStatusChangedEvent change)
+    {
+        if (_tiles.TryGetValue(change.TableId, out var tile) && tile.Apply(change))
+        {
+            Details.OnTableChanged();
+        }
     }
 
     // The table event carries no order identity (FLR-025): read the table once to learn its groups, then let the details follow.

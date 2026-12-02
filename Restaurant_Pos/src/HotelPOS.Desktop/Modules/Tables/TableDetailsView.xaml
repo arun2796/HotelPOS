@@ -128,6 +128,35 @@
             </StackPanel>
           </Border>
 
+          <!-- The chairs: state with icon and label, the bill letter, and who may be released (TC3, UX9). -->
+          <ItemsControl ItemsSource="{Binding ChairChips}" Focusable="False" Margin="0,0,0,12" AutomationProperties.Name="Chairs of this table">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <StackPanel Margin="0,0,8,8">
+                  <Button Style="{StaticResource Button.Base}" MinHeight="44" MinWidth="104" Padding="10,4"
+                          Command="{Binding DataContext.TapChairCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                          CommandParameter="{Binding}" AutomationProperties.Name="{Binding Caption}">
+                    <StackPanel>
+                      <TextBlock Text="{Binding Caption}" FontWeight="SemiBold" />
+                      <StackPanel Orientation="Horizontal">
+                        <controls:Icon Kind="{Binding Icon}" Width="12" Height="12" Margin="0,0,4,0" Visibility="{Binding HasIcon, Converter={StaticResource BoolToVisibility}}" />
+                        <TextBlock Text="{Binding StatusText}" Style="{StaticResource Text.Caption}" />
+                      </StackPanel>
+                    </StackPanel>
+                  </Button>
+                  <Button Content="Release" Style="{StaticResource Button.Base}" MinHeight="32" Margin="0,2,0,0"
+                          Command="{Binding DataContext.ReleaseChairCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                          CommandParameter="{Binding}" Visibility="{Binding CanRelease, Converter={StaticResource BoolToVisibility}}" />
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
           <Border Background="{DynamicResource Brush.SurfaceAlt}" CornerRadius="8" Padding="12" Margin="0,0,0,12"
                   Visibility="{Binding HasOrder, Converter={StaticResource BoolToVisibility}}">
             <StackPanel>
@@ -315,6 +344,10 @@
         <Button Content="Request bill" Command="{Binding RequestBillCommand}"
                 Background="{DynamicResource Brush.Status.Billing}" BorderBrush="{DynamicResource Brush.Status.Billing}" Foreground="{DynamicResource Brush.PrimaryText}"
                 Visibility="{Binding ShowRequestBill, Converter={StaticResource BoolToVisibility}}" />
+        <Button Content="Mark departed" Command="{Binding MarkDepartedCommand}"
+                Visibility="{Binding ShowMarkDeparted, Converter={StaticResource BoolToVisibility}}" />
+        <Button Content="Mark chairs clean" Command="{Binding MarkChairsCleanCommand}"
+                Visibility="{Binding ShowCleanChairs, Converter={StaticResource BoolToVisibility}}" />
         <Button Content="Add items" Command="{Binding AddItemsCommand}"
                 Background="{DynamicResource Brush.Primary}" BorderBrush="{DynamicResource Brush.Primary}" Foreground="{DynamicResource Brush.PrimaryText}"
                 Visibility="{Binding ShowAddItems, Converter={StaticResource BoolToVisibility}}" />

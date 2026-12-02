@@ -196,6 +196,9 @@ public interface IFloorApi
 
     Task<ApiResult<TableDto>> ReleaseAsync(int id, CancellationToken cancellationToken = default);
 
+    // Chairs that were wiped after a group left go back to Free.
+    Task<ApiResult<TableDto>> MarkChairsCleanAsync(int id, MarkChairsCleanRequest request, CancellationToken cancellationToken = default);
+
     // Merge: the companion table joins the party at table `id`; unmerge takes a companion table back out.
     Task<ApiResult<TableDto>> MergeAsync(int id, int companionTableId, CancellationToken cancellationToken = default);
 
@@ -255,6 +258,9 @@ public sealed class FloorApi : IFloorApi
 
     public Task<ApiResult<TableDto>> ReleaseAsync(int id, CancellationToken cancellationToken = default) =>
         _api.PostAsync<TableDto>($"api/tables/{id}/release", null, cancellationToken);
+
+    public Task<ApiResult<TableDto>> MarkChairsCleanAsync(int id, MarkChairsCleanRequest request, CancellationToken cancellationToken = default) =>
+        _api.PostAsync<TableDto>($"api/tables/{id}/chairs/clean", request, cancellationToken);
 
     public Task<ApiResult<TableDto>> SetOutOfServiceAsync(int id, bool outOfService, CancellationToken cancellationToken = default) =>
         _api.PostAsync<TableDto>($"api/tables/{id}/{(outOfService ? "out-of-service" : "in-service")}", null, cancellationToken);

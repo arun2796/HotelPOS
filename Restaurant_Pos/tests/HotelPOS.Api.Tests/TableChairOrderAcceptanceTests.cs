@@ -81,7 +81,20 @@ public class TableChairOrderAcceptanceTests : IClassFixture<ApiFactory>
         var order1 = (await p1Resp.ReadEnvelopeAsync<OrderDetailDto>()).Data!;
         order1.ChairNumbers.Should().Equal(1, 3);
 
-        (await signal.WaitAsync(TimeSpan.FromSeconds(5))).Should().BeTrue();
+        // One event per chair arrives separately: wait until both chairs were reported (a single signal was not enough and made this test flaky).
+        for (var waited = 0; waited < 100; waited++)
+        {
+            lock (chairEvents)
+            {
+                if (chairEvents.Where(e => e.TableCode == "A" && e.Status == ChairStatus.Occupied).Select(e => e.ChairNumber).Intersect(new[] { 1, 3 }).Count() == 2)
+                {
+                    break;
+                }
+            }
+
+            await signal.WaitAsync(TimeSpan.FromMilliseconds(100));
+        }
+
         lock (chairEvents)
         {
             chairEvents.Where(e => e.TableCode == "A" && e.Status == ChairStatus.Occupied).Select(e => e.ChairNumber).Should().Contain(new[] { 1, 3 });

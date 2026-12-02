@@ -363,6 +363,20 @@ else
     <a class="btn block ghost" style="margin-top:12px" href="@BackHref">@(OrderId is null ? "Back to the tables" : "Back to my orders")</a>
 }
 
+@if (_releaseChairOpen && _order is { } releaseOrder)
+{
+    <BottomSheet Open="true" Title="Release a chair" OnClose="() => _releaseChairOpen = false">
+        <p class="muted small">The guest has left the table. Their chair becomes free; the rest of the group stays.</p>
+        <div class="actions">
+            @foreach (var chair in releaseOrder.Chairs.Where(c => c.IsActive).OrderBy(c => c.ChairNumber))
+            {
+                var item = chair;
+                <button class="btn" data-testid="release-chair-option" @onclick="() => ReleaseChairAsync(item)" disabled="@_busy">Release @ChairDto.LabelFor(item.TableCode, item.ChairNumber)</button>
+            }
+        </div>
+    </BottomSheet>
+}
+
 @if (_confirmRelease)
 {
     <BottomSheet Open="true" Title="@($"Release {_detail?.Table.Code}?")" OnClose="() => _confirmRelease = false">
@@ -467,6 +481,7 @@ else
     private bool _busy;
     private bool _hasDraft;
     private bool _confirmRelease;
+    private bool _releaseChairOpen;
     private bool _confirmUnmerge;
     private bool _mergeOpen;
     private bool _mergeLoading;
@@ -547,11 +562,17 @@ else
         Navigation.NavigateTo($"tables/{table.Id}/order?chairs={nums}");
     }
 
+    // TC3, UX9: a chair the server named an order for opens that group; another waiter's masked chair says whose bill it is.
     private void HandleChairClickedAsync(ChairDto chair)
     {
-        if (chair.ActiveOrderId is { } oid && oid != _order?.Id)
+        var tap = ChairTapRouting.For(chair, _order?.Id);
+        if (tap.Kind == ChairTapKind.OpenGroup)
         {
-            Navigation.NavigateTo($"orders/{oid}");
+            Navigation.NavigateTo($"orders/{tap.OrderId}");
+        }
+        else if (tap.Kind == ChairTapKind.Info && tap.Message is { } message)
+        {
+            Toasts.Info(message);
         }
     }
 
@@ -593,6 +614,13 @@ else
     private bool ShowAddItems => CanTakeOrders && _order is { CanModify: true, Status: OrderStatus.Submitted or OrderStatus.Accepted or OrderStatus.Preparing or OrderStatus.Ready or OrderStatus.Served };
     private bool ShowServe => CanTakeOrders && _order is { } o && o.Tickets.Any(t => t.Status == KitchenOrderStatus.Ready);
     private bool ShowRequestBill => _order is { Bill: null, Status: OrderStatus.Served or OrderStatus.Ready };
+    // The group has paid and is still sitting (PaidSeated): its own waiter or a manager marks it gone, which frees only its chairs. The server checks the same.
+    private bool ShowMarkDeparted => CanTakeOrders && _order is { Status: OrderStatus.Paid or OrderStatus.Completed } o && o.Chairs.Any(c => c.IsActive)
+        && (o.WaiterId == Auth.User?.Id || Auth.IsInRole(Roles.Manager) || Auth.IsInRole(Roles.Admin) || Auth.Has(Permissions.OrdersEditAny));
+    // One guest of a group of several leaves early: that chair goes free; a group keeps at least one chair (the server refuses the last).
+    private bool ShowReleaseChair => CanTakeOrders && _order is { CanModify: true } o && o.Chairs.Count(c => c.IsActive) > 1;
+    // Chairs wiped after a group left (Floor.CleaningRequired) go back to Free; same permission as the server (tables.operate).
+    private bool ShowCleanChairs => CanOperateTables && _detail is { } d && d.Table.Chairs.Any(c => c.Status == ChairStatus.Cleaning);
     private bool ShowRelease => OrderId is null && CanOperateTables && _detail is { Table: { Status: TableStatus.Occupied, CurrentOrderId: null } };
     // Once the bill is requested nothing can change (the server answers 409), and a line whose ticket is Ready or Completed cannot be cancelled.
     private bool ShowCancelOrder => CanTakeOrders && _order is { CanModify: true, Status: OrderStatus.Draft or OrderStatus.Submitted or OrderStatus.Accepted or OrderStatus.Preparing or OrderStatus.Ready };
@@ -609,6 +637,9 @@ else
             if (ShowAddItems) { list.Add(new ActionItem("add-items", "Continue order", "plus", ActionStyle.Primary)); }
             if (ShowServe) { list.Add(new ActionItem("serve", "Mark served", "utensils")); }
             if (ShowRequestBill) { list.Add(new ActionItem("request-bill", "Request bill", "receipt")); }
+            if (ShowMarkDeparted) { list.Add(new ActionItem("depart", "Mark departed", "check")); }
+            if (ShowReleaseChair) { list.Add(new ActionItem("release-chair", "Release a chair", "user")); }
+            if (ShowCleanChairs) { list.Add(new ActionItem("clean-chairs", "Mark chairs clean", "check")); }
             if (ShowOpenPrimary) { list.Add(new ActionItem("open-primary", $"Go to {_detail!.Table.MergedIntoTableCode}", "table", ActionStyle.Primary)); }
             if (ShowMerge) { list.Add(new ActionItem("merge", "Merge table", "swap")); }
             if (ShowUnmerge) { list.Add(new ActionItem("unmerge", "Unmerge", "undo")); }
@@ -794,6 +825,13 @@ else
                 return ServeAsync();
             case "request-bill":
                 return RequestBillAsync();
+            case "depart":
+                return MarkDepartedAsync();
+            case "release-chair":
+                _releaseChairOpen = true;
+                break;
+            case "clean-chairs":
+                return MarkChairsCleanAsync();
             case "release":
                 _confirmRelease = true;
                 break;
@@ -909,6 +947,37 @@ else
         {
             var result = await Api.UnmergeAsync(Id);
             return (result.Success, result.Message, result.Success ? $"{_detail!.Table.Code} unmerged." : null, result.IsConflict);
+        });
+    }
+
+    private async Task MarkDepartedAsync()
+    {
+        await RunAsync(async () =>
+        {
+            var result = await Api.MarkDepartedAsync(_order!.Id);
+            return (result.Success, result.Message, result.Success ? "Group marked as departed." : null, result.IsConflict);
+        });
+    }
+
+    private async Task ReleaseChairAsync(OrderChairDto chair)
+    {
+        _releaseChairOpen = false;
+        var order = _order!;
+        await RunAsync(async () =>
+        {
+            var request = new ChangeOrderChairsRequest { RemoveChairIds = new[] { chair.ChairId }, Reason = ChairReleaseReason.Left, RowVersion = order.RowVersion };
+            var result = await Api.ChangeOrderChairsAsync(order.Id, request);
+            return (result.Success, result.Message, result.Success ? $"{ChairDto.LabelFor(chair.TableCode, chair.ChairNumber)} released." : null, result.IsConflict);
+        });
+    }
+
+    private async Task MarkChairsCleanAsync()
+    {
+        var ids = _detail!.Table.Chairs.Where(c => c.Status == ChairStatus.Cleaning).Select(c => c.Id).ToList();
+        await RunAsync(async () =>
+        {
+            var result = await Api.MarkChairsCleanAsync(_detail!.Table.Id, new MarkChairsCleanRequest { ChairIds = ids });
+            return (result.Success, result.Message, result.Success ? "Chairs marked clean." : null, result.IsConflict);
         });
     }
 

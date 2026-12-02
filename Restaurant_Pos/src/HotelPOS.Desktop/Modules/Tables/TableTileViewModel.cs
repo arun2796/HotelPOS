@@ -53,8 +53,18 @@ public sealed partial class TableTileViewModel : ObservableObject
 
     // The customer groups (bill letters) seated here, as the last table map or table detail reported them.
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ActiveGroups), nameof(HasSeveralGroups))]
+    [NotifyPropertyChangedFor(nameof(ActiveGroups), nameof(HasSeveralGroups), nameof(SeatedText))]
     private IReadOnlyList<BillLetterDto> _billLetters = Array.Empty<BillLetterDto>();
+
+    // The table's chairs as the last table read or chair event left them (TC3): the tile says how many are seated and which bills.
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SeatedText))]
+    private IReadOnlyList<ChairDto> _chairs = Array.Empty<ChairDto>();
+
+    private DateTime _chairsTimestampUtc;
+
+    // "3/4 seated · A B"; empty while the table's chairs are not known.
+    public string SeatedText => Chairs.Count == 0 ? string.Empty : TableDto.SummarizeSeating(Chairs, BillLetters, Capacity);
 
     public IReadOnlyList<BillLetterDto> ActiveGroups => BillLetters.Where(b => b.State != BillLetterState.Free).ToList();
 
@@ -196,6 +206,8 @@ public sealed partial class TableTileViewModel : ObservableObject
         OccupiedAtUtc = table.OccupiedAtUtc;
         CurrentOrderId = table.CurrentOrderId;
         CurrentOrderNumber = table.CurrentOrderNumber;
+        Chairs = table.Chairs;
+        _chairsTimestampUtc = stateTimestampUtc > _chairsTimestampUtc ? stateTimestampUtc : _chairsTimestampUtc;
         BillLetters = table.BillLetters;
         CurrentOrderTotal = table.CurrentOrderTotal;
         UpcomingReservation = table.UpcomingReservation;
@@ -229,6 +241,23 @@ public sealed partial class TableTileViewModel : ObservableObject
         CurrentOrderNumber = table.CurrentOrderNumber;
         BillLetters = table.BillLetters;
         CurrentOrderTotal = table.CurrentOrderTotal;
+    }
+
+    // One chair changed (realtime): the tile follows it, so "3/4 seated" is right without a map reload. Older events are ignored.
+    public bool Apply(ChairStatusChangedEvent change)
+    {
+        if (change.OccurredAtUtc < _chairsTimestampUtc || Chairs.All(c => c.Number != change.ChairNumber))
+        {
+            return false;
+        }
+
+        Chairs = Chairs.Select(c => c.Number != change.ChairNumber ? c : c with
+        {
+            Status = change.Status,
+            BillLetter = change.Status == ChairStatus.Free || change.Status == ChairStatus.Cleaning ? null : change.BillLetter ?? c.BillLetter,
+        }).ToList();
+        _chairsTimestampUtc = change.OccurredAtUtc;
+        return true;
     }
 
     public bool Apply(TableStatusChangedEvent change)

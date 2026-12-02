@@ -1,0 +1,15 @@
+Phase 4 Task 9 (2026-12-02). Commands run from Restaurant_Pos.
+dotnet build tests/HotelPOS.Client.Tests   (before the implementation)
+  error CS1061: 'TableDto' does not contain a definition for 'SeatedSummary'; error CS0103: 'ChairTapRouting' does not exist ...  (RED)
+dotnet test tests/HotelPOS.Client.Tests   (first full run after implementation)
+  Failed!  - Failed: 1, Passed: 318, Total: 319   (Details_OwnGroupWithSeveralChairs...: fixture had two groups, so no order opens; fixture fixed)
+dotnet test tests/HotelPOS.Client.Tests --filter "FullyQualifiedName~WaiterScreensTests|FullyQualifiedName~TablesFloorMapTests"
+  Passed!  - Failed: 0, Passed: 71, Skipped: 0, Total: 71
+dotnet test tests/HotelPOS.Desktop.Tests --filter "FullyQualifiedName~Tables"  (first run)
+  Failed!  - Failed: 2, Passed: 45, Total: 47   (MarkDeparted_..., ReleaseChair_...: fixture without one open group; fixture fixed)
+dotnet test tests/HotelPOS.Desktop.Tests --filter "FullyQualifiedName~Tables"  (after)
+  Passed!  - Failed: 0, Passed: 47, Skipped: 0, Total: 47
+dotnet test tests/HotelPOS.Desktop.Tests --no-build --filter "FullyQualifiedName~ScreenRendering|FullyQualifiedName~Render"
+  Passed!  - Failed: 0, Passed: 31, Skipped: 1, Total: 32   (WPF XAML/binding render test, includes the changed TableMapView and TableDetailsView)
+Flaky test fixes: Client Builder_ContinueOrder_PerItemDineInOrParcel run alone before: Failed (navigation asserted too early); after: Passed 1/1.
+  Api Acceptance_ChairPartyFlow: wait loop added; verified in the gate run.

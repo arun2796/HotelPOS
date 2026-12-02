@@ -28,6 +28,12 @@ public sealed record GroupChoiceViewModel(string Letter, int? OrderId, string Te
     public bool CanOpen => OrderId is not null;
 }
 
+// One chair of the table as the details show it: "C3 · Bill B", its state with icon, and whether the signed-in user may release it (guest left early).
+public sealed record ChairChipViewModel(int ChairId, string Label, string StatusText, string? Icon, string? BillLetter, string Caption, int? ActiveOrderId, bool CanRelease, ChairDto Chair)
+{
+    public bool HasIcon => Icon is not null;
+}
+
 public sealed record OrderTicketRowViewModel(
     OrderTicketDto Ticket,
     string Label,
@@ -59,6 +65,7 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
     private readonly bool _canConfirmPickup;
     private readonly bool _isManager;
     private readonly bool _isCashier;
+    private readonly int? _currentUserId;
     private readonly IReservationsApi? _reservationsApi;
     private readonly Func<IEnumerable<TableTileViewModel>>? _mergeCandidates;
     private readonly IDocumentPrinter? _printer;
@@ -79,8 +86,10 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
         IReservationsApi? reservationsApi = null,
         Func<IEnumerable<TableTileViewModel>>? mergeCandidates = null,
         IDocumentPrinter? printer = null,
-        bool? canConfirmPickup = null)
+        bool? canConfirmPickup = null,
+        int? currentUserId = null)
     {
+        _currentUserId = currentUserId;
         // Only a waiter or a manager may confirm pickup on the server (KIT-009); callers that do not say fall back to "can take orders".
         _canConfirmPickup = canConfirmPickup ?? canTakeOrders;
         _mergeCandidates = mergeCandidates;
@@ -281,6 +290,36 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
     public bool ShowRequestBill => Order is { Bill: null, Status: OrderStatus.Served or OrderStatus.Ready } order
         && (order.CanModify || _isCashier || _isManager);
 
+    // The group has paid and still sits (PaidSeated): its own waiter or a manager marks it gone, which frees only its chairs. The server checks the same.
+    public bool ShowMarkDeparted => _canTakeOrders && Order is { Status: OrderStatus.Paid or OrderStatus.Completed } order && order.Chairs.Any(c => c.IsActive)
+        && (_isManager || _currentUserId is null || order.WaiterId == _currentUserId);
+
+    // One guest of a group of several leaves early; a group keeps at least one chair (cancel, or mark it departed once paid).
+    public bool ShowReleaseChair => _canTakeOrders && Order is { CanModify: true } order && order.Chairs.Count(c => c.IsActive) > 1;
+
+    // Chairs wiped after a group left (Floor.CleaningRequired) go back to Free.
+    public bool ShowCleanChairs => _canTakeOrders && Table is { } table && table.Chairs.Any(c => c.Status == ChairStatus.Cleaning);
+
+    // The chairs with their state, icon and bill letter (TC3, UX9).
+    public IReadOnlyList<ChairChipViewModel> ChairChips
+    {
+        get
+        {
+            if (Table is not { } table)
+            {
+                return Array.Empty<ChairChipViewModel>();
+            }
+
+            var own = ShowReleaseChair ? Order!.Chairs.Where(c => c.IsActive).Select(c => c.ChairId).ToHashSet() : new HashSet<int>();
+            return table.Chairs.OrderBy(c => c.Number).Select(c =>
+            {
+                var label = $"C{c.Number}";
+                var caption = string.IsNullOrWhiteSpace(c.BillLetter) ? label : $"{label} · Bill {c.BillLetter}";
+                return new ChairChipViewModel(c.Id, label, ChairDto.StatusLabel(c.Status), ChairDto.StatusIcon(c.Status), c.BillLetter, caption, c.ActiveOrderId, own.Contains(c.Id), c);
+            }).ToList();
+        }
+    }
+
     public string NewOrderText => HasLocalDraft ? "Resume order" : "New order";
 
     public void Show(TableTileViewModel? table)
@@ -303,7 +342,10 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
         OnPropertyChanged(nameof(ShowKeypad));
         OnPropertyChanged(nameof(HasSeveralGroups));
         OnPropertyChanged(nameof(GroupChoices));
-        // A chosen group that has left the table (paid, moved) is dropped; a table back to one group opens that order again.
+        OnPropertyChanged(nameof(ChairChips));
+        OnPropertyChanged(nameof(ShowCleanChairs));
+        MarkChairsCleanCommand.NotifyCanExecuteChanged();
+        // A chosen group that has left) the table (paid, moved) is dropped; a table back to one group opens that order again.
         if (_selectedGroupOrderId is { } chosen
             && (Table is not { HasSeveralGroups: true } current || current.ActiveGroups.All(g => g.OrderId != chosen)))
         {
@@ -690,6 +732,99 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
         await ReloadOrderAsync();
     }
 
+    private bool CanMarkDeparted() => !IsBusy && ShowMarkDeparted;
+
+    [RelayCommand(CanExecute = nameof(CanMarkDeparted))]
+    private async Task MarkDepartedAsync()
+    {
+        var order = Order!;
+        await ExecuteAsync(async () =>
+        {
+            var result = await _ordersApi.MarkDepartedAsync(order.Id);
+            if (result.Success)
+            {
+                _notifications.Success($"Order #{order.OrderNumber}: guests marked as departed.");
+                await _refreshMap();
+            }
+            else
+            {
+                ErrorMessage = ApiFailures.Describe(result);
+            }
+        });
+        await ReloadOrderAsync();
+    }
+
+    // A guest of the group got up and left: their chair goes free, the rest of the group stays (FLR-011).
+    [RelayCommand]
+    private async Task ReleaseChairAsync(ChairChipViewModel? chip)
+    {
+        if (chip is not { CanRelease: true } || Order is not { } order || IsBusy)
+        {
+            return;
+        }
+
+        await ExecuteAsync(async () =>
+        {
+            var request = new ChangeOrderChairsRequest { RemoveChairIds = new[] { chip.ChairId }, Reason = ChairReleaseReason.Left, RowVersion = order.RowVersion };
+            var result = await _ordersApi.ChangeChairsAsync(order.Id, request);
+            if (result.Success)
+            {
+                _notifications.Success($"{chip.Label} released.");
+                await _refreshMap();
+            }
+            else
+            {
+                ErrorMessage = ApiFailures.Describe(result);
+            }
+        });
+        await ReloadOrderAsync();
+    }
+
+    private bool CanMarkChairsClean() => !IsBusy && ShowCleanChairs;
+
+    [RelayCommand(CanExecute = nameof(CanMarkChairsClean))]
+    private async Task MarkChairsCleanAsync()
+    {
+        var table = Table!;
+        var ids = table.Chairs.Where(c => c.Status == ChairStatus.Cleaning).Select(c => c.Id).ToList();
+        await ExecuteAsync(async () =>
+        {
+            var result = await _floorApi.MarkChairsCleanAsync(table.Id, new MarkChairsCleanRequest { ChairIds = ids });
+            if (result.Success && result.Data is not null)
+            {
+                _applyTable(result.Data);
+                _notifications.Success($"Chairs of {table.Code} marked clean.");
+                return;
+            }
+
+            HandleFailure(result, "marked clean");
+        });
+        RefreshCommands();
+    }
+
+    // Tapping a chair opens the group the server named for it (own group, or any group for a manager or cashier); another waiter's chair
+    // only says whose bill it is (Phase 2B masking).
+    [RelayCommand]
+    private async Task TapChairAsync(ChairChipViewModel? chip)
+    {
+        if (chip is null)
+        {
+            return;
+        }
+
+        var tap = ChairTapRouting.For(chip.Chair, Order?.Id);
+        if (tap.Kind == ChairTapKind.Info && tap.Message is { } message)
+        {
+            _notifications.Info(message);
+        }
+        else if (tap.Kind == ChairTapKind.OpenGroup && tap.OrderId is { } orderId)
+        {
+            _selectedGroupOrderId = orderId;
+            SelectedGroupLetter = chip.BillLetter;
+            await ReloadOrderAsync();
+        }
+    }
+
     private bool CanRequestBill() => !IsBusy && ShowRequestBill;
 
     [RelayCommand(CanExecute = nameof(CanRequestBill))]
@@ -841,7 +976,7 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
         SeatReservationCommand.NotifyCanExecuteChanged();
         ServeCommand.NotifyCanExecuteChanged();
         RequestBillCommand.NotifyCanExecuteChanged();
-        foreach (var name in new[] { nameof(ShowSeatReservation), nameof(ShowServe), nameof(ShowRequestBill), nameof(ShowOccupy), nameof(ShowRelease), nameof(ShowMerge), nameof(ShowUnmerge), nameof(ShowNewOrder), nameof(ShowOpenOrder), nameof(ShowAddItems), nameof(ShowCancelOrder), nameof(NewOrderText) })
+        foreach (var name in new[] { nameof(ShowSeatReservation), nameof(ShowServe), nameof(ShowRequestBill), nameof(ShowOccupy), nameof(ShowRelease), nameof(ShowMerge), nameof(ShowUnmerge), nameof(ShowNewOrder), nameof(ShowOpenOrder), nameof(ShowAddItems), nameof(ShowCancelOrder), nameof(NewOrderText), nameof(ShowMarkDeparted), nameof(ShowReleaseChair), nameof(ShowCleanChairs), nameof(ChairChips) })
         {
             OnPropertyChanged(name);
         }
@@ -854,6 +989,8 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
         OpenOrderCommand.NotifyCanExecuteChanged();
         AddItemsCommand.NotifyCanExecuteChanged();
         CancelOrderCommand.NotifyCanExecuteChanged();
+        MarkDepartedCommand.NotifyCanExecuteChanged();
+        MarkChairsCleanCommand.NotifyCanExecuteChanged();
     }
 
     private static OrderLineViewModel ToLine(OrderItemDto item, bool canCancel) => new(

@@ -49,6 +49,14 @@ public sealed record ChairDto
         _ => ChairPickerShape.Rectangle,
     };
 
+    // The icon that goes with the label for the two states that are easy to mistake for plain "occupied" or "free"; null for the rest.
+    public static string? StatusIcon(ChairStatus status) => status switch
+    {
+        ChairStatus.PaidSeated => "check",
+        ChairStatus.Cleaning => "clock",
+        _ => null,
+    };
+
     public static string StatusLabel(ChairStatus status) => status switch
     {
         ChairStatus.Free => "Free",
@@ -190,4 +198,35 @@ public sealed record ChangeOrderChairsRequest
     public IReadOnlyList<int> RemoveChairIds { get; init; } = Array.Empty<int>();
     public ChairReleaseReason Reason { get; init; } = ChairReleaseReason.Moved;
     public string RowVersion { get; init; } = string.Empty;
+}
+
+public enum ChairTapKind
+{
+    None = 0,
+    OpenGroup = 1,
+    Info = 2,
+}
+
+// What tapping a chair on the floor does (TC3, UX9): open the group that sits there when the server told this viewer which order it is
+// (own group, or a manager/cashier), otherwise say whose bill it is. The server masks other waiters' groups (Phase 2B), so a missing order
+// id means "not yours to open".
+public sealed record ChairTap(ChairTapKind Kind, int? OrderId = null, string? Message = null);
+
+public static class ChairTapRouting
+{
+    public static ChairTap For(ChairDto chair, int? currentOrderId)
+    {
+        if (chair.Status is not (ChairStatus.Occupied or ChairStatus.AwaitingBill or ChairStatus.PaidSeated))
+        {
+            return new ChairTap(ChairTapKind.None);
+        }
+
+        if (chair.ActiveOrderId is { } orderId)
+        {
+            return orderId == currentOrderId ? new ChairTap(ChairTapKind.None) : new ChairTap(ChairTapKind.OpenGroup, orderId);
+        }
+
+        var state = chair.Status == ChairStatus.PaidSeated ? "Paid, still seated" : "Occupied";
+        return new ChairTap(ChairTapKind.Info, null, string.IsNullOrWhiteSpace(chair.BillLetter) ? state : $"{state} — Bill {chair.BillLetter}");
+    }
 }

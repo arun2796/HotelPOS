@@ -81,6 +81,22 @@ public sealed record TableDto
     public int TotalChairCount => Chairs.Count > 0 ? Chairs.Count : Capacity;
     public string OccupancyLabel => $"{Code} {OccupiedChairCount}/{TotalChairCount}";
 
+    // "3/4 seated · A B": how many chairs are taken and which bills sit here (letters of the groups, masked like BillLetters). A table nobody sits at says "0/4 seated".
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string SeatedSummary => SummarizeSeating(Chairs, BillLetters, Capacity);
+
+    // Shared by the Android card and the desktop tile (which keeps its chairs and letters between events). Letters: the bills of the groups
+    // plus the letter any occupied chair carries, so a chair event that arrives before the next table read still shows its bill.
+    public static string SummarizeSeating(IReadOnlyList<ChairDto> chairs, IReadOnlyList<BillLetterDto> billLetters, int capacity)
+    {
+        var inUse = chairs.Where(c => c.Status is ChairStatus.Occupied or ChairStatus.AwaitingBill or ChairStatus.PaidSeated).ToList();
+        var letters = billLetters.Where(b => b.State != BillLetterState.Free).Select(b => b.Letter)
+            .Concat(inUse.Where(c => !string.IsNullOrWhiteSpace(c.BillLetter)).Select(c => c.BillLetter!))
+            .Distinct(StringComparer.Ordinal).OrderBy(l => l, StringComparer.Ordinal).ToList();
+        var total = chairs.Count > 0 ? chairs.Count : capacity;
+        return $"{inUse.Count}/{total} seated" + (letters.Count > 0 ? " · " + string.Join(" ", letters) : string.Empty);
+    }
+
     public string RowVersion { get; init; } = string.Empty;
 }
 
