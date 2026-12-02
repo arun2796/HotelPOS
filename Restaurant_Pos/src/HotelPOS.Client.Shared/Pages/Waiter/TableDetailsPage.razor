@@ -657,7 +657,9 @@ else
     // AO3 (Phase 6): a bill request is taken back by the order's waiter or the counter (the server checks the same and a claimed bill).
     private bool ShowWithdrawBill => CanTakeOrders && _order is { Status: OrderStatus.BillRequested } o && (o.WaiterId == Auth.User?.Id || Auth.Has(Permissions.BillingOperate));
     // A paid order is never changed: new items become a supplemental order ("Bill A+"); the builder sends them that way.
-    private bool ShowAddSupplemental => CanTakeOrders && _order is { Status: OrderStatus.Paid or OrderStatus.Completed };
+    // Only while the party is still here: chairs held (PaidSeated), or its table not free yet; a takeaway/delivery has no table. The server checks the same.
+    private bool ShowAddSupplemental => CanTakeOrders && _order is { Status: OrderStatus.Paid or OrderStatus.Completed } o
+        && (o.TableId is null || o.Chairs.Any(c => c.IsActive) || _detail is { Table.Status: not TableStatus.Available });
     private bool ShowServe => CanTakeOrders && _order is { } o && o.Tickets.Any(t => t.Status == KitchenOrderStatus.Ready);
     private bool ShowRequestBill => _order is { Bill: null, Status: OrderStatus.Served or OrderStatus.Ready };
     // The group has paid and is still sitting (PaidSeated): its own waiter or a manager marks it gone, which frees only its chairs. The server checks the same.

@@ -208,7 +208,7 @@ else
                 <div style="font-weight: 600; margin-top: 8px;">Already ordered</div>
                 @foreach (var batch in OrderWorkspace.Batches(existingOrder))
                 {
-                    <div class="existing-batch" data-testid="existing-batch" style="padding: 6px 0; border-bottom: 1px solid var(--border, #e5e7eb);">
+                    <div class="existing-batch" data-testid="existing-batch" style="padding: 6px 0; border-bottom: 1px solid var(--border);">
                         <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
                             <b>@batch.Title</b>
                             @if (batch.Status is { } batchStatus)

@@ -461,7 +461,9 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
         && (_isManager || _isCashier || _currentUserId is null || order.WaiterId == _currentUserId);
 
     // A paid order is never changed: new items become a supplemental order ("Bill A+"); the builder sends them that way.
-    public bool ShowAddSupplemental => _canTakeOrders && Order is { Status: OrderStatus.Paid or OrderStatus.Completed };
+    // Only while the party is still here (chairs held, or the table not free yet); a takeaway has no table. The server checks the same.
+    public bool ShowAddSupplemental => _canTakeOrders && Order is { Status: OrderStatus.Paid or OrderStatus.Completed } order
+        && (order.TableId is null || order.Chairs.Any(c => c.IsActive) || Table is { Status: not TableStatus.Available });
 
     public bool ShowServe => _canTakeOrders && Order is { } order && order.Tickets.Any(t => t.Status == KitchenOrderStatus.Ready);
 
