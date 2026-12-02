@@ -225,12 +225,12 @@ else
                 <b class="cart-total num-tab">@_cart.ApproxTotal.ToString("N2")</b>
             </div>
             <div class="row">
-                @if (!IsAppend)
+                @if (!IsAppend || _editsHeldOrder)
                 {
                     <button type="button" class="btn" data-testid="save-draft" @onclick="SaveDraftAndBackAsync" disabled="@(_sending || IsWriteBlocked)">Save draft</button>
                 }
                 <button type="button" class="btn primary lg" data-testid="send" @onclick="SendAsync" disabled="@(_sending || _cart.IsEmpty || IsWriteBlocked)">
-                    <Icon Name="send" /> @(_sending ? (IsAppend ? "Placing…" : "Sending…") : IsAppend ? "Place order" : "Send to kitchen")
+                    <Icon Name="send" /> @(_sending ? (IsAppend && !_editsHeldOrder ? "Placing…" : "Sending…") : IsAppend && !_editsHeldOrder ? "Place order" : "Send to kitchen")
                 </button>
             </div>
         </div>
@@ -405,6 +405,12 @@ else
     private int _categoryId;
     private bool _restoredDraft;
     private bool _needsReview;
+    // A held order is a server draft: it is edited with ReplaceItems (row version) and sent with Submit, never appended to (ORD-003).
+    private bool _editsHeldOrder;
+    private OrderDetailDto? _heldOrder;
+    private string? _orderRowVersion;
+    private bool _itemsReplaced;
+    private bool _metadataLoaded;
     private PendingSendKind _pendingKind;
     private string? _lastError;
     private WebDraft? _staleDraft;
@@ -475,7 +481,7 @@ else
 
     private void SetTitle()
     {
-        var what = IsAppend ? "Continue order" : _orderType == OrderType.Takeaway ? "Takeaway" : _orderType == OrderType.Delivery ? "Delivery" : "New order";
+        var what = _editsHeldOrder ? DraftTerms.HeldOrder : IsAppend ? "Continue order" : _orderType == OrderType.Takeaway ? "Takeaway" : _orderType == OrderType.Delivery ? "Delivery" : "New order";
         string title;
         if (_orderType == OrderType.DineIn && _tableCode is not null)
         {
@@ -561,6 +567,12 @@ else
 
         await ResolveDineInDraftAsync();
 
+        // The order this screen is for is read before its draft is judged: a held order (a server draft) is edited and sent differently (ORD-003).
+        if (OrderId is { } routeOrderId && !_metadataLoaded)
+        {
+            await LoadActiveOrderMetadataAsync(routeOrderId);
+        }
+
         var draft = await Drafts.LoadAsync(CurrentDraftKey);
         if (draft is not null && IsFromAPreviousParty(draft))
         {
@@ -569,14 +581,27 @@ else
             draft = null;
         }
 
+        if (draft is not null && IsAppend && _metadataLoaded && draft.EditsHeldOrder != _editsHeldOrder)
+        {
+            // The order is not in the state this draft was written for (held on one side, already sent on the other): its items cannot be told
+            // apart from what is on the order, so it is dropped rather than sent twice.
+            await Drafts.TryRemoveAsync(draft.Key!, draft.PendingKey);
+            Toasts.Info("This order changed since these items were kept, so they were dropped.");
+            draft = null;
+        }
+
         if (draft is not null)
         {
             ApplyDraft(draft);
         }
-        else if (OrderId is { } appendOrderId)
+        else if (OrderId is not null)
         {
-            await LoadActiveOrderMetadataAsync(appendOrderId);
             _parcel = _orderType != OrderType.DineIn;
+        }
+
+        if (_editsHeldOrder && draft is null && _heldOrder is not null)
+        {
+            _cart.LoadOrder(_heldOrder);
         }
 
         SetTitle();
@@ -585,6 +610,23 @@ else
 
     private void ApplyOrderMetadata(OrderDetailDto order)
     {
+        var wasHeld = _editsHeldOrder;
+        _metadataLoaded = true;
+        _editsHeldOrder = order.Status == OrderStatus.Draft;
+        if (_editsHeldOrder)
+        {
+            _heldOrder = order;
+            _orderRowVersion ??= order.RowVersion;
+        }
+        else if (wasHeld)
+        {
+            // Sent from another device while this phone still had it: nothing here may be sent again.
+            _cart.Clear();
+            _itemsReplaced = false;
+            _ = PersistAsync();
+            Toasts.Info("This held order was sent from another device.");
+        }
+
         if (order.OrderType != 0)
         {
             _orderType = order.OrderType;
@@ -818,6 +860,7 @@ else
         }
 
         _needsReview = false; // the waiter has looked at it and changed it: it is theirs now
+        _itemsReplaced = false;
         _lastError = null;
         action();
         _ = PersistAsync();
@@ -963,6 +1006,7 @@ else
         DeliveryAddress = _deliveryAddress,
         DeliveryNotes = _deliveryNotes,
         NeedsReview = _needsReview,
+        EditsHeldOrder = _editsHeldOrder,
         PendingKind = _pendingKind,
         LastError = _lastError,
         OccupancyStamp = _draftStamp ??= _table?.OccupancyStamp,
@@ -974,12 +1018,126 @@ else
             ? $"Choose the portion again for {string.Join(", ", _cart.Lines.Where(l => l.NeedsPortionChoice).Select(l => l.DisplayName).Distinct())} before sending."
             : null;
 
+    // ---- a held order (a server draft) -----------------------------------------------------------------------------------
+    // Saved with ReplaceItems (the row version makes a concurrent edit a conflict) and sent with Submit. A Replace that succeeded is not
+    // repeated when only the Submit's answer was lost: the row version has moved on, so a second Replace would be refused.
+
+    private async Task<bool> ReplaceHeldItemsAsync(int orderId)
+    {
+        if (_itemsReplaced)
+        {
+            return true;
+        }
+
+        var replaced = await Api.ReplaceItemsAsync(orderId, new ReplaceOrderItemsRequest { Items = _cart.ToInputs(), RowVersion = _orderRowVersion ?? string.Empty });
+        if (replaced.Success && replaced.Data is { } order)
+        {
+            _orderRowVersion = order.RowVersion;
+            _itemsReplaced = true;
+            return true;
+        }
+
+        if (replaced.IsConflict)
+        {
+            // Another device changed the held order: keep the cart, take the order's current version, and let the waiter send again.
+            var current = await Api.GetOrderAsync(orderId);
+            if (current.Success && current.Data is { } now)
+            {
+                _orderRowVersion = now.RowVersion;
+            }
+
+            Toasts.Error(WaiterApi.ConflictMessage);
+        }
+        else if (replaced.IsTransient)
+        {
+            Toasts.Error("Not confirmed by the server. Your items are kept; try again when the connection is back.");
+        }
+        else
+        {
+            Toasts.Error(replaced.Message);
+        }
+
+        return false;
+    }
+
+    private async Task SaveHeldAsync()
+    {
+        _sending = true;
+        try
+        {
+            if (EffectiveOrderId is { } orderId && await ReplaceHeldItemsAsync(orderId))
+            {
+                await FinishHeldAsync(sent: false, _heldOrder?.OrderNumber ?? _activeOrderNumber ?? 0);
+            }
+        }
+        finally
+        {
+            _sending = false;
+        }
+    }
+
+    private async Task SendHeldAsync()
+    {
+        if (EffectiveOrderId is not { } orderId || !await ReplaceHeldItemsAsync(orderId))
+        {
+            return;
+        }
+
+        var submitted = await Api.SubmitOrderAsync(orderId);
+        if (submitted.Success && submitted.Data is { } sent)
+        {
+            await FinishHeldAsync(sent: true, sent.OrderNumber);
+        }
+        else if (submitted.IsTransient)
+        {
+            // The items are saved; only the answer to the Submit is missing. Sending again submits (the Replace is not repeated).
+            Toasts.Error("Not confirmed by the server. Your items are kept; try again when the connection is back.");
+        }
+        else
+        {
+            // Refused: most likely it is no longer a draft because another device sent it. Ask, instead of sending it a second time.
+            var now = await Api.GetOrderAsync(orderId);
+            if (now.Success && now.Data is { Status: not OrderStatus.Draft } already)
+            {
+                await FinishHeldAsync(sent: true, already.OrderNumber);
+            }
+            else
+            {
+                Toasts.Error(submitted.Message);
+            }
+        }
+    }
+
+    private async Task FinishHeldAsync(bool sent, int orderNumber)
+    {
+        if (sent)
+        {
+            await Favourites.RecordOrderedAsync(_cart.Lines.Select(l => l.MenuItemId));
+        }
+
+        var key = CurrentDraftKey;
+        _cart.Clear();
+        _review = false;
+        _itemsReplaced = false;
+        _editsHeldOrder = false;
+        await Drafts.RemoveAsync(key);
+        _storedKey = null;
+        Toasts.Success(sent ? $"Order #{orderNumber} sent to the kitchen." : $"Held order #{orderNumber} updated.");
+        Navigation.NavigateTo(sent && TableId.HasValue && _orderType == OrderType.DineIn ? $"tables/{TableId.Value}" : "my-orders");
+    }
+
     private async Task SaveDraftAndBackAsync()
     {
         if (UnresolvedPortionMessage() is { } portionMessage)
         {
             Toasts.Error(portionMessage.Replace("before sending", "before saving"));
             _review = false;
+            return;
+        }
+
+        if (_editsHeldOrder)
+        {
+            await SaveHeldAsync();
             return;
         }
 
@@ -1076,6 +1234,12 @@ else
         {
             _needsReview = false;
             _lastError = null;
+
+            if (_editsHeldOrder)
+            {
+                await SendHeldAsync();
+                return;
+            }
 
             // RT-002: a hold whose answer was lost is a different operation from this send. Ask what became of it first; its key is never reused.
             if (_pendingKey is { } holdKey && _pendingKind == PendingSendKind.Hold)

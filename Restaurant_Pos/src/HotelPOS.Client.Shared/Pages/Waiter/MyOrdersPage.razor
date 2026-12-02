@@ -286,7 +286,9 @@ else
         }
     }
 
-    private void Resume(OrderSummaryDto order) => Open(order);
+    // A held order (a server draft) opens in the builder, which edits it and sends it with Submit; the table page cannot send a draft (ORD-003).
+    private void Resume(OrderSummaryDto order) =>
+        Navigation.NavigateTo(order.TableId is { } tableId ? $"tables/{tableId}/order/{order.Id}/add" : $"orders/{order.Id}/add");
 
     // A finished order is no longer the table's current one, so it opens by its own id.
     private void OpenCompleted(OrderSummaryDto order) => Navigation.NavigateTo($"orders/{order.Id}");

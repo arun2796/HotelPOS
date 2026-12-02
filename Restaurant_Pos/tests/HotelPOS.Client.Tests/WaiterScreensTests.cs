@@ -688,7 +688,7 @@ public sealed partial class WaiterScreensTests : TestContext
         resumeBtn.Should().NotBeNull();
         await page.InvokeAsync(() => resumeBtn.Click());
 
-        Services.GetRequiredService<NavigationManager>().Uri.Should().EndWith("tables/8");
+        Services.GetRequiredService<NavigationManager>().Uri.Should().EndWith("tables/8/order/8/add", "Phase 6: a held order opens in the builder that sends it with Submit (ORD-003), not on the table page");
         await StopRealtimeAsync();
     }
 
