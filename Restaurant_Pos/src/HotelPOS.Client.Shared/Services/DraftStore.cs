@@ -97,6 +97,9 @@ public sealed record WebDraft
     /// <summary>The table's occupancy stamp when the draft was started (DRF-005); a different stamp later means a different party. Null on older drafts and for takeaway.</summary>
     public string? OccupancyStamp { get; init; }
 
+    /// <summary>Which operation <see cref="PendingKey"/> belongs to. Older drafts have none stored and read as a send.</summary>
+    public PendingSendKind PendingKind { get; init; } = PendingSendKind.Send;
+
     /// <summary>Why the last send was refused for good (shown in the draft list); the cart is kept.</summary>
     public string? LastError { get; init; }
 

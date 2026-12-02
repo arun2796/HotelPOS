@@ -62,6 +62,12 @@ public sealed record LocalDraft
     // Kept until the server gives a definitive answer, so a retry can never create a second order.
     public Guid? PendingKey { get; init; }
 
+    // The exact request of the unconfirmed send (JSON of CreateOrderRequest or AppendOrderItemsRequest), stored with its key before it leaves the
+    // terminal so a retry sends the identical body; and which operation the key belongs to (RT-002).
+    public string? PendingRequest { get; init; }
+    public bool PendingIsAppend { get; init; }
+    public PendingSendKind PendingKind { get; init; } = PendingSendKind.Send;
+
     // Why the last send was refused for good (shown in the draft list); the items are kept.
     public string? LastError { get; init; }
 

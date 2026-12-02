@@ -10,6 +10,9 @@ public interface IOrdersApi
 
     Task<ApiResult<OrderDetailDto>> GetAsync(int id, CancellationToken cancellationToken = default);
 
+    /// <summary>The order a send with this Idempotency-Key created or appended to (not found when the server never saw it): "did my send arrive?" (RT-001).</summary>
+    Task<ApiResult<OrderDetailDto>> GetByKeyAsync(Guid idempotencyKey, CancellationToken cancellationToken = default);
+
     Task<ApiResult<List<OrderSummaryDto>>> GetActiveAsync(CancellationToken cancellationToken = default);
 
     Task<ApiResult<OrderDetailDto>> ReplaceItemsAsync(int id, ReplaceOrderItemsRequest request, CancellationToken cancellationToken = default);
@@ -58,6 +61,9 @@ public sealed class OrdersApi : IOrdersApi
 
     public Task<ApiResult<OrderDetailDto>> GetAsync(int id, CancellationToken cancellationToken = default) =>
         _api.GetAsync<OrderDetailDto>($"api/orders/{id}", cancellationToken);
+
+    public Task<ApiResult<OrderDetailDto>> GetByKeyAsync(Guid idempotencyKey, CancellationToken cancellationToken = default) =>
+        _api.GetAsync<OrderDetailDto>($"api/orders/by-key/{idempotencyKey}", cancellationToken);
 
     public Task<ApiResult<List<OrderSummaryDto>>> GetActiveAsync(CancellationToken cancellationToken = default) =>
         _api.GetAsync<List<OrderSummaryDto>>("api/orders/active", cancellationToken);

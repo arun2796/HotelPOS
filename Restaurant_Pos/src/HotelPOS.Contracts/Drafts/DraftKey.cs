@@ -125,3 +125,13 @@ public static class DraftTerms
         };
     }
 }
+
+/// <summary>Which operation an unconfirmed send belongs to (RT-002): Hold and Send never share an idempotency key.</summary>
+public enum PendingSendKind
+{
+    /// <summary>The order is to be sent to the kitchen (Submit = true), or items are appended.</summary>
+    Send = 0,
+
+    /// <summary>The cart is being saved as a held order on the server (Submit = false).</summary>
+    Hold = 1,
+}
