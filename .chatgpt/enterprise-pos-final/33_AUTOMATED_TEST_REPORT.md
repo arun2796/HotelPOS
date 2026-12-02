@@ -206,3 +206,18 @@ Both earlier flaky tests passed in this run (made deterministic, see Task 9).
 ### Existing tests changed in Phase 5 (assertion follows the intended new behaviour; list for review)
 - T7, Api `TableChairOrderAcceptanceTests.Acceptance_SplitOrder_ByChairAndEqualShare_PreservesExactTotal`: the by-chair half is unchanged; the equal-share half used to expect 200 and three bills that add up, now expects 400 `USE_BILL_SPLIT` and that the order keeps its subtotal (the order split is no longer equal, BD-28); the cleanup no longer lists share children.
 - T3, Api `SeatGroupProductionApiTests.Unmerge_KeepsTheOrderAndItsHistory_ButNotWhenGuestsWouldNotFit`: a party of six on two joined tables of four now holds chairs on both, so the test releases the guests on the companion chairs (`POST api/orders/{id}/chairs/change`, reason Left) before the unmerge that used to succeed right after the guest count was lowered, and first asserts the unmerge is refused while they sit. Every other assertion (order, tickets, items untouched, guest-count refusal) is unchanged.
+
+## Phase 5 gate (end of Task 8, 2026-12-02)
+Build `dotnet build HotelPOS.sln`: **0 errors**, 2 warnings (the second, incremental run; the first run, kept as `p05-build-first-run-BG1002.log`, stopped on the known WPF design-time glitch BG1002 and was repeated after deleting `src/HotelPOS.Desktop/obj/Debug`). Each project run once, one after the other, `evidence/p05-*`:
+
+| Project | Passed | Failed | Skipped | Phase 4 gate |
+|---|---|---|---|---|
+| Domain | 680 | 0 | 0 | 661 |
+| Application | 500 | 0 | 0 | 441 |
+| Api | 275 | 0 | 0 | 270 |
+| Client | 327 | 0 | 0 | 319 |
+| Desktop | 570 | 0 | 2 | 562 |
+| **Total** | **2352** | **0** | **2** | **2253** |
+
+No hang. Existing tests changed in Phase 5: 2 (listed above). The authorization matrix gained 2 lines (read and accepted). One unrelated hub-timing test (`SecurityApiTests.DeactivatingDevice_...`) failed once in a whole-Api run during Task 7 and passed alone and in the gate run.
+Not run / not covered: Android device and desktop screenshots, performance, backfills with real data (Phase 41), multi-terminal Wi-Fi, printers, installers, APK. NOT VERIFIED.

@@ -3,6 +3,7 @@
 Branch `feature/enterprise-restaurant-pos-final` @ 6e770eb. Paths are relative to `Restaurant_Pos/src` unless prefixed `tests/`. No build or test run was done; every finding comes from reading the source. Claims in `.chatgpt/desktop-android-transformation/10_BUSINESS_FLOW_VERIFICATION.md` §6 ("AUTOMATED TEST VERIFIED") cover the happy paths only. None of the defects below is exercised by those tests.
 how
 > **Phase 4 status (2026-12-02):** FLR-003, 004, 008, 010, 011, 012, 017, 019, 020, 022, 024, 025 fixed; FLR-002 and FLR-018 part-fixed; FLR-016 part-fixed (merged-group move is Phase 5); FLR-001 was fixed in 2B. Details and remainders: 03 and 32. The findings below describe the code as audited, before Phase 4.
+> **Phase 5 status (2026-12-02):** FLR-005, 006, 009, 014, 015, 016, 021 fixed (FLR-007 completed with the consolidation preview); FLR-023 part-fixed (backfill SQL idempotent and tested on seeded rows, not on real data). The final rules are in `10_MERGED_TABLE_WORKFLOW.md`.
 
 ---
 

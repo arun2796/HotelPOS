@@ -232,3 +232,11 @@ Migrations: `Phase39_ChairLifecycle`, `Phase40_ReservationChairs` (needs the `bt
 | Contracts | New error code `USE_BILL_SPLIT` (400). |
 | Authorization matrix | No change. |
 
+### Phase 5 summary (gate)
+Migrations: `Phase41_TableGroups` (+ idempotent backfill), `Phase41_ServingTable`, `Phase41_Consolidations`, `Phase41_ShareLines` (+ backfill). New routes: `GET api/orders/consolidation-preview`,
+`POST api/orders/consolidate`; `POST api/orders/merge` deprecated (`Deprecation: true`, 410 next release); `POST api/tables/join` takes `overrideReservation`. New error codes (409 unless
+noted): `TABLE_HAS_OTHER_GUESTS`, `TABLE_GROUP_HAS_SEPARATE_ORDER`, `TABLE_RESERVED_SOON`, `USE_BILL_SPLIT` (400). New event: `TableGroupChanged` (no order id). New contract fields: `ChairRef`/`ChairRefs`,
+`OrderDetailDto.ChairLabels`, `OrderItemInput/Dto.ServingTableId`, `ServingTableCode` (item, ticket line, KOT line), `TableDto.TableGroupId/GroupTableCodes/IsGroupPrimary/GroupOrderNumber/MergedTableIds`.
+Behaviour: one TableGroup per party (unique open membership), join rules only in the domain, one shared order with chairs on every table, group ends with the party (BD-03), the equal
+split of an order is gone (BD-28). Authorization matrix +2 lines. Backfill SQL ran on empty tables and seeded rows only: **verify on a copy of real data in Phase 21**.
+Not done: Android order builder shows only the primary table chairs; the cancellations report lists chair numbers without their table.

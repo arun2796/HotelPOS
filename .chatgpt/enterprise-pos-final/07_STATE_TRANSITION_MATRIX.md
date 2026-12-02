@@ -145,6 +145,7 @@ Waitlist entry (flag `IsWaiting`, not an enum): waiting -> seated (`Seat`, assig
 | Order | `TransitionMatrixTests.OrderTransitions_MatchTheDocumentedMatrix` (121 pairs) | pinned |
 | Kitchen ticket | `TransitionMatrixTests.KitchenTransitions_MatchTheDocumentedMatrix` (36 pairs) | pinned |
 | Table (order-derived part) | `TableOccupancyTests` (Domain), `Floor.TableOccupancyTests` (Application) | pinned by example |
+| Table group | `TableGroupTests` (Domain, 19), `TableGroupCommandTests` (Application, 21) | pinned by example |
 | Bill, Payment, CashShift, Chair, Reservation, Waitlist | existing behaviour tests in `Billing/BillTests`, `Cash/CashShiftTests`, `Floor/*` | documented from code; per-pair pinning deferred |
 
 ## Discrepancies found while documenting
@@ -152,3 +153,17 @@ Waitlist entry (flag `IsWaiting`, not an enum): waiting -> seated (`Seat`, assig
 - `OrderStateMachine` allows Billed -> Cancelled but `CanCancel` says Billed is NotCancellable; no API path reaches it (harmless, kept).
 - Order `Close` (Paid -> Completed) has three callers: BillWorkflow (settle with no open ticket), CloseBill, KitchenSync (last ticket finishes after payment).
 - The kitchen "Accepted" state is dead weight since Phase 3 Task 2: nothing moves to it, it stays for persisted rows (movable to Preparing, Ready, Cancelled; shown in the Preparing column from Task 5).
+
+## 8. Table group (`TableGroupStatus` 1-2, added in Phase 5)
+
+Active=1, Closed=2 (`Domain/Floor/TableGroup.cs`). Pinned by example in `tests/HotelPOS.Domain.Tests/Floor/TableGroupTests.cs` (19 cases).
+
+| From | To | Method | When |
+|---|---|---|---|
+| (new) | Active | `TableGroup.Open(primary)` | first join; the primary must be active, not out of service, cleaning, billing, paid-and-seated or part of another group |
+| Active | Active | `Join(table)` / `Remove(table)` | membership changes (rules in `10_MERGED_TABLE_WORKFLOW.md` section 2); a repeated join is a no-op |
+| Active | Closed | `Close` | the party left (primary Available after the chairs of every table were released and cleaned) or the last companion was removed (BD-03) |
+| Closed | -- | terminal | a table of a closed group may open a new group; the closed rows stay as history |
+
+Membership rows (`TableGroupMembers`): open (`LeftAtUtc` null) -> left; a table has at most one open row (unique index). The group never changes `TableStatus`
+by itself: `TableOccupancy` stays the single writer (a primary counts the chairs of its members; a member table keeps the status Occupied while joined).

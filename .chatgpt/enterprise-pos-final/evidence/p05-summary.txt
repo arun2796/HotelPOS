@@ -1,0 +1,23 @@
+Phase 5 gate (2026-12-02) - Merged tables and cross-table orders. Branch feature/enterprise-restaurant-pos-final (not pushed).
+Build: dotnet build HotelPOS.sln -> 0 errors, 2 warnings (p05-build.log; an incremental build after the first run, so only the changed projects warn).
+  The first full build (p05-build-first-run-BG1002.log) stopped with the known WPF design-time glitch BG1002 (five *.baml files not found, no CS error);
+  src/HotelPOS.Desktop/obj/Debug was deleted and the build re-run clean, as in docs/00.
+Tests, each project run on its own, one after the other, --no-build:
+
+Project       Passed  Failed  Skipped  Phase 4 gate   now vs Phase 4
+Domain          680      0       0         661          +19
+Application     500      0       0         441          +59
+Api             275      0       0         270           +5
+Client          327      0       0         319           +8
+Desktop         570      0       2         562 (+2)      +8
+Total          2352      0       2        2253          +99
+
+New tests (99): Domain TableGroupTests 19; Application TableGroupPersistenceTests 4, TableGroupCommandTests 21, JoinedTableOrderTests 11,
+JoinedTableSettlementTests 6, ConsolidationTests 8, JoinedTableFloorTests 4, EqualShareTests 5 (=59); Api TableGroupApiTests 3, ConsolidationApiTests 2;
+Client WaiterScreensTests.JoinedTables 8 (ChairPicker 3, TicketCard 1, Combine orders 3, TableCard badge 1); Desktop JoinedTableChairsTests 3, CombineOrdersTests 3,
+EscPosRendererTests KOT grouping 1, KitchenDisplayViewModelTests serving table 1.
+Existing tests changed: 2 (Api SeatGroupProductionApiTests.Unmerge_KeepsTheOrderAndItsHistory_..., Api TableChairOrderAcceptanceTests.Acceptance_SplitOrder_ByChairAndEqualShare_...; both listed in 33).
+No hang or render-host timeout (Desktop 5 m 18 s, Application 11 m 44 s). One unrelated hub-timing test (SecurityApiTests.DeactivatingDevice_...) failed once in a Task 7 whole-Api run under load and passed alone and in the gate run.
+Not run / not verified: Android device, desktop screenshots, performance, thermal printer, clean-VM install, multi-terminal Wi-Fi, installers, APK;
+the Phase 41 backfill SQL (TableGroups, ShareLines) ran on empty tables and seeded rows only (evidence/p05-backfill-unresolved.txt is from seeded rows).
+Per-task evidence: p05-task1-tests.txt .. p05-task7-tests.txt; commits 87f64bd e79c81d 88fb148 17d4a54 8a55a4b e84c306 69203c7.
