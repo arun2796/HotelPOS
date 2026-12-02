@@ -221,3 +221,38 @@ Build `dotnet build HotelPOS.sln`: **0 errors**, 2 warnings (the second, increme
 
 No hang. Existing tests changed in Phase 5: 2 (listed above). The authorization matrix gained 2 lines (read and accepted). One unrelated hub-timing test (`SecurityApiTests.DeactivatingDevice_...`) failed once in a whole-Api run during Task 7 and passed alone and in the gate run.
 Not run / not covered: Android device and desktop screenshots, performance, backfills with real data (Phase 41), multi-terminal Wi-Fi, printers, installers, APK. NOT VERIFIED.
+
+## Phase 6 (orders, drafts, supplemental ordering, 2026-12-02)
+
+### Tests added
+| Area | Tests (project) | Red first? |
+|---|---|---|
+| Task 3 server (ORD-009/010) | Application: idempotent submit, retry of a lost append race, `AppendConflictDto` tests | Seen red at runtime before the code (the retry-race test failed with a real lost race). `Submit_WithoutAKey_StillWorks` and `ConflictRetry_DoesNotRunAnUnkeyedCommandAgain...` pass before and after on purpose |
+| Task 4 server (ORD-008, SEC-004, AO3) | Application `AppendRulesTests` 14, 9 in `BillingTests`; Domain `SupplementalOrderTests`, `ChairResumeTests` (+13); Api `OrderAppendRulesApiTests` 4 | 11 Application tests red before the handlers; Domain tests compile-red then passing; Api append test shown red by a temporary change to the middleware list; **`Supplemental_NeedsAKey_...` never seen red** |
+| Task 7 (AO4) | Application concurrency and ownership matrix | All green on first run (behaviour came from Tasks 3/4); the two concurrency tests were shown red by switching the retry off; **`AppendAndCancelAtOnce...` and `AppendAndRequestBillAtOnce...` never seen red**, timing based, may not collide on every run |
+| Tasks 1, 2 (drafts) | Client `DraftIdentityTests` 12, `WaiterDraftIdentityScreensTests` 7, `WaiterStaleDraftScreensTests` 6; Desktop `LocalDraftIdentityTests` 9, `OrderBuilderViewModelTests` identity 6 + stale 5; Application `OccupancyStampTests` 2 | Store and stale tests: compile-red only. **Android builder page tests of Task 1 (`WaiterDraftIdentityScreensTests`) written after the code**; sensitivity checked by one mutation, the rest not mutation-checked |
+| Task 3 clients (RT-002, DRF-006) | Client `WaiterPendingDraftScreensTests` 9; Desktop pending 7, `DraftListViewModelTests` 6 | Android: 9 seen red at runtime against the Task 2 source; desktop: compile-red only |
+| Task 5 (DRF-003, ORD-003) | Client `WaiterHeldOrderScreensTests` 6; Desktop held 3 | Android: 6 seen red against the Task 3 source (implementation reverted for the check); **Desktop `HeldOrderTests` pin behaviour that already existed, never red** |
+| Merge step and Task 6 (ORD-008/009/010, AO1, AO2) | Client and Desktop tests of refusals, Review & resend, withdraw, supplemental, keyed submit and the "Already ordered" workspace (see 64185af, 1b8ac13); Application `ThreeAppends_ProduceKot001_002_003_AndOneOutstandingBill` | Not recorded as seen red by the previous agent; treat as written with or after the code |
+
+### Existing tests changed in Phase 6 (assertion follows the intended new behaviour; list for review)
+- Application `BillingTests.RequestBill_SnapshotsTheLines_LocksTheOrder_AndTellsTheCounter` and `OrderTests.Append_CreatesTheNextBatch_ButNotOnceABillWasRequested`: one assertion each, `ORDER_LOCKED` -> `WITHDRAW_BILL_FIRST` (AO3, on purpose).
+- Application `Support/TestDoubles.cs` (`TestCurrentUser`): per-flow user (`UseUserInThisFlow`), nothing changes for other tests.
+- Api `authorization-matrix.txt`: +2 intended lines (`withdraw-bill`, `supplemental`).
+- Client `DraftAndDeviceTests` (3: keyed `DraftKey` instead of a table number), `WaiterScreensTests` (4 tests read the stored draft through the keyed slot; the unconfirmed-send slot test compares key, request and lines instead of raw JSON because migration rewrites the seeded legacy record; two `NotContain(StartsWith("hotelpos.draft."))` widened to `"hotelpos.draft"`; `MyOrders_HeldTab_ShowsDrafts_AndResumeOpensTableOrder` expects `tables/8/order/8/add`, was `tables/8`).
+- Desktop `OrderBuilderTests` (`Exists(5)` -> `HasDraftForTable`, `Load(5)` -> keyed, the guarded-slot test uses a takeaway key) and `OrderBuilderPortionTests` (two seeded drafts got a `Key`).
+- Merge step (`64185af`): Client `WaiterScreensTests` theory rows for a BillRequested and a Paid order now expect the actions `withdraw-bill` and `add-supplemental` (were "": the intended new actions); Desktop `HeldOrderTests` (4 mock lines) and `PendingDraftTests` (1) follow the new `IOrdersApi.SubmitAsync(id, key, ct)` signature, same assertions.
+- No assertion was deleted or weakened. Two merged-tree Client tests failed in the first run and were fixed in production code (`38fa9c6`), not in the tests: `WebTokenContractTests.RazorFiles_UseTokensNotHexLiterals`, `WaiterScreensTests.Details_OpenedByOrderId_ReadsTheOrderFirst_ThenItsTable_AndGoesBackToMyOrders`.
+
+## Phase 6 gate (2026-12-02): build + affected tests only
+**The full five-project suite was NOT run, by owner decision.** Build `dotnet build HotelPOS.sln` on the merged tree: 0 errors, 2 warnings (`evidence/p06-build.log`).
+
+| Project | Passed | Failed | Skipped | Phase 5 gate | Where seen |
+|---|---|---|---|---|---|
+| Domain | 693 | 0 | 0 | 680 | Track A branch (`p06a-test-Domain.log`) |
+| Application | 523 | 0 | 0 | 500 | Track A branch (`p06a-test-Application.log`); merged tree filtered sanity 44 passed (`p06-test-Application-filtered.log`) |
+| Api | 279 | 0 | 0 | 275 | Track A branch (`p06a-test-Api.log`) |
+| Client | 376 | 0 | 0 | 327 | merged tree, full run (`p06-test-Client.log`); first run 374 passed, 2 failed (`p06-test-Client-first-run-2-failed.log`) |
+| Desktop | 617 | 0 | 2 | 570 | merged tree, full run (`p06-test-Desktop.log`), 2 m 17 s, no hang |
+
+Not run / not covered: Domain, Application (full) and Api on the merged tree in one run (the merge changed no server file); Android device and desktop screenshots; backfills with real data; real old drafts; multi-terminal Wi-Fi; printers; installers; APK. NOT VERIFIED.

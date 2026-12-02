@@ -1,0 +1,142 @@
+﻿Test run for C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Client.Tests\bin\Debug\net10.0\HotelPOS.Client.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+dotnet : [xUnit.net 00:00:03.98]     HotelPOS.Client.Tests.WebTokenContractTests.RazorFiles_UseTokensNotHexLiterals 
+[FAIL]
+At line:1 char:429
++ ... \evidence"; dotnet test tests\HotelPOS.Client.Tests --no-build 2>&1 | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([xUnit.net 00:0...Literals [FAIL]:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  Failed HotelPOS.Client.Tests.WebTokenContractTests.RazorFiles_UseTokensNotHexLiterals [1 s]
+  Error Message:
+   Expected offenders to be empty because pages must use var(--token) so both themes stay consistent, but found at least one item {"Pages\Waiter\OrderBuilderPage.razor"}.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Execution.GivenSelector`1.FailWith(String message, Object[] args)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.BeEmpty(String because, Object[] becauseArgs)
+   at HotelPOS.Client.Tests.WebTokenContractTests.RazorFiles_UseTokensNotHexLiterals() in C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Client.Tests\WebTokenContractTests.cs:line 113
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.RuntimeMethodInfo.Invoke(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+[xUnit.net 00:00:21.67]     
+HotelPOS.Client.Tests.WaiterScreensTests.Details_OpenedByOrderId_ReadsTheOrderFirst_ThenItsTable_AndGoesBackToMyOrders 
+[FAIL]
+  Failed HotelPOS.Client.Tests.WaiterScreensTests.Details_OpenedByOrderId_ReadsTheOrderFirst_ThenItsTable_AndGoesBackToMyOrders [2 s]
+  Error Message:
+   Expected page.FindAll("[data-action]") to be empty because a paid order on a free table offers nothing: no new order from here, nothing to release, but found at least one item AngleSharp.Html.Dom.HtmlButtonElement
+    {
+        AccessKey = "", 
+        AccessKeyLabel = "", 
+        AssignedSlot = <null>, 
+        Autofocus = False, 
+        BaseUri = "about:blank", 
+        BaseUrl = about:blank, 
+        ChildElementCount = 3, 
+        Children = AngleSharp.Html.Dom.HtmlSpanElement
+            {
+                AccessKey = "", 
+                AccessKeyLabel = "", 
+                AssignedSlot = <null>, 
+                BaseUri = "about:blank", 
+                BaseUrl = about:blank, 
+                ChildElementCount = 1, 
+                Children = AngleSharp.Svg.Dom.SvgSvgElement
+                    {
+                        AssignedSlot = 
+                    Maximum recursion depth of 5 was reached.  Increase MaxDepth on AssertionScope or AssertionOptions to get more details.
+                    , 
+                        BaseUri = 
+                    Maximum recursion depth of 5 was reached.  Increase MaxDepth on AssertionScope or AssertionOptions to get more details.
+                    , 
+                        BaseUrl = 
+                    Maximum recursion depth of 5 was reached.  Increase MaxDepth on AssertionScope or AssertionOptions to get more details.
+                    , 
+                        ChildElementCount = 
+                    Maximum recursion depth of 5 was reached.  Increase MaxDepth on AssertionScope or AssertionOptions to get more details.
+                    , 
+                        Children = 
+                    Maximum recursion depth of 5 was reached.  Increase MaxDepth on AssertionScope or AssertionOptions to get more details.
+                    , 
+                        ClassList = 
+                    Maximum recursion depth of 5 was reached.  Increase MaxDepth on AssertionScope or AssertionOptions to get more details.
+                    , 
+                        ClassName = 
+                    Maximum recursion depth of 5 was reached.  Increase MaxDepth on AssertionScope or AssertionOptions to get more details.
+                    , 
+                        FirstElementChild = 
+                    Maximum recursion depth of 5 was reached.  Increase MaxDepth on AssertionScope or AssertionOptions to get more details.
+                    , 
+                        Flags = 
+                    Maximum recursion depth of 5 was reached.  Increase MaxDepth on AssertionScope or AssertionOptions to get more details.
+                    , 
+                        GivenNamespaceUri = 
+                    Maximum recursion depth of 5 was reached.  Increase MaxDepth on AssertionScope or AssertionOptions to get more details.
+                    , 
+                        HasChildNodes = 
+                    Maximum recursion depth of 5 was reached.  Increase MaxDepth on AssertionScope or AssertionOptions to get more details.
+                    , 
+                        Id = 
+                    Maximum recursion depth of 5 was reached.  Increase MaxDepth on AssertionScope or AssertionOptions to get more details.
+                    , 
+                        InnerHtml = 
+                    Maximum recursion depth of 5 was reached.  Increase MaxDepth on AssertionScope or AssertionOptions to get more details.
+                    , 
+                        IsFocused = 
+                    Maximum recursion depth of 5 was reached.  Increase MaxDepth on AssertionScope or AssertionOptions to get more details.
+                    , 
+                        LastElementChild = 
+                    Maximum recursion depth of 5 was reached.  Increase MaxDepth on AssertionScope or AssertionOptions to get more details.
+                    , 
+                        LocalName = 
+                    Maximum recursion depth of 5 was reached.  Increase MaxDepth on AssertionScope or AssertionOptions to get more details.
+                    , 
+                        NamespaceUri = 
+                    Maximum recursion depth of 5 was reached.  Increase MaxDepth on AssertionScope or AssertionOptions to get more details.
+                    , 
+                        NextElementSibling = 
+                    Maximum recursion depth of 5 was reached.  Increase MaxDepth on AssertionScope or AssertionOptions to get more details.
+                    , 
+                        NodeName = 
+                    Maximum recursion depth of 5 was reached.  Increase MaxDepth on AssertionScope or AssertionOptions to get more details.
+                    , 
+                        NodeType = 
+                    Maximum recursion depth of 5 was reached.  Increase MaxDepth on AssertionScope or AssertionOptions to get more details.
+                    , 
+                        NodeValue = 
+                    Maximum recursion depth of 5 was reached.  Increase MaxDepth on AssertionScope or AssertionOptions to get more details.
+                    , 
+                        OuterHtml = 
+                    Maximum recursion depth of 5 was reached.  Increase MaxDepth on AssertionScope or AssertionOptions to get more details.
+                    , 
+                        ParentElement = {Cyclic reference to type AngleSharp.Html.Dom.HtmlSpanElement detected}, 
+                        Prefix = 
+                    Maximum recursion depth of 5 was reached.  Increase MaxDepth on AssertionScope or AssertionOptions to get more details.
+                    , 
+                        PreviousElementSibling = 
+                    Maximum recursion depth of 5 was reached.  Increase MaxDepth on AssertionScope or AssertionOptions to get more details.
+                    , 
+                        ShadowRoot = 
+                    Maximum recursion depth of 5 was reached.  Increase MaxDepth on AssertionScope or AssertionOptions to get more details.
+                    , 
+                        Slot = 
+                    Maximum recursion depth of 5 was reached.  Increase MaxDepth on AssertionScope or AssertionOptions to get more details.
+                    , 
+                        SourceReference = 
+                    Maximum recursion depth of 5 was reached.  Increase MaxDepth on AssertionScope or AssertionOptions to get more details.
+
+(Output has exceeded the maximum of 100 lines. Increase FormattingOptions.MaxLines on AssertionScope or AssertionOptions to include more lines.)
+                    , .
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.GivenSelector`1.FailWith(String message, Object[] args)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.BeEmpty(String because, Object[] becauseArgs)
+   at HotelPOS.Client.Tests.WaiterScreensTests.Details_OpenedByOrderId_ReadsTheOrderFirst_ThenItsTable_AndGoesBackToMyOrders() in C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Client.Tests\WaiterScreensTests.cs:line 1222
+--- End of stack trace from previous location ---
+
+Failed!  - Failed:     2, Passed:   374, Skipped:     0, Total:   376, Duration: 3 m 54 s - HotelPOS.Client.Tests.dll (net10.0)

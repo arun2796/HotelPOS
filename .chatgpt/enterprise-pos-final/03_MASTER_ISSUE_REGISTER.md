@@ -53,20 +53,20 @@ collapse to 6 distinct defects. Phase column = plan in 30.
 | FLR-016 | P2 | MoveOrder leaves merged companions on an empty primary | 5 | Fixed (5-T4: a party holding chairs on joined tables is not moved until they are released; the group ends with the table it leaves) |
 | FLR-021 | P2 | Join/merge ignores reservations on the companion | 5 | Fixed (5-T2: TABLE_RESERVED_SOON, manager override) |
 | FLR-023 | P3 | Migration backfill risks (partly UNCONFIRMED) | 5 | Part-fixed (5-T1/T7: idempotent backfills tested on seeded rows; real-data check in Phase 21) |
-| DRF-001 | P1 | One draft slot per table + one shared takeaway + one shared delivery | 6 | Open |
-| DRF-003 | P1 | Android cannot resume/edit/send a server-held draft (= ORD-003) | 6 | Open |
-| ORD-003 | P1 | Android sends server drafts through Append; server refuses | 6 | Open |
-| DRF-004 | P2 | Drafts not scoped to signed-in user; survive sign-out | 6 | Open |
-| DRF-005 | P2 | Stale draft restored for the next party at the same table | 6 | Open |
-| DRF-006 | P2 | Pending-uncertain sends shown as "unsent" | 6 | Open |
-| DRF-007 | P3 | Table route saves draft under one id, loads under another | 6 | Open |
+| DRF-001 | P1 | One draft slot per table + one shared takeaway + one shared delivery | 6 | Fixed (6-T1) |
+| DRF-003 | P1 | Android cannot resume/edit/send a server-held draft (= ORD-003) | 6 | Fixed (6-T5) |
+| ORD-003 | P1 | Android sends server drafts through Append; server refuses | 6 | Fixed (6-T5) |
+| DRF-004 | P2 | Drafts not scoped to signed-in user; survive sign-out | 6 | Fixed (6-T1; sign-out hides, does not delete) |
+| DRF-005 | P2 | Stale draft restored for the next party at the same table | 6 | Fixed (6-T2) |
+| DRF-006 | P2 | Pending-uncertain sends shown as "unsent" | 6 | Fixed (6-T3) |
+| DRF-007 | P3 | Table route saves draft under one id, loads under another | 6 | Fixed (6-T1) |
 | ORD-007 | P2 | No qty reduction / modifier / note correction after submit (AmendOrderItemCommand) | 8 | Open |
-| ORD-008 | P2 | No supplemental bill / withdraw path for append after bill request or payment | 6 | Open |
-| ORD-009 | P3 | `/orders/{id}/submit` not [Idempotent] | 6 | Open |
-| ORD-010 | P3 | Append loser gets generic conflict; cart must be resent by hand | 6 | Open |
-| RT-002 | P2 | Android hold and send share one pending key | 6 | Open |
-| RT-010 | P3 | Android drafts lose order type/delivery details (→ DRF-001) | 6 | Open |
-| SEC-004 | P2 | Order edit lock enforced only on append | 6 | Open |
+| ORD-008 | P2 | No supplemental bill / withdraw path for append after bill request or payment | 6 | Fixed (6-T4 server, 6-merge clients) |
+| ORD-009 | P3 | `/orders/{id}/submit` not [Idempotent] | 6 | Fixed (6-T3 server, key optional; 6-merge clients send it) |
+| ORD-010 | P3 | Append loser gets generic conflict; cart must be resent by hand | 6 | Fixed (6-T3 server, 6-merge Review & resend) |
+| RT-002 | P2 | Android hold and send share one pending key | 6 | Fixed (6-T3) |
+| RT-010 | P3 | Android drafts lose order type/delivery details (→ DRF-001) | 6 | Fixed (6-T1) |
+| SEC-004 | P2 | Order edit lock enforced only on append | 6 | Fixed (6-T4) |
 | KIT-003 | P1 | `/orders/{id}/serve` bypasses pickup authz (Admin/Cashier, all tickets) | 8 | Open |
 | SEC-005 | P2 | Any waiter can pick up any waiter's ticket | 8 | Open |
 | KIT-005 | P2 | Recall: single tap, no reason/authz, waiter not told | 8 | Open |
@@ -167,7 +167,7 @@ collapse to 6 distinct defects. Phase column = plan in 30.
 
 ## Requirement gaps without a defect ID (features to build)
 Tracked as checklist items in 31: WT2 waiter dashboard sections (My Tables by ownership, pending pickups, held,
-drafts); MT3 joined-table floor visuals; MT5 per-item serving location; AO2 ordering workspace "existing vs new"
+drafts); MT3 joined-table floor visuals; MT5 per-item serving location (done Phase 5); AO2 ordering workspace "existing vs new" (done Phase 6 T6)
 panel; CA1/CA3 cashier destinations + three-panel layout; KT2 KDS fields; PS2 till vouchers/handover UI; RP1 chair
 occupancy, table turnover, wastage, outstanding reports; PF1 performance baseline harness; SC1 scenario matrix +
 full-day simulation; UX9 semantic states Cleaning / Partially paid / Out of service.

@@ -56,7 +56,8 @@ Tick only with evidence (commit id + test name or evidence file). `[~]` = in pro
 - [x] T8 Phase gate - build 0 errors; Domain 680, Application 500, Api 275, Client 327, Desktop 570 (+2 skipped) = 2352 passed, 0 failed (evidence/p05-*); 03, 07 (section 8), 08 (S-MERGE-01..13), 09, 10 (new), 28, 31, 32, 33, 39 updated. Phase 5 complete; resume at Phase 6 (plans/P06_ORDERS_DRAFTS.md)
 
 ## Phase 6 — Orders/drafts (`plans/P06_ORDERS_DRAFTS.md`)
-- [ ] T1 draft identity · [ ] T2 stale drafts · [ ] T3 pending sends · [ ] T4 append rules/withdraw/supplemental · [ ] T5 held orders · [ ] T6 workspace existing vs new · [ ] T7 concurrency · [ ] T8 gate
+- [x] T1 draft identity `c838c92` · [x] T2 stale drafts `4958336` · [x] T3 pending sends `4860b50` (server) + `cb8c3f1` (clients) + `64185af` (keyed submit, Review & resend) · [x] T4 append rules/withdraw/supplemental `038d6b4` (server) + `64185af` + `38fa9c6` (clients) · [x] T5 held orders `bc1fa16` · [x] T6 workspace existing vs new `1b8ac13` · [x] T7 concurrency `80982f9`
+- [x] T8 Phase gate - **build + affected tests only; the full five-project suite was NOT run (owner decision)**. See evidence/p06-summary.txt. Merges `4fe7250`, `52c2f88`; notes 03, 07, 08, 28, 32, 33, 39 updated. Phase 6 complete in code; not verified on a device or screenshot; resume at Phase 7.
 
 ## Phases 7–22 (write plan file at phase start from the brief in 30)
 - [ ] 7 Waiter workflow
