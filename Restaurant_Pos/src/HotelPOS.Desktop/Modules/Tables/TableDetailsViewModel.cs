@@ -20,6 +20,9 @@ using HotelPOS.Desktop.Services.Ui;
 
 namespace HotelPOS.Desktop.Modules.Tables;
 
+// One order that can be combined into the open one; the text carries a tick once it is picked.
+public sealed record CombineChoiceViewModel(int OrderId, string Text, bool IsPicked);
+
 public sealed record OrderBatchViewModel(string Title, IReadOnlyList<OrderLineViewModel> Lines);
 
 // One customer group seated at the table: Bill A · chairs 1,2 · #1010 · waiter. OrderId is null for another waiter's group.
@@ -276,6 +279,177 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
     private IReadOnlyList<TableTileViewModel> _mergeChoices = Array.Empty<TableTileViewModel>();
 
     public bool HasMergeChoices => MergeChoices.Count > 0;
+
+    // ---- Combine orders (Phase 5, MT7): pick other active orders, read what would happen, confirm with a reason ----
+
+    public bool ShowCombine => _canTakeOrders && Order is { CanModify: true } order
+        && order.Status is OrderStatus.Submitted or OrderStatus.Accepted or OrderStatus.Preparing or OrderStatus.Ready or OrderStatus.Served;
+
+    [ObservableProperty]
+    private bool _isCombineOpen;
+
+    [ObservableProperty]
+    private IReadOnlyList<CombineChoiceViewModel> _combineChoices = Array.Empty<CombineChoiceViewModel>();
+
+    [ObservableProperty]
+    private string _combinePreviewText = string.Empty;
+
+    [ObservableProperty]
+    private IReadOnlyList<string> _combineWarnings = Array.Empty<string>();
+
+    [ObservableProperty]
+    private string? _combineBlockedReason;
+
+    [ObservableProperty]
+    private string _combineReason = "Customers joined the party";
+
+    private ConsolidationPreviewDto? _combinePreview;
+    private readonly HashSet<int> _combinePicked = new();
+    private List<OrderSummaryDto> _combineCandidates = new();
+
+    public bool HasCombineWarnings => CombineWarnings.Count > 0;
+
+    public bool HasCombineBlockedReason => !string.IsNullOrEmpty(CombineBlockedReason);
+
+    public bool CanConfirmCombine => !IsBusy && _combinePreview is { CanConsolidate: true } && !string.IsNullOrWhiteSpace(CombineReason);
+
+    partial void OnCombineReasonChanged(string value) => RefreshCombine();
+
+    partial void OnCombineWarningsChanged(IReadOnlyList<string> value) => OnPropertyChanged(nameof(HasCombineWarnings));
+
+    partial void OnCombineBlockedReasonChanged(string? value) => OnPropertyChanged(nameof(HasCombineBlockedReason));
+
+    private void RefreshCombine()
+    {
+        OnPropertyChanged(nameof(CanConfirmCombine));
+        ConfirmCombineCommand.NotifyCanExecuteChanged();
+    }
+
+    private void ResetCombinePreview()
+    {
+        _combinePreview = null;
+        CombinePreviewText = string.Empty;
+        CombineWarnings = Array.Empty<string>();
+        CombineBlockedReason = null;
+        RefreshCombine();
+    }
+
+    private void RebuildCombineChoices() =>
+        CombineChoices = _combineCandidates
+            .Select(o => new CombineChoiceViewModel(o.Id, $"{(_combinePicked.Contains(o.Id) ? "✓ " : string.Empty)}#{o.OrderNumber} · {o.TableCode}{(string.IsNullOrWhiteSpace(o.BillLetter) ? string.Empty : $" · Bill {o.BillLetter}")} · {Plural.Count(o.GuestCount, "guest")}", _combinePicked.Contains(o.Id)))
+            .ToList();
+
+    [RelayCommand]
+    private async Task CombineAsync()
+    {
+        var order = Order;
+        if (order is null)
+        {
+            return;
+        }
+
+        _combinePicked.Clear();
+        ResetCombinePreview();
+        await ExecuteAsync(async () =>
+        {
+            var active = await _ordersApi.GetActiveAsync();
+            if (!active.Success || active.Data is null)
+            {
+                ErrorMessage = ApiFailures.Describe(active);
+                return;
+            }
+
+            // Orders still being worked on (no drafts, nothing at the bill): the same ones the server accepts.
+            _combineCandidates = active.Data
+                .Where(o => o.Id != order.Id && o.Status is not (OrderStatus.Draft or OrderStatus.BillRequested or OrderStatus.Billed or OrderStatus.Paid or OrderStatus.Completed or OrderStatus.Cancelled))
+                .OrderBy(o => o.OrderNumber)
+                .ToList();
+            RebuildCombineChoices();
+            IsCombineOpen = true;
+        });
+    }
+
+    [RelayCommand]
+    private async Task TogglePickAsync(CombineChoiceViewModel? choice)
+    {
+        var order = Order;
+        if (choice is null || order is null)
+        {
+            return;
+        }
+
+        if (!_combinePicked.Add(choice.OrderId))
+        {
+            _combinePicked.Remove(choice.OrderId);
+        }
+
+        RebuildCombineChoices();
+        ResetCombinePreview();
+        if (_combinePicked.Count == 0)
+        {
+            return;
+        }
+
+        await ExecuteAsync(async () =>
+        {
+            var result = await _ordersApi.GetConsolidationPreviewAsync(order.Id, _combinePicked.OrderBy(i => i).ToList());
+            if (!result.Success || result.Data is not { } preview)
+            {
+                ErrorMessage = ApiFailures.Describe(result);
+                return;
+            }
+
+            _combinePreview = preview;
+            CombineBlockedReason = preview.CanConsolidate ? null : preview.BlockedReason;
+            CombineWarnings = preview.Warnings;
+            CombinePreviewText = preview.CanConsolidate
+                ? $"{Plural.Count(preview.LinesMoved, "line")} ({Plural.Count(preview.QuantityMoved, "dish")}) move into #{preview.TargetOrderNumber} · {Plural.Count(preview.Tickets.Count, "kitchen ticket")} keep their numbers · {Plural.Count(preview.GuestsAfter, "guest")} after · from {string.Join(", ", preview.Sources.Select(s => $"#{s.OrderNumber} ({s.TableCode})"))}"
+                : string.Empty;
+        });
+        RefreshCombine();
+    }
+
+    [RelayCommand(CanExecute = nameof(CanConfirmCombine))]
+    private async Task ConfirmCombineAsync()
+    {
+        var order = Order;
+        if (order is null || _combinePreview is not { CanConsolidate: true } preview || !CanConfirmCombine)
+        {
+            return;
+        }
+
+        var request = new ConsolidateOrdersRequest
+        {
+            TargetOrderId = order.Id,
+            SourceOrderIds = _combinePicked.OrderBy(i => i).ToList(),
+            RowVersions = preview.RowVersions,
+            Reason = CombineReason.Trim(),
+        };
+        await ExecuteAsync(async () =>
+        {
+            var result = await _ordersApi.ConsolidateAsync(request, Guid.NewGuid());
+            if (result.Success)
+            {
+                _notifications.Success($"Orders combined into #{order.OrderNumber}.");
+                IsCombineOpen = false;
+                ResetCombinePreview();
+                await _refreshMap();
+            }
+            else
+            {
+                ErrorMessage = ApiFailures.Describe(result);
+            }
+        });
+        await ReloadOrderAsync();
+    }
+
+    [RelayCommand]
+    private void CancelCombine()
+    {
+        IsCombineOpen = false;
+        _combinePicked.Clear();
+        ResetCombinePreview();
+    }
 
     public bool ShowOpenOrder => Order is { Status: OrderStatus.Draft, CanModify: true };
 
@@ -982,7 +1156,7 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
         SeatReservationCommand.NotifyCanExecuteChanged();
         ServeCommand.NotifyCanExecuteChanged();
         RequestBillCommand.NotifyCanExecuteChanged();
-        foreach (var name in new[] { nameof(ShowSeatReservation), nameof(ShowServe), nameof(ShowRequestBill), nameof(ShowOccupy), nameof(ShowRelease), nameof(ShowMerge), nameof(ShowUnmerge), nameof(ShowNewOrder), nameof(ShowOpenOrder), nameof(ShowAddItems), nameof(ShowCancelOrder), nameof(NewOrderText), nameof(ShowMarkDeparted), nameof(ShowReleaseChair), nameof(ShowCleanChairs), nameof(ChairChips) })
+        foreach (var name in new[] { nameof(ShowSeatReservation), nameof(ShowServe), nameof(ShowRequestBill), nameof(ShowOccupy), nameof(ShowRelease), nameof(ShowMerge), nameof(ShowUnmerge), nameof(ShowNewOrder), nameof(ShowOpenOrder), nameof(ShowAddItems), nameof(ShowCancelOrder), nameof(NewOrderText), nameof(ShowMarkDeparted), nameof(ShowReleaseChair), nameof(ShowCleanChairs), nameof(ChairChips), nameof(ShowCombine) })
         {
             OnPropertyChanged(name);
         }

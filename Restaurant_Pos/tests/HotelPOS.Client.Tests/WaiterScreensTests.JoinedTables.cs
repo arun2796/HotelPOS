@@ -3,6 +3,8 @@ using FluentAssertions;
 using HotelPOS.Client.Shared;
 using HotelPOS.Contracts.Enums;
 using HotelPOS.Contracts.Floor;
+using HotelPOS.Contracts.Kitchen;
+using HotelPOS.Contracts.Orders;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
@@ -64,6 +66,87 @@ public sealed partial class WaiterScreensTests
         var card = RenderComponent<HotelPOS.Client.Pages.Kitchen.TicketCard>(p => p.Add(x => x.Ticket, ticket));
 
         card.FindAll("[data-testid=ticket-serving-table]").Select(e => e.TextContent.Trim()).Should().Equal("T01", "T02");
+    }
+
+    // MT7: combining two active orders is an explicit step; the screen shows what would happen before anything is sent.
+    [Fact]
+    public async Task Details_CombineOrders_ShowsThePreviewBeforeAnythingIsSent_ThenPostsTheConsolidation()
+    {
+        var table = Table5(TableStatus.Preparing, 1);
+        var other = new OrderSummaryDto { Id = 2, OrderNumber = 1006, OrderType = OrderType.DineIn, TableCode = "T06", WaiterName = "Arun", GuestCount = 2, Status = OrderStatus.Preparing };
+        var preview = new ConsolidationPreviewDto
+        {
+            TargetOrderId = 1, TargetOrderNumber = 1005, TargetTableCode = "T05", CanConsolidate = true, LinesMoved = 2, QuantityMoved = 3, GuestsAfter = 4,
+            Sources = new[] { new ConsolidationSourceDto { OrderId = 2, OrderNumber = 1006, TableCode = "T06", WaiterName = "Arun", GuestCount = 2, ItemCount = 2 } },
+            Tickets = new[] { new ConsolidationTicketDto { TicketId = 8, TicketNumber = "1006-1-MAIN", FromOrderId = 2, Status = KitchenOrderStatus.Preparing } },
+            Warnings = new[] { "Table T06 is freed once its order is combined." },
+            RowVersions = new Dictionary<int, string> { [1] = "RV1", [2] = "RV2" },
+        };
+        var handler = new RouteHandler
+        {
+            Respond = r => (r.Method.Method, r.RequestUri!.AbsolutePath) switch
+            {
+                ("GET", "/api/tables/5") => table,
+                ("GET", "/api/orders/1") => Detail(OrderStatus.Preparing, canModify: true, KitchenOrderStatus.Preparing),
+                ("GET", "/api/orders/active") => new List<OrderSummaryDto> { new() { Id = 1, OrderNumber = 1005, OrderType = OrderType.DineIn, TableCode = "T05", Status = OrderStatus.Preparing }, other },
+                ("GET", "/api/orders/consolidation-preview") => preview,
+                ("POST", "/api/orders/consolidate") => Detail(OrderStatus.Preparing, canModify: true, KitchenOrderStatus.Preparing),
+                _ => null,
+            },
+        };
+        var page = await RenderDetailsAsync(handler, orderId: 1);
+
+        await page.InvokeAsync(() => page.Find("[data-testid=combine-orders]").Click());
+        page.WaitForAssertion(() => page.FindAll("[data-testid=combine-candidate]").Should().ContainSingle("the order itself is not offered"));
+        handler.Calls.Should().NotContain(c => c.StartsWith("POST /api/orders/consolidate", StringComparison.Ordinal));
+
+        await page.InvokeAsync(() => page.Find("[data-testid=combine-candidate]").Click());
+        page.WaitForAssertion(() => page.Find("[data-testid=combine-preview]").TextContent.Should().Contain("2 lines").And.Contain("1 kitchen ticket").And.Contain("4 guests").And.Contain("T06"));
+        page.Find("[data-testid=combine-warnings]").TextContent.Should().Contain("T06 is freed");
+        handler.Calls.Should().Contain(c => c.Contains("/api/orders/consolidation-preview?targetOrderId=1&sourceOrderIds=2", StringComparison.Ordinal));
+        handler.Calls.Should().NotContain(c => c.StartsWith("POST /api/orders/consolidate", StringComparison.Ordinal), "the preview changes nothing");
+
+        await page.InvokeAsync(() => page.Find("[data-testid=confirm-combine]").Click());
+        page.WaitForAssertion(() => handler.Calls.Should().Contain("POST /api/orders/consolidate"));
+        var body = handler.Bodies[handler.Calls.IndexOf("POST /api/orders/consolidate")];
+        body.Should().Contain("\"targetOrderId\":1").And.Contain("\"sourceOrderIds\":[2]").And.Contain("RV2").And.Contain("\"reason\"");
+        await StopRealtimeAsync();
+    }
+
+    [Fact]
+    public async Task Details_CombineOrders_ABlockedPreviewCannotBeConfirmed()
+    {
+        var table = Table5(TableStatus.Preparing, 1);
+        var blocked = new ConsolidationPreviewDto { TargetOrderId = 1, TargetOrderNumber = 1005, CanConsolidate = false, BlockedReason = "An order that has a payment cannot be combined with another one." };
+        var handler = new RouteHandler
+        {
+            Respond = r => (r.Method.Method, r.RequestUri!.AbsolutePath) switch
+            {
+                ("GET", "/api/tables/5") => table,
+                ("GET", "/api/orders/1") => Detail(OrderStatus.Preparing, canModify: true, KitchenOrderStatus.Preparing),
+                ("GET", "/api/orders/active") => new List<OrderSummaryDto> { new() { Id = 2, OrderNumber = 1006, OrderType = OrderType.DineIn, TableCode = "T06", Status = OrderStatus.Preparing } },
+                ("GET", "/api/orders/consolidation-preview") => blocked,
+                _ => null,
+            },
+        };
+        var page = await RenderDetailsAsync(handler, orderId: 1);
+        await page.InvokeAsync(() => page.Find("[data-testid=combine-orders]").Click());
+        page.WaitForAssertion(() => page.FindAll("[data-testid=combine-candidate]").Should().ContainSingle());
+        await page.InvokeAsync(() => page.Find("[data-testid=combine-candidate]").Click());
+
+        page.WaitForAssertion(() => page.Find("[data-testid=combine-blocked]").TextContent.Should().Contain("payment"));
+        page.Find("[data-testid=confirm-combine]").HasAttribute("disabled").Should().BeTrue();
+        await StopRealtimeAsync();
+    }
+
+    [Fact]
+    public async Task Details_CombineOrders_IsNotOfferedOnAFinishedOrder()
+    {
+        var table = Table5(TableStatus.Occupied, null);
+        var paidPage = await RenderDetailsAsync(new RouteHandler { Respond = r => r.RequestUri!.AbsolutePath switch { "/api/tables/5" => table, "/api/orders/1" => PaidOrder(), _ => null } }, orderId: 1);
+
+        paidPage.FindAll("[data-testid=combine-orders]").Should().BeEmpty();
+        await StopRealtimeAsync();
     }
 
     [Fact]

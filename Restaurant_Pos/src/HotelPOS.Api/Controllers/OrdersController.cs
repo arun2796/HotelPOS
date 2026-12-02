@@ -122,11 +122,29 @@ public sealed class OrdersController : ApiControllerBase
     public async Task<IActionResult> Split(int id, HotelPOS.Contracts.Floor.SplitOrderRequest request, CancellationToken cancellationToken) =>
         FromResult(await Sender.Send(new SplitOrderCommand(id, request), cancellationToken), message: "Order split.");
 
+    // BD-27: kept for one release as a wrapper over consolidation (same safety rules), then 410. Use consolidation-preview + consolidate.
     [HttpPost("merge")]
     [Authorize(Policy = Permissions.OrdersCreate)]
     [ProducesResponseType<ApiResponse<OrderDetailDto>>(StatusCodes.Status200OK)]
-    public async Task<IActionResult> Merge(HotelPOS.Contracts.Floor.MergeOrdersRequest request, CancellationToken cancellationToken) =>
-        FromResult(await Sender.Send(new MergeOrdersCommand(request), cancellationToken), message: "Orders merged.");
+    public async Task<IActionResult> Merge(HotelPOS.Contracts.Floor.MergeOrdersRequest request, CancellationToken cancellationToken)
+    {
+        Response.Headers["Deprecation"] = "true";
+        return FromResult(await Sender.Send(new MergeOrdersCommand(request), cancellationToken), message: "Orders merged.");
+    }
+
+    // What combining orders would do, before it is done (MT7).
+    [HttpGet("consolidation-preview")]
+    [Authorize(Policy = Permissions.OrdersCreate)]
+    [ProducesResponseType<ApiResponse<ConsolidationPreviewDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> ConsolidationPreview([FromQuery] int targetOrderId, [FromQuery] int[] sourceOrderIds, CancellationToken cancellationToken) =>
+        FromResult(await Sender.Send(new HotelPOS.Application.Features.Orders.Queries.GetConsolidationPreviewQuery(targetOrderId, sourceOrderIds), cancellationToken));
+
+    [HttpPost("consolidate")]
+    [Idempotent]
+    [Authorize(Policy = Permissions.OrdersCreate)]
+    [ProducesResponseType<ApiResponse<OrderDetailDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Consolidate(ConsolidateOrdersRequest request, CancellationToken cancellationToken) =>
+        FromResult(await Sender.Send(new ConsolidateOrdersCommand(request.TargetOrderId, request.SourceOrderIds, request.RowVersions, request.Reason, RequireRowVersions: true), cancellationToken), message: "Orders combined.");
 
     [HttpPost("{id:int}/move")]
     [Authorize(Policy = Permissions.OrdersCreate)]

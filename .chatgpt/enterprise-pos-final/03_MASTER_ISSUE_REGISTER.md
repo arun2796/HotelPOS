@@ -27,7 +27,7 @@ collapse to 6 distinct defects. Phase column = plan in 30.
 | ORD-005 | P1 | Merge cancels source tickets, rewrites batch numbers → KIT-001 | 2B | Fixed (2B-T4) |
 | STK-003 | P1 | Merge into held draft then submit deducts twice → ORD-004 | 2B | Fixed (2B-T4) |
 | KIT-002 | P1 | → BIL-001 | 2B | Fixed (2B-T2) |
-| FLR-007 | P1 | MergeOrders destroys kitchen state, no preview (preview part → Phase 5) | 2B/5 | Part fixed (2B-T4: tickets kept); preview in Phase 5 |
+| FLR-007 | P1 | MergeOrders destroys kitchen state, no preview (preview part → Phase 5) | 2B/5 | Fixed (2B-T4 kept tickets; 5-T5 preview, reason, versions, OrderConsolidations) |
 | KIT-004 | P1 | No real Picked/handover model; Completed conflates pickup, bulk serve, settle | 3 | Part-fixed (Phase 3 T3: PickupKind recorded + exposed; HandoverCommand and takeaway flow are Phase 8) |
 | KIT-009 | P3 | Legacy intermediate state/buttons; pickup button shown to rejected roles | 3 | Fixed (Phase 3 T2 server + T5 clients) |
 | FLR-013 | P2 | Table status + guest count driven by one pointer order | 3 | Fixed (Phase 3 T4) |

@@ -1,0 +1,12 @@
+Phase 5 Task 5 (2026-12-02). Commands run from Restaurant_Pos with HOTELPOS_TEST_POSTGRES set.
+Client Details_CombineOrders_*: RED seen at run time (2 failed: no combine button / sheet).
+Desktop CombineOrdersTests: RED seen as compile errors (IOrdersApi.ConsolidateAsync, GetConsolidationPreviewAsync, TableDetailsViewModel.CombineCommand did not exist).
+Application ConsolidationTests / Api ConsolidationApiTests: written first; no separate RED run (the types did not exist).
+dotnet test tests/HotelPOS.Application.Tests --filter "FullyQualifiedName~ConsolidationTests|FullyQualifiedName~MergeOrdersTests|FullyQualifiedName~ChairChangeTests"
+  Passed!  - Failed: 0, Passed: 23, Total: 23   (MergeOrdersTests and ChairChangeTests unchanged: the old merge now runs through the wrapper)
+dotnet test tests/HotelPOS.Api.Tests --filter "FullyQualifiedName~ConsolidationApiTests|FullyQualifiedName~AuthorizationMatrixTests"
+  first run: AuthorizationMatrix failed with exactly the two new lines (POST api/orders/consolidate, GET api/orders/consolidation-preview); accepted after reading the diff; re-run Passed 4/4
+dotnet test tests/HotelPOS.Client.Tests --filter "FullyQualifiedName~Details_CombineOrders|FullyQualifiedName~JoinedTables|FullyQualifiedName~Details_ActionList"
+  Passed!  - Failed: 0, Passed: 10 (after the blocked-preview test used a candidate the sheet offers and the finished-order check became its own test)
+dotnet test tests/HotelPOS.Desktop.Tests --filter "FullyQualifiedName~CombineOrdersTests|FullyQualifiedName~Tables|FullyQualifiedName~ScreenRenderingTests"
+  Passed!  - Failed: 0, Passed: 67, Total: 67, Duration: 3 m 5 s

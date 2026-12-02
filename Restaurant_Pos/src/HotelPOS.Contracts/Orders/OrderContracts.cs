@@ -234,3 +234,52 @@ public sealed record TransferOrderRequest
     public int WaiterId { get; init; }
     public string RowVersion { get; init; } = string.Empty;
 }
+
+// Putting active orders together (Phase 5, FLR-007, MT7). RowVersions: the version of the target and of every source as the screen saw them.
+public sealed record ConsolidateOrdersRequest
+{
+    public int TargetOrderId { get; init; }
+    public IReadOnlyList<int> SourceOrderIds { get; init; } = Array.Empty<int>();
+    public IReadOnlyDictionary<int, string> RowVersions { get; init; } = new Dictionary<int, string>();
+    public string Reason { get; init; } = string.Empty;
+}
+
+public sealed record ConsolidationSourceDto
+{
+    public int OrderId { get; init; }
+    public int OrderNumber { get; init; }
+    public string TableCode { get; init; } = string.Empty;
+    public string? BillLetter { get; init; }
+    public string WaiterName { get; init; } = string.Empty;
+    public OrderStatus Status { get; init; }
+    public int GuestCount { get; init; }
+    public int ItemCount { get; init; }
+    public decimal ApproxSubtotal { get; init; }
+}
+
+public sealed record ConsolidationTicketDto
+{
+    public int TicketId { get; init; }
+    public string TicketNumber { get; init; } = string.Empty;
+    public int FromOrderId { get; init; }
+    public KitchenOrderStatus Status { get; init; }
+}
+
+// What combining would do, read-only. CanConsolidate false: BlockedReason says why (a draft, a paid or billed order...).
+public sealed record ConsolidationPreviewDto
+{
+    public int TargetOrderId { get; init; }
+    public int TargetOrderNumber { get; init; }
+    public string TargetTableCode { get; init; } = string.Empty;
+    public IReadOnlyList<ConsolidationSourceDto> Sources { get; init; } = Array.Empty<ConsolidationSourceDto>();
+    public int LinesMoved { get; init; }
+    public int QuantityMoved { get; init; }
+    public IReadOnlyList<ConsolidationTicketDto> Tickets { get; init; } = Array.Empty<ConsolidationTicketDto>();
+    public int OpenBillsAffected { get; init; }
+    public int GuestsAfter { get; init; }
+    public decimal ApproxSubtotalAfter { get; init; }
+    public IReadOnlyList<string> Warnings { get; init; } = Array.Empty<string>();
+    public bool CanConsolidate { get; init; }
+    public string? BlockedReason { get; init; }
+    public IReadOnlyDictionary<int, string> RowVersions { get; init; } = new Dictionary<int, string>();
+}

@@ -59,6 +59,11 @@ public sealed class Order : BaseEntity, IHasRowVersion
     // The joined-tables group this order is the shared order of (Phase 5); null for an order on a single table.
     public int? TableGroupId { get; private set; }
     public TableGroup? TableGroup { get; private set; }
+
+    // Set on an order that was put together with another one (Phase 5): the order its items and tickets went to. The row stays, cancelled.
+    public int? ConsolidatedIntoOrderId { get; private set; }
+
+    public void MarkConsolidatedInto(int targetOrderId) => ConsolidatedIntoOrderId = targetOrderId;
     public string? BillLetter { get; private set; }
     public int WaiterId { get; private set; }
     public int GuestCount { get; private set; }

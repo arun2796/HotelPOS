@@ -97,6 +97,13 @@ public sealed class WaiterApi
     public Task<ApiResult<TableDto>> MarkChairsCleanAsync(int tableId, MarkChairsCleanRequest request, CancellationToken ct = default) =>
         _api.PostAsync<TableDto>($"api/tables/{tableId}/chairs/clean", request, null, ct);
 
+    // Phase 5 (MT7): what combining orders would do, then do it. The versions come from the preview the waiter just read.
+    public Task<ApiResult<ConsolidationPreviewDto>> GetConsolidationPreviewAsync(int targetOrderId, IEnumerable<int> sourceOrderIds, CancellationToken ct = default) =>
+        _api.GetAsync<ConsolidationPreviewDto>($"api/orders/consolidation-preview?targetOrderId={targetOrderId}&{string.Join("&", sourceOrderIds.Select(id => $"sourceOrderIds={id}"))}", ct);
+
+    public Task<ApiResult<OrderDetailDto>> ConsolidateOrdersAsync(ConsolidateOrdersRequest request, Guid key, CancellationToken ct = default) =>
+        _api.PostAsync<OrderDetailDto>("api/orders/consolidate", request, key, ct);
+
     public Task<ApiResult<OrderDetailDto>> AppendItemsAsync(int orderId, AppendOrderItemsRequest request, Guid key, CancellationToken ct = default) =>
         _api.PostAsync<OrderDetailDto>($"api/orders/{orderId}/items", request, key, ct);
 

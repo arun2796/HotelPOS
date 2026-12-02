@@ -361,7 +361,16 @@ else
         <h2 class="section-head">Actions</h2>
         <ActionList Items="Actions" Busy="@(_busy || Realtime.Status == WebConnectionStatus.Reconnecting)" OnAction="RunActionAsync" />
     }
+    @if (ShowCombine)
+    {
+        <button type="button" class="btn block" style="margin-top:8px" data-testid="combine-orders" @onclick="() => _combineOpen = true" disabled="@_busy"><Icon Name="swap" Size="16" /> Combine orders</button>
+    }
     <a class="btn block ghost" style="margin-top:12px" href="@BackHref">@(OrderId is null ? "Back to the tables" : "Back to my orders")</a>
+}
+
+@if (_combineOpen && _order is { } combineTarget)
+{
+    <CombineOrdersSheet Target="combineTarget" OnClose="@(() => { _combineOpen = false; })" OnCombined="CombinedAsync" />
 }
 
 @if (_releaseChairOpen && _order is { } releaseOrder)
@@ -642,6 +651,17 @@ else
     private bool ShowCleanChairs => CanOperateTables && _detail is { } d && d.Table.Chairs.Any(c => c.Status == ChairStatus.Cleaning);
     private bool ShowRelease => OrderId is null && CanOperateTables && _detail is { Table: { Status: TableStatus.Occupied, CurrentOrderId: null } };
     // Once the bill is requested nothing can change (the server answers 409), and a line whose ticket is Ready or Completed cannot be cancelled.
+    // MT7: another active order can be put into this one (the server needs the same orders.create and the same ownership).
+    private bool ShowCombine => CanTakeOrders && _order is { CanModify: true, Status: OrderStatus.Submitted or OrderStatus.Accepted or OrderStatus.Preparing or OrderStatus.Ready or OrderStatus.Served };
+
+    private bool _combineOpen;
+
+    private async Task CombinedAsync(OrderDetailDto combined)
+    {
+        _combineOpen = false;
+        await LoadAsync();
+    }
+
     private bool ShowCancelOrder => CanTakeOrders && _order is { CanModify: true, Status: OrderStatus.Draft or OrderStatus.Submitted or OrderStatus.Accepted or OrderStatus.Preparing or OrderStatus.Ready };
     private bool CanCancelLine(OrderItemDto item) => CanTakeOrders && _order is { CanModify: true, Status: OrderStatus.Submitted or OrderStatus.Accepted or OrderStatus.Preparing or OrderStatus.Ready }
         && item.Status != OrderItemStatus.Cancelled && item.TicketStatus is null or KitchenOrderStatus.New or KitchenOrderStatus.Accepted or KitchenOrderStatus.Preparing;

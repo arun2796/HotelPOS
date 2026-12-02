@@ -2904,6 +2904,9 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("ClosedAt")
                         .HasColumnType("timestamp(3) with time zone");
 
+                    b.Property<int?>("ConsolidatedIntoOrderId")
+                        .HasColumnType("integer");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp(3) with time zone");
 
@@ -2993,6 +2996,9 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ConsolidatedIntoOrderId")
+                        .HasFilter("\"ConsolidatedIntoOrderId\" IS NOT NULL");
 
                     b.HasIndex("IdempotencyKey")
                         .IsUnique()
@@ -3103,6 +3109,58 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                         {
                             t.HasCheckConstraint("CK_OrderChairs_ReleaseReason", "\"ReleaseReason\" IS NULL OR \"ReleaseReason\" IN (1, 2, 3, 4, 5, 6, 7)");
                         });
+                });
+
+            modelBuilder.Entity("HotelPOS.Domain.Orders.OrderConsolidation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("AtUtc")
+                        .HasColumnType("timestamp(3) with time zone");
+
+                    b.Property<int>("ByUserId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp(3) with time zone");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ItemsMoved")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<int>("SourceOrderId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TargetOrderId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TicketsMoved")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp(3) with time zone");
+
+                    b.Property<int?>("UpdatedBy")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SourceOrderId");
+
+                    b.HasIndex("TargetOrderId");
+
+                    b.ToTable("OrderConsolidations", (string)null);
                 });
 
             modelBuilder.Entity("HotelPOS.Domain.Orders.OrderItem", b =>
@@ -3836,6 +3894,11 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("HotelPOS.Domain.Orders.Order", b =>
                 {
+                    b.HasOne("HotelPOS.Domain.Orders.Order", null)
+                        .WithMany()
+                        .HasForeignKey("ConsolidatedIntoOrderId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("HotelPOS.Domain.Floor.TableGroup", "TableGroup")
                         .WithMany()
                         .HasForeignKey("TableGroupId")
@@ -3883,6 +3946,21 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                     b.Navigation("Chair");
 
                     b.Navigation("Order");
+                });
+
+            modelBuilder.Entity("HotelPOS.Domain.Orders.OrderConsolidation", b =>
+                {
+                    b.HasOne("HotelPOS.Domain.Orders.Order", null)
+                        .WithMany()
+                        .HasForeignKey("SourceOrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HotelPOS.Domain.Orders.Order", null)
+                        .WithMany()
+                        .HasForeignKey("TargetOrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("HotelPOS.Domain.Orders.OrderItem", b =>

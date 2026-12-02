@@ -89,6 +89,45 @@
             </StackPanel>
           </Border>
 
+          <Border Background="{DynamicResource Brush.SurfaceAlt}" CornerRadius="8" Padding="12" Margin="0,10,0,0"
+                  Visibility="{Binding IsCombineOpen, Converter={StaticResource BoolToVisibility}}">
+            <StackPanel>
+              <TextBlock Text="Combine which orders into this one?" FontWeight="SemiBold" Foreground="{DynamicResource Brush.TextPrimary}" />
+              <TextBlock Text="Dishes, guests and chairs move here. Kitchen tickets keep their numbers; nothing is cooked twice." Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="0,4,0,0" />
+              <ItemsControl ItemsSource="{Binding CombineChoices}" Margin="0,6,0,0" Focusable="False" AutomationProperties.Name="Orders to combine">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <WrapPanel />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Button Style="{StaticResource Button.Base}" MinHeight="44" MinWidth="120" Margin="0,0,6,6" Padding="10,4"
+                            Content="{Binding Text}"
+                            Command="{Binding DataContext.TogglePickCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            CommandParameter="{Binding}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock Text="{Binding CombinePreviewText}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,6,0,0" Foreground="{DynamicResource Brush.TextPrimary}" />
+              <ItemsControl ItemsSource="{Binding CombineWarnings}" Focusable="False" Margin="0,4,0,0">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <TextBlock Text="{Binding}" TextWrapping="Wrap" Style="{StaticResource Text.Caption}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock Text="{Binding CombineBlockedReason}" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Danger}" Margin="0,4,0,0"
+                         Visibility="{Binding HasCombineBlockedReason, Converter={StaticResource BoolToVisibility}}" />
+              <TextBlock Text="Reason" Style="{StaticResource Text.Caption}" Margin="0,8,0,2" />
+              <TextBox Text="{Binding CombineReason, UpdateSourceTrigger=PropertyChanged}" MaxLength="300" AutomationProperties.Name="Reason for combining the orders" />
+              <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                <Button Content="Combine orders" Style="{StaticResource Button.Base}" MinHeight="44" Padding="14,4" Margin="0,0,8,0" Command="{Binding ConfirmCombineCommand}" />
+                <Button Content="Cancel" Style="{StaticResource Button.Ghost}" Command="{Binding CancelCombineCommand}" />
+              </StackPanel>
+            </StackPanel>
+          </Border>
+
           <Grid Margin="0,14,0,12">
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="*" />
@@ -353,6 +392,8 @@
                 Visibility="{Binding ShowAddItems, Converter={StaticResource BoolToVisibility}}" />
         <Button Content="Merge table" Command="{Binding MergeCommand}"
                 Visibility="{Binding ShowMerge, Converter={StaticResource BoolToVisibility}}" />
+        <Button Content="Combine orders" Command="{Binding CombineCommand}"
+                Visibility="{Binding ShowCombine, Converter={StaticResource BoolToVisibility}}" />
         <Button Content="Unmerge" Command="{Binding UnmergeCommand}"
                 Visibility="{Binding ShowUnmerge, Converter={StaticResource BoolToVisibility}}" />
         <Button Content="Release" Command="{Binding ReleaseCommand}"

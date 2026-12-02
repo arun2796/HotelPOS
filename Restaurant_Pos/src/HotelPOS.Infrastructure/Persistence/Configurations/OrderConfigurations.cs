@@ -33,6 +33,8 @@ internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.Property(o => o.DeliveryNotes).HasMaxLength(OrderLimits.NotesMaxLength);
         builder.Property(o => o.CancelReason).HasMaxLength(OrderLimits.ReasonMaxLength);
         builder.Property(o => o.RowVersion).IsRowVersion();
+        builder.HasOne<Order>().WithMany().HasForeignKey(o => o.ConsolidatedIntoOrderId).IsRequired(false).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(o => o.ConsolidatedIntoOrderId).HasFilter("\"ConsolidatedIntoOrderId\" IS NOT NULL");
 
         var inactive = string.Join(", ", new[] { OrderStatus.Paid, OrderStatus.Completed, OrderStatus.Cancelled }.Select(s => (int)s));
         builder.HasIndex(o => o.TableId).IsUnique(false).HasFilter($"\"TableId\" IS NOT NULL AND \"Status\" NOT IN ({inactive})").HasDatabaseName("IX_Orders_TableId_Active");
@@ -128,5 +130,18 @@ internal sealed class OrderBatchKeyConfiguration : IEntityTypeConfiguration<Orde
         builder.Property(k => k.IdempotencyKey).ValueGeneratedNever();
         builder.HasIndex(k => k.OrderId);
         builder.HasOne<Order>().WithMany().HasForeignKey(k => k.OrderId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+internal sealed class OrderConsolidationConfiguration : IEntityTypeConfiguration<OrderConsolidation>
+{
+    public void Configure(EntityTypeBuilder<OrderConsolidation> builder)
+    {
+        builder.ToTable("OrderConsolidations");
+        builder.Property(c => c.Reason).HasMaxLength(OrderLimits.ReasonMaxLength).IsRequired();
+        builder.HasOne<Order>().WithMany().HasForeignKey(c => c.SourceOrderId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Order>().WithMany().HasForeignKey(c => c.TargetOrderId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(c => c.SourceOrderId);
+        builder.HasIndex(c => c.TargetOrderId);
     }
 }

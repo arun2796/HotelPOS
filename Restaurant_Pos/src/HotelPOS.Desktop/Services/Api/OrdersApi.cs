@@ -29,6 +29,11 @@ public interface IOrdersApi
 
     Task<ApiResult<OrderDetailDto>> ChangeChairsAsync(int id, HotelPOS.Contracts.Floor.ChangeOrderChairsRequest request, CancellationToken cancellationToken = default);
 
+    // Phase 5 (MT7): what combining active orders would do, then do it with the versions the screen saw.
+    Task<ApiResult<ConsolidationPreviewDto>> GetConsolidationPreviewAsync(int targetOrderId, IReadOnlyList<int> sourceOrderIds, CancellationToken cancellationToken = default);
+
+    Task<ApiResult<OrderDetailDto>> ConsolidateAsync(ConsolidateOrdersRequest request, Guid idempotencyKey, CancellationToken cancellationToken = default);
+
     Task<ApiResult<KitchenTicketDto>> ConfirmTicketPickupAsync(int ticketId, CancellationToken cancellationToken = default);
 
     Task<ApiResult<OrderDetailDto>> CancelItemAsync(int id, int itemId, CancelOrderItemRequest request, CancellationToken cancellationToken = default);
@@ -80,6 +85,12 @@ public sealed class OrdersApi : IOrdersApi
 
     public Task<ApiResult<OrderDetailDto>> ChangeChairsAsync(int id, HotelPOS.Contracts.Floor.ChangeOrderChairsRequest request, CancellationToken cancellationToken = default) =>
         _api.PostAsync<OrderDetailDto>($"api/orders/{id}/chairs/change", request, cancellationToken);
+
+    public Task<ApiResult<ConsolidationPreviewDto>> GetConsolidationPreviewAsync(int targetOrderId, IReadOnlyList<int> sourceOrderIds, CancellationToken cancellationToken = default) =>
+        _api.GetAsync<ConsolidationPreviewDto>($"api/orders/consolidation-preview?targetOrderId={targetOrderId}&{string.Join("&", sourceOrderIds.Select(id => $"sourceOrderIds={id}"))}", cancellationToken);
+
+    public Task<ApiResult<OrderDetailDto>> ConsolidateAsync(ConsolidateOrdersRequest request, Guid idempotencyKey, CancellationToken cancellationToken = default) =>
+        _api.PostAsync<OrderDetailDto>("api/orders/consolidate", request, cancellationToken, new ApiRequestOptions { IdempotencyKey = idempotencyKey });
 
     public Task<ApiResult<KitchenTicketDto>> ConfirmTicketPickupAsync(int ticketId, CancellationToken cancellationToken = default) =>
         _api.PostAsync<KitchenTicketDto>($"api/kitchen/orders/{ticketId}/pickup", null, cancellationToken);
