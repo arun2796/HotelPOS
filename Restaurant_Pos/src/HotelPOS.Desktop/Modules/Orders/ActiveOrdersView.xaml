@@ -36,6 +36,50 @@
     </Grid>
 
     <StackPanel Grid.Row="1" Margin="0,0,0,12">
+      <!-- Phase 6: unsent orders kept on this terminal, with the state of each (Unsent / Waiting for confirmation / Failed). -->
+      <Border Visibility="{Binding Drafts.HasDrafts, Converter={StaticResource BoolToVisibility}}" Background="{DynamicResource Brush.WarningSoft}"
+              CornerRadius="8" Padding="14,10" Margin="0,0,0,12" AutomationProperties.Name="Drafts on this terminal">
+        <StackPanel>
+          <TextBlock Text="{Binding Drafts.HeaderText}" FontWeight="SemiBold" Foreground="{DynamicResource Brush.TextPrimary}" />
+          <TextBlock Text="{Binding Drafts.StatusMessage}" Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="0,4,0,0"
+                     Visibility="{Binding Drafts.StatusMessage, Converter={StaticResource StringToVisibility}}" />
+          <ItemsControl ItemsSource="{Binding Drafts.Rows}" Margin="0,6,0,0">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="{x:Type orders:DraftRowViewModel}">
+                <Grid Margin="0,4">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                      <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Foreground="{DynamicResource Brush.TextPrimary}" />
+                      <TextBlock Text=" · " Style="{StaticResource Text.Caption}" />
+                      <TextBlock Text="{Binding ItemsText}" Style="{StaticResource Text.Caption}" />
+                      <TextBlock Text=" · " Style="{StaticResource Text.Caption}" />
+                      <TextBlock Text="{Binding StateText}" FontWeight="SemiBold" Foreground="{DynamicResource Brush.TextPrimary}" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding Message}" Style="{StaticResource Text.Error}" TextWrapping="Wrap"
+                               Visibility="{Binding HasMessage, Converter={StaticResource BoolToVisibility}}" />
+                    <TextBlock Text="{Binding NeedsReviewText}" Style="{StaticResource Text.Caption}"
+                               Visibility="{Binding NeedsReview, Converter={StaticResource BoolToVisibility}}" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <Button Content="Resume" Margin="6,0,0,0" Command="{Binding DataContext.Drafts.ResumeCommand, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" CommandParameter="{Binding}" />
+                    <Button Content="Retry" Margin="6,0,0,0" Command="{Binding DataContext.Drafts.RetryCommand, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" CommandParameter="{Binding}"
+                            Visibility="{Binding CanRetry, Converter={StaticResource BoolToVisibility}}" />
+                    <Button Content="Check status" Margin="6,0,0,0" Command="{Binding DataContext.Drafts.CheckStatusCommand, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" CommandParameter="{Binding}"
+                            Visibility="{Binding CanRetry, Converter={StaticResource BoolToVisibility}}" />
+                    <Button Content="Discard" Margin="6,0,0,0" Command="{Binding DataContext.Drafts.DiscardCommand, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" CommandParameter="{Binding}"
+                            Visibility="{Binding CanDiscard, Converter={StaticResource BoolToVisibility}}" />
+                  </StackPanel>
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+
       <ListBox Style="{StaticResource ChipList}" ItemsSource="{Binding ChannelFilters}" SelectedItem="{Binding SelectedChannelFilter}"
                Margin="0,0,0,8" AutomationProperties.Name="Order channel">
         <ListBox.ItemTemplate>

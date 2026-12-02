@@ -544,7 +544,7 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
     public async Task ReloadOrderAsync()
     {
         var table = Table;
-        HasLocalDraft = table is not null && _drafts.Exists(table.Id);
+        HasLocalDraft = table is not null && _drafts.HasDraftForTable(_currentUserId ?? 0, table.Id);
         if (table is null || TargetOrderId is not { } orderId)
         {
             Order = null;
@@ -799,7 +799,7 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
         int guests;
         if (table.IsAvailable)
         {
-            var draft = _drafts.Load(table.Id);
+            var draft = _drafts.Load(HotelPOS.Contracts.Drafts.DraftKey.DineInNew(_currentUserId ?? 0, table.Id));
             if (GuestInput.Length == 0 && draft is { Mode: OrderBuilderMode.NewOrder })
             {
                 guests = draft.GuestCount;
@@ -854,7 +854,7 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
             {
                 if (order.TableId is { } tid)
                 {
-                    _drafts.TryDelete(tid);
+                    _drafts.TryDelete(HotelPOS.Contracts.Drafts.DraftKey.DineInAppend(_currentUserId ?? 0, tid, order.Id));
                 }
                 _notifications.Success($"Order #{order.OrderNumber} cancelled.");
                 await _refreshMap();

@@ -318,7 +318,7 @@ else
             Toasts.Error(result.Message);
         }
 
-        _draftTables = (await Drafts.TablesWithDraftsAsync()).ToHashSet();
+        _draftTables = (await Drafts.TablesWithDraftsAsync(Auth.User?.Id ?? 0)).ToHashSet();
         if (_mode == FloorLayoutApi.MapMode && _scope == AllTablesScope)
         {
             await LoadLayoutsAsync();

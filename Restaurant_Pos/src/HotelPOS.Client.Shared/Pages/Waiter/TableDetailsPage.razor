@@ -587,7 +587,7 @@ else
         }
 
         var nums = string.Join(",", chairs.OrderBy(c => c.Number).Select(c => c.Number));
-        Navigation.NavigateTo($"tables/{table.Id}/order?chairs={nums}");
+        Navigation.NavigateTo($"tables/{table.Id}/order?chairs={nums}" + (string.IsNullOrWhiteSpace(_selectedBillLetter) ? string.Empty : $"&bill={Uri.EscapeDataString(_selectedBillLetter)}"));
     }
 
     // TC3, UX9: a chair the server named an order for opens that group; another waiter's masked chair says whose bill it is.
@@ -757,7 +757,7 @@ else
         _detail = result.Data;
         _companions = await LoadCompanionsAsync(_detail.Table);
         _error = null;
-        _hasDraft = OrderId is null && await Drafts.LoadAsync(tableId) is not null;
+        _hasDraft = OrderId is null && (await Drafts.ListAsync(Auth.User?.Id ?? 0)).Any(d => d.Key.Kind == HotelPOS.Contracts.Drafts.DraftKind.DineInNew && d.Key.TableId == tableId);
         if (order is null && !_detail.Table.HasSeveralGroups && _detail.Table.CurrentOrderId is { } currentId)
         {
             var current = await Api.GetOrderAsync(currentId);

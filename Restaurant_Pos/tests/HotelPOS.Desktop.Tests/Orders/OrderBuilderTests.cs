@@ -1,5 +1,6 @@
 using HotelPOS.Contracts.Admin;
 using HotelPOS.Contracts.Common;
+using HotelPOS.Contracts.Drafts;
 using HotelPOS.Contracts.Enums;
 using HotelPOS.Contracts.Floor;
 using HotelPOS.Contracts.Menu;
@@ -174,7 +175,7 @@ public sealed partial class OrderBuilderViewModelTests : IDisposable
             Arg.Is<CreateOrderRequest>(r => r.Submit && r.TableId == 5 && r.GuestCount == 4 && r.Items.Single().MenuItemId == 20),
             Arg.Any<Guid>(), Arg.Any<CancellationToken>());
         usedKey.Should().NotBeNull();
-        _drafts.Exists(5).Should().BeFalse();
+        _drafts.HasDraftForTable(0, 5).Should().BeFalse();
         await _navigation.Received(1).NavigateToAsync(ModuleRegistry.Tables, 5);
     }
 
@@ -194,7 +195,7 @@ public sealed partial class OrderBuilderViewModelTests : IDisposable
 
         vm.ConnectionBanner.Should().Contain("NOT confirmed");
         keys.Should().HaveCount(2).And.OnlyContain(k => k == keys[0]);
-        _drafts.Load(5)!.PendingKey.Should().Be(keys[0]);
+        _drafts.Load(DraftKey.DineInNew(0, 5))!.PendingKey.Should().Be(keys[0]);
         await _navigation.DidNotReceiveWithAnyArgs().NavigateToAsync(default!, default);
     }
 
@@ -211,7 +212,7 @@ public sealed partial class OrderBuilderViewModelTests : IDisposable
         first.SelectedCategory = first.Categories[1];
         first.AddItemCommand.Execute(first.Items[0]);
         await first.SendCommand.ExecuteAsync(null);
-        var pending = _drafts.Load(5)!;
+        var pending = _drafts.Load(DraftKey.DineInNew(0, 5))!;
         pending.PendingKey.Should().Be(keys[0]);
         first.OnNavigatedFrom();
 
@@ -228,7 +229,7 @@ public sealed partial class OrderBuilderViewModelTests : IDisposable
         var empty = await OpenAsync(context: new OrderBuilderContext(5, "T05", OrderBuilderMode.AppendItems, 4, OrderId: 8, OrderNumber: 1008));
         empty.OnNavigatedFrom();
 
-        var kept = _drafts.Load(5)!;
+        var kept = _drafts.Load(DraftKey.DineInNew(0, 5))!;
         kept.PendingKey.Should().Be(keys[0], "the unconfirmed send keeps its key");
         kept.Lines.Should().BeEquivalentTo(pending.Lines);
         kept.OrderId.Should().BeNull();
@@ -237,19 +238,20 @@ public sealed partial class OrderBuilderViewModelTests : IDisposable
     [Fact]
     public void GuardedSaveAndDelete_NeverTouchASlotHoldingAnotherScreensPendingKey()
     {
+        var slot = DraftKey.Takeaway(0, Guid.Empty);
         var (mine, other) = (Guid.NewGuid(), Guid.NewGuid());
-        _drafts.Save(new LocalDraft { TableId = -1, Mode = OrderBuilderMode.NewOrder, PendingKey = mine, GuestCount = 1 });
+        _drafts.Save(new LocalDraft { Key = slot, TableId = -1, Mode = OrderBuilderMode.NewOrder, PendingKey = mine, GuestCount = 1 });
 
-        _drafts.TrySave(new LocalDraft { TableId = -1, Mode = OrderBuilderMode.AppendItems, OrderId = 3, GuestCount = 1 }).Should().BeFalse();
-        _drafts.TrySave(new LocalDraft { TableId = -1, PendingKey = other, GuestCount = 1 }).Should().BeFalse();
-        _drafts.TryDelete(-1).Should().BeFalse();
-        _drafts.TryDelete(-1, resolvedPendingKey: other).Should().BeFalse();
-        _drafts.Load(-1)!.PendingKey.Should().Be(mine);
+        _drafts.TrySave(new LocalDraft { Key = slot, TableId = -1, Mode = OrderBuilderMode.AppendItems, OrderId = 3, GuestCount = 1 }).Should().BeFalse();
+        _drafts.TrySave(new LocalDraft { Key = slot, TableId = -1, PendingKey = other, GuestCount = 1 }).Should().BeFalse();
+        _drafts.TryDelete(slot).Should().BeFalse();
+        _drafts.TryDelete(slot, resolvedPendingKey: other).Should().BeFalse();
+        _drafts.Load(slot)!.PendingKey.Should().Be(mine);
 
-        _drafts.TrySave(new LocalDraft { TableId = -1, PendingKey = mine, GuestCount = 2 }).Should().BeTrue("the owner may update its own send");
-        _drafts.TrySave(new LocalDraft { TableId = -1, GuestCount = 2 }, replacesPendingKey: mine).Should().BeTrue("its own resolved key frees the slot");
-        _drafts.TryDelete(-1).Should().BeTrue();
-        _drafts.Load(-1).Should().BeNull();
+        _drafts.TrySave(new LocalDraft { Key = slot, TableId = -1, PendingKey = mine, GuestCount = 2 }).Should().BeTrue("the owner may update its own send");
+        _drafts.TrySave(new LocalDraft { Key = slot, TableId = -1, GuestCount = 2 }, replacesPendingKey: mine).Should().BeTrue("its own resolved key frees the slot");
+        _drafts.TryDelete(slot).Should().BeTrue();
+        _drafts.Load(slot).Should().BeNull();
     }
 
     [Fact]
@@ -265,7 +267,7 @@ public sealed partial class OrderBuilderViewModelTests : IDisposable
 
         vm.ErrorMessage.Should().Be("Butter Naan is sold out.");
         vm.Cart.Should().ContainSingle();
-        _drafts.Load(5)!.PendingKey.Should().BeNull();
+        _drafts.Load(DraftKey.DineInNew(0, 5))!.PendingKey.Should().BeNull();
     }
 
     // Found in the real-app run: another terminal took C+D while this screen was open, so a send of B+C was rejected, but the

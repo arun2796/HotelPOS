@@ -17,6 +17,8 @@ using HotelPOS.Desktop.Services.Auth;
 using HotelPOS.Desktop.Services.Configuration;
 using HotelPOS.Desktop.Services.Menu;
 using HotelPOS.Desktop.Services.Navigation;
+using System.Text.Json;
+using HotelPOS.Contracts.Drafts;
 using HotelPOS.Desktop.Services.Orders;
 using HotelPOS.Desktop.Services.Ui;
 
@@ -29,7 +31,8 @@ public sealed record OrderBuilderContext(
     int GuestCount,
     int? OrderId = null,
     int? OrderNumber = null,
-    OrderType OrderType = OrderType.DineIn);
+    OrderType OrderType = OrderType.DineIn,
+    Guid? DraftId = null);
 
 public sealed partial class MenuTileViewModel : ObservableObject
 {
@@ -108,6 +111,15 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
     private bool _chairsCustomized;
     private bool _settingChairs;
     private Guid? _pendingKey;
+    // Which unsent draft this screen is (DRF-001/004/007): a takeaway or delivery draft is found again by DraftId, a new one gets its own.
+    private Guid _localId = Guid.NewGuid();
+    private bool _justRestored;
+    private string? _tableStamp;
+    private string? _draftStamp;
+    private string? _pendingRequest;
+    private bool _pendingIsAppend;
+    private PendingSendKind _pendingKind;
+    private string? _lastError;
     private bool _slotBusyWarned;
     private string _currency = string.Empty;
     // Nothing is saved until the stored draft has been restored, or opening the page would overwrite it.
@@ -180,6 +192,18 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Title), nameof(IsDelivery), nameof(IsTakeaway), nameof(IsDineIn), nameof(CanChangeGuests), nameof(BillOnSend), nameof(SendText), nameof(IsPackedOrder), nameof(ShowParcelControls), nameof(ShowForTable))]
     private OrderType _orderType = OrderType.DineIn;
+
+    // A draft moved from the pre-Phase 6 format: "Recovered draft - check before sending" until the waiter changes the items or sends.
+    [ObservableProperty]
+    private bool _draftNeedsReview;
+
+    private int DraftUserId => _session?.User?.Id ?? 0;
+
+    private DraftKey CurrentDraftKey =>
+        _context.OrderId is { } orderId ? DraftKey.DineInAppend(DraftUserId, _context.TableId, orderId)
+        : OrderType == OrderType.Takeaway ? DraftKey.Takeaway(DraftUserId, _localId)
+        : OrderType == OrderType.Delivery ? DraftKey.Delivery(DraftUserId, _localId)
+        : DraftKey.DineInNew(DraftUserId, _context.TableId ?? 0);
 
     [ObservableProperty]
     private string _customerName = string.Empty;
@@ -480,6 +504,7 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
         {
             _context = context;
             OrderType = context.OrderType;
+            _localId = context.DraftId ?? Guid.NewGuid();
         }
 
         GuestCount = Math.Max(1, _context.GuestCount);
@@ -514,6 +539,7 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
         if (map is { Success: true, Data: not null })
         {
             var tables = map.Data.Sections.SelectMany(s => s.Tables).ToList();
+            _tableStamp = tables.FirstOrDefault(t => t.Id == _context.TableId)?.OccupancyStamp;
             LoadChairs(tables.FirstOrDefault(t => t.Id == _context.TableId));
             if (_context.TableId is { } tableId && OrderType == OrderType.DineIn)
             {
@@ -617,6 +643,15 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
     partial void OnSelectedCategoryChanged(MenuCategoryDto? value) => ShowItems();
 
     partial void OnSearchTextChanged(string value) => ShowItems();
+
+    // The customer of a takeaway or delivery is part of the draft (RT-010).
+    partial void OnCustomerNameChanged(string value) => SaveLocalDraft();
+
+    partial void OnCustomerPhoneChanged(string value) => SaveLocalDraft();
+
+    partial void OnDeliveryAddressChanged(string value) => SaveLocalDraft();
+
+    partial void OnDeliveryNotesChanged(string value) => SaveLocalDraft();
 
     partial void OnGuestCountChanged(int value)
     {
@@ -878,12 +913,14 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
         ConnectionBanner = null;
         try
         {
-            var outcome = Mode switch
-            {
-                OrderBuilderMode.AppendItems => await AppendAsync(),
-                OrderBuilderMode.EditDraft => await SaveServerDraftAsync(submit),
-                _ => await CreateAsync(submit),
-            };
+            // An earlier send whose answer was lost is settled first: replayed as it was, or looked up - never guessed (RT-001/002).
+            var outcome = (Mode == OrderBuilderMode.EditDraft ? null : await SettlePendingAsync(submit ? PendingSendKind.Send : PendingSendKind.Hold))
+                ?? await (Mode switch
+                {
+                    OrderBuilderMode.AppendItems => AppendAsync(),
+                    OrderBuilderMode.EditDraft => SaveServerDraftAsync(submit, _context.OrderId!.Value, _orderRowVersion),
+                    _ => CreateAsync(submit),
+                });
             await HandleOutcomeAsync(outcome, submit);
         }
         finally
@@ -902,8 +939,7 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
                 ApiResult<OrderDetailDto>.Fail(ErrorCodes.ValidationError, ErrorMessage)));
         }
 
-        var key = EnsurePendingKey();
-        var request = new CreateOrderRequest
+        var built = new CreateOrderRequest
         {
             OrderType = OrderType,
             TableId = OrderType == OrderType.DineIn ? _context.TableId : null,
@@ -917,23 +953,24 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
             Items = Cart.Select(c => c.ToInput()).ToList(),
             Submit = submit,
         };
+        var key = EnsurePendingRequest(submit ? PendingSendKind.Send : PendingSendKind.Hold, isAppend: false, built);
+        var request = JsonSerializer.Deserialize<CreateOrderRequest>(_pendingRequest!, PosJson.Options)!;
         return _submitter.SendAsync(ct => _ordersApi.CreateAsync(request, key, ct));
     }
 
     private Task<SendOutcome<OrderDetailDto>> AppendAsync()
     {
-        var key = EnsurePendingKey();
-        var request = new AppendOrderItemsRequest { Items = Cart.Select(c => c.ToInput()).ToList() };
+        var key = EnsurePendingRequest(PendingSendKind.Send, isAppend: true, new AppendOrderItemsRequest { Items = Cart.Select(c => c.ToInput()).ToList() });
+        var request = JsonSerializer.Deserialize<AppendOrderItemsRequest>(_pendingRequest!, PosJson.Options)!;
         return _submitter.SendAsync(ct => _ordersApi.AppendItemsAsync(_context.OrderId!.Value, request, key, ct));
     }
 
-    private async Task<SendOutcome<OrderDetailDto>> SaveServerDraftAsync(bool submit)
+    private async Task<SendOutcome<OrderDetailDto>> SaveServerDraftAsync(bool submit, int orderId, string rowVersion)
     {
-        var orderId = _context.OrderId!.Value;
         var replaced = await _submitter.SendAsync(ct => _ordersApi.ReplaceItemsAsync(orderId, new ReplaceOrderItemsRequest
         {
             Items = Cart.Select(c => c.ToInput()).ToList(),
-            RowVersion = _orderRowVersion,
+            RowVersion = rowVersion,
         }, ct));
         if (replaced.Status != SendStatus.Succeeded || !submit)
         {
@@ -956,13 +993,15 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
             case SendStatus.Succeeded:
                 var resolvedKey = _pendingKey;
                 _pendingKey = null;
+                _pendingRequest = null;
+                _pendingKind = PendingSendKind.Send;
+                _lastError = null;
                 if (submit)
                 {
                     RecordOrdered();
                 }
 
-                var draftKey = _context.TableId ?? (OrderType == OrderType.Delivery ? -2 : -1);
-                _drafts.TryDelete(draftKey, resolvedKey);
+                _drafts.TryDelete(CurrentDraftKey, resolvedKey);
                 var order = outcome.Data!;
                 _notifications.Success(submit
                     ? IsAppendMode ? $"Added items sent for order #{order.OrderNumber}." : $"Order #{order.OrderNumber} sent to the kitchen."
@@ -986,8 +1025,11 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
             case SendStatus.Rejected:
                 var spentKey = _pendingKey;
                 _pendingKey = null;
-                SaveLocalDraft(spentKey);
+                _pendingRequest = null;
+                _pendingKind = PendingSendKind.Send;
                 ErrorMessage = DescribeRejection(outcome.LastResult);
+                _lastError = ErrorMessage;
+                SaveLocalDraft(spentKey);
                 if (outcome.LastResult.HasError(ErrorCodes.ChairConflict) || outcome.LastResult.HasError(ErrorCodes.NotEnoughChairs))
                 {
                     // Somebody took a chair first: show what is really free now and keep the cart.
@@ -1067,11 +1109,63 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
         return ApiFailures.Describe(result);
     }
 
-    private Guid EnsurePendingKey()
+    // One key per logical operation, and the exact request is stored with it before it leaves the terminal: a retry after a lost reply, a reopened
+    // builder or a restart sends the identical request (RT-001). A Hold and a Send never share a key (RT-002).
+    private Guid EnsurePendingRequest<TRequest>(PendingSendKind kind, bool isAppend, TRequest request)
     {
-        _pendingKey ??= Guid.NewGuid();
+        if (_pendingRequest is null)
+        {
+            _pendingKey = Guid.NewGuid();
+            _pendingKind = kind;
+            _pendingIsAppend = isAppend;
+            _pendingRequest = JsonSerializer.Serialize(request, PosJson.Options);
+        }
+
         SaveLocalDraft();
-        return _pendingKey.Value;
+        return _pendingKey!.Value;
+    }
+
+    // Before anything is sent: is an earlier send still waiting for its answer? The same operation on the same items is replayed (same key, same
+    // body). Otherwise (a hold then a send, items changed since, or a key without its request) the server is asked what became of the key. Null
+    // means "nothing in the way, go on".
+    private async Task<SendOutcome<OrderDetailDto>?> SettlePendingAsync(PendingSendKind kind)
+    {
+        if (_pendingKey is not { } key)
+        {
+            return null;
+        }
+
+        if (_pendingRequest is not null && _pendingKind == kind
+            && JsonSerializer.Serialize(JsonSerializer.Deserialize<AppendOrderItemsRequest>(_pendingRequest, PosJson.Options)!.Items, PosJson.Options)
+                == JsonSerializer.Serialize(Cart.Select(c => c.ToInput()).ToList(), PosJson.Options))
+        {
+            return null;
+        }
+
+        var known = await _ordersApi.GetByKeyAsync(key);
+        if (known.Success && known.Data is { } order)
+        {
+            if (_pendingKind == PendingSendKind.Hold && kind == PendingSendKind.Send && order.Status == OrderStatus.Draft)
+            {
+                // The hold reached the server: that held order is the one to send, once.
+                return await SaveServerDraftAsync(submit: true, order.Id, order.RowVersion);
+            }
+
+            // It reached the server: nothing is sent again. (Changes made after it are not part of that order.)
+            return new SendOutcome<OrderDetailDto>(SendStatus.Succeeded, known);
+        }
+
+        if (known.IsConnectionFailure)
+        {
+            return new SendOutcome<OrderDetailDto>(SendStatus.Unconfirmed, known);
+        }
+
+        // The server never saw it: this send is a new operation with a key of its own.
+        _pendingKey = null;
+        _pendingRequest = null;
+        _pendingKind = PendingSendKind.Send;
+        SaveLocalDraft(key);
+        return null;
     }
 
     private void AddLine(DraftLine line)
@@ -1091,13 +1185,47 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
         _restoring = true;
         try
         {
+            DraftNeedsReview = false;
             Cart.Clear();
-            var draftKey = _context.TableId ?? (OrderType == OrderType.Delivery ? -2 : -1);
-            var local = _drafts.Load(draftKey);
+            var local = _drafts.Load(CurrentDraftKey);
+            _draftStamp = null;
+            if (local is not null && local.Mode == _context.Mode && local.OrderId == _context.OrderId && IsFromAPreviousParty(local))
+            {
+                // The table has had another party since this was written (DRF-005): ask before it goes into this party's builder.
+                var keep = await _dialogs.ConfirmAsync(
+                    "Old draft",
+                    $"This draft was for a previous party at {_context.TableCode}. Start a new order with these items, or discard the draft?",
+                    "Start new with these items",
+                    "Discard");
+                if (keep)
+                {
+                    local = local with { OccupancyStamp = _tableStamp };
+                }
+                else
+                {
+                    _drafts.Delete(CurrentDraftKey);
+                    local = null;
+                }
+            }
+
             if (local is not null && local.Mode == _context.Mode && local.OrderId == _context.OrderId)
             {
+                _draftStamp = local.OccupancyStamp;
                 GuestCount = Math.Max(1, local.GuestCount);
                 _pendingKey = local.PendingKey;
+                _pendingRequest = local.PendingRequest;
+                _pendingIsAppend = local.PendingIsAppend;
+                _pendingKind = local.PendingKind;
+                _lastError = local.LastError;
+                DraftNeedsReview = local.NeedsReview;
+                if (OrderType != OrderType.DineIn)
+                {
+                    CustomerName = local.CustomerName ?? string.Empty;
+                    CustomerPhone = local.CustomerPhone ?? string.Empty;
+                    DeliveryAddress = local.DeliveryAddress ?? string.Empty;
+                    DeliveryNotes = local.DeliveryNotes ?? string.Empty;
+                }
+
                 foreach (var line in local.Lines)
                 {
                     Cart.Add(new CartItemViewModel(line));
@@ -1149,8 +1277,17 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
             _restoring = false;
         }
 
+        // The restore itself is not the waiter changing the items: a recovered draft keeps its "check before sending" mark.
+        _justRestored = true;
         OnCartChanged();
+        _justRestored = false;
     }
+
+    // A draft waiting for its send to be confirmed is never "stale": it may have reached the kitchen and must keep its key. Drafts without a
+    // stamp (older ones, takeaway) and servers that send none are not judged.
+    private bool IsFromAPreviousParty(LocalDraft draft) =>
+        draft.PendingKey is null && _context.OrderId is null && OrderType == OrderType.DineIn && !string.IsNullOrEmpty(_tableStamp)
+        && !string.IsNullOrEmpty(draft.OccupancyStamp) && draft.OccupancyStamp != _tableStamp;
 
     private void OnCartChanged()
     {
@@ -1165,6 +1302,12 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
         OnPropertyChanged(nameof(SummaryText));
         OnPropertyChanged(nameof(IsCartEmpty));
         RefreshSeatOwners();
+        if (!_restoring && !_justRestored)
+        {
+            DraftNeedsReview = false;
+            _lastError = null;
+        }
+
         SaveLocalDraft();
     }
 
@@ -1179,8 +1322,8 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
     // spentKey: this screen's own pending key, just refused definitively; it frees the slot for new work.
     private void SaveLocalDraft(Guid? spentKey = null)
     {
-        var draftKey = _context.TableId ?? (OrderType == OrderType.Delivery ? -2 : -1);
-        if (_restoring || draftKey == 0)
+        var draftKey = CurrentDraftKey;
+        if (_restoring || draftKey is { Kind: DraftKind.DineInNew, TableId: null or 0 })
         {
             return;
         }
@@ -1190,13 +1333,25 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
             : _drafts.TrySave(
                 new LocalDraft
                 {
-                    TableId = draftKey,
+                    Key = draftKey,
+                    OrderType = OrderType,
+                    CustomerName = CustomerName,
+                    CustomerPhone = CustomerPhone,
+                    DeliveryAddress = DeliveryAddress,
+                    DeliveryNotes = DeliveryNotes,
+                    NeedsReview = DraftNeedsReview,
+                    OccupancyStamp = _draftStamp ??= _tableStamp,
+                    TableId = draftKey.TableId ?? 0,
                     TableCode = _context.TableCode,
                     Mode = _context.Mode,
                     OrderId = _context.OrderId,
                     OrderNumber = _context.OrderNumber,
                     GuestCount = GuestCount,
                     PendingKey = _pendingKey,
+                    PendingRequest = _pendingRequest,
+                    PendingIsAppend = _pendingIsAppend,
+                    PendingKind = _pendingKind,
+                    LastError = _lastError,
                     Lines = Cart.Select(c => c.ToLine()).ToList(),
                 },
                 spentKey);

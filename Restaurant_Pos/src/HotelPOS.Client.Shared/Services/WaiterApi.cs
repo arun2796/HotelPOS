@@ -132,6 +132,10 @@ public sealed class WaiterApi
     public Task<ApiResult<PagedResult<OrderSummaryDto>>> GetHeldOrdersAsync(CancellationToken ct = default) =>
         _api.GetAsync<PagedResult<OrderSummaryDto>>($"api/orders?status=Draft&mine=true&pageSize={PagedQuery.MaxPageSize}", ct);
 
+    /// <summary>Replaces the items of a held (draft) order; the row version makes a concurrent edit a conflict. The server refuses it once the order is sent.</summary>
+    public Task<ApiResult<OrderDetailDto>> ReplaceItemsAsync(int orderId, ReplaceOrderItemsRequest request, CancellationToken ct = default) =>
+        _api.PutAsync<OrderDetailDto>($"api/orders/{orderId}/items", request, null, ct);
+
     /// <summary>Submits a draft order to the kitchen.</summary>
     public Task<ApiResult<OrderDetailDto>> SubmitOrderAsync(int orderId, CancellationToken ct = default) =>
         _api.PostAsync<OrderDetailDto>($"api/orders/{orderId}/submit", null, null, ct);

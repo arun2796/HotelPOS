@@ -158,7 +158,7 @@ public sealed partial class OrderBuilderViewModelTests
     {
         _drafts.Save(new LocalDraft
         {
-            TableId = 5, TableCode = "T05", Mode = OrderBuilderMode.NewOrder, GuestCount = 2, SavedAtUtc = DateTime.UtcNow,
+            Key = HotelPOS.Contracts.Drafts.DraftKey.DineInNew(0, 5), TableId = 5, TableCode = "T05", Mode = OrderBuilderMode.NewOrder, GuestCount = 2, SavedAtUtc = DateTime.UtcNow,
             Lines = new[] { new DraftLine { MenuItemId = 30, Name = "Mutton Biryani", UnitPrice = 999m, PortionId = 77, PortionName = "Jumbo", Quantity = 1 } },
         });
         var vm = await OpenPortionedAsync();
@@ -181,7 +181,7 @@ public sealed partial class OrderBuilderViewModelTests
     {
         _drafts.Save(new LocalDraft
         {
-            TableId = 5, TableCode = "T05", Mode = OrderBuilderMode.NewOrder, GuestCount = 2, SavedAtUtc = DateTime.UtcNow,
+            Key = HotelPOS.Contracts.Drafts.DraftKey.DineInNew(0, 5), TableId = 5, TableCode = "T05", Mode = OrderBuilderMode.NewOrder, GuestCount = 2, SavedAtUtc = DateTime.UtcNow,
             Lines = new[]
             {
                 new DraftLine { MenuItemId = 30, Name = "Mutton Biryani", UnitPrice = 180m, Quantity = 1 },
