@@ -11,6 +11,7 @@ using HotelPOS.Application.Tests.Support;
 using HotelPOS.Contracts.Admin;
 using HotelPOS.Contracts.Common;
 using HotelPOS.Contracts.Enums;
+using HotelPOS.Contracts.Kitchen;
 using HotelPOS.Contracts.Floor;
 using HotelPOS.Contracts.Menu;
 using HotelPOS.Contracts.Orders;
@@ -224,6 +225,129 @@ public class AppendRulesTests : DatabaseTestBase
         overrides[0].UserId.Should().Be(s.Manager);
         overrides[0].EntityId.Should().Be(order.Id.ToString());
         overrides[0].NewValues.Should().Contain("waitera");
+    }
+
+    // ---- Phase 6 Task 7: the concurrency and ownership matrix of adding items (AO4) ----
+
+    private Task<Result<OrderDetailDto>> AppendAsUserAsync(int userId, string name, string role, int orderId, params OrderItemInput[] items) =>
+        Task.Run(() =>
+        {
+            TestCurrentUser.UseUserInThisFlow(userId, name, role);
+            return SendAsync(new AppendOrderItemsCommand(orderId, Request(items), Guid.NewGuid()));
+        });
+
+    [Fact]
+    public async Task WaiterAndManagerAppendConcurrently_BothBatchesLand_NoDuplicateKot_StockTakenOncePerBatch()
+    {
+        var s = await SetupAsync();
+        (await SendAsAdminAsync(new SetMenuItemStockCommand(s.Naan, new SetStockRequest { Mode = StockTrackingMode.Exact, Quantity = 100 }))).IsSuccess.Should().BeTrue();
+        await AsAsync(s.WaiterA, "waitera");
+        var order = await CreateAsync(s, Line(s.Naan, 1));
+        var taken = 1;
+        var batches = 1;
+
+        // Several rounds, two terminals each: a collision is a matter of timing, so give it every chance to happen.
+        for (var round = 0; round < 4; round++)
+        {
+            var results = await Task.WhenAll(
+                AppendAsUserAsync(s.WaiterA, "waitera", Roles.Waiter, order.Id, Line(s.Naan, 2)),
+                AppendAsUserAsync(s.Manager, "managerx", Roles.Manager, order.Id, Line(s.Naan, 3)));
+            results.Should().OnlyContain(r => r.IsSuccess, string.Join("; ", results.Where(r => r.IsFailure).Select(r => r.Error!.Message)));
+            taken += 5;
+            batches += 2;
+        }
+
+        var detail = (await SendAsync(new GetOrderQuery(order.Id))).Value;
+        detail.Items.Select(i => i.BatchNumber).Should().Equal(Enumerable.Range(1, batches), "every batch landed once, in order");
+        detail.Tickets.Select(t => t.TicketNumber).Should().OnlyHaveUniqueItems().And.HaveCount(batches);
+        (await QueryAsync(db => db.MenuItems.Where(m => m.Id == s.Naan).Select(m => m.StockRemaining).SingleAsync())).Should().Be(100 - taken, "no batch took stock twice");
+    }
+
+    [Fact]
+    public async Task ACashierCannotAppendToAWaitersOrder_NotEvenWhileTheWaiterAppends()
+    {
+        var s = await SetupAsync();
+        var cashier = await CreateUserAsync("cashierx", "secret1", Roles.Cashier);
+        await AsAsync(s.WaiterA, "waitera");
+        var order = await CreateAsync(s, Line(s.Naan, 1));
+
+        var results = await Task.WhenAll(
+            AppendAsUserAsync(s.WaiterA, "waitera", Roles.Waiter, order.Id, Line(s.Naan, 2)),
+            AppendAsUserAsync(cashier.Id, "cashierx", Roles.Cashier, order.Id, Line(s.Naan, 3)));
+
+        results[0].IsSuccess.Should().BeTrue(results[0].Error?.Message);
+        results[1].Error!.Code.Should().Be(ErrorCodes.Forbidden, "the counter changes a waiter's order through a manager, not by itself");
+        (await SendAsync(new GetOrderQuery(order.Id))).Value.Items.Select(i => i.Quantity).Should().Equal(1, 2);
+    }
+
+    [Fact]
+    public async Task TransferredGroup_NewWaiterCanAppend_OldWaiterCannot()
+    {
+        var s = await SetupAsync();
+        await AsAsync(s.WaiterA, "waitera");
+        var order = await CreateAsync(s, Line(s.Naan, 1));
+        await AsAsync(s.Manager, "managerx", Roles.Manager);
+        (await SendAsync(new TransferOrderCommand(order.Id, new TransferOrderRequest { WaiterId = s.WaiterB, RowVersion = order.RowVersion }))).IsSuccess.Should().BeTrue();
+
+        await AsAsync(s.WaiterA, "waitera");
+        var oldWaiter = await SendAsync(new AppendOrderItemsCommand(order.Id, Request(Line(s.Naan, 2)), Guid.NewGuid()));
+        await AsAsync(s.WaiterB, "waiterb");
+        var newWaiter = await SendAsync(new AppendOrderItemsCommand(order.Id, Request(Line(s.Naan, 3)), Guid.NewGuid()));
+
+        oldWaiter.Error!.Code.Should().Be(ErrorCodes.Forbidden);
+        newWaiter.IsSuccess.Should().BeTrue(newWaiter.Error?.Message);
+        newWaiter.Value.Items.Select(i => i.Quantity).Should().Equal(1, 3);
+        newWaiter.Value.Tickets.Select(t => t.TicketNumber).Should().Equal($"{order.OrderNumber}-1", $"{order.OrderNumber}-2");
+    }
+
+    [Fact]
+    public async Task ManagerAppendToAnotherWaitersOrder_IsRecordedAgainstTheManager()
+    {
+        var s = await SetupAsync();
+        await AsAsync(s.WaiterA, "waitera");
+        var order = await CreateAsync(s, Line(s.Naan, 1));
+        await AsAsync(s.Manager, "managerx", Roles.Manager);
+
+        var appended = await SendAsync(new AppendOrderItemsCommand(order.Id, Request(Line(s.Naan, 2)), Guid.NewGuid()));
+
+        appended.IsSuccess.Should().BeTrue(appended.Error?.Message);
+        var audit = await QueryAsync(db => db.AuditLogs.Where(a => a.Action == HotelPOS.Application.Common.AuditActions.OrderItemsAppended).ToListAsync());
+        audit.Should().ContainSingle().Which.UserId.Should().Be(s.Manager);
+        appended.Value.WaiterId.Should().Be(s.WaiterA, "the order stays the waiter's");
+    }
+
+    // An append and a cancel at the same moment: either the batch lands and the cancel takes it too, or the cancel wins and the
+    // append is refused. Never an open batch (or a live ticket, or stock still taken) on a cancelled order.
+    [Fact]
+    public async Task AppendAndCancelAtOnce_NeverLeaveALiveBatchOnACancelledOrder()
+    {
+        var s = await SetupAsync();
+        (await SendAsAdminAsync(new SetMenuItemStockCommand(s.Naan, new SetStockRequest { Mode = StockTrackingMode.Exact, Quantity = 50 }))).IsSuccess.Should().BeTrue();
+        await AsAsync(s.WaiterA, "waitera");
+        var order = await CreateAsync(s, Line(s.Naan, 1));
+
+        var results = await Task.WhenAll(
+            AppendAsUserAsync(s.WaiterA, "waitera", Roles.Waiter, order.Id, Line(s.Naan, 4)),
+            Task.Run(() =>
+            {
+                TestCurrentUser.UseUserInThisFlow(s.WaiterA, "waitera", Roles.Waiter);
+                return SendAsync(new CancelOrderCommand(order.Id, new CancelOrderRequest { Reason = "Guests left" }));
+            }));
+
+        var cancel = results[1];
+        if (cancel.IsFailure)
+        {
+            // The cancel lost the race to the append (a 409 the client would answer by sending it again): the same order, now with the batch.
+            cancel.Error!.Code.Should().Be(ErrorCodes.ConcurrencyConflict);
+            cancel = await SendAsync(new CancelOrderCommand(order.Id, new CancelOrderRequest { Reason = "Guests left" }));
+        }
+
+        cancel.IsSuccess.Should().BeTrue(cancel.Error?.Message);
+        var detail = (await SendAsync(new GetOrderQuery(order.Id))).Value;
+        detail.Status.Should().Be(OrderStatus.Cancelled);
+        detail.Items.Should().OnlyContain(i => i.Status == OrderItemStatus.Cancelled, "the cancel took every line, including a batch that landed first");
+        (await QueryAsync(db => db.KitchenOrders.Where(k => k.OrderId == order.Id && k.Status != KitchenOrderStatus.Cancelled).CountAsync())).Should().Be(0);
+        (await QueryAsync(db => db.MenuItems.Where(m => m.Id == s.Naan).Select(m => m.StockRemaining).SingleAsync())).Should().Be(50, "all the stock came back");
     }
 
     private ConflictRetryBehavior<ProbeAppend, Result<OrderDetailDto>> Behavior() => new(Get<IAppDbContext>());

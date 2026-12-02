@@ -727,6 +727,40 @@ public class BillingTests : DatabaseTestBase
         (await OrderStatusAsync(order.Id)).Should().Be(OrderStatus.Billed);
     }
 
+    // AO4: a waiter adds items while the counter takes the bill at the same moment. Whichever commits first, the bill never misses an
+    // item that stayed on the order: either the batch is on the bill, or the append was refused with "withdraw the bill request first".
+    [Fact]
+    public async Task AppendAndRequestBillAtOnce_TheBillAlwaysMatchesTheOrder()
+    {
+        var s = await SetupAsync(tableCount: 4);
+        for (var round = 0; round < 4; round++)
+        {
+            var order = await ServedOrderAsync(s, s.Tables[round], Line(s.Biryani, 1));
+            AsWaiter(s);
+
+            var appendTask = Task.Run(() => SendAsync(new AppendOrderItemsCommand(order.Id, new AppendOrderItemsRequest { Items = new[] { Line(s.Naan, 2) } }, Guid.NewGuid())));
+            var billTask = Task.Run(() => SendAsync(new RequestBillCommand(order.Id)));
+            await Task.WhenAll(appendTask, billTask);
+
+            var (append, bill) = (await appendTask, await billTask);
+            if (bill.IsFailure)
+            {
+                // The bill request lost the race to the append: the client sends it again and the bill then covers the new batch.
+                bill.Error!.Code.Should().Be(ErrorCodes.ConcurrencyConflict);
+                bill = await SendAsync(new RequestBillCommand(order.Id));
+            }
+
+            bill.IsSuccess.Should().BeTrue(bill.Error?.Message);
+            if (append.IsFailure)
+            {
+                append.Error!.Code.Should().Be(ErrorCodes.WithdrawBillFirst, "the bill came first, so the append names the way out");
+            }
+
+            var onOrder = (await SendAsync(new GetOrderQuery(order.Id))).Value.Items.Where(i => i.Status != OrderItemStatus.Cancelled).Sum(i => i.Quantity);
+            bill.Value.Items.Sum(i => i.Quantity).Should().Be(onOrder, $"round {round}: nothing ordered is missing from the bill");
+        }
+    }
+
     private sealed record Setup(IReadOnlyList<int> Tables, int Biryani, int Naan, int Waiter, int WaiterTwo, int Cashier, int CashierTwo, int Manager, int Cook, int Admin);
 
     private async Task<Setup> SetupAsync(int tableCount = 1, bool allowBillBeforeReady = true)
