@@ -94,6 +94,9 @@ public sealed record WebDraft
     /// <summary>True when <see cref="PendingRequest"/> is an append to an existing order, false when it creates one.</summary>
     public bool PendingIsAppend { get; init; }
 
+    /// <summary>The table's occupancy stamp when the draft was started (DRF-005); a different stamp later means a different party. Null on older drafts and for takeaway.</summary>
+    public string? OccupancyStamp { get; init; }
+
     /// <summary>Why the last send was refused for good (shown in the draft list); the cart is kept.</summary>
     public string? LastError { get; init; }
 

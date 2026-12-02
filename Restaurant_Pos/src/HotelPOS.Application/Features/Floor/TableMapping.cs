@@ -29,6 +29,7 @@ internal static class TableMapping
         Status = table.Status,
         GuestCount = table.GuestCount,
         OccupiedAtUtc = table.OccupiedAt,
+        OccupancyStamp = table.OccupiedAt is { } occupiedAt ? $"o{occupiedAt.Ticks:x}" : $"f{(table.UpdatedAt ?? table.CreatedAt).Ticks:x}",
         IsActive = table.IsActive,
         CurrentOrderId = table.CurrentOrderId,
         CurrentOrderNumber = table.CurrentOrder?.OrderNumber,

@@ -68,6 +68,9 @@ public sealed record LocalDraft
     // Moved from the pre-Phase 6 format: shown as "Recovered draft - check before sending" until the waiter changes or sends it.
     public bool NeedsReview { get; init; }
 
+    // The table's occupancy stamp when the draft was started (DRF-005); a different stamp later means a different party.
+    public string? OccupancyStamp { get; init; }
+
     public IReadOnlyList<DraftLine> Lines { get; init; } = Array.Empty<DraftLine>();
     public DateTime SavedAtUtc { get; init; }
 

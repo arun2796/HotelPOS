@@ -48,6 +48,16 @@ else
     {
         <div class="banner warning" data-testid="order-lock-banner" role="alert">Order in use by @_lockedByOtherWaiter (read-only).</div>
     }
+    @if (_staleDraft is not null)
+    {
+        <div class="banner warning" data-testid="stale-draft" role="alert">
+            <div>This draft was for a previous party at this table (@TextFormat.Count(_staleDraft.Lines.Sum(l => l.Quantity), "item")).</div>
+            <div style="display: flex; gap: 8px; margin-top: 8px;">
+                <button type="button" class="btn small outline" data-testid="stale-discard" @onclick="DiscardStaleDraftAsync">Discard</button>
+                <button type="button" class="btn small" data-testid="stale-keep" @onclick="KeepStaleDraftAsync">Start new with these items</button>
+            </div>
+        </div>
+    }
     @if (_restoredDraft)
     {
         @if (_needsReview)
@@ -383,6 +393,8 @@ else
     private int _categoryId;
     private bool _restoredDraft;
     private bool _needsReview;
+    private WebDraft? _staleDraft;
+    private string? _draftStamp;
     private bool _sending;
     private bool _review;
     private Guid? _pendingKey;
@@ -536,27 +548,16 @@ else
         await ResolveDineInDraftAsync();
 
         var draft = await Drafts.LoadAsync(CurrentDraftKey);
+        if (draft is not null && IsFromAPreviousParty(draft))
+        {
+            // The table has had another party since this was written (DRF-005): ask before it goes into this party's builder.
+            _staleDraft = draft;
+            draft = null;
+        }
+
         if (draft is not null)
         {
-            _cart.LoadDraft(draft);
-            _orderType = draft.OrderType;
-            _customerName = draft.CustomerName;
-            _customerPhone = draft.CustomerPhone;
-            _deliveryAddress = draft.DeliveryAddress;
-            _deliveryNotes = draft.DeliveryNotes;
-            _pendingKey = draft.PendingKey;
-            _pendingRequest = draft.PendingRequest;
-            _pendingIsAppend = draft.PendingIsAppend;
-            _needsReview = draft.NeedsReview;
-            _storedKey = draft.Key;
-            _restoredDraft = !_cart.IsEmpty;
-            if (_table is not null && string.IsNullOrWhiteSpace(Chairs) && !IsAppend)
-            {
-                foreach (var chairId in draft.ChairIds.Where(id => _table.Chairs.Any(c => c.Id == id && c.Status == ChairStatus.Free)))
-                {
-                    _selectedChairIds.Add(chairId);
-                }
-            }
+            ApplyDraft(draft);
         }
         else if (OrderId is { } appendOrderId)
         {
@@ -796,6 +797,12 @@ else
             return;
         }
 
+        if (_staleDraft is not null)
+        {
+            Toasts.Info("Decide about the old draft first: discard it or start the new order with its items.");
+            return;
+        }
+
         _needsReview = false; // the waiter has looked at it and changed it: it is theirs now
         action();
         _ = PersistAsync();
@@ -804,6 +811,11 @@ else
     // spentKey: this screen's own pending key, just confirmed or definitively refused; it frees the slot for new work.
     private async Task PersistAsync(Guid? spentKey = null)
     {
+        if (_staleDraft is not null)
+        {
+            return; // the old draft stays exactly as it is until the waiter decides
+        }
+
         var key = CurrentDraftKey;
         if (_storedKey is { } previous && previous != key)
         {
@@ -828,6 +840,60 @@ else
             _slotBusyWarned = true;
             Toasts.Info("Another order here is still waiting for confirmation, so this one is not saved on this phone yet. Open that order and send it again first.");
         }
+    }
+
+    private void ApplyDraft(WebDraft draft)
+    {
+        _cart.LoadDraft(draft);
+        _orderType = draft.OrderType;
+        _customerName = draft.CustomerName;
+        _customerPhone = draft.CustomerPhone;
+        _deliveryAddress = draft.DeliveryAddress;
+        _deliveryNotes = draft.DeliveryNotes;
+        _pendingKey = draft.PendingKey;
+        _pendingRequest = draft.PendingRequest;
+        _pendingIsAppend = draft.PendingIsAppend;
+        _needsReview = draft.NeedsReview;
+        _draftStamp = draft.OccupancyStamp;
+        _storedKey = draft.Key;
+        _restoredDraft = !_cart.IsEmpty;
+        if (_table is not null && string.IsNullOrWhiteSpace(Chairs) && !IsAppend)
+        {
+            foreach (var chairId in draft.ChairIds.Where(id => _table.Chairs.Any(c => c.Id == id && c.Status == ChairStatus.Free)))
+            {
+                _selectedChairIds.Add(chairId);
+            }
+        }
+    }
+
+    // A draft waiting for its send to be confirmed is never "stale": it may have reached the kitchen and must keep its key. Drafts from before
+    // the stamp existed (no stamp) and servers that send none are not judged.
+    private bool IsFromAPreviousParty(WebDraft draft) =>
+        draft.PendingKey is null && !IsAppend && _table is { OccupancyStamp.Length: > 0 }
+        && !string.IsNullOrEmpty(draft.OccupancyStamp) && draft.OccupancyStamp != _table.OccupancyStamp;
+
+    private async Task DiscardStaleDraftAsync()
+    {
+        if (_staleDraft?.Key is { } key)
+        {
+            await Drafts.RemoveAsync(key);
+        }
+
+        _staleDraft = null;
+    }
+
+    private async Task KeepStaleDraftAsync()
+    {
+        if (_staleDraft is not { } stale)
+        {
+            return;
+        }
+
+        _staleDraft = null;
+        ApplyDraft(stale);
+        _draftStamp = _table?.OccupancyStamp;
+        _needsReview = false;
+        await PersistAsync();
     }
 
     // Which unsent new-order draft of this table is this screen (DRF-001)? "Resume order" (no chairs given) opens the latest; chairs that are
@@ -880,6 +946,7 @@ else
         DeliveryAddress = _deliveryAddress,
         DeliveryNotes = _deliveryNotes,
         NeedsReview = _needsReview,
+        OccupancyStamp = _draftStamp ??= _table?.OccupancyStamp,
     };
 
     // A line whose portion is no longer on the menu is never saved or sent with a guessed portion: say which dish and portion.

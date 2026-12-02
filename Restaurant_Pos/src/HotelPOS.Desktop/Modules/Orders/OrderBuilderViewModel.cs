@@ -113,6 +113,8 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
     // Which unsent draft this screen is (DRF-001/004/007): a takeaway or delivery draft is found again by DraftId, a new one gets its own.
     private Guid _localId = Guid.NewGuid();
     private bool _justRestored;
+    private string? _tableStamp;
+    private string? _draftStamp;
     private bool _slotBusyWarned;
     private string _currency = string.Empty;
     // Nothing is saved until the stored draft has been restored, or opening the page would overwrite it.
@@ -532,6 +534,7 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
         if (map is { Success: true, Data: not null })
         {
             var tables = map.Data.Sections.SelectMany(s => s.Tables).ToList();
+            _tableStamp = tables.FirstOrDefault(t => t.Id == _context.TableId)?.OccupancyStamp;
             LoadChairs(tables.FirstOrDefault(t => t.Id == _context.TableId));
             if (_context.TableId is { } tableId && OrderType == OrderType.DineIn)
             {
@@ -1120,8 +1123,29 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
             DraftNeedsReview = false;
             Cart.Clear();
             var local = _drafts.Load(CurrentDraftKey);
+            _draftStamp = null;
+            if (local is not null && local.Mode == _context.Mode && local.OrderId == _context.OrderId && IsFromAPreviousParty(local))
+            {
+                // The table has had another party since this was written (DRF-005): ask before it goes into this party's builder.
+                var keep = await _dialogs.ConfirmAsync(
+                    "Old draft",
+                    $"This draft was for a previous party at {_context.TableCode}. Start a new order with these items, or discard the draft?",
+                    "Start new with these items",
+                    "Discard");
+                if (keep)
+                {
+                    local = local with { OccupancyStamp = _tableStamp };
+                }
+                else
+                {
+                    _drafts.Delete(CurrentDraftKey);
+                    local = null;
+                }
+            }
+
             if (local is not null && local.Mode == _context.Mode && local.OrderId == _context.OrderId)
             {
+                _draftStamp = local.OccupancyStamp;
                 GuestCount = Math.Max(1, local.GuestCount);
                 _pendingKey = local.PendingKey;
                 DraftNeedsReview = local.NeedsReview;
@@ -1190,6 +1214,12 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
         _justRestored = false;
     }
 
+    // A draft waiting for its send to be confirmed is never "stale": it may have reached the kitchen and must keep its key. Drafts without a
+    // stamp (older ones, takeaway) and servers that send none are not judged.
+    private bool IsFromAPreviousParty(LocalDraft draft) =>
+        draft.PendingKey is null && _context.OrderId is null && OrderType == OrderType.DineIn && !string.IsNullOrEmpty(_tableStamp)
+        && !string.IsNullOrEmpty(draft.OccupancyStamp) && draft.OccupancyStamp != _tableStamp;
+
     private void OnCartChanged()
     {
         foreach (var line in Cart)
@@ -1240,6 +1270,7 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
                     DeliveryAddress = DeliveryAddress,
                     DeliveryNotes = DeliveryNotes,
                     NeedsReview = DraftNeedsReview,
+                    OccupancyStamp = _draftStamp ??= _tableStamp,
                     TableId = draftKey.TableId ?? 0,
                     TableCode = _context.TableCode,
                     Mode = _context.Mode,

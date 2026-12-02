@@ -36,6 +36,10 @@ public sealed record TableDto
     public TableStatus Status { get; init; }
     public int? GuestCount { get; init; }
     public DateTime? OccupiedAtUtc { get; init; }
+
+    // Which party the table is serving (Phase 6, DRF-005): "o<ticks>" from the moment it became occupied (stable while groups come and go), "f<ticks>" from
+    // the last change while it is free. A draft remembers the stamp it was started under; a different stamp means a different party. Opaque to clients.
+    public string OccupancyStamp { get; init; } = string.Empty;
     public bool IsActive { get; init; }
 
     public int? CurrentOrderId { get; init; }
