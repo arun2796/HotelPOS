@@ -13,7 +13,7 @@ Tick only with evidence (commit id + test name or evidence file). `[~]` = in pro
 - [x] 03 master issue register (149 rows), 04 requirements, 38 decisions, 30 master plan
 - [x] P0s re-verified in source by planner
 - [ ] 06 module/screen inventory (from 21 + 22 inventories) — do in Phase 14/15 start
-- [ ] 07 state transition matrix — Phase 3 Task 1
+- [x] 07 state transition matrix — Phase 3 Task 1 (37ec154)
 - [ ] 08 scenario matrix — skeleton exists; filled per phase, completed in Phase 19
 
 ## Phase 2B — P0 containment (`plans/P02B_P0_CONTAINMENT.md`)
@@ -26,7 +26,12 @@ Tick only with evidence (commit id + test name or evidence file). `[~]` = in pro
 - [x] T7 Phase gate — build 0 errors; Domain 456, Application 369, Api 270, Client 302, Desktop 546 (+2 skipped) = 1943 passed, 0 failed (evidence/p2b-*); 28, 33, 39 written
 
 ## Phase 3 — State machines (`plans/P03_STATE_MACHINES.md`)
-- [ ] T1 07 matrix pinned by tests · [ ] T2 Accept = Preparing · [ ] T3 PickupKind · [ ] T4 TableOccupancy single writer · [ ] T5 Kitchen UI · [ ] T6 gate
+- [x] T1 07 matrix pinned by tests — commit 37ec154; TransitionMatrixTests (121 order + 36 kitchen pairs + 1 enum guard), TransitionMatrix filter 158/158 passed (Domain 456 -> 614 cases)
+- [x] T2 Accept = Preparing — Domain Accept_MovesANewTicketDirectlyToPreparing_AndStampsStartedAt, LegacyAcceptedTicket_CanBeMarkedReady (+AcceptOrStart), matrix rows New->Accepted removed and Accepted->Ready added; Application Accept_StartsPreparingAtOnce_*, LegacyAcceptedTicket_CanBeMarkedReady_AndStillDrivesTheOrder; Domain 617/617, Application Kitchen+Billing+Cash+Reports 86/86 (after 1 test premise fix), Api 270/270. KIT-009 server part (client part Task 5)
+- [ ] T3 PickupKind
+- [ ] T4 TableOccupancy single writer
+- [ ] T5 Kitchen UI
+- [ ] T6 gate
 
 ## Phase 4 — Tables/chairs (`plans/P04_TABLE_CHAIR.md`)
 - [ ] T1 schema · [ ] T2 paid ≠ departed · [ ] T3 seating concurrency · [ ] T4 chairs mandatory, SeatParty · [ ] T5 change/move chairs · [ ] T6 draft holds · [ ] T7 reservations · [ ] T8 privacy/history · [ ] T9 floor UI · [ ] T10 gate

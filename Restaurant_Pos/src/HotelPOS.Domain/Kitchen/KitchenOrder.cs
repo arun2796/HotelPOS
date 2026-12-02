@@ -11,8 +11,10 @@ public static class KitchenOrderStateMachine
 
     public static bool CanTransition(KitchenOrderStatus from, KitchenOrderStatus to) => (from, to) switch
     {
-        (KitchenOrderStatus.New, KitchenOrderStatus.Accepted or KitchenOrderStatus.Preparing) => true,
-        (KitchenOrderStatus.Accepted, KitchenOrderStatus.Preparing) => true,
+        // Accept starts preparation (KT1), so nothing moves to Accepted any more; a row persisted as Accepted before that
+        // can still be cooked, finished or cancelled.
+        (KitchenOrderStatus.New, KitchenOrderStatus.Preparing) => true,
+        (KitchenOrderStatus.Accepted, KitchenOrderStatus.Preparing or KitchenOrderStatus.Ready) => true,
         (KitchenOrderStatus.Preparing, KitchenOrderStatus.Ready) => true,
         (KitchenOrderStatus.Ready, KitchenOrderStatus.Completed or KitchenOrderStatus.Preparing) => true,
         (KitchenOrderStatus.New or KitchenOrderStatus.Accepted or KitchenOrderStatus.Preparing or KitchenOrderStatus.Ready, KitchenOrderStatus.Cancelled) => true,
@@ -69,12 +71,9 @@ public sealed class KitchenOrder : BaseEntity, IHasRowVersion
 
     public bool IsOpen => KitchenOrderStateMachine.IsOpen(Status);
 
-    public void Accept(int userId, DateTime nowUtc)
-    {
-        MoveTo(KitchenOrderStatus.Accepted);
-        AcceptedAt = nowUtc;
-        AcceptedBy = userId;
-    }
+    // KT1: Accept is the only step between New and Preparing. The cook starts the moment the ticket is accepted, so the
+    // start time is stamped here; Start stays for old clients and does the same thing.
+    public void Accept(int userId, DateTime nowUtc) => Start(userId, nowUtc);
 
     public void Start(int userId, DateTime nowUtc)
     {

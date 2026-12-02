@@ -14,9 +14,9 @@ public class KitchenTicketTests
     {
         var allowed = new HashSet<(KitchenOrderStatus, KitchenOrderStatus)>
         {
-            (KitchenOrderStatus.New, KitchenOrderStatus.Accepted),
             (KitchenOrderStatus.New, KitchenOrderStatus.Preparing),
             (KitchenOrderStatus.Accepted, KitchenOrderStatus.Preparing),
+            (KitchenOrderStatus.Accepted, KitchenOrderStatus.Ready),
             (KitchenOrderStatus.Preparing, KitchenOrderStatus.Ready),
             (KitchenOrderStatus.Ready, KitchenOrderStatus.Completed),
             (KitchenOrderStatus.Ready, KitchenOrderStatus.Preparing),
@@ -42,6 +42,47 @@ public class KitchenTicketTests
     public void Transitions_FollowTheTicketStateMachine(KitchenOrderStatus from, KitchenOrderStatus to, bool allowed)
     {
         KitchenOrderStateMachine.CanTransition(from, to).Should().Be(allowed);
+    }
+
+    // KT1: Accept is the one step from New; it starts the cooking clock too.
+    [Fact]
+    public void Accept_MovesANewTicketDirectlyToPreparing_AndStampsStartedAt()
+    {
+        var ticket = NewTicket(out _);
+
+        ticket.Accept(5, Now);
+
+        ticket.Status.Should().Be(KitchenOrderStatus.Preparing);
+        ticket.AcceptedBy.Should().Be(5);
+        ticket.AcceptedAt.Should().Be(Now);
+        ticket.StartedAt.Should().Be(Now);
+    }
+
+    // A row persisted as Accepted before KT1 must not be stranded: it can still be cooked, finished and called back.
+    [Fact]
+    public void LegacyAcceptedTicket_CanBeMarkedReady()
+    {
+        var ticket = NewTicket(out _);
+        MakeLegacyAccepted(ticket);
+
+        ticket.MarkReady(Now.AddMinutes(8));
+
+        ticket.Status.Should().Be(KitchenOrderStatus.Ready);
+        ticket.ReadyAt.Should().Be(Now.AddMinutes(8));
+    }
+
+    [Fact]
+    public void LegacyAcceptedTicket_AcceptOrStartMovesItToPreparing_KeepingItsAcceptStamp()
+    {
+        var ticket = NewTicket(out _);
+        MakeLegacyAccepted(ticket);
+
+        ticket.Accept(6, Now.AddMinutes(3));
+
+        ticket.Status.Should().Be(KitchenOrderStatus.Preparing);
+        ticket.AcceptedAt.Should().Be(Now);
+        ticket.AcceptedBy.Should().Be(5);
+        ticket.StartedAt.Should().Be(Now.AddMinutes(3));
     }
 
     [Fact]
@@ -74,7 +115,7 @@ public class KitchenTicketTests
         var ticket = NewTicket(out _);
         if (status == KitchenOrderStatus.Accepted)
         {
-            ticket.Accept(5, Now);
+            MakeLegacyAccepted(ticket);
         }
 
         if (status == KitchenOrderStatus.Preparing)
@@ -128,6 +169,14 @@ public class KitchenTicketTests
 
         ticket.Status.Should().Be(KitchenOrderStatus.Cancelled);
         ticket.CancelledAt.Should().Be(Now);
+    }
+
+    // Reproduces a row written before Accept started preparation (the persisted value 2 still exists).
+    private static void MakeLegacyAccepted(KitchenOrder ticket)
+    {
+        typeof(KitchenOrder).GetProperty(nameof(KitchenOrder.Status))!.SetValue(ticket, KitchenOrderStatus.Accepted);
+        typeof(KitchenOrder).GetProperty(nameof(KitchenOrder.AcceptedAt))!.SetValue(ticket, Now);
+        typeof(KitchenOrder).GetProperty(nameof(KitchenOrder.AcceptedBy))!.SetValue(ticket, 5);
     }
 
     private static KitchenOrder NewTicket(out List<OrderItem> items)

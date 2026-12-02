@@ -25,7 +25,7 @@ internal sealed class AcceptKitchenTicketHandler : ICommandHandler<AcceptKitchen
         _tickets.ChangeIdempotentAsync(
             command.Id,
             AuditActions.KitchenTicketAccepted,
-            status => status == KitchenOrderStatus.Accepted,
+            status => status == KitchenOrderStatus.Preparing,
             (t, user, now) => t.Accept(user, now),
             cancellationToken);
 }

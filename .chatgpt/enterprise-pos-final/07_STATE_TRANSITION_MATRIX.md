@@ -39,16 +39,16 @@ Persisted: New=1, Accepted=2, Preparing=3, Ready=4, Completed=5, Cancelled=6. `C
 
 | From | To | Domain method | Endpoint | Who | Side effects |
 |---|---|---|---|---|---|
-| New | Accepted | `Accept` | `POST kitchen/orders/{id}/accept` | perm `kitchen.operate` (K, M; A excluded) | stamps AcceptedAt/By. **Phase 3 Task 2 changes Accept to go straight to Preparing** |
-| New | Preparing | `Start` (stamps Accepted* too) | `POST .../start` | kitchen.operate | stamps StartedAt; order -> Preparing; table follows; `OrderPreparing` |
-| Accepted | Preparing | `Start` | `POST .../start` | kitchen.operate | stamps StartedAt |
+| New | Preparing | `Accept` (KT1: the one step), `Start` (old clients, same effect) | `POST kitchen/orders/{id}/accept`, `POST .../start` | perm `kitchen.operate` (K, M; A excluded) | stamps AcceptedAt/By and StartedAt; order -> Preparing; table follows; `OrderPreparing`. A repeat answers the ticket as it is |
+| Accepted (legacy rows only) | Preparing | `Accept` or `Start` | same endpoints | kitchen.operate | keeps its AcceptedAt/By; StartedAt stamped now |
+| Accepted (legacy rows only) | Ready | `MarkReady` | `POST .../ready` | kitchen.operate | ReadyAt; same as from Preparing. Nothing moves *to* Accepted any more |
 | Preparing | Ready | `MarkReady` | `POST .../ready` | kitchen.operate | ReadyAt; `OrderReady` to waiter/cashier/manager; table Ready |
 | Ready | Preparing | `Recall` | `POST .../recall` | kitchen.operate | ReadyAt cleared (no reason/approval today, Phase 8) |
 | Ready | Completed | `Complete` | `POST .../complete`, `.../pickup`; bulk `POST orders/{id}/serve` | complete/pickup: W, M. serve: orders.create | CompletedAt/By; order derived (all tickets done -> Served) |
 | Ready | Completed | `CloseOnSettle` (not through the state machine check) | bill settled | cashier settling | only Ready tickets close; New/Accepted/Preparing stay open (BD-04). Phase 3 Task 3 records this as `SettledHandover` |
 | New / Accepted / Preparing / Ready | Cancelled | `Cancel`, `CancelItem` (last item) | cancel order / cancel item / merge (cancelled source tickets only) | orders.create (+approval rules) | items marked cancelled, stock per BD-21 |
 
-Not allowed (pinned): Completed and Cancelled are terminal; Preparing -> New/Accepted/Completed; New -> Ready/Completed; New/Accepted ->
+Not allowed (pinned): Completed and Cancelled are terminal; nothing moves to New or Accepted; Preparing -> Completed; New -> Ready/Completed; Accepted ->
 Completed; Ready -> New/Accepted; nothing returns to New. Same-state moves are not transitions (`ChangeIdempotentAsync` answers 200 for a repeat).
 
 ## 3. Bill (`BillStatus` 1-4) and Payment (`PaymentStatus` 1-5, `PaymentRecordStatus` 1-3)
@@ -142,4 +142,4 @@ Waitlist entry (flag `IsWaiting`, not an enum): waiting -> seated (`Seat`, assig
 
 - `OrderStateMachine` allows Billed -> Cancelled but `CanCancel` says Billed is NotCancellable; no API path reaches it (harmless, kept).
 - Order `Close` (Paid -> Completed) has three callers: BillWorkflow (settle with no open ticket), CloseBill, KitchenSync (last ticket finishes after payment).
-- The kitchen "Accepted" state is dead weight after Phase 3 Task 2 (kept only for persisted rows).
+- The kitchen "Accepted" state is dead weight since Phase 3 Task 2: nothing moves to it, it stays for persisted rows (movable to Preparing, Ready, Cancelled; shown in the Preparing column from Task 5).

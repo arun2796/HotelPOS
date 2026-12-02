@@ -73,10 +73,10 @@ public class TransitionMatrixTests
     // 07 § "Kitchen ticket".
     private static readonly HashSet<(KitchenOrderStatus, KitchenOrderStatus)> KitchenAllowed = new()
     {
-        (KitchenOrderStatus.New, KitchenOrderStatus.Accepted),
         (KitchenOrderStatus.New, KitchenOrderStatus.Preparing),
         (KitchenOrderStatus.New, KitchenOrderStatus.Cancelled),
         (KitchenOrderStatus.Accepted, KitchenOrderStatus.Preparing),
+        (KitchenOrderStatus.Accepted, KitchenOrderStatus.Ready),
         (KitchenOrderStatus.Accepted, KitchenOrderStatus.Cancelled),
         (KitchenOrderStatus.Preparing, KitchenOrderStatus.Ready),
         (KitchenOrderStatus.Preparing, KitchenOrderStatus.Cancelled),

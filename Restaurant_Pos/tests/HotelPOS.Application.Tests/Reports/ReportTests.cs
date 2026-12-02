@@ -283,10 +283,9 @@ public class ReportTests : DatabaseTestBase
         var ticket = order.Tickets.Single().Id;
         CurrentUser.SignIn(s.Cook, "cook", Roles.Kitchen);
         Clock.Advance(TimeSpan.FromMinutes(2));
+        // KT1: Accept is the start of cooking, so there is no separate Start 3 minutes later.
         await SendAsync(new AcceptKitchenTicketCommand(ticket));
-        Clock.Advance(TimeSpan.FromMinutes(3));
-        await SendAsync(new StartKitchenTicketCommand(ticket));
-        Clock.Advance(TimeSpan.FromMinutes(20));
+        Clock.Advance(TimeSpan.FromMinutes(23));
         await SendAsync(new MarkKitchenTicketReadyCommand(ticket));
 
         var cancellations = await SendAsAdminAsync(new GetCancellationsReportQuery(new ReportQuery()));
@@ -297,7 +296,7 @@ public class ReportTests : DatabaseTestBase
         var row = kitchen.Value.Should().ContainSingle().Subject;
         row.Station.Should().Be("MAIN");
         row.AverageAcceptMinutes.Should().Be(2m);
-        row.AveragePrepMinutes.Should().Be(20m);
+        row.AveragePrepMinutes.Should().Be(23m);
         row.AverageTotalMinutes.Should().Be(25m);
         row.LateTickets.Should().Be(1, "25 minutes is over the 20-minute late threshold");
         row.LatePercent.Should().Be(100m);

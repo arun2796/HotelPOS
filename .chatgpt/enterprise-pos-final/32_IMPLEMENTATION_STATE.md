@@ -4,7 +4,7 @@
 |---|---|
 | Branch | `feature/enterprise-restaurant-pos-final` (from `main` 6e770eb; not pushed) |
 | Last verified checkpoint | Phase 2B gate passed 2026-12-02 (commit ba39ea3 + docs): build OK, 1943 tests passed / 0 failed / 2 skipped |
-| Next action | `plans/P03_STATE_MACHINES.md` Task 1 (07 state transition matrix pinned by tests) — owner: one task at a time, confirm before the next |
+| Next action | `plans/P03_STATE_MACHINES.md` Task 3 (PickupKind, KIT-004) |
 | Code changes so far | 2B T1–T6: payment filters; settle keeps live tickets; OrderBatchKeys; merge moves tickets; multi-group tables open no default order; unconfirmed sends: guarded draft slots (both clients), stored request replay + by-key lookup (Android), state-dependent 409s not replayed (API) |
 | Migrations added | Phase37_OrderBatchKeys (OrderBatchKeys table + backfill from Orders.LastAppendKey; KitchenOrders.MergedFromOrderId) — next: Phase38_KitchenPickupKind |
 | Last full test run | 1943 passed / 0 failed / 2 skipped @ ba39ea3 (`evidence/p2b-summary.txt`) |
@@ -68,3 +68,18 @@
   unproven). Tool bugs fixed on the way (guest count > seats; API ignores ASPNETCORE_URLS and bound 0.0.0.0:5000 for ~3 minutes
   with demo accounts — loopback-only now; scheduled backup wrote 2 files into C:\ProgramData\HotelPOS\Backups — deleted, no older
   backup touched, backups switched off in the harness). Owner should know about those two side effects.
+- 2026-12-02 — Phase 3 Task 1 done (37ec154). 07 written from the code (9 machines); Order (121 pairs) and Kitchen ticket (36 pairs)
+  pinned by `TransitionMatrixTests`. No production code changed. Found: `OrderStateMachine` allows Billed -> Cancelled but `CanCancel`
+  rejects Billed, so no API path reaches it (documented, left). Bill/Payment/Cash/Chair/Table/Reservation are documented but only
+  covered by existing behaviour tests, not pair-pinned (cost if wrong: a silent change there is not caught by the matrix test).
+- 2026-12-02 — Phase 3 Task 2 done. `KitchenOrder.Accept` now = `Start` (New|Accepted -> Preparing; stamps AcceptedAt/By and StartedAt);
+  `/accept` and `/start` are the same step for old clients. Rulings: (1) `New -> Accepted` removed from `KitchenOrderStateMachine`
+  (nothing can produce a new Accepted ticket); `Accepted -> Ready` added so a persisted legacy Accepted row finishes; Accepted
+  rows can still go Preparing/Ready/Cancelled; the deriver still maps an Accepted ticket to order Accepted — cost if wrong: none for
+  new data, a row left Accepted shows as order "Accepted" until its ticket moves. (2) `AcceptKitchenTicketCommand` is idempotent when the
+  ticket is already Preparing (was Accepted); on Ready it still answers InvalidState as before. (3) Tests whose premise was the two-step flow:
+  Domain `Transitions_FollowTheTicketStateMachine` data (New->Accepted false, Accepted->Ready true); Domain
+  `CloseOnSettle_LeavesNewAcceptedAndPreparingTicketsOpen(Accepted)` now builds a legacy Accepted row by reflection;
+  Application `Workflow_RecordsTimestamps_*` StartedAt = accept time (the later /start is a no-op); Application
+  `Cancellations_AndKitchenAverages_*` Accept no longer followed by a separate Start, prep average 23 instead of 20 (accept->ready; total 25
+  and accept 2 unchanged); Api `StaffClientFlowTests` ticket is Preparing after /accept. Report "prep time" now measures accept -> ready.
