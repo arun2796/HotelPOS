@@ -68,6 +68,7 @@ internal sealed class ChairConfiguration : IEntityTypeConfiguration<Chair>
             t.HasCheckConstraint("CK_Chairs_Status", ConfigurationHelpers.EnumCheck<ChairStatus>("Status"));
             t.HasCheckConstraint("CK_Chairs_Number", "\"Number\" >= 1");
         });
+        builder.Property(c => c.IsActive).HasDefaultValue(true);
         builder.HasIndex(c => new { c.TableId, c.Number }).IsUnique();
         builder.Property(c => c.RowVersion).IsRowVersion();
     }

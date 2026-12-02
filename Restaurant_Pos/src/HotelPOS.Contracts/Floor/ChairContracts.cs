@@ -49,6 +49,7 @@ public sealed record ChairDto
         ChairStatus.AwaitingBill => "Awaiting Bill",
         ChairStatus.Cleaning => "Cleaning",
         ChairStatus.Reserved => "Reserved",
+        ChairStatus.PaidSeated => "Paid, still seated",
         _ => status.ToString(),
     };
 }

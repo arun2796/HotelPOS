@@ -104,7 +104,7 @@ internal sealed class OrderChairConfiguration : IEntityTypeConfiguration<OrderCh
 {
     public void Configure(EntityTypeBuilder<OrderChair> builder)
     {
-        builder.ToTable("OrderChairs");
+        builder.ToTable("OrderChairs", t => t.HasCheckConstraint("CK_OrderChairs_ReleaseReason", "\"ReleaseReason\" IS NULL OR \"ReleaseReason\" IN (1, 2, 3, 4, 5, 6, 7)"));
         builder.HasIndex(oc => oc.OrderId);
         // HPOS-F007: Enforce at PostgreSQL level that a chair belongs to at most one open/active order at a time.
         builder.HasIndex(oc => oc.ChairId).IsUnique().HasFilter("\"IsActive\" = TRUE").HasDatabaseName("IX_OrderChairs_ChairId_Active");

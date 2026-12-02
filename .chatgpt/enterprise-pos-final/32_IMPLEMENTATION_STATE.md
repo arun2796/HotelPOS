@@ -4,9 +4,9 @@
 |---|---|
 | Branch | `feature/enterprise-restaurant-pos-final` (from `main` 6e770eb; not pushed) |
 | Last verified checkpoint | Phase 3 gate passed 2026-12-02: build OK, 2140 tests passed / 0 failed / 2 skipped (evidence/p03-summary.txt) |
-| Next action | `plans/P04_TABLE_CHAIR.md` Task 1 (owner: one task at a time, confirm before the next) |
+| Next action | `plans/P04_TABLE_CHAIR.md` Task 2 (Tasks 1-5 are being done by one agent; 6-10 and the gate by another) |
 | Code changes so far | 2B T1–T6: payment filters; settle keeps live tickets; OrderBatchKeys; merge moves tickets; multi-group tables open no default order; unconfirmed sends: guarded draft slots (both clients), stored request replay + by-key lookup (Android), state-dependent 409s not replayed (API); Phase 3: transition matrix 07 pinned; Accept = Preparing; PickupKind + migration 38; TableOccupancy single writer; clients: no Start, Accepted shown as Preparing, pickup only Waiter/Manager |
-| Migrations added | Phase37_OrderBatchKeys; Phase38_KitchenPickupKind (KitchenOrders.PickupKind) — next free: 39 |
+| Migrations added | Phase37_OrderBatchKeys; Phase38_KitchenPickupKind (KitchenOrders.PickupKind) — next free: 40 |
 | Last full test run | 2140 passed / 0 failed / 2 skipped @ Phase 3 gate (`evidence/p03-summary.txt`) |
 | Blockers | none for 2B–6. Hardware gates (devices, thermal printer, clean VM, multi-terminal Wi-Fi) remain NOT VERIFIED. |
 | Owner questions pending | BD-10/11/15 (CA confirmation), BD-17 (Android cashier scope), installer/APK builds (Phase 21), JWT key rotation (SEC-010) |
@@ -124,3 +124,13 @@
   (2B gate 1943, +197); evidence/p03-*. Issues: FLR-013 and KIT-009 Fixed, KIT-004 part-fixed (handover command is Phase 8). Open from Phase 3: Phase 37/38 backfills
   not exercised with data (Phase 21); desktop gate run 1 hit a WPF render-host hang (7 render rows, re-run clean); extra queries per table-changing command (measure in Phase 16);
   split-order children are not recomputed on split; no device check of the Android kitchen board.
+- 2026-12-02 — Phase 4 Task 1 done (schema + settings). `Chair.IsActive`, `MarkPaidSeated`, `MarkClean`, `OrderChair.HoldExpiresAtUtc/ReleaseReason/SetHold/Release(now, reason)`,
+  enums `ChairStatus.PaidSeated=6`, `TableStatus.Cleaning=8`, `ChairReleaseReason`, settings `Floor.*` (seeded, validated, shown under "Floor"), migration `Phase39_ChairLifecycle`
+  with the FLR-003 orphan repair. Rulings: (1) `ReleaseReason` is `integer NULL` + CHECK, not smallint and the enum is a plain int — one convention for every enum
+  here (as for PickupKind); cost if wrong: none. (2) The plan's "OrderChairs.ChairId FK Restrict" is **moved to Task 8** with the soft delete: Restrict now would make
+  a table whose chairs ever had an order impossible to shrink (SyncChairs deletes chairs, cascade used to delete the history); cost if wrong: until Task 8 a capacity
+  reduction still deletes allocation history (FLR-024 stays open). (3) `Chair.IsInUse` now includes PaidSeated (the guest still sits there: blocks capacity change,
+  deactivation, joining, and counts as an occupied chair for the table); `Chair.Occupy` no longer accepts Cleaning (nothing could produce Cleaning before, so no behaviour
+  change today); `MarkCleaning` is allowed from PaidSeated. (4) The four settings are seeded by `DbSeeder.SeedSettingsAsync` (adds missing keys at every start), not
+  by the migration SQL; reads use code fallbacks equal to the defaults, so a database not yet re-seeded behaves as the defaults. (5) Cleaning icon "clock" (no new icon).
+  Tests: Domain 650/650 (12 new), Application Floor+Settings 46/46 (5 new), Client status/primitives 100/100; solution build 0 errors.

@@ -223,7 +223,7 @@
         }
     }
 
-    private int OccupiedCount => EffectiveChairs.Count(c => c.Status == ChairStatus.Occupied || c.Status == ChairStatus.AwaitingBill);
+    private int OccupiedCount => EffectiveChairs.Count(c => c.Status == ChairStatus.Occupied || c.Status == ChairStatus.AwaitingBill || c.Status == ChairStatus.PaidSeated);
 
     private RenderFragment RenderChairButton(ChairDto chair) => __builder =>
     {
@@ -231,7 +231,7 @@
         var isSelected = SelectedSet.Contains(c.Id);
         var isOwnOrderChair = ActiveOrderId.HasValue && c.ActiveOrderId == ActiveOrderId.Value;
         var isItemChair = ActiveItemChairId.HasValue && ActiveItemChairId.Value == c.Id;
-        var isLockedOther = (c.Status == ChairStatus.Occupied || c.Status == ChairStatus.AwaitingBill) && !isOwnOrderChair;
+        var isLockedOther = (c.Status == ChairStatus.Occupied || c.Status == ChairStatus.AwaitingBill || c.Status == ChairStatus.PaidSeated) && !isOwnOrderChair;
         var canClick = !Busy && (CanToggle(c, isOwnOrderChair) || (c.ActiveOrderId.HasValue && OnChairClicked.HasDelegate));
         <button type="button"
                 class="chair-node @StatusClass(c.Status) @(isSelected || isOwnOrderChair ? "selected" : null) @(isItemChair ? "item-target" : null)"
@@ -339,6 +339,7 @@
         ChairStatus.AwaitingBill => "chair-awaitingbill",
         ChairStatus.Cleaning => "chair-cleaning",
         ChairStatus.Reserved => "chair-reserved",
+        ChairStatus.PaidSeated => "chair-occupied chair-paidseated",
         _ => "chair-free",
     };
 

@@ -1406,6 +1406,11 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                     b.Property<int?>("CreatedBy")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
                     b.Property<int>("Number")
                         .HasColumnType("integer");
 
@@ -1436,7 +1441,7 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                         {
                             t.HasCheckConstraint("CK_Chairs_Number", "\"Number\" >= 1");
 
-                            t.HasCheckConstraint("CK_Chairs_Status", "\"Status\" IN (1, 2, 3, 4, 5)");
+                            t.HasCheckConstraint("CK_Chairs_Status", "\"Status\" IN (1, 2, 3, 4, 5, 6)");
                         });
                 });
 
@@ -1665,7 +1670,7 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("CK_Tables_Layout", "(\"PosX\" IS NULL AND \"PosY\" IS NULL AND \"Width\" IS NULL AND \"Height\" IS NULL AND \"Shape\" IS NULL AND \"Rotation\" IS NULL) OR (\"PosX\" BETWEEN 0 AND 5000 AND \"PosY\" BETWEEN 0 AND 5000 AND \"Width\" BETWEEN 40 AND 600 AND \"Height\" BETWEEN 40 AND 600 AND \"Shape\" IN (1, 2) AND \"Rotation\" BETWEEN 0 AND 359)");
 
-                            t.HasCheckConstraint("CK_Tables_Status", "\"Status\" IN (1, 2, 3, 4, 5, 6, 7)");
+                            t.HasCheckConstraint("CK_Tables_Status", "\"Status\" IN (1, 2, 3, 4, 5, 6, 7, 8)");
                         });
                 });
 
@@ -2908,10 +2913,16 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                     b.Property<int?>("CreatedBy")
                         .HasColumnType("integer");
 
+                    b.Property<DateTime?>("HoldExpiresAtUtc")
+                        .HasColumnType("timestamp(3) with time zone");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
 
                     b.Property<int>("OrderId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("ReleaseReason")
                         .HasColumnType("integer");
 
                     b.Property<DateTime?>("ReleasedAtUtc")
@@ -2932,7 +2943,10 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("OrderId");
 
-                    b.ToTable("OrderChairs", (string)null);
+                    b.ToTable("OrderChairs", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_OrderChairs_ReleaseReason", "\"ReleaseReason\" IS NULL OR \"ReleaseReason\" IN (1, 2, 3, 4, 5, 6, 7)");
+                        });
                 });
 
             modelBuilder.Entity("HotelPOS.Domain.Orders.OrderItem", b =>

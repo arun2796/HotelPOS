@@ -88,4 +88,11 @@ public static class SettingKeys
     public const string CashPayOutApprovalLimit = "CashPayOutApprovalLimit";
     public const string CashBlindCount = "CashBlindCount";
     public const string ShowChairColumnOnBill = "ShowChairColumnOnBill";
+
+    // Phase 4 (BD-01, BD-02): when chairs are released, how long a paid group may keep sitting, whether a cleaning step is
+    // needed, and how long an unsent draft may hold chairs.
+    public const string FloorReleaseChairsOn = "Floor.ReleaseChairsOn";
+    public const string FloorPaidSeatedReleaseMinutes = "Floor.PaidSeatedReleaseMinutes";
+    public const string FloorCleaningRequired = "Floor.CleaningRequired";
+    public const string FloorDraftHoldMinutes = "Floor.DraftHoldMinutes";
 }

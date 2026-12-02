@@ -105,6 +105,7 @@ public static class StatusPresentation
         TableStatus.Ready => new("Ready", StatusTone.Success, "check", StatusFill.Solid),
         TableStatus.Billing => new("Bill requested", StatusTone.Warning, "receipt"),
         TableStatus.OutOfService => new("Out of service", StatusTone.Neutral, "ban"),
+        TableStatus.Cleaning => new("Cleaning", StatusTone.Neutral, "clock"),
         _ => throw Unmapped(status),
     };
 

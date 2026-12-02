@@ -34,7 +34,8 @@ Tick only with evidence (commit id + test name or evidence file). `[~]` = in pro
 - [x] T6 Phase gate — build 0 errors; Domain 638, Application 378, Api 270, Client 306, Desktop 548 (+2 skipped) = 2140 passed, 0 failed (evidence/p03-*); 07, 28, 33, 39 written
 
 ## Phase 4 — Tables/chairs (`plans/P04_TABLE_CHAIR.md`)
-- [ ] T1 schema · [ ] T2 paid ≠ departed · [ ] T3 seating concurrency · [ ] T4 chairs mandatory, SeatParty · [ ] T5 change/move chairs · [ ] T6 draft holds · [ ] T7 reservations · [ ] T8 privacy/history · [ ] T9 floor UI · [ ] T10 gate
+- [x] T1 schema + settings — Domain ChairTests (12: Chair_FreeToOccupiedToPaidSeatedToCleaningToFree, Chair_OccupyRefusesPaidSeatedAndCleaning x2, paid-seated/clean/cleaning/reserve guards, enum append-only, OrderChair reason + hold); Application SettingsTests FloorSettings_* (5; 3 RED before SettingRules); migration Phase39_ChairLifecycle applied on an empty DB by the fixture
+- [ ] T2 paid ≠ departed · [ ] T3 seating concurrency · [ ] T4 chairs mandatory, SeatParty · [ ] T5 change/move chairs · [ ] T6 draft holds · [ ] T7 reservations · [ ] T8 privacy/history · [ ] T9 floor UI · [ ] T10 gate
 
 ## Phase 5 — Merged tables (`plans/P05_MERGED_TABLES.md`)
 - [ ] T1 TableGroup · [ ] T2 rule set + legacy routes · [ ] T3 cross-table chairs/one order · [ ] T4 serving location + release · [ ] T5 consolidation preview · [ ] T6 map + no double count · [ ] T7 no equal-share order split · [ ] T8 gate

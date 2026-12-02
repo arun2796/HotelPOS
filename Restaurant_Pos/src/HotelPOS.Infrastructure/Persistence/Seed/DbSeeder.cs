@@ -89,6 +89,10 @@ public sealed class DbSeeder
         new Setting(SettingKeys.CashVarianceApprovalLimit, "100", SettingDataType.Decimal, "A shift whose counted cash differs from the expected cash by more than this needs a manager's approval to close.", true),
         new Setting(SettingKeys.CashPayOutApprovalLimit, "1000", SettingDataType.Decimal, "Pay-outs and till vouchers above this amount need a manager's approval.", true),
         new Setting(SettingKeys.CashBlindCount, "false", SettingDataType.Bool, "Cashiers count the drawer before they see the expected cash (blind count).", true),
+        new Setting(SettingKeys.FloorReleaseChairsOn, "Departure", SettingDataType.String, "When a group's chairs are released: Departure (after the guests leave, default) or Payment (as soon as the bill is paid).", true),
+        new Setting(SettingKeys.FloorPaidSeatedReleaseMinutes, "15", SettingDataType.Int, "Minutes after payment when a group still marked as seated is released automatically (Departure mode).", true),
+        new Setting(SettingKeys.FloorCleaningRequired, "false", SettingDataType.Bool, "Chairs go to Cleaning after the guests leave and stay blocked until someone marks them clean.", true),
+        new Setting(SettingKeys.FloorDraftHoldMinutes, "20", SettingDataType.Int, "Minutes an unsent order may hold its chairs and bill letter before they are released.", true),
     };
 
     // Current Indian notes and coins; an admin can add, relabel or deactivate them in Billing setup.

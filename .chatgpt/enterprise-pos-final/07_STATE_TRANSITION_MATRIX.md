@@ -86,21 +86,23 @@ Open=1, HandedOver=2, Closed=3, ForceClosed=4.
 
 Refused: HandedOver cannot be reopened; movements/close on a non-Open shift.
 
-## 5. Chair (`ChairStatus` 1-5)
+## 5. Chair (`ChairStatus` 1-6)
 
-Free=1, Occupied=2, AwaitingBill=3, Cleaning=4, Reserved=5. Phase 4 adds PaidSeated (appended).
+Free=1, Occupied=2, AwaitingBill=3, Cleaning=4, Reserved=5, PaidSeated=6 (Phase 4, appended). `IsInUse` = Occupied, AwaitingBill or PaidSeated.
 
 | From | To | Method | Trigger | Notes |
 |---|---|---|---|---|
-| Free / Reserved / Cleaning | Occupied | `Occupy` | order created with chairs, seat party | Occupied again is a no-op; AwaitingBill -> Occupied refused (409) |
+| Free / Reserved | Occupied | `Occupy` | order created with chairs, seat party | Occupied again is a no-op; AwaitingBill, PaidSeated and Cleaning refused (409) (Phase 4 T1: Cleaning no longer allowed) |
 | Occupied / AwaitingBill | AwaitingBill | `MarkAwaitingBill` | bill requested | from Free/Cleaning/Reserved refused |
-| any not in use | Cleaning | `MarkCleaning` | cleaning policy | refused while Occupied/AwaitingBill |
+| Occupied / AwaitingBill / PaidSeated | PaidSeated | `MarkPaidSeated` | bill paid (Phase 4 T2) | guest still sits; link stays active |
+| PaidSeated / Free / Reserved | Cleaning | `MarkCleaning` | group departed with `Floor.CleaningRequired` | refused while Occupied/AwaitingBill |
+| Cleaning | Free | `MarkClean` | someone marks it clean | refused from any other status |
 | any not in use | Reserved | `Reserve` | reservation sync | refused while in use |
 | any | Free | `Release` | payment (today), order cancelled/moved, reservation released | Phase 4: payment moves to PaidSeated instead |
 
-## 6. Table (`TableStatus` 1-7)
+## 6. Table (`TableStatus` 1-8)
 
-Available=1, Occupied=2, Ordering=3, Preparing=4, Ready=5, Billing=6, OutOfService=7. Phase 4 adds Cleaning=8 (appended).
+Available=1, Occupied=2, Ordering=3, Preparing=4, Ready=5, Billing=6, OutOfService=7, Cleaning=8 (Phase 4, appended; derived by `TableOccupancy` from Task 2).
 
 | From | To | Method / writer | Trigger |
 |---|---|---|---|

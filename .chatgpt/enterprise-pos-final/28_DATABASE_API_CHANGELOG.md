@@ -66,3 +66,18 @@ No event added or removed. `TableStatusChanged` now carries the derived status a
 
 ### Rollback notes
 `Phase38_KitchenPickupKind` Down removes the column and constraint; no code path depends on it for correctness. Reverting the table-derivation commit restores the pointer-order writers.
+
+## Phase 4 — Tables, chairs and independent groups (Tasks 1-5)
+
+### Database
+| Migration | Change | Backfill | Used by |
+|---|---|---|---|
+| `20261202091059_Phase39_ChairLifecycle` | `Chairs.IsActive boolean NOT NULL DEFAULT true`; `OrderChairs.HoldExpiresAtUtc timestamptz NULL`; `OrderChairs.ReleaseReason integer NULL` with `CK_OrderChairs_ReleaseReason` (NULL or 1-7); `CK_Chairs_Status` now allows 6 (PaidSeated), `CK_Tables_Status` allows 8 (Cleaning). | FLR-003 repair: `UPDATE "Chairs" SET "Status" = 1 WHERE "Status" IN (2, 3)` and no active `OrderChairs` row. Ran on an empty database in tests; **verify on a copy of real data in Phase 21.** | T1 (schema), T2 (PaidSeated/Cleaning), T6 (hold), T8 (IsActive) |
+
+Not in this migration (plan T1 text): `OrderChairs.ChairId` FK stays **Cascade** (moved to Task 8 together with the soft delete, see 32); `OrderItems.ChairId -> Chairs ON DELETE SET NULL` already existed.
+
+### Settings (seeded when missing, so existing databases get them on the next start)
+`Floor.ReleaseChairsOn` = `Departure` (or `Payment`), `Floor.PaidSeatedReleaseMinutes` = 15, `Floor.CleaningRequired` = false, `Floor.DraftHoldMinutes` = 20 (BD-01, BD-02). Validated by `SettingRules` (mode is Departure or Payment; minutes 1-1440). Desktop settings screen shows them under "Floor".
+
+### Contracts
+`ChairStatus.PaidSeated = 6`, `TableStatus.Cleaning = 8`, new enum `ChairReleaseReason` (Paid=1, Departed=2, Moved=3, Left=4, Cancelled=5, Consolidated=6, Expired=7), all append only. Labels: "Paid, still seated"; `StatusPresentation` Cleaning.

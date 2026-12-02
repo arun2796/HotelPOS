@@ -77,7 +77,7 @@ public sealed record TableDto
     public bool HasSeveralGroups => ActiveGroupCount > 1;
     public decimal? RunningBillTotal { get; init; }
     public bool IsJoined => MergedIntoTableId is not null || MergedTableCodes.Count > 0;
-    public int OccupiedChairCount => Chairs.Count(c => c.Status is ChairStatus.Occupied or ChairStatus.AwaitingBill);
+    public int OccupiedChairCount => Chairs.Count(c => c.Status is ChairStatus.Occupied or ChairStatus.AwaitingBill or ChairStatus.PaidSeated);
     public int TotalChairCount => Chairs.Count > 0 ? Chairs.Count : Capacity;
     public string OccupancyLabel => $"{Code} {OccupiedChairCount}/{TotalChairCount}";
 
