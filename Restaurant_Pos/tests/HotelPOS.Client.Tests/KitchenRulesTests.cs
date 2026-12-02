@@ -31,7 +31,8 @@ public class KitchenRulesTests
 
     [Theory]
     [InlineData(KitchenOrderStatus.New, TicketColumn.New, "accept")]
-    [InlineData(KitchenOrderStatus.Accepted, TicketColumn.New, "start")]
+    // KT1: nothing becomes Accepted any more; a row persisted that way is cooking, so it sits in Preparing and can only be finished.
+    [InlineData(KitchenOrderStatus.Accepted, TicketColumn.Preparing, "ready")]
     [InlineData(KitchenOrderStatus.Preparing, TicketColumn.Preparing, "ready")]
     [InlineData(KitchenOrderStatus.Ready, TicketColumn.Ready, "recall")]
     public void ColumnsAndActions_MatchTheDesktopKitchenDisplay(KitchenOrderStatus status, TicketColumn column, string actions)

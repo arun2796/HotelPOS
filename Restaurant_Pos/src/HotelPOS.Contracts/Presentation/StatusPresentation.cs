@@ -78,7 +78,8 @@ public static class StatusPresentation
     public static StatusDisplay For(KitchenOrderStatus status) => status switch
     {
         KitchenOrderStatus.New => new("New", StatusTone.Info, "bell"),
-        KitchenOrderStatus.Accepted => new("Accepted", StatusTone.Info, "check"),
+        // Only a persisted legacy value since KT1 (Accept starts cooking): shown as what it is, cooking.
+        KitchenOrderStatus.Accepted => new("Preparing", StatusTone.Warning, "flame"),
         KitchenOrderStatus.Preparing => new("Preparing", StatusTone.Warning, "flame"),
         KitchenOrderStatus.Ready => new("Ready", StatusTone.Success, "check", StatusFill.Solid),
         KitchenOrderStatus.Completed => new("Picked", StatusTone.Success, "utensils"),

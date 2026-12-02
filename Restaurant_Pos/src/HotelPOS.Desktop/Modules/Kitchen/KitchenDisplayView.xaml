@@ -104,10 +104,6 @@
                     Background="{DynamicResource Brush.Primary}" BorderBrush="{DynamicResource Brush.Primary}" Foreground="{DynamicResource Brush.PrimaryText}"
                     Command="{Binding DataContext.AcceptCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                     Visibility="{Binding ShowAccept, Converter={StaticResource BoolToVisibility}}" />
-            <Button Style="{StaticResource TicketButton}" Content="Start" CommandParameter="{Binding}"
-                    Background="{DynamicResource Brush.Primary}" BorderBrush="{DynamicResource Brush.Primary}" Foreground="{DynamicResource Brush.PrimaryText}"
-                    Command="{Binding DataContext.StartCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                    Visibility="{Binding ShowStart, Converter={StaticResource BoolToVisibility}}" />
             <Button Style="{StaticResource TicketButton}" Content="Ready" CommandParameter="{Binding}"
                     Background="{DynamicResource Brush.Warning}" BorderBrush="{DynamicResource Brush.Warning}" Foreground="{DynamicResource Brush.OnWarning}"
                     Command="{Binding DataContext.ReadyCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"

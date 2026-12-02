@@ -19,10 +19,6 @@
                 @* One order makes one ticket per station; the station tells two "T05" tickets apart at a glance. *@
                 <span class="chip info ticket-station">@Ticket.StationCode</span>
             }
-            @if (Ticket.Status == KitchenOrderStatus.Accepted)
-            {
-                <span class="chip info">Accepted</span>
-            }
             @if (KitchenRules.IsAddedItems(Ticket))
             {
                 <span class="chip primary">+ADD</span>

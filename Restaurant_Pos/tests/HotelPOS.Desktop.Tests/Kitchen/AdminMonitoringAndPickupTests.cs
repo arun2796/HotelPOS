@@ -120,12 +120,10 @@ public sealed class AdminMonitoringAndPickupTests
         {
             card.IsReadOnly.Should().BeTrue();
             card.ShowAccept.Should().BeFalse();
-            card.ShowStart.Should().BeFalse();
             card.ShowReady.Should().BeFalse();
             card.ShowDone.Should().BeFalse();
             card.ShowRecall.Should().BeFalse();
             vm.AcceptCommand.CanExecute(card).Should().BeFalse();
-            vm.StartCommand.CanExecute(card).Should().BeFalse();
             vm.ReadyCommand.CanExecute(card).Should().BeFalse();
             vm.RecallCommand.CanExecute(card).Should().BeFalse();
         }
@@ -184,7 +182,6 @@ public sealed class AdminMonitoringAndPickupTests
 
         var newCard = vm.NewTickets.Single();
         newCard.ShowAccept.Should().BeTrue();
-        newCard.ShowStart.Should().BeFalse();
 
         var readyCard = vm.ReadyTickets.Single();
         readyCard.ShowDone.Should().BeFalse();
@@ -194,6 +191,86 @@ public sealed class AdminMonitoringAndPickupTests
         await vm.AcceptCommand.ExecuteAsync(newCard);
         await api.Received(1).ActAsync(1, KitchenActions.Start, Arg.Any<CancellationToken>());
         vm.PreparingTickets.Should().ContainSingle(t => t.Id == 1);
+    }
+
+    // KIT-009 / KT1: Accept is the only step before cooking, so there is no Start button; a ticket persisted as Accepted is cooking.
+    [Fact]
+    public async Task KitchenBoard_HasNoStartButton_AndShowsAcceptedInPreparing()
+    {
+        var api = Substitute.For<IKitchenApi>();
+        api.GetOpenAsync(Arg.Any<int?>(), Arg.Any<CancellationToken>())
+            .Returns(ApiResult<KitchenTicketListDto>.Ok(new KitchenTicketListDto
+            {
+                ServerTimeUtc = DateTime.UtcNow,
+                Tickets = new[] { Ticket(1, KitchenOrderStatus.New), Ticket(2, KitchenOrderStatus.Accepted) },
+            }));
+        api.ActAsync(2, KitchenActions.Ready, Arg.Any<CancellationToken>())
+            .Returns(ApiResult<KitchenTicketDto>.Ok(Ticket(2, KitchenOrderStatus.Ready)));
+        var session = Substitute.For<IAuthSession>();
+        session.User.Returns(new CurrentUserDto
+        {
+            Id = 3,
+            Username = "cook",
+            DisplayName = "Cook",
+            Roles = new[] { Roles.Kitchen },
+            Permissions = new[] { Permissions.KitchenView, Permissions.KitchenOperate },
+        });
+
+        using var vm = CreateKds(api, session, DeviceType.Kitchen);
+        await vm.OnNavigatedToAsync(null);
+
+        vm.NewTickets.Select(c => c.Id).Should().Equal(1);
+        vm.PreparingTickets.Select(c => c.Id).Should().Equal(2);
+        var legacy = vm.PreparingTickets.Single();
+        legacy.ShowReady.Should().BeTrue();
+        legacy.ShowAccept.Should().BeFalse();
+        typeof(TicketCardViewModel).GetProperty("ShowStart").Should().BeNull("there is no separate Start step any more");
+        typeof(KitchenDisplayViewModel).GetProperty("StartCommand").Should().BeNull();
+
+        await vm.ReadyCommand.ExecuteAsync(legacy);
+        await api.Received(1).ActAsync(2, KitchenActions.Ready, Arg.Any<CancellationToken>());
+    }
+
+    // KIT-009: the server only lets a waiter or a manager confirm pickup, so a cashier is not offered the button.
+    [Fact]
+    public async Task TableDetails_ConfirmPickup_IsNotOfferedToARoleTheServerRejects()
+    {
+        var ordersApi = Substitute.For<IOrdersApi>();
+        ordersApi.GetAsync(11, Arg.Any<CancellationToken>())
+            .Returns(ApiResult<OrderDetailDto>.Ok(new OrderDetailDto
+            {
+                Id = 11,
+                OrderNumber = 101,
+                TableId = 1,
+                TableCode = "T01",
+                Status = OrderStatus.Ready,
+                Tickets = new[]
+                {
+                    new OrderTicketDto { Id = 55, TicketNumber = "TKT-055", BatchNumber = 1, StationCode = "MAIN", Status = KitchenOrderStatus.Ready },
+                },
+                Items = Array.Empty<OrderItemDto>(),
+            }));
+        var vm = new TableDetailsViewModel(
+            Substitute.For<IFloorApi>(),
+            ordersApi,
+            Substitute.For<ILocalDraftStore>(),
+            Substitute.For<INavigationService>(),
+            Substitute.For<IDialogService>(),
+            Substitute.For<INotificationService>(),
+            _ => { },
+            () => Task.CompletedTask,
+            canTakeOrders: true,
+            isCashier: true,
+            canConfirmPickup: false);
+
+        vm.Show(new TableTileViewModel(new TableDto { Id = 1, Code = "T01", Status = TableStatus.Ready, CurrentOrderId = 11 }, DateTime.UtcNow));
+        await Task.Delay(50);
+
+        var row = vm.Tickets.Single();
+        row.IsWaitingForPickup.Should().BeTrue();
+        row.CanConfirmPickup.Should().BeFalse();
+        await vm.ConfirmPickupCommand.ExecuteAsync(row);
+        await ordersApi.DidNotReceive().ConfirmTicketPickupAsync(Arg.Any<int>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]

@@ -150,7 +150,8 @@ public sealed partial class TableMapViewModel : ViewModelBase, INavigationAware,
         var isManager = roles.Contains(Roles.Manager) || roles.Contains(Roles.Admin);
         CanTakeOrders = roles.Contains(Roles.Waiter) || roles.Contains(Roles.Cashier) || isManager;
         Details = new TableDetailsViewModel(floorApi, ordersApi, drafts, navigation, dialogs, notifications, ApplyTable, RefreshAsync, CanTakeOrders, isManager,
-            roles.Contains(Roles.Cashier), reservationsApi, () => _tiles.Values, printer);
+            roles.Contains(Roles.Cashier), reservationsApi, () => _tiles.Values, printer,
+            canConfirmPickup: roles.Contains(Roles.Waiter) || roles.Contains(Roles.Manager));
         Overview = new TableOrderOverviewViewModel(floorApi, OpenFromOverviewAsync);
     }
 

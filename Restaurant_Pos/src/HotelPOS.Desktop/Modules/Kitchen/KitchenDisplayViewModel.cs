@@ -85,7 +85,7 @@ public sealed partial class TicketCardViewModel : ObservableObject
     }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Lines), nameof(ShowAccept), nameof(ShowStart), nameof(ShowReady), nameof(ShowDone), nameof(ShowRecall),
+    [NotifyPropertyChangedFor(nameof(Lines), nameof(ShowAccept), nameof(ShowReady), nameof(ShowDone), nameof(ShowRecall),
         nameof(ShowWaitingForPickup), nameof(WaitingPickupText), nameof(IsAddBatch), nameof(StatusText))]
     private KitchenTicketDto _ticket;
 
@@ -138,9 +138,8 @@ public sealed partial class TicketCardViewModel : ObservableObject
 
     public bool ShowAccept => !_isReadOnly && Ticket.Status == KitchenOrderStatus.New;
 
-    public bool ShowStart => !_isReadOnly && Ticket.Status == KitchenOrderStatus.Accepted;
-
-    public bool ShowReady => !_isReadOnly && Ticket.Status == KitchenOrderStatus.Preparing;
+    // Accepted is only a persisted legacy value (Accept starts cooking since KT1): it is cooking, so it can be finished.
+    public bool ShowReady => !_isReadOnly && Ticket.Status is KitchenOrderStatus.Preparing or KitchenOrderStatus.Accepted;
 
     public bool ShowDone => false;
 
@@ -543,11 +542,7 @@ public sealed partial class KitchenDisplayViewModel : ViewModelBase, INavigation
     private bool CanActOnTicket(TicketCardViewModel? card) => CanMutateTickets && card is not null;
 
     [RelayCommand(CanExecute = nameof(CanActOnTicket))]
-    private Task AcceptAsync(TicketCardViewModel? card) =>
-        ActAsync(card, card?.Ticket.Status == KitchenOrderStatus.New ? KitchenActions.Start : KitchenActions.Accept);
-
-    [RelayCommand(CanExecute = nameof(CanActOnTicket))]
-    private Task StartAsync(TicketCardViewModel? card) => ActAsync(card, KitchenActions.Start);
+    private Task AcceptAsync(TicketCardViewModel? card) => ActAsync(card, KitchenActions.Start);
 
     [RelayCommand(CanExecute = nameof(CanActOnTicket))]
     private Task ReadyAsync(TicketCardViewModel? card) => ActAsync(card, KitchenActions.Ready);
@@ -909,8 +904,8 @@ public sealed partial class KitchenDisplayViewModel : ViewModelBase, INavigation
 
     private ObservableCollection<TicketCardViewModel>? Column(KitchenOrderStatus status) => status switch
     {
-        KitchenOrderStatus.New or KitchenOrderStatus.Accepted => NewTickets,
-        KitchenOrderStatus.Preparing => PreparingTickets,
+        KitchenOrderStatus.New => NewTickets,
+        KitchenOrderStatus.Accepted or KitchenOrderStatus.Preparing => PreparingTickets,
         KitchenOrderStatus.Ready => ReadyTickets,
         _ => null,
     };

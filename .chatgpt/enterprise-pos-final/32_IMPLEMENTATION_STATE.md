@@ -4,7 +4,7 @@
 |---|---|
 | Branch | `feature/enterprise-restaurant-pos-final` (from `main` 6e770eb; not pushed) |
 | Last verified checkpoint | Phase 2B gate passed 2026-12-02 (commit ba39ea3 + docs): build OK, 1943 tests passed / 0 failed / 2 skipped |
-| Next action | `plans/P03_STATE_MACHINES.md` Task 5 (clients follow the new flow, KIT-009 client part) |
+| Next action | `plans/P03_STATE_MACHINES.md` Task 6 (phase gate: build solution, five test projects, evidence, 28/33/39/07 docs) |
 | Code changes so far | 2B T1–T6: payment filters; settle keeps live tickets; OrderBatchKeys; merge moves tickets; multi-group tables open no default order; unconfirmed sends: guarded draft slots (both clients), stored request replay + by-key lookup (Android), state-dependent 409s not replayed (API) |
 | Migrations added | Phase37_OrderBatchKeys (OrderBatchKeys table + backfill from Orders.LastAppendKey; KitchenOrders.MergedFromOrderId) — next: Phase38_KitchenPickupKind |
 | Last full test run | 1943 passed / 0 failed / 2 skipped @ ba39ea3 (`evidence/p2b-summary.txt`) |
@@ -110,3 +110,13 @@
   `Table_FollowsTheOrder_AndCancellingRestoresWhatWasThereBefore` (OrderTests) now call `TableOccupancy.Apply` / `EnsureCanTakeNewOrder`
   instead of the deleted methods. (6) Cost: 2-3 extra small queries per table-changing command (orders, tickets, chairs of one table) — measure in
   Phase 16. Split-order children are not yet recomputed (SplitOrder never touched the table); the next recompute sums them.
+- 2026-12-02 — Phase 3 Task 5 done. Shared Razor (Android) and desktop KDS: Accepted is no longer a column or a button state: `KitchenRules.ColumnOf(Accepted)`
+  = Preparing with the single action Ready; the "Accepted" chip and the desktop "Start" button, `ShowStart` and `StartCommand` are removed;
+  `AcceptCommand` always posts `/start` (same step as `/accept` on the server, works against old and new servers). `StatusPresentation` labels a
+  legacy Accepted ticket "Preparing". Pickup is offered only to Waiter/Manager: Android `CanConfirmPickup` (role check on top of orders.create),
+  desktop `TableDetailsViewModel(canConfirmPickup:)` fed from the session roles (Admin is not a pickup role on the server either). Rulings:
+  (1) the Client board fixture `Board()` had a ticket accepted-in-the-New-column as its premise; T05 is now a plain New ticket (counts and
+  orders unchanged) and its expected action is `accept` (was `start`); the legacy-Accepted case has its own new test. (2) Desktop admin
+  read-only test lost its assertions on `ShowStart`/`StartCommand` because both members were removed (the button is gone; a reflection assertion
+  in the new test pins that). (3) Existing "Waiter confirm pickup" desktop test unchanged: default `canConfirmPickup` = `canTakeOrders`.
+  (4) Android has no separate source tree for these screens (shared Razor), so there is nothing else to change; not verified on a device.

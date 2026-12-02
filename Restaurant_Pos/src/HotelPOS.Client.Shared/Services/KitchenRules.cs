@@ -60,8 +60,9 @@ public static class KitchenRules
 
     public static TicketColumn? ColumnOf(KitchenOrderStatus status) => status switch
     {
-        KitchenOrderStatus.New or KitchenOrderStatus.Accepted => TicketColumn.New,
-        KitchenOrderStatus.Preparing => TicketColumn.Preparing,
+        KitchenOrderStatus.New => TicketColumn.New,
+        // Accepted is only a persisted legacy value (Accept starts cooking since KT1): it is cooking, so it sits with Preparing.
+        KitchenOrderStatus.Accepted or KitchenOrderStatus.Preparing => TicketColumn.Preparing,
         KitchenOrderStatus.Ready => TicketColumn.Ready,
         _ => null,
     };
@@ -70,8 +71,7 @@ public static class KitchenRules
     public static IReadOnlyList<string> ActionsFor(KitchenOrderStatus status) => status switch
     {
         KitchenOrderStatus.New => new[] { Accept },
-        KitchenOrderStatus.Accepted => new[] { Start },
-        KitchenOrderStatus.Preparing => new[] { Ready },
+        KitchenOrderStatus.Accepted or KitchenOrderStatus.Preparing => new[] { Ready },
         KitchenOrderStatus.Ready => new[] { Recall },
         _ => Array.Empty<string>(),
     };

@@ -751,6 +751,31 @@ public sealed partial class WaiterScreensTests : TestContext
         await StopRealtimeAsync();
     }
 
+    // KIT-009: the server only lets a waiter or a manager confirm pickup, so no other role is shown the button.
+    [Theory]
+    [InlineData(Roles.Waiter, true)]
+    [InlineData(Roles.Manager, true)]
+    [InlineData(Roles.Cashier, false)]
+    public async Task Details_ConfirmPickup_IsOfferedOnlyToWaitersAndManagers(string role, bool offered)
+    {
+        var handler = new RouteHandler
+        {
+            Respond = r => r.RequestUri!.AbsolutePath switch
+            {
+                "/api/tables/5" => Table5(TableStatus.Ready, 1),
+                "/api/orders/1" => Detail(OrderStatus.Ready, true, KitchenOrderStatus.Ready),
+                _ => null,
+            },
+        };
+        AddPageServices(await SignInAsync(new[] { role }, Permissions.TablesView, Permissions.OrdersCreate, Permissions.TablesOperate), handler);
+        var page = RenderComponent<TableDetailsPage>(p => p.Add(x => x.Id, 5));
+        page.WaitForAssertion(() => page.FindAll(".detail-card").Should().ContainSingle());
+        await Task.Delay(300);
+
+        page.FindAll("[data-testid=confirm-pickup]").Should().HaveCount(offered ? 1 : 0);
+        await StopRealtimeAsync();
+    }
+
     [Fact]
     public async Task Details_TableWithoutOrder_OffersNewOrder_AndReleaseOnlyWhenOccupiedAndAllowed()
     {

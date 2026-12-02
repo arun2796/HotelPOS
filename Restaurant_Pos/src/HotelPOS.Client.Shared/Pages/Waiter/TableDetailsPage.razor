@@ -183,7 +183,7 @@ else
                             <span><b>@ticket.TicketNumber</b> <span class="muted small">· @ticket.StationCode@seat</span></span>
                             <span class="row wrap" style="gap:6px">
                                 <span class="chip @StatusLabels.TicketChip(ticket.Status)" data-testid="order-ticket-status">@label</span>
-                                @if (CanTakeOrders && ticket.Status == KitchenOrderStatus.Ready)
+                                @if (CanConfirmPickup && ticket.Status == KitchenOrderStatus.Ready)
                                 {
                                     <button type="button" class="btn primary sm" data-testid="confirm-pickup" data-ticket="@ticket.Id" disabled="@_busy" @onclick="() => ConfirmPickupAsync(ticket)">Confirm pickup</button>
                                 }
@@ -569,6 +569,9 @@ else
     private (DateTime? PreparingAtUtc, DateTime? ReadyAtUtc, DateTime? ServedAtUtc) _stages;
 
     private bool CanTakeOrders => Auth.Has(Permissions.OrdersCreate);
+
+    // The server lets only a waiter or a manager confirm pickup (KIT-009); a cashier can take orders but is refused there.
+    private bool CanConfirmPickup => CanTakeOrders && (Auth.IsInRole(Roles.Waiter) || Auth.IsInRole(Roles.Manager));
     private bool CanOperateTables => Auth.Has(Permissions.TablesOperate);
 
     private string BackHref => OrderId is null ? "tables" : "my-orders";

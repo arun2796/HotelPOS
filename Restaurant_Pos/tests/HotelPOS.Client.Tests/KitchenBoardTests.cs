@@ -91,7 +91,7 @@ public class KitchenBoardTests : TestContext
         Items = new[] { new KitchenTicketItemDto { OrderItemId = id, Name = "Paneer", Quantity = 2, Notes = id == 2 ? "No onion" : null, ImageUrl = id == 1 ? "/images/menu/paneer.jpg" : null } },
     };
 
-    // New: T01 (3 min), T04 (22 min, late), T05 (accepted, 1 min); Preparing: T02 (25 min, late); Ready: T03 (12 min old, ready 2 min ago).
+    // New: T01 (3 min), T04 (22 min, late), T05 (1 min); Preparing: T02 (25 min, late); Ready: T03 (12 min old, ready 2 min ago).
     private static KitchenHandler Board()
     {
         var handler = new KitchenHandler();
@@ -101,7 +101,7 @@ public class KitchenBoardTests : TestContext
             Ticket(2, "T02", KitchenOrderStatus.Preparing, 25),
             Ticket(3, "T03", KitchenOrderStatus.Ready, 12, DateTime.UtcNow.AddMinutes(-2)),
             Ticket(4, "T04", KitchenOrderStatus.New, 22),
-            Ticket(5, "T05", KitchenOrderStatus.Accepted, 1),
+            Ticket(5, "T05", KitchenOrderStatus.New, 1),
         });
         return handler;
     }
@@ -218,6 +218,25 @@ public class KitchenBoardTests : TestContext
         await Services.GetRequiredService<WebRealtimeClient>().StopAsync();
     }
 
+    // KIT-009 / KT1: no "Start preparing" step and no Accepted column; a ticket persisted as Accepted is shown as cooking.
+    [Fact]
+    public async Task LegacyAcceptedTicket_SitsInPreparing_WithMarkReadyOnly_AndNoStartButton()
+    {
+        var handler = new KitchenHandler();
+        handler.Tickets.Add(Ticket(1, "T01", KitchenOrderStatus.New, 3));
+        handler.Tickets.Add(Ticket(2, "T02", KitchenOrderStatus.Accepted, 5));
+        var page = await RenderBoardAsync(handler);
+
+        Tables(page, "New").Should().Equal("T01");
+        Tables(page, "Preparing").Should().Equal("T02");
+        var legacy = page.Find("article[data-ticket='2']");
+        legacy.QuerySelectorAll("button[data-action]").Select(b => b.GetAttribute("data-action")).Should().Equal("ready");
+        page.FindAll("button[data-action=start]").Should().BeEmpty();
+        legacy.TextContent.Should().NotContain("Accepted");
+        page.FindAll(".kds-kpis .kpi-value").Select(e => e.TextContent).Take(2).Should().Equal("1", "1");
+        await Services.GetRequiredService<WebRealtimeClient>().StopAsync();
+    }
+
     [Fact]
     public async Task EachStatus_OffersItsOwnBigButtons()
     {
@@ -227,7 +246,7 @@ public class KitchenBoardTests : TestContext
             .QuerySelectorAll("button[data-action]").Select(b => b.GetAttribute("data-action")!).ToArray();
 
         Actions("T01").Should().Equal("accept");
-        Actions("T05").Should().Equal("start");
+        Actions("T05").Should().Equal("accept");
         Actions("T02").Should().Equal("ready");
         Actions("T03").Should().Equal("recall");
         page.Find("article[data-ticket='3'] [data-testid=waiting-pickup]").TextContent.Should().Contain("Waiting for waiter pickup");

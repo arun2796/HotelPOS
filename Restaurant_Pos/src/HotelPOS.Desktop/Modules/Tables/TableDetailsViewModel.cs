@@ -56,6 +56,7 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
     private readonly Action<TableDto> _applyTable;
     private readonly Func<Task> _refreshMap;
     private readonly bool _canTakeOrders;
+    private readonly bool _canConfirmPickup;
     private readonly bool _isManager;
     private readonly bool _isCashier;
     private readonly IReservationsApi? _reservationsApi;
@@ -77,8 +78,11 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
         bool isCashier = false,
         IReservationsApi? reservationsApi = null,
         Func<IEnumerable<TableTileViewModel>>? mergeCandidates = null,
-        IDocumentPrinter? printer = null)
+        IDocumentPrinter? printer = null,
+        bool? canConfirmPickup = null)
     {
+        // Only a waiter or a manager may confirm pickup on the server (KIT-009); callers that do not say fall back to "can take orders".
+        _canConfirmPickup = canConfirmPickup ?? canTakeOrders;
         _mergeCandidates = mergeCandidates;
         _printer = printer;
         _floorApi = floorApi;
@@ -787,6 +791,7 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
         {
             KitchenOrderStatus.Ready => "Waiting for pickup",
             KitchenOrderStatus.Completed => "Picked",
+            KitchenOrderStatus.Accepted => "Preparing",
             _ => ticket.Status.ToString(),
         };
         return new OrderTicketRowViewModel(
@@ -795,7 +800,7 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
             status,
             ticket.Status == KitchenOrderStatus.Ready,
             ticket.Status == KitchenOrderStatus.Completed,
-            _canTakeOrders && ticket.Status == KitchenOrderStatus.Ready);
+            _canConfirmPickup && ticket.Status == KitchenOrderStatus.Ready);
     }
 
     private static string TicketStatusWord(KitchenOrderStatus status) => status switch
