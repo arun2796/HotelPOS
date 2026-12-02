@@ -246,3 +246,5 @@ A----  POST   api/users/{id:int}/logout-all
 A----  POST   api/users/{id:int}/reset-password
 A----  GET    api/users/{id:int}/sessions
 A----  POST   api/users/{id:int}/unlock
+AMW--  GET    api/waiter/frequent-items
+AMW--  GET    api/waiter/home

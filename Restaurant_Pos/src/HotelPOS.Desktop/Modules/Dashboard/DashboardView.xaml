@@ -110,6 +110,56 @@
               </DataGridTemplateColumn>
             </DataGrid.Columns>
           </DataGrid>
+
+          <!-- Phase 7 (WT2/WT4): my open groups (Continue order) and Ready tickets (Confirm pickup acts on one ticket). -->
+          <TextBlock Text="{Binding WaiterHomeSummary}" Style="{StaticResource Text.Caption}" Margin="0,16,0,6"
+                     AutomationProperties.AutomationId="waiter-home-summary" />
+          <TextBlock Text="My groups" Style="{StaticResource Admin.PanelTitle}" Margin="0,4,0,6"
+                     Visibility="{Binding HasMyGroups, Converter={StaticResource BoolToVisibility}}" />
+          <ItemsControl ItemsSource="{Binding MyGroups}" Visibility="{Binding HasMyGroups, Converter={StaticResource BoolToVisibility}}"
+                        AutomationProperties.Name="My groups">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="{x:Type dashboard:WaiterGroupRow}">
+                <Grid Margin="0,2">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="120" />
+                    <ColumnDefinition Width="110" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Grid.Column="0" Text="{Binding Label}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                  <controls:StatusBadge Grid.Column="1" Display="{Binding StatusDisplay}" VerticalAlignment="Center" Margin="8,0" />
+                  <TextBlock Grid.Column="2" Text="{Binding PaymentText}" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="3" Text="{Binding AmountText}" Style="{StaticResource Text.GridNumber}" VerticalAlignment="Center" />
+                  <Button Grid.Column="4" Content="Continue order" Style="{StaticResource Button.Link}" CommandParameter="{Binding}"
+                          Command="{Binding DataContext.ContinueGroupCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Text="Ready to pick up" Style="{StaticResource Admin.PanelTitle}" Margin="0,12,0,6"
+                     Visibility="{Binding HasReadyTickets, Converter={StaticResource BoolToVisibility}}" />
+          <ItemsControl ItemsSource="{Binding ReadyTickets}" Visibility="{Binding HasReadyTickets, Converter={StaticResource BoolToVisibility}}"
+                        AutomationProperties.Name="Ready tickets">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="{x:Type dashboard:WaiterTicketRow}">
+                <Grid Margin="0,2">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="2*" />
+                    <ColumnDefinition Width="90" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Grid.Column="0" Text="{Binding Label}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1" Text="{Binding ItemSummary}" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Grid.Column="2" Text="{Binding ReadyText}" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" />
+                  <Button Grid.Column="3" Content="Confirm pickup" Style="{StaticResource Button.Link}" CommandParameter="{Binding}"
+                          Command="{Binding DataContext.ConfirmTicketPickupCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
         </StackPanel>
       </Border>
 
