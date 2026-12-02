@@ -19,6 +19,8 @@ public static class ErrorCodes
     public const string TableNotAvailable = "TABLE_NOT_AVAILABLE";
     // A chair the caller asked for was taken first; the error data is a ChairConflictDto naming it (FLR-022).
     public const string ChairConflict = "CHAIR_CONFLICT";
+    // A dine-in group asked for more guests than the table has free chairs (nothing was created).
+    public const string NotEnoughChairs = "NOT_ENOUGH_CHAIRS";
     public const string OrderLocked = "ORDER_LOCKED";
     public const string BillClaimed = "BILL_CLAIMED";
     public const string IdempotencyKeyReused = "IDEMPOTENCY_KEY_REUSED";

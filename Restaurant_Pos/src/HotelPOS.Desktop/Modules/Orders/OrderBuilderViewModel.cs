@@ -105,6 +105,8 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
     private readonly IAuthSession? _session;
     private OrderBuilderContext _context = new(0, string.Empty, OrderBuilderMode.NewOrder, 1);
     private string _orderRowVersion = string.Empty;
+    private bool _chairsCustomized;
+    private bool _settingChairs;
     private Guid? _pendingKey;
     private bool _slotBusyWarned;
     private string _currency = string.Empty;
@@ -404,6 +406,16 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
         OnPropertyChanged(nameof(DeliverySummaryText));
     }
 
+    // The chairs of the table a new dine-in order is for (Phase 4): the group holds real chairs. Occupied, paid-seated, reserved and
+    // cleaning chairs show their state and cannot be chosen. Free chairs equal to the guest count are preselected.
+    public ObservableCollection<ChairPickViewModel> ChairPicks { get; } = new();
+
+    public bool ShowChairPicker => OrderType == OrderType.DineIn && _context.OrderId is null && ChairPicks.Count > 0;
+
+    public string ChairPickerHint => ChairPicks.Any(c => !c.IsSelectable)
+        ? "Other guests sit at this table. Pick this party's chairs; taken ones are greyed."
+        : "Pick this party's chairs, or leave the preselected ones.";
+
     public OrderBuilderMode Mode => _context.Mode;
 
     public bool IsAppendMode => Mode == OrderBuilderMode.AppendItems;
@@ -502,6 +514,7 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
         if (map is { Success: true, Data: not null })
         {
             var tables = map.Data.Sections.SelectMany(s => s.Tables).ToList();
+            LoadChairs(tables.FirstOrDefault(t => t.Id == _context.TableId));
             if (_context.TableId is { } tableId && OrderType == OrderType.DineIn)
             {
                 foreach (var table in tables.Where(t => t.Id == tableId).Concat(tables.Where(t => t.MergedIntoTableId == tableId)))
@@ -529,6 +542,61 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
         OnPropertyChanged(nameof(HasForTableChoices));
     }
 
+    private void LoadChairs(TableDto? table)
+    {
+        foreach (var old in ChairPicks)
+        {
+            old.PropertyChanged -= OnChairPickChanged;
+        }
+
+        ChairPicks.Clear();
+        _chairsCustomized = false;
+        if (table is not null && OrderType == OrderType.DineIn && _context.OrderId is null)
+        {
+            foreach (var chair in table.Chairs.OrderBy(c => c.Number))
+            {
+                var pick = new ChairPickViewModel(chair, table.Code);
+                pick.PropertyChanged += OnChairPickChanged;
+                ChairPicks.Add(pick);
+            }
+        }
+
+        AutoSelectChairs();
+        OnPropertyChanged(nameof(ShowChairPicker));
+        OnPropertyChanged(nameof(ChairPickerHint));
+    }
+
+    private void OnChairPickChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(ChairPickViewModel.IsSelected) && !_settingChairs)
+        {
+            _chairsCustomized = true;
+        }
+    }
+
+    // Until the waiter taps a chair, the party gets the lowest free chairs, one per guest.
+    private void AutoSelectChairs()
+    {
+        if (_chairsCustomized || ChairPicks.Count == 0)
+        {
+            return;
+        }
+
+        var chosen = ChairPicks.Where(c => c.IsSelectable).OrderBy(c => c.Number).Take(Math.Max(1, GuestCount)).Select(c => c.Number).ToHashSet();
+        _settingChairs = true;
+        try
+        {
+            foreach (var pick in ChairPicks)
+            {
+                pick.IsSelected = chosen.Contains(pick.Number);
+            }
+        }
+        finally
+        {
+            _settingChairs = false;
+        }
+    }
+
     // The seat groups the order already has on the server (another terminal may have added some since this screen opened).
     private async Task LoadServerSeatGroupsAsync()
     {
@@ -553,6 +621,7 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
     partial void OnGuestCountChanged(int value)
     {
         RebuildSeatPicks();
+        AutoSelectChairs();
         SaveLocalDraft();
     }
 
@@ -844,6 +913,7 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
             DeliveryNotes = OrderType == OrderType.Delivery ? DeliveryNotes : null,
             Notes = OrderType == OrderType.Takeaway && ForTable is { Length: > 0 } forTable && forTable != NoTable ? $"Parcel for table {forTable}" : null,
             GuestCount = GuestCount,
+            ChairNumbers = ShowChairPicker ? ChairPicks.Where(c => c.IsSelected).Select(c => c.Number).ToList() : Array.Empty<int>(),
             Items = Cart.Select(c => c.ToInput()).ToList(),
             Submit = submit,
         };
@@ -918,6 +988,12 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
                 _pendingKey = null;
                 SaveLocalDraft(spentKey);
                 ErrorMessage = DescribeRejection(outcome.LastResult);
+                if (outcome.LastResult.HasError(ErrorCodes.ChairConflict) || outcome.LastResult.HasError(ErrorCodes.NotEnoughChairs))
+                {
+                    // Somebody took a chair first: show what is really free now and keep the cart.
+                    await LoadSeatsAsync();
+                }
+
                 if (_context.OrderId is not null)
                 {
                     // Another terminal may have taken some of these seats: show what is really taken now, so the next tap is right.
@@ -971,6 +1047,11 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
         if (result.HasError(ErrorCodes.TableNotAvailable))
         {
             return $"{result.Message} Go back and open the table's current order.";
+        }
+
+        if (result.HasError(ErrorCodes.ChairConflict) || result.HasError(ErrorCodes.NotEnoughChairs))
+        {
+            return result.Message;
         }
 
         if (result.HasError(ErrorCodes.IdempotencyKeyReused))

@@ -66,6 +66,41 @@ public class ChairTests
         chair.Status.Should().Be(status);
     }
 
+    // Reopening a requested bill puts the group back to ordering: its awaiting-bill chairs are occupied again.
+    [Fact]
+    public void Chair_AwaitingBillReturnsToOccupied_WhenTheBillIsReopened()
+    {
+        var chair = NewChair();
+        chair.Occupy();
+        chair.MarkAwaitingBill();
+
+        chair.ReturnToOccupied();
+
+        chair.Status.Should().Be(ChairStatus.Occupied);
+    }
+
+    [Theory]
+    [InlineData(ChairStatus.Free)]
+    [InlineData(ChairStatus.PaidSeated)]
+    [InlineData(ChairStatus.Cleaning)]
+    public void Chair_ReturnToOccupied_RefusesAChairThatWasNotAwaitingTheBill(ChairStatus status)
+    {
+        var chair = NewChair();
+        if (status == ChairStatus.PaidSeated)
+        {
+            chair.Occupy();
+            chair.MarkPaidSeated();
+        }
+        else if (status == ChairStatus.Cleaning)
+        {
+            chair.MarkCleaning();
+        }
+
+        var act = () => chair.ReturnToOccupied();
+
+        act.Should().Throw<DomainException>().Which.Code.Should().Be(ErrorCodes.InvalidStateTransition);
+    }
+
     [Fact]
     public void Chair_MarkPaidSeatedRefusesAFreeChair()
     {

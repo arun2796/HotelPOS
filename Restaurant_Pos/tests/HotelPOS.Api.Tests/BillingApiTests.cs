@@ -84,6 +84,8 @@ public class BillingApiTests : IClassFixture<ApiFactory>
         var after = await (await cashier.GetAsync($"/api/billing/{bill.Id}")).ReadEnvelopeAsync<BillDetailDto>();
         after.Data!.Payments.Should().ContainSingle();
         var waiter = Client(waiterLogin);
+        // Paying is not leaving (BD-01): the party departs, then its table is free.
+        (await (await _factory.CreateAuthenticatedClientAsync("manager1", ApiFactory.DemoPassword)).PostAsync($"/api/orders/{order.Id}/departed", null)).EnsureSuccessStatusCode();
         var table = (await (await waiter.GetAsync($"/api/tables/{order.TableId}")).ReadEnvelopeAsync<TableDetailDto>()).Data!;
         table.Table.Status.Should().Be(TableStatus.Available);
     }

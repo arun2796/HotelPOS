@@ -35,7 +35,8 @@ internal sealed class ChairLifecycle
         IReadOnlyCollection<int> chairIds,
         IReadOnlyCollection<int> chairNumbers,
         string? waiterName,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        int? reservationId = null)
     {
         if (chairIds.Count == 0 && chairNumbers.Count == 0)
         {
@@ -74,6 +75,30 @@ internal sealed class ChairLifecycle
             if (!selected.Contains(found))
             {
                 selected.Add(found);
+            }
+        }
+
+        // Chairs that are not simply free (FLR-017): a cleaning chair is never given out, and a reserved chair only to its own booking.
+        var cleaning = selected.FirstOrDefault(c => c.Status == ChairStatus.Cleaning);
+        if (cleaning is not null)
+        {
+            return AppErrors.BusinessRule($"Chair {ChairDto.LabelFor(table.Code, cleaning.Number)} is being cleaned. Choose another chair.");
+        }
+
+        var reservedChairs = selected.Where(c => c.Status == ChairStatus.Reserved).ToList();
+        if (reservedChairs.Count > 0)
+        {
+            var bookings = await _db.Reservations.AsNoTracking()
+                .Where(r => r.TableId == table.Id && (r.Status == ReservationStatus.Booked || r.Status == ReservationStatus.Seated))
+                .ToListAsync(cancellationToken);
+            foreach (var chair in reservedChairs)
+            {
+                var holder = bookings.FirstOrDefault(r => r.GetChairNumbers().Contains(chair.Number));
+                if (holder is null || holder.Id != reservationId)
+                {
+                    var who = holder is null ? string.Empty : $" for {holder.CustomerName}";
+                    return AppErrors.BusinessRule($"Chair {ChairDto.LabelFor(table.Code, chair.Number)} is reserved{who}. Choose another chair.");
+                }
             }
         }
 
@@ -120,6 +145,33 @@ internal sealed class ChairLifecycle
 
         _afterCommit.Enqueue(() => _tableEvents.PublishChairChangesAsync(selected, table.Code, order.Id, order.OrderNumber, waiterName, billLetter: order.BillLetter));
         return selected;
+    }
+
+    // A dine-in group that names no chairs gets the lowest-numbered free ones, one per guest (FLR-002). Chairs held by another
+    // group, paid but still seated, reserved or being cleaned are not free. Fewer free chairs than guests is refused.
+    // atLeastOne: a table that has companion tables merged into it seats the rest of the party there (Phase 5 gives them chairs).
+    public Result<List<int>> AllocateFreeChairs(Table table, int guestCount, bool atLeastOne = false)
+    {
+        var free = table.Chairs.Where(c => c.IsActive && c.Status == ChairStatus.Free).OrderBy(c => c.Number).ToList();
+        if (table.Chairs.Count == 0)
+        {
+            return new List<int>();
+        }
+
+        var needed = atLeastOne ? Math.Min(guestCount, Math.Max(free.Count, 1)) : guestCount;
+        if (free.Count < needed || free.Count == 0)
+        {
+            return AppErrors.NotEnoughChairs(table.Code, free.Count, guestCount);
+        }
+
+        return free.Take(needed).Select(c => c.Id).ToList();
+    }
+
+    // FLR-020: an item tagged with a chair must be tagged with one of its own order's chairs.
+    public static AppError? ItemChairError(IEnumerable<int?> itemChairIds, IReadOnlyCollection<int> orderChairIds)
+    {
+        var bad = itemChairIds.Where(id => id.HasValue).Select(id => id!.Value).FirstOrDefault(id => !orderChairIds.Contains(id));
+        return bad == 0 ? null : AppErrors.Validation("items", "An item is assigned to a chair that does not belong to this order.");
     }
 
     internal static ChairConflictDto ConflictOf(string tableCode, IEnumerable<Chair> chairs, string? heldByBillLetter)
@@ -187,7 +239,7 @@ internal sealed class ChairLifecycle
         {
             if (link.Chair is not null && link.Chair.Status == ChairStatus.AwaitingBill)
             {
-                link.Chair.Occupy();
+                link.Chair.ReturnToOccupied();
                 updated.Add(link.Chair);
             }
         }

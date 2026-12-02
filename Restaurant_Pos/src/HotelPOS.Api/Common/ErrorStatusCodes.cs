@@ -21,6 +21,7 @@ public static class ErrorStatusCodes
         [ErrorCodes.ConcurrencyConflict] = StatusCodes.Status409Conflict,
         [ErrorCodes.TableNotAvailable] = StatusCodes.Status409Conflict,
         [ErrorCodes.ChairConflict] = StatusCodes.Status409Conflict,
+        [ErrorCodes.NotEnoughChairs] = StatusCodes.Status409Conflict,
         [ErrorCodes.OrderLocked] = StatusCodes.Status409Conflict,
         [ErrorCodes.BillClaimed] = StatusCodes.Status409Conflict,
         [ErrorCodes.IdempotencyKeyReused] = StatusCodes.Status409Conflict,

@@ -218,6 +218,7 @@ AMW-C  POST   api/tables/{id:int}/occupy
 AMW-C  POST   api/tables/{id:int}/orders
 AM---  POST   api/tables/{id:int}/out-of-service
 AMW-C  POST   api/tables/{id:int}/release
+AMW-C  POST   api/tables/{id:int}/seat
 AMW-C  POST   api/tables/{id:int}/unmerge
 AMWKC  GET    api/taxes
 A----  POST   api/taxes

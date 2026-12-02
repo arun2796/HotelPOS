@@ -226,7 +226,7 @@ public class ChairLifecycleTests : FloorGroupTestBase
         var result = await TryGroupAsync(v, tableId, new[] { 2, 3 }, guests: 2, submit: false);
 
         result.IsFailure.Should().BeTrue();
-        result.Error!.Code.Should().Be(ErrorCodes.ConcurrencyConflict);
+        result.Error!.Code.Should().Be(ErrorCodes.ChairConflict);
         (await ChairStatusesAsync(tableId)).Should().Equal(ChairStatus.PaidSeated, ChairStatus.PaidSeated, ChairStatus.Free, ChairStatus.Free);
 
         var free = await TryGroupAsync(v, tableId, new[] { 3, 4 }, guests: 2, submit: false);

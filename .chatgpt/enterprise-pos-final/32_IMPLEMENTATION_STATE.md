@@ -157,3 +157,19 @@
   (4) `ApiResult.IsConflict` is unchanged (CONCURRENCY_CONFLICT only); the page-level `RunAsync` conflict toast on Android therefore shows the server's chair message for a chair clash. Tests added only (no
   existing test changed except one added assertion in the Api bill-letter test). Pre-existing, NOT caused by this task: Client `Builder_ContinueOrder_PerItemDineInOrParcel_*` fails when run on its own
   (also at 27575b7, checked in a throw-away worktree); it passed in the Phase 3 full run, so it depends on test order or load.
+- 2026-12-02 — Phase 4 Task 4 done (FLR-017/019/020 fixed, FLR-002 part-fixed). `ChairLifecycle.AllocateFreeChairs`, `ItemChairError`, reserved/cleaning rules in `ResolveAndOccupyAsync(..., reservationId)`, `SeatPartyCommand`
+  (+ `POST api/tables/{id}/seat`), waitlist and chair-holding reservation seating delegate to it, `ErrorCodes.NotEnoughChairs`, Desktop `ChairPickViewModel` + picker on the new-order screen. Rulings: (1) `SeatParty` is
+  CreateOrder without dishes (a nested command in the same transaction): an empty Draft order with chairs, owned by whoever seats. So a seated party shows table status **Ordering**, not Occupied; cost if wrong:
+  hosts who seat reservations see Ordering and the group belongs to them until `TransferOrder`. (2) Table-level `OccupyTable` is NOT rewired (every table-level Occupy/Release/Merge flow and about 30 tests rest on
+  "Occupied, no order, no chairs"): FLR-002 is therefore Part-fixed. Closed: chair-less orders (desktop) now hold chairs; waitlist and reservation seating allocate chairs. Still open: Occupy followed by an explicit chair
+  lock on the same table can seat two parties on the same chairs. Cost if wrong: a double seating after a manual Occupy; remedy = point the clients Occupy at `/seat` (Phase 7/14 screens). (3) A reservation without
+  chair numbers keeps the table-level seating (nothing to allocate); with chair numbers it seats the party on exactly those chairs and still needs the table Available. (4) A table with merged companions: a chair-less order
+  takes min(guests, own free chairs) chairs, at least one (companion chairs cannot be allocated before Phase 5 task 3). (5) `CreateOrderRequest.ReservationId` is public contract but only meaningful to the seating
+  flow; the server checks that each Reserved chair belongs to that very booking. (6) **For Task 6:** a SeatParty draft is exactly the "empty draft holding chairs" that the draft-hold expiry
+  (BD-02, 20 min) would cancel; a seated walk-in who has not ordered yet is not abandoned, so the expiry must not apply to groups created by SeatParty (suggest: no `HoldExpiresAtUtc` for them, or clear it on touch).
+  (7) Found and fixed: reopening a requested bill of an order with chairs always failed (AwaitingBill chair -> `Occupy()` refused); latent because no test had chairs there until chair-less orders got chairs.
+  (8) Existing tests changed, each because a paid party now stays seated until departure (the chairs chair-less orders now hold are PaidSeated after payment): Application `BillingTests` x3 (split payment, without auto close,
+  refund: `MarkGroupDepartedCommand` before the table-free assertion), `ReportTests.Dashboard_SummarisesTheDay_*` (depart before counting active tables), `ChairLifecycleTests.NewGroupCannotTakePaidSeatedChairs` (own Task 2
+  test: the error code is now `CHAIR_CONFLICT`); Api `SplitBillApiTests`, `BillingApiTests`, `SeatGroupProductionApiTests` x2, `ReconciliationApiTests` (POST `/departed` before "table released"),
+  `TableChairOrderAcceptanceTests` (waitlist seat now holds chairs on table D: the test cancels that group; the join test failed because of it), `FloorOverviewApiTests` (the free table must not be T03, which the test occupies: the stale map
+  listed T03 as the first Available table once T01/T02 stayed seated), `authorization-matrix.txt` +1. Every other test passes unchanged.

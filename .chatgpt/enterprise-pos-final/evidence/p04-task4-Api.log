@@ -1,0 +1,108 @@
+Test run for C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Api.Tests\bin\Debug\net10.0\HotelPOS.Api.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:33.83]     HotelPOS.Api.Tests.AuthorizationMatrixTests.DeclaredMatrix_MatchesReviewedSnapshot [FAIL]
+  Failed HotelPOS.Api.Tests.AuthorizationMatrixTests.DeclaredMatrix_MatchesReviewedSnapshot [259 ms]
+  Error Message:
+   Who may call what has changed. If intended, replace authorization-matrix.txt with the .actual.txt file written next to it. Differences:
+AMW-C  POST   api/tables/{id:int}/seat
+  Stack Trace:
+     at HotelPOS.Api.Tests.AuthorizationMatrixTests.DeclaredMatrix_MatchesReviewedSnapshot() in C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Api.Tests\AuthorizationMatrixTests.cs:line 63
+   at System.RuntimeMethodHandle.InvokeMethod(ObjectHandleOnStack target, Void** arguments, ObjectHandleOnStack sig, BOOL isConstructor, ObjectHandleOnStack result)
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.RuntimeMethodInfo.Invoke(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+[xUnit.net 00:00:46.14]     HotelPOS.Api.Tests.FloorOverviewApiTests.OrderOverview_CalculatesServerTotalsWithoutDoubleCounting_MergedSplitPartialAndVoidBills [FAIL]
+  Failed HotelPOS.Api.Tests.FloorOverviewApiTests.OrderOverview_CalculatesServerTotalsWithoutDoubleCounting_MergedSplitPartialAndVoidBills [790 ms]
+  Error Message:
+   Expected row8.TotalOrderValue to be 0M because available tables carry zero order value, but found 106.00M (difference of 106.00).
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Numeric.NumericAssertions`2.Be(T expected, String because, Object[] becauseArgs)
+   at HotelPOS.Api.Tests.FloorOverviewApiTests.OrderOverview_CalculatesServerTotalsWithoutDoubleCounting_MergedSplitPartialAndVoidBills() in C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Api.Tests\FloorOverviewApiTests.cs:line 229
+--- End of stack trace from previous location ---
+[xUnit.net 00:00:53.69]     HotelPOS.Api.Tests.SplitBillApiTests.SplitBySeat_GivesEveryPartItsOwnInvoice_AndFreesTheTableOnlyWhenTheLastPartIsPaid [FAIL]
+  Failed HotelPOS.Api.Tests.SplitBillApiTests.SplitBySeat_GivesEveryPartItsOwnInvoice_AndFreesTheTableOnlyWhenTheLastPartIsPaid [771 ms]
+  Error Message:
+   Expected (TableAsync(cashier, "T01")).Status to be TableStatus.Available {value: 1}, but found TableStatus.Occupied {value: 2}.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Primitives.EnumAssertions`2.Be(TEnum expected, String because, Object[] becauseArgs)
+   at HotelPOS.Api.Tests.SplitBillApiTests.SplitBySeat_GivesEveryPartItsOwnInvoice_AndFreesTheTableOnlyWhenTheLastPartIsPaid() in C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Api.Tests\SplitBillApiTests.cs:line 73
+--- End of stack trace from previous location ---
+[xUnit.net 00:01:00.20]     HotelPOS.Api.Tests.BillingApiTests.RequestBill_ReachesTheCounter_AndPaymentCompletedReachesTheWaiter [FAIL]
+  Failed HotelPOS.Api.Tests.BillingApiTests.RequestBill_ReachesTheCounter_AndPaymentCompletedReachesTheWaiter [513 ms]
+  Error Message:
+   Expected table.Table.Status to be TableStatus.Available {value: 1}, but found TableStatus.Occupied {value: 2}.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Primitives.EnumAssertions`2.Be(TEnum expected, String because, Object[] becauseArgs)
+   at HotelPOS.Api.Tests.BillingApiTests.RequestBill_ReachesTheCounter_AndPaymentCompletedReachesTheWaiter() in C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Api.Tests\BillingApiTests.cs:line 88
+   at HotelPOS.Api.Tests.BillingApiTests.RequestBill_ReachesTheCounter_AndPaymentCompletedReachesTheWaiter() in C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Api.Tests\BillingApiTests.cs:line 88
+   at HotelPOS.Api.Tests.BillingApiTests.RequestBill_ReachesTheCounter_AndPaymentCompletedReachesTheWaiter() in C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Api.Tests\BillingApiTests.cs:line 88
+--- End of stack trace from previous location ---
+[xUnit.net 00:01:02.46]     HotelPOS.Api.Tests.SeatGroupProductionApiTests.Unmerge_AfterAPartialPayment_KeepsThePaymentHistory_AndTheBillCanBeFinished [FAIL]
+  Failed HotelPOS.Api.Tests.SeatGroupProductionApiTests.Unmerge_AfterAPartialPayment_KeepsThePaymentHistory_AndTheBillCanBeFinished [638 ms]
+  Error Message:
+   Expected (LookupAsync(waiter, "MI")).Status to be TableStatus.Available {value: 1}, but found TableStatus.Occupied {value: 2}.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Primitives.EnumAssertions`2.Be(TEnum expected, String because, Object[] becauseArgs)
+   at HotelPOS.Api.Tests.SeatGroupProductionApiTests.Unmerge_AfterAPartialPayment_KeepsThePaymentHistory_AndTheBillCanBeFinished() in C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Api.Tests\SeatGroupProductionApiTests.cs:line 171
+--- End of stack trace from previous location ---
+[xUnit.net 00:01:05.36]     HotelPOS.Api.Tests.SeatGroupProductionApiTests.SeparateBills_TakePartialAndMixedPayments_KeepHistory_RefundAndReprintCorrectly [FAIL]
+  Failed HotelPOS.Api.Tests.SeatGroupProductionApiTests.SeparateBills_TakePartialAndMixedPayments_KeepHistory_RefundAndReprintCorrectly [1 s]
+  Error Message:
+   Expected (LookupAsync(waiter, "BP")).Status to be TableStatus.Available {value: 1}, but found TableStatus.Occupied {value: 2}.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Primitives.EnumAssertions`2.Be(TEnum expected, String because, Object[] becauseArgs)
+   at HotelPOS.Api.Tests.SeatGroupProductionApiTests.SeparateBills_TakePartialAndMixedPayments_KeepHistory_RefundAndReprintCorrectly() in C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Api.Tests\SeatGroupProductionApiTests.cs:line 232
+--- End of stack trace from previous location ---
+[xUnit.net 00:01:52.52]     HotelPOS.Api.Tests.TableChairOrderAcceptanceTests.Acceptance_JoinAndUnjoinTables_BlocksUnjoinWhileOrderOpen [FAIL]
+  Failed HotelPOS.Api.Tests.TableChairOrderAcceptanceTests.Acceptance_JoinAndUnjoinTables_BlocksUnjoinWhileOrderOpen [121 ms]
+  Error Message:
+   System.Net.Http.HttpRequestException : Response status code does not indicate success: 422 (Unprocessable Entity).
+  Stack Trace:
+     at System.Net.Http.HttpResponseMessage.EnsureSuccessStatusCode()
+   at HotelPOS.Api.Tests.TableChairOrderAcceptanceTests.Acceptance_JoinAndUnjoinTables_BlocksUnjoinWhileOrderOpen() in C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Api.Tests\TableChairOrderAcceptanceTests.cs:line 187
+--- End of stack trace from previous location ---
+[xUnit.net 00:01:58.82]     HotelPOS.Api.Tests.ReconciliationApiTests.ASplitDiscountedOrder_PaidInPartsAndThreeWays_AndRefunded_ReconcilesToTheDayEndFigures [FAIL]
+  Failed HotelPOS.Api.Tests.ReconciliationApiTests.ASplitDiscountedOrder_PaidInPartsAndThreeWays_AndRefunded_ReconcilesToTheDayEndFigures [900 ms]
+  Error Message:
+   Expected (Get<TableMapDto>(waiter, "/api/tables")).Sections.SelectMany(s => s.Tables).Single(t => t.Code == "T01").Status to be TableStatus.Available {value: 1} because the table is released once the last bill is paid, but found TableStatus.Occupied {value: 2}.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Primitives.EnumAssertions`2.Be(TEnum expected, String because, Object[] becauseArgs)
+   at HotelPOS.Api.Tests.ReconciliationApiTests.ASplitDiscountedOrder_PaidInPartsAndThreeWays_AndRefunded_ReconcilesToTheDayEndFigures() in C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Api.Tests\ReconciliationApiTests.cs:line 144
+--- End of stack trace from previous location ---
+  Standard Output Messages:
+ T01 (A): subtotal 370.00 discount 37.00 tax 16.65 round-off 0.35 total 350.00
+ T01 (B): subtotal 160.00 discount 16.00 tax 7.20 round-off -0.20 total 151.00
+ T01 (C): subtotal 150.00 discount 15.00 tax 6.75 round-off 0.25 total 142.00
+ original: subtotal 680.00 discount 68.00 tax 30.60 total 643.00; parts total 643.00
+
+
+
+Failed!  - Failed:     8, Passed:   262, Skipped:     0, Total:   270, Duration: 1 m 46 s - HotelPOS.Api.Tests.dll (net10.0)
+done

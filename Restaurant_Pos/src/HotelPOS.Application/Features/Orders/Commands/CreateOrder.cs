@@ -112,6 +112,7 @@ internal sealed class CreateOrderHandler : ICommandHandler<CreateOrderCommand, O
         Table? table = null;
         string? normalizedBillLetter = BillLetterHelper.Normalize(request.BillLetter);
         var hasChairSelection = request.ChairIds.Count > 0 || request.ChairNumbers.Count > 0;
+        var allocatedChairIds = new List<int>();
         if (request.OrderType == OrderType.DineIn)
         {
             // Seat one group at a time per table (TC5, FLR-010): wait for any group being seated right now, then read the table and its chairs.
@@ -194,6 +195,18 @@ internal sealed class CreateOrderHandler : ICommandHandler<CreateOrderCommand, O
             {
                 return AppErrors.Validation("guestCount", $"Table {table.Code} has {seats} seats, so {request.GuestCount} guests do not fit. Merge another table for a bigger party.");
             }
+
+            if (!hasChairSelection)
+            {
+                // No chairs named: the group gets guest-count free chairs, or the order is refused (FLR-002).
+                var allocation = _chairs.AllocateFreeChairs(table, request.GuestCount, atLeastOne: seats > table.Capacity);
+                if (allocation.IsFailure)
+                {
+                    return allocation.Error!;
+                }
+
+                allocatedChairIds.AddRange(allocation.Value);
+            }
         }
 
         var items = await _itemFactory.CreateAsync(request.Items, table?.Id, cancellationToken);
@@ -216,6 +229,7 @@ internal sealed class CreateOrderHandler : ICommandHandler<CreateOrderCommand, O
             }
         }
 
+        var itemChairScope = new List<int>();
         var now = _clock.UtcNow;
         var order = request.OrderType == OrderType.DineIn
             ? new Order(table!, _orders.UserId, request.GuestCount, request.Notes)
@@ -236,19 +250,38 @@ internal sealed class CreateOrderHandler : ICommandHandler<CreateOrderCommand, O
             if (hasChairSelection)
             {
                 var waiterName = await _orders.WaiterNameAsync(_orders.UserId, cancellationToken);
-                var occupyResult = await _chairs.ResolveAndOccupyAsync(order, table, request.ChairIds, request.ChairNumbers, waiterName, cancellationToken);
+                var occupyResult = await _chairs.ResolveAndOccupyAsync(order, table, request.ChairIds, request.ChairNumbers, waiterName, cancellationToken, request.ReservationId);
                 if (occupyResult.IsFailure)
                 {
                     return occupyResult.Error!;
                 }
 
                 table.EnsureCanTakeChairOrder();
+                itemChairScope = occupyResult.Value.Select(c => c.Id).ToList();
             }
             else
             {
                 table.EnsureCanTakeNewOrder();
+                if (allocatedChairIds.Count > 0)
+                {
+                    var waiterName = await _orders.WaiterNameAsync(_orders.UserId, cancellationToken);
+                    var allocated = await _chairs.ResolveAndOccupyAsync(order, table, allocatedChairIds, Array.Empty<int>(), waiterName, cancellationToken);
+                    if (allocated.IsFailure)
+                    {
+                        return allocated.Error!;
+                    }
+
+                    itemChairScope = allocated.Value.Select(c => c.Id).ToList();
+                }
             }
         }
+        // A dish may be tagged to one of this group's own chairs, never to another group's or another table's (FLR-020).
+        var wrongChair = ChairLifecycle.ItemChairError(order.Items.Select(i => i.ChairId), itemChairScope);
+        if (wrongChair is not null)
+        {
+            return wrongChair;
+        }
+
         _db.Orders.Add(order);
         if (table != null)
         {

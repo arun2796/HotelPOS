@@ -116,3 +116,14 @@ Only the projects each task touched were run while working; the full five-projec
 |---|---|
 | `Floor.SeatingConcurrencyTests` 4 (Application); Client `ChairConflict_KeepsTheCart_AndNamesTheChair`; Api `TableBillLetterChairSeatingTests` +1 assertion (`CHAIR_CONFLICT` naming C2) | with the table lock disabled `TwoWaitersDifferentChairsSameTableConcurrently_BothSucceed` fails ("Bill A was just taken by another waiter"); the others failed to compile (no `ChairConflict`) |
 Pre-existing failure observed when run alone, also at 27575b7: Client `WaiterScreensTests.Builder_ContinueOrder_PerItemDineInOrParcel_*` ("Uri to end with tables/5").
+
+### Task 4 (FLR-002 part, FLR-017, FLR-019, FLR-020)
+| Tests | Red first because |
+|---|---|
+| `Floor.ChairAllocationTests` 11 (Application); `Chair_AwaitingBillReturnsToOccupied_*` 4 (Domain); `OrderBuilderChairTests` 5 (Desktop) | the new API did not exist (compile errors); with chair allocation disabled 6 Application tests failed; with the desktop chair load disabled 3 Desktop tests failed |
+
+Runs before the fixes below: Application full 406/412 (6 failures, all intended behaviour changes except the reopen bug), Api 262/270 (8 failures: 7 intended changes plus the matrix line).
+
+### Existing tests changed in Task 4 (assertion intent kept; a paid party now stays seated until it departs)
+- Application: `BillingTests.SplitPayment_SettlesAtTheTotal_*`, `WithoutAutoClose_TheOrderStaysPaidUntilClosed`, `Refund_WithApproval_*` (depart before "table Available"); `ReportTests.Dashboard_SummarisesTheDay_*` (depart before counting active tables); `ChairLifecycleTests.NewGroupCannotTakePaidSeatedChairs` (own Task 2 test, code `CHAIR_CONFLICT`).
+- Api: `SplitBillApiTests.SplitBySeat_*`, `BillingApiTests.RequestBill_Reaches*`, `SeatGroupProductionApiTests` x2, `ReconciliationApiTests.ASplitDiscountedOrder_*` (POST `/departed` first); `TableChairOrderAcceptanceTests` (cleanup of the seated waitlist group); `FloorOverviewApiTests.OrderOverview_*` (the free table must not be T03, which the test occupies); `authorization-matrix.txt` +1.

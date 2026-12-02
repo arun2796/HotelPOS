@@ -1,0 +1,19 @@
+Test run for C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Api.Tests\bin\Debug\net10.0\HotelPOS.Api.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:43.25]     HotelPOS.Api.Tests.FloorOverviewApiTests.OrderOverview_CalculatesServerTotalsWithoutDoubleCounting_MergedSplitPartialAndVoidBills [FAIL]
+  Failed HotelPOS.Api.Tests.FloorOverviewApiTests.OrderOverview_CalculatesServerTotalsWithoutDoubleCounting_MergedSplitPartialAndVoidBills [1 s]
+  Error Message:
+   Expected row8.TotalOrderValue to be 0M because available tables carry zero order value (table T03), but found 106.00M (difference of 106.00).
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Numeric.NumericAssertions`2.Be(T expected, String because, Object[] becauseArgs)
+   at HotelPOS.Api.Tests.FloorOverviewApiTests.OrderOverview_CalculatesServerTotalsWithoutDoubleCounting_MergedSplitPartialAndVoidBills() in C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Api.Tests\FloorOverviewApiTests.cs:line 229
+--- End of stack trace from previous location ---
+
+Failed!  - Failed:     1, Passed:   269, Skipped:     0, Total:   270, Duration: 1 m 59 s - HotelPOS.Api.Tests.dll (net10.0)
+done

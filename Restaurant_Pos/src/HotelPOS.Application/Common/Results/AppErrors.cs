@@ -82,6 +82,9 @@ public static class AppErrors
             Data = conflict,
         };
 
+    public static AppError NotEnoughChairs(string tableCode, int free, int requested) =>
+        new(ErrorCodes.NotEnoughChairs, $"Table {tableCode} has only {free} free chair{(free == 1 ? "" : "s")} for {requested} guest{(requested == 1 ? "" : "s")}. Choose the chairs yourself, or merge another table.");
+
     public static AppError TableNotAvailable(string tableCode, object? current = null) =>
         new(ErrorCodes.TableNotAvailable, $"Table {tableCode} is no longer available. The latest status has been loaded.")
         {

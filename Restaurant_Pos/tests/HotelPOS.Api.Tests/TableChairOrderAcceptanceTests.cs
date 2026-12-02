@@ -328,6 +328,12 @@ public class TableChairOrderAcceptanceTests : IClassFixture<ApiFactory>
         var wl = (await wlResp.ReadEnvelopeAsync<WaitlistEntryDto>()).Data!;
         (await manager.PostAsJsonAsync($"/api/reservations/waitlist/{wl.Id}/seat", new SeatWaitlistRequest { TableId = tableD.Id }, PosJson.Options)).EnsureSuccessStatusCode();
 
+        // Seating the waitlist party is real now (FLR-019): it holds 3 chairs of table D as a draft group. Clean it up so the shared demo table is free again.
+        var seatedD = (await (await manager.GetAsync($"/api/tables/{tableD.Id}")).ReadEnvelopeAsync<TableDetailDto>()).Data!.Table;
+        seatedD.OccupiedChairCount.Should().Be(3);
+        var seatedOrderId = seatedD.BillLetters.Single(b => b.State != BillLetterState.Free).OrderId!.Value;
+        (await manager.PostAsJsonAsync($"/api/orders/{seatedOrderId}/cancel", new CancelOrderRequest { Reason = "Test cleanup" }, PosJson.Options)).EnsureSuccessStatusCode();
+
         // 3. Floor performance report returns rows
         var reportResp = await manager.GetAsync("/api/reports/floor-performance");
         reportResp.StatusCode.Should().Be(HttpStatusCode.OK);

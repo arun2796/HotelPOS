@@ -212,6 +212,8 @@ public class BillingTests : DatabaseTestBase
         paid.Value.PaymentStatus.Should().Be(PaymentStatus.Paid);
         paid.Value.PaidAmount.Should().Be(630m);
         (await OrderStatusAsync(order.Id)).Should().Be(OrderStatus.Completed);
+        // Paying is not leaving (BD-01): the party's chairs stay taken until it departs, then the table is free.
+        (await SendAsAdminAsync(new MarkGroupDepartedCommand(order.Id))).IsSuccess.Should().BeTrue();
         (await TableStatusAsync(s.Tables[0])).Should().Be(TableStatus.Available);
         (await QueryAsync(db => db.KitchenOrders.Where(k => k.OrderId == order.Id).Select(k => k.Status).ToListAsync()))
             .Should().OnlyContain(st => st == KitchenOrderStatus.Completed);
@@ -233,6 +235,8 @@ public class BillingTests : DatabaseTestBase
 
         var paid = await SendAsync(new AddPaymentCommand(bill.Id, Cash(bill.RowVersion, 630m), Guid.NewGuid()));
         (await OrderStatusAsync(paid.Value.OrderId)).Should().Be(OrderStatus.Paid);
+        // Paying is not leaving (BD-01): the party's chairs stay taken until it departs, then the table is free.
+        (await SendAsAdminAsync(new MarkGroupDepartedCommand(paid.Value.OrderId))).IsSuccess.Should().BeTrue();
         (await TableStatusAsync(s.Tables[0])).Should().Be(TableStatus.Available);
         await SendAsync(new CloseBillCommand(bill.Id));
 
@@ -447,6 +451,8 @@ public class BillingTests : DatabaseTestBase
         all.Value.PaymentStatus.Should().Be(PaymentStatus.Refunded);
         all.Value.Status.Should().Be(BillStatus.Settled);
         (await OrderStatusAsync(all.Value.OrderId)).Should().Be(OrderStatus.Completed);
+        // Paying is not leaving (BD-01): the party's chairs stay taken until it departs, then the table is free.
+        (await SendAsAdminAsync(new MarkGroupDepartedCommand(all.Value.OrderId))).IsSuccess.Should().BeTrue();
         (await TableStatusAsync(s.Tables[0])).Should().Be(TableStatus.Available);
         (await AuditCountAsync("Payment.Refunded")).Should().Be(3);
     }

@@ -92,8 +92,9 @@ Free=1, Occupied=2, AwaitingBill=3, Cleaning=4, Reserved=5, PaidSeated=6 (Phase 
 
 | From | To | Method | Trigger | Notes |
 |---|---|---|---|---|
-| Free / Reserved | Occupied | `Occupy` | order created with chairs, seat party | Occupied again is a no-op; AwaitingBill, PaidSeated and Cleaning refused (409) (Phase 4 T1: Cleaning no longer allowed) |
+| Free / Reserved | Occupied | `Occupy` | order created with chairs, seat party (Reserved only for its own booking: Phase 4 T4) | Occupied again is a no-op; AwaitingBill, PaidSeated and Cleaning refused (409) (Phase 4 T1: Cleaning no longer allowed) |
 | Occupied / AwaitingBill | AwaitingBill | `MarkAwaitingBill` | bill requested | from Free/Cleaning/Reserved refused |
+| AwaitingBill | Occupied | `ReturnToOccupied` | requested bill reopened (Phase 4 T4; before it the reopen failed with 409) | any other status refused |
 | Occupied / AwaitingBill / PaidSeated | PaidSeated | `MarkPaidSeated` | bill paid (Phase 4 T2) | guest still sits; link stays active |
 | PaidSeated / Free / Reserved | Cleaning | `MarkCleaning` | group departed with `Floor.CleaningRequired` | refused while Occupied/AwaitingBill |
 | Cleaning | Free | `MarkClean` | someone marks it clean | refused from any other status |

@@ -168,6 +168,8 @@ public class SeatGroupProductionApiTests : IClassFixture<ApiFactory>
         (await PayAsync(cashier, mid, Upi, mid.BalanceDue, "UPI-OK-1")).StatusCode.Should().Be(HttpStatusCode.OK);
         var done = await GetJsonAsync<BillDetailDto>(cashier, $"/api/billing/{bill.Id}");
         (done.Status, done.Payments.Count).Should().Be((BillStatus.Settled, 2));
+        // Paying is not leaving (BD-01): the party departs, then its table is free.
+        (await (await _factory.CreateAuthenticatedClientAsync("manager1", ApiFactory.DemoPassword)).PostAsync($"/api/orders/{order.Id}/departed", null)).EnsureSuccessStatusCode();
         (await LookupAsync(waiter, "MI")).Status.Should().Be(TableStatus.Available);
     }
 
@@ -229,6 +231,8 @@ public class SeatGroupProductionApiTests : IClassFixture<ApiFactory>
         (await PayAsync(cashier, bills[1], Card, bills[1].GrandTotal, "CARD-C-1")).StatusCode.Should().Be(HttpStatusCode.OK);
         (await LookupAsync(waiter, "BP")).Status.Should().NotBe(TableStatus.Available, "bill D is unpaid, so the table cannot be released");
         (await PayAsync(cashier, bills[2], Cash, bills[2].GrandTotal)).StatusCode.Should().Be(HttpStatusCode.OK);
+        // Paying is not leaving (BD-01): the party departs, then its table is free.
+        (await (await _factory.CreateAuthenticatedClientAsync("manager1", ApiFactory.DemoPassword)).PostAsync($"/api/orders/{order.Id}/departed", null)).EnsureSuccessStatusCode();
         (await LookupAsync(waiter, "BP")).Status.Should().Be(TableStatus.Available);
 
         // a partial refund of bill D keeps the original payment and adds the refund beside it

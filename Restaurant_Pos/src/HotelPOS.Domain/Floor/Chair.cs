@@ -62,6 +62,22 @@ public sealed class Chair : BaseEntity, IHasRowVersion
         Status = ChairStatus.AwaitingBill;
     }
 
+    // The requested bill was reopened for changes: the group is ordering again.
+    public void ReturnToOccupied()
+    {
+        if (Status == ChairStatus.Occupied)
+        {
+            return;
+        }
+
+        if (Status != ChairStatus.AwaitingBill)
+        {
+            throw new DomainException($"Chair {Number} is {Status}, not waiting for the bill.", ErrorCodes.InvalidStateTransition);
+        }
+
+        Status = ChairStatus.Occupied;
+    }
+
     // The bill is paid but the guest has not left: the chair stays blocked until the group departs.
     public void MarkPaidSeated()
     {

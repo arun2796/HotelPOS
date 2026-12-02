@@ -1,0 +1,71 @@
+Test run for C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Application.Tests\bin\Debug\net10.0\HotelPOS.Application.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:49.63]     HotelPOS.Application.Tests.Reports.ReportTests.Dashboard_SummarisesTheDay_AndWaitersSeeTheirOwnFigures [FAIL]
+  Failed HotelPOS.Application.Tests.Reports.ReportTests.Dashboard_SummarisesTheDay_AndWaitersSeeTheirOwnFigures [739 ms]
+  Error Message:
+   Expected dashboard.ActiveTables to be 1, but found 2.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Numeric.NumericAssertions`2.Be(T expected, String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Reports.ReportTests.Dashboard_SummarisesTheDay_AndWaitersSeeTheirOwnFigures() in C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Application.Tests\Reports\ReportTests.cs:line 356
+--- End of stack trace from previous location ---
+[xUnit.net 00:05:19.51]     HotelPOS.Application.Tests.Floor.ChairLifecycleTests.NewGroupCannotTakePaidSeatedChairs [FAIL]
+  Failed HotelPOS.Application.Tests.Floor.ChairLifecycleTests.NewGroupCannotTakePaidSeatedChairs [646 ms]
+  Error Message:
+   Expected result.Error!.Code to be "CONCURRENCY_CONFLICT" with a length of 20, but "CHAIR_CONFLICT" has a length of 14, differs near "HAI" (index 1).
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.StringAssertions`1.Be(String expected, String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Floor.ChairLifecycleTests.NewGroupCannotTakePaidSeatedChairs() in C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\ChairLifecycleTests.cs:line 229
+--- End of stack trace from previous location ---
+[xUnit.net 00:07:36.07]     HotelPOS.Application.Tests.Billing.BillingTests.Reopen_LetsTheWaiterAddItems_AndTheNextBillGetsANewInvoiceNumber [FAIL]
+  Failed HotelPOS.Application.Tests.Billing.BillingTests.Reopen_LetsTheWaiterAddItems_AndTheNextBillGetsANewInvoiceNumber [803 ms]
+  Error Message:
+   System.InvalidOperationException : Cannot read the value of a failed result (CONCURRENCY_CONFLICT).
+  Stack Trace:
+     at HotelPOS.Application.Common.Results.Result`1.get_Value() in C:\a-personal\Project\HotelPOS\Restaurant_Pos\src\HotelPOS.Application\Common\Results\Result.cs:line 49
+   at HotelPOS.Application.Tests.Billing.BillingTests.Reopen_LetsTheWaiterAddItems_AndTheNextBillGetsANewInvoiceNumber() in C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Application.Tests\Billing\BillingTests.cs:line 356
+--- End of stack trace from previous location ---
+[xUnit.net 00:07:46.54]     HotelPOS.Application.Tests.Billing.BillingTests.WithoutAutoClose_TheOrderStaysPaidUntilClosed [FAIL]
+  Failed HotelPOS.Application.Tests.Billing.BillingTests.WithoutAutoClose_TheOrderStaysPaidUntilClosed [695 ms]
+  Error Message:
+   Expected (TableStatusAsync(s.Tables[0])) to be TableStatus.Available {value: 1}, but found TableStatus.Occupied {value: 2}.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Primitives.EnumAssertions`2.Be(TEnum expected, String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Billing.BillingTests.WithoutAutoClose_TheOrderStaysPaidUntilClosed() in C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Application.Tests\Billing\BillingTests.cs:line 236
+--- End of stack trace from previous location ---
+[xUnit.net 00:07:48.18]     HotelPOS.Application.Tests.Billing.BillingTests.SplitPayment_SettlesAtTheTotal_ClosesTheOrder_AndReleasesTheTable [FAIL]
+  Failed HotelPOS.Application.Tests.Billing.BillingTests.SplitPayment_SettlesAtTheTotal_ClosesTheOrder_AndReleasesTheTable [733 ms]
+  Error Message:
+   Expected (TableStatusAsync(s.Tables[0])) to be TableStatus.Available {value: 1}, but found TableStatus.Occupied {value: 2}.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Primitives.EnumAssertions`2.Be(TEnum expected, String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Billing.BillingTests.SplitPayment_SettlesAtTheTotal_ClosesTheOrder_AndReleasesTheTable() in C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Application.Tests\Billing\BillingTests.cs:line 215
+--- End of stack trace from previous location ---
+[xUnit.net 00:07:51.70]     HotelPOS.Application.Tests.Billing.BillingTests.Refund_WithApproval_AddsANegativePayment_AndAFullRefundMarksTheBill [FAIL]
+  Failed HotelPOS.Application.Tests.Billing.BillingTests.Refund_WithApproval_AddsANegativePayment_AndAFullRefundMarksTheBill [1 s]
+  Error Message:
+   Expected (TableStatusAsync(s.Tables[0])) to be TableStatus.Available {value: 1}, but found TableStatus.Occupied {value: 2}.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Primitives.EnumAssertions`2.Be(TEnum expected, String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Billing.BillingTests.Refund_WithApproval_AddsANegativePayment_AndAFullRefundMarksTheBill() in C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Application.Tests\Billing\BillingTests.cs:line 450
+--- End of stack trace from previous location ---
+
+Failed!  - Failed:     6, Passed:   406, Skipped:     0, Total:   412, Duration: 8 m 32 s - HotelPOS.Application.Tests.dll (net10.0)

@@ -339,6 +339,8 @@ public class ReportTests : DatabaseTestBase
         }
 
         await SettleAsync(s, first.Id);
+        // The paid party leaves (BD-01: paying is not leaving), so its table is no longer busy.
+        (await SendAsAdminAsync(new MarkGroupDepartedCommand(first.Id))).IsSuccess.Should().BeTrue();
         var open = await SendAsync(s, s.Tables[1], Line(s.Naan, 1));
         var bill = await SendAsync(new RequestBillCommand(open.Id));
         bill.IsSuccess.Should().BeTrue();

@@ -123,6 +123,13 @@ internal sealed class AppendOrderItemsHandler : ICommandHandler<AppendOrderItems
             return items.Error!;
         }
 
+        var wrongChair = HotelPOS.Application.Features.Floor.ChairLifecycle.ItemChairError(
+            items.Value.Select(i => i.ChairId), order.OrderChairs.Where(oc => oc.IsActive).Select(oc => oc.ChairId).ToList());
+        if (wrongChair is not null)
+        {
+            return wrongChair;
+        }
+
         // "Process" commits the dishes: the kitchen's count goes down, or the captain is told something ran out.
         var outOfStock = await _stock.ReserveAsync(items.Value, cancellationToken, order.Id);
         if (outOfStock is not null)

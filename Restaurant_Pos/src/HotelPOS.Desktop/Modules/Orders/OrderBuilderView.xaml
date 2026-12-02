@@ -94,6 +94,27 @@
     </Grid>
 
     <StackPanel Grid.Row="1" Grid.ColumnSpan="3">
+      <!-- Chairs of this table (Phase 4): this party's chairs are chosen here; chairs other guests sit on are shown disabled. -->
+      <StackPanel Margin="0,0,0,10" Visibility="{Binding ShowChairPicker, Converter={StaticResource BoolToVisibility}}">
+        <StackPanel Orientation="Horizontal">
+          <TextBlock Text="Chairs" Style="{StaticResource Text.Label}" VerticalAlignment="Center" Margin="0,0,10,0" />
+          <ItemsControl ItemsSource="{Binding ChairPicks}" Focusable="False">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Orientation="Horizontal" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="{x:Type orders:ChairPickViewModel}">
+                <ToggleButton Content="{Binding Text}" MinWidth="48" Margin="0,0,6,0" Style="{StaticResource Toggle.Chip}"
+                              IsChecked="{Binding IsSelected, Mode=TwoWay}" IsEnabled="{Binding IsSelectable}"
+                              ToolTip="{Binding ToolTipText}" AutomationProperties.Name="{Binding ToolTipText}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+        <TextBlock Style="{StaticResource Text.Caption}" Margin="0,4,0,0" TextWrapping="Wrap" Text="{Binding ChairPickerHint}" />
+      </StackPanel>
       <Border Background="{DynamicResource Brush.WarningSoft}" CornerRadius="8" Padding="14,10" Margin="0,0,0,10"
               Visibility="{Binding ConnectionBanner, Converter={StaticResource StringToVisibility}}">
         <TextBlock Text="{Binding ConnectionBanner}" Foreground="{DynamicResource Brush.TextPrimary}" FontWeight="SemiBold" TextWrapping="Wrap" />

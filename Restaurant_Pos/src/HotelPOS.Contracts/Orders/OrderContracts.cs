@@ -59,6 +59,9 @@ public sealed record CreateOrderRequest
     public IReadOnlyList<OrderItemInput> Items { get; init; } = Array.Empty<OrderItemInput>();
     public IReadOnlyList<int> ChairIds { get; init; } = Array.Empty<int>();
     public IReadOnlyList<int> ChairNumbers { get; init; } = Array.Empty<int>();
+
+    // Set by the seating flow (SeatParty): the booking whose reserved chairs this group may take (FLR-017).
+    public int? ReservationId { get; init; }
     public bool Submit { get; init; }
 }
 

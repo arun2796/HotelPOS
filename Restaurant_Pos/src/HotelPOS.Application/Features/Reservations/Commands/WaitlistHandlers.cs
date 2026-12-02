@@ -132,9 +132,11 @@ internal sealed class SeatWaitlistEntryHandler : ICommandHandler<SeatWaitlistEnt
     private readonly IAppDbContext _db;
     private readonly IClock _clock;
     private readonly IAuditTrail _audit;
+    private readonly MediatR.ISender _sender;
 
-    public SeatWaitlistEntryHandler(IAppDbContext db, IClock clock, IAuditTrail audit)
+    public SeatWaitlistEntryHandler(IAppDbContext db, IClock clock, IAuditTrail audit, MediatR.ISender sender)
     {
+        _sender = sender;
         _db = db;
         _clock = clock;
         _audit = audit;
@@ -154,13 +156,17 @@ internal sealed class SeatWaitlistEntryHandler : ICommandHandler<SeatWaitlistEnt
             return AppErrors.NotFound("Table", command.Input.TableId);
         }
 
-        try
+        // Seating is real (FLR-019): the party takes guest-count chairs of an available table through the single seating path,
+        // which also marks the entry seated, instead of only writing a table id on the entry.
+        var seated = await _sender.Send(new HotelPOS.Application.Features.Floor.Commands.SeatPartyCommand(table.Id, new HotelPOS.Contracts.Floor.SeatPartyRequest
         {
-            entry.Seat(table.Id, _clock.UtcNow);
-        }
-        catch (DomainException ex)
+            GuestCount = entry.GuestCount,
+            WaitlistEntryId = entry.Id,
+            Notes = entry.Notes,
+        }), cancellationToken);
+        if (seated.IsFailure)
         {
-            return AppErrors.InvalidState(ex.Message);
+            return seated.Error!;
         }
 
         _audit.Add(AuditActions.WaitlistSeated, nameof(WaitlistEntry), entry.Id.ToString(),
