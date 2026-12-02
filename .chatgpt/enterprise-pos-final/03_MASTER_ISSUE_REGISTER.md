@@ -17,17 +17,17 @@ collapse to 6 distinct defects. Phase column = plan in 30.
 | FLR-001 | P0 | Multi-group table opens group A's order as "the table's order" | 2B | Open |
 | ORD-001 | P0 | Append retried after a later append runs twice (single LastAppendKey) | 2B | Fixed (2B-T3) |
 | DRF-002 | P0 | Another builder on the same slot destroys an uncertain send's draft + key | 2B | Open |
-| KIT-001 | P0 | Merge orders cancels in-flight tickets while items stay billable (= FLR-007, ORD-005) | 2B | Open |
+| KIT-001 | P0 | Merge orders cancels in-flight tickets while items stay billable (= FLR-007, ORD-005) | 2B | Fixed (2B-T4) |
 | BIL-001 | P0 | Settling a bill force-completes unprepared tickets (= KIT-002) | 2B | Fixed (2B-T2) |
 | SHF-001 | P0 | Fully refunded payment drops out while its refund still subtracts (= RPT-001, PAY report) | 2B | Fixed (2B-T1) |
 | RPT-001 | P0 | Payments report/day-end wrong after a full refund → SHF-001 | 2B | Fixed (2B-T1) |
 | RT-001 | P1 | Android lost-response send duplicated after reopening the builder | 2B | Open |
 | ORD-002 | P1 | Android keeps key after 409; server replays stored 409 forever | 2B | Open |
-| ORD-004 | P1 | Merge accepts Draft orders → double deduction / unbilled KOT (= STK-003) | 2B | Open |
-| ORD-005 | P1 | Merge cancels source tickets, rewrites batch numbers → KIT-001 | 2B | Open |
-| STK-003 | P1 | Merge into held draft then submit deducts twice → ORD-004 | 2B | Open |
+| ORD-004 | P1 | Merge accepts Draft orders → double deduction / unbilled KOT (= STK-003) | 2B | Fixed (2B-T4) |
+| ORD-005 | P1 | Merge cancels source tickets, rewrites batch numbers → KIT-001 | 2B | Fixed (2B-T4) |
+| STK-003 | P1 | Merge into held draft then submit deducts twice → ORD-004 | 2B | Fixed (2B-T4) |
 | KIT-002 | P1 | → BIL-001 | 2B | Fixed (2B-T2) |
-| FLR-007 | P1 | MergeOrders destroys kitchen state, no preview (preview part → Phase 5) | 2B/5 | Open |
+| FLR-007 | P1 | MergeOrders destroys kitchen state, no preview (preview part → Phase 5) | 2B/5 | Part fixed (2B-T4: tickets kept); preview in Phase 5 |
 | KIT-004 | P1 | No real Picked/handover model; Completed conflates pickup, bulk serve, settle | 3 | Open |
 | KIT-009 | P3 | Legacy intermediate state/buttons; pickup button shown to rejected roles | 3 | Open |
 | FLR-013 | P2 | Table status + guest count driven by one pointer order | 3 | Open |

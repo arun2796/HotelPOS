@@ -140,6 +140,14 @@ public sealed class Order : BaseEntity, IHasRowVersion
         _items.Add(item);
     }
 
+    // A merge moves a line that is already with the kitchen: it keeps its own batch, shifted after this order's batches
+    // (source batch 2 into a target with 3 batches becomes batch 5), and its status. The ticket moves by the same offset.
+    public void AbsorbItemKeepingBatch(OrderItem item, int batchOffset)
+    {
+        item.AssignToBatch(batchOffset + Math.Max(item.BatchNumber, 1), item.Status);
+        _items.Add(item);
+    }
+
     public bool ReleaseItem(OrderItem item) => _items.Remove(item);
 
     public bool ReleaseOrderChair(OrderChair orderChair) => _orderChairs.Remove(orderChair);

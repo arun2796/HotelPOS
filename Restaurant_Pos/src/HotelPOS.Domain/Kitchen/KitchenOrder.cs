@@ -113,6 +113,16 @@ public sealed class KitchenOrder : BaseEntity, IHasRowVersion
         CompletedBy = userId;
     }
 
+    // A merge moves the ticket, still live and with the number it was printed with, to the order that absorbed its
+    // order. The batch moves with its items so ticket and items keep agreeing (KIT-001).
+    public void ReassignOrder(Order target, int batchOffset)
+    {
+        MergedFromOrderId = OrderId;
+        Order = target;
+        OrderId = target.Id;
+        BatchNumber += batchOffset;
+    }
+
     // A paid bill only closes food that is already cooked (Ready): nobody is going to carry it to the table any more.
     // New, Accepted and Preparing tickets stay open so paid food that is not cooked yet still reaches the kitchen board
     // (BIL-001, KIT-002).

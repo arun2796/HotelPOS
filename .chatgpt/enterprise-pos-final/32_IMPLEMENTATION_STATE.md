@@ -4,8 +4,8 @@
 |---|---|
 | Branch | `feature/enterprise-restaurant-pos-final` (from `main` 6e770eb; not pushed) |
 | Last verified checkpoint | Phase 0–2 complete (audit + plans), 2026-12-02 |
-| Next action | Execute `plans/P02B_P0_CONTAINMENT.md` Task 4 (owner: one task at a time, confirm before the next) |
-| Code changes so far | 2B-T1 payment filters `!= Voided`; 2B-T2 `CloseOnSettle` Ready-only, `BillWorkflow.SettleAsync` closes order only when no live ticket, `KitchenSync.Recompute(..., closeSettledOrder)` + `AutoCloseEnabledAsync` |
+| Next action | Execute `plans/P02B_P0_CONTAINMENT.md` Task 5 (owner: one task at a time, confirm before the next) |
+| Code changes so far | 2B-T1 payment filters; 2B-T2 settle keeps live tickets; 2B-T3 OrderBatchKeys; 2B-T4 MergeOrders moves tickets (`KitchenOrder.ReassignOrder`, `Order.AbsorbItemKeepingBatch`), refuses drafts |
 | Migrations added | Phase37_OrderBatchKeys (OrderBatchKeys table + backfill from Orders.LastAppendKey; KitchenOrders.MergedFromOrderId) — next: Phase38_KitchenPickupKind |
 | Last full test run | 1917 passed / 0 failed / 2 skipped @ 6e770eb (`evidence/phase0-test-summary.txt`) |
 | Blockers | none for 2B–6. Hardware gates (devices, thermal printer, clean VM, multi-terminal Wi-Fi) remain NOT VERIFIED. |
@@ -31,3 +31,9 @@
   (4) Backfill SQL ran against empty tables in the test DB (syntax verified); not exercised with data — verify on a
   copy of a real DB in Phase 21 migration verification. (5) Lookup-by-key endpoint (`GET api/orders/by-key/{key}`) is
   built in Task 6 on top of OrderBatchKeys.
+- 2026-12-02 — 2B Task 4 done. Rulings: (1) each source batch is shifted after the target's batches
+  (offset = target.CurrentBatch) for both items and tickets, so grouping survives; the plan only said "keep batch".
+  Ticket numbers (printed identity) are unchanged; `MergedFromOrderId` records the origin. (2) Cancelled source
+  tickets stay with the cancelled source order; every other ticket (incl. Completed) moves. (3) Draft source or target
+  → `ORDER_LOCKED` (refuse, not auto-submit). (4) `MergeOrders` still skips ownership/edit-lock/row-version checks
+  (FLR-008) and has no preview (FLR-007) — Phases 4/5. (5) Only the API controller calls merge; no client UI does.
