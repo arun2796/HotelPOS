@@ -1,0 +1,26 @@
+﻿HotelPOS load test: 50 clients for 3.0 min against http://127.0.0.1:5099/
+Rehearsal data: 100 tables, 1000 menu items.
+probe login          cold      72 ms   warm p50     71 ms   p95     78 ms   failures 0
+probe menu           cold     129 ms   warm p50     25 ms   p95     34 ms   failures 0
+probe table map      cold     116 ms   warm p50     12 ms   p95     16 ms   failures 0
+probe active orders  cold      40 ms   warm p50      2 ms   p95      4 ms   failures 0
+probe kitchen board  cold      85 ms   warm p50      4 ms   p95      7 ms   failures 0
+probe dashboard      cold      90 ms   warm p50      6 ms   p95      8 ms   failures 0
+Cash shift #1 opened for the run.
+Cash shift #1 closed.
+
+step             calls   p50 ms   p95 ms   p99 ms   max ms conflicts  errors
+finalize          7582       66    5,246   10,293   25,147         0       0  <-- over budget
+kitchen ready     7630       29       40       85      196         0       0
+kitchen start     7630       28       39       84      194         0       0
+menu                 1       51       51       51       51         0       0
+payment           7582       60       76      111      268         0       0
+request bill      7582       49       65      116      733         0       0
+serve             7582       33       45       83      188         0       0
+submit order      7582       55       71      122    1,281         0       0
+table map         7582       40       57      105    1,090         0       0
+
+Completed cycles (order to payment): 7582
+BillRequested events received by the cashier hub: 7582 of 7582
+FAIL
+Result written to c:\a-personal\Project\HotelPOS\.chatgpt\enterprise-pos-final\evidence\perf\baseline-stress-m1000.json

@@ -14,7 +14,7 @@ plan file from the brief in 30 (superpowers:writing-plans), then execute.
 `PhaseNN_` number; failing test first; affected test project while working, all five at phase end; never push, merge
 to main, build installers/APK, rotate secrets or touch production without the owner's explicit OK.
 
-**Current position:** Phases 0–2B done and committed (Phase 2B gate green: 1943 tests, 0 failed). Branch has 8 commits ahead of main; nothing is pushed. Next: the Phase 16 baseline task (performance harness), then Phase 3 Task 1.
+**Current position:** Phases 0–2B done and the Phase 16 baseline task done (performance baseline in 24, tool in `tools/HotelPOS.LoadTest`). Branch is ahead of main; nothing is pushed. Next: Phase 3 Task 1.
 
 **How the owner wants to work (set 2026-12-02):** finish ONE plan task, report it briefly, and ask before starting the next. Do not run several tasks in a row.
 

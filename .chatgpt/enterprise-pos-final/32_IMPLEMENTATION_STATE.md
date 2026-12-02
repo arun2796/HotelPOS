@@ -4,7 +4,7 @@
 |---|---|
 | Branch | `feature/enterprise-restaurant-pos-final` (from `main` 6e770eb; not pushed) |
 | Last verified checkpoint | Phase 2B gate passed 2026-12-02 (commit ba39ea3 + docs): build OK, 1943 tests passed / 0 failed / 2 skipped |
-| Next action | Phase 16 baseline task (performance harness + first measurements), then `plans/P03_STATE_MACHINES.md` Task 1 — owner: one task at a time, confirm before the next |
+| Next action | `plans/P03_STATE_MACHINES.md` Task 1 (07 state transition matrix pinned by tests) — owner: one task at a time, confirm before the next |
 | Code changes so far | 2B T1–T6: payment filters; settle keeps live tickets; OrderBatchKeys; merge moves tickets; multi-group tables open no default order; unconfirmed sends: guarded draft slots (both clients), stored request replay + by-key lookup (Android), state-dependent 409s not replayed (API) |
 | Migrations added | Phase37_OrderBatchKeys (OrderBatchKeys table + backfill from Orders.LastAppendKey; KitchenOrders.MergedFromOrderId) — next: Phase38_KitchenPickupKind |
 | Last full test run | 1943 passed / 0 failed / 2 skipped @ ba39ea3 (`evidence/p2b-summary.txt`) |
@@ -63,3 +63,8 @@
 - 2026-12-02 — 2B Task 7 (gate) done. Phase 2B complete: 13 register rows Fixed (the 6 P0s + KIT-002, ORD-002, ORD-004, ORD-005,
   RT-001, STK-003, RPT-001; FLR-007 part-fixed). 26 tests added, none removed. Open from 2B: Phase 37 backfill not exercised
   with real data; RT-002 (hold and send share a key) is Phase 6.
+- 2026-12-02 — Phase 16 baseline task done (no production code changed; load tool + `run-profile.ps1` + 24 + 6 evidence runs).
+  Result: normal/busy pace p95 ≤ 47 ms; flat-out ceiling ≈ 43 bills/s with `finalize` queueing from ≥ 30 clients (PERF-001, cause
+  unproven). Tool bugs fixed on the way (guest count > seats; API ignores ASPNETCORE_URLS and bound 0.0.0.0:5000 for ~3 minutes
+  with demo accounts — loopback-only now; scheduled backup wrote 2 files into C:\ProgramData\HotelPOS\Backups — deleted, no older
+  backup touched, backups switched off in the harness). Owner should know about those two side effects.

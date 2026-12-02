@@ -4,6 +4,8 @@ using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Runtime.InteropServices;
+using System.Text.Json;
 using HotelPOS.Contracts.Auth;
 using HotelPOS.Contracts.Billing;
 using HotelPOS.Contracts.Cash;
@@ -27,10 +29,26 @@ Console.WriteLine($"HotelPOS load test: {options.Clients} clients for {options.D
 
 var stats = new Stats();
 using var http = new HttpClient { BaseAddress = options.Api, Timeout = TimeSpan.FromSeconds(30) };
+// A freshly seeded administrator must change the password before anything else works; do it once, keep the token.
+var adminToken = await LoginAdminAsync(http, options, "LOADTEST-ADMIN");
+var seeded = (Tables: 0, MenuItems: 0);
+if (options.SeedTables > 0 || options.SeedMenu > 0)
+{
+    seeded = await Seeder.RunAsync(http, adminToken, options);
+    Console.WriteLine($"Rehearsal data: {seeded.Tables} tables, {seeded.MenuItems} menu items." + (Seeder.FirstFailure is { } why ? $" First refusal: {why}" : string.Empty));
+}
+
 // Each role signs in as its own kind of terminal: cash shifts (and so cash payments) exist only on Billing terminals.
 var waiter = await LoginAsync(http, options.Waiter, options.Password, "LOADTEST-WAITER", DeviceType.Waiter);
 var kitchen = await LoginAsync(http, options.Kitchen, options.Password, "LOADTEST-KITCHEN", DeviceType.Kitchen);
 var cashier = await LoginAsync(http, options.Cashier, options.Password, "LOADTEST-BILLING", DeviceType.Billing);
+// Cold and warm timings of the screens a waiter opens, measured alone before the load starts.
+var probes = await Probe.RunAsync(http, waiter, kitchen, adminToken, options);
+foreach (var probe in probes)
+{
+    Console.WriteLine($"probe {probe.Name,-14} cold {probe.ColdMs,7:N0} ms   warm p50 {probe.WarmP50,6:N0} ms   p95 {probe.WarmP95,6:N0} ms   failures {probe.Failures}" + (probe.FirstFailure is { } f ? $" (first: {f})" : string.Empty));
+}
+
 // Cash payments need an open shift on the cashier's terminal (Phase 13): open one for the run, close it at the end.
 var shift = await EnsureShiftAsync(http, cashier);
 var menu = (await GetAsync<MenuDto>(http, waiter, "api/menu", stats, "menu"))!;
@@ -48,9 +66,16 @@ var tableLocks = new ConcurrentDictionary<int, bool>();
 var billsRequested = 0;
 var cycles = 0;
 var stopAt = DateTime.UtcNow + options.Duration;
+var startedUtc = DateTime.UtcNow;
+var watchTotal = Stopwatch.StartNew();
 var workers = Enumerable.Range(0, options.Clients).Select(async worker =>
 {
     var random = new Random(worker);
+    if (options.ThinkMs > 0)
+    {
+        await Task.Delay(random.Next(options.ThinkMs)); // stagger the first cycle too: 50 waiters do not all start in the same second
+    }
+
     while (DateTime.UtcNow < stopAt)
     {
         try
@@ -58,6 +83,13 @@ var workers = Enumerable.Range(0, options.Clients).Select(async worker =>
             if (await RunCycleAsync(random))
             {
                 Interlocked.Increment(ref cycles);
+            }
+
+            if (options.ThinkMs > 0)
+            {
+                // A waiter does not start the next table the moment the last one is paid, and nobody waits exactly 10 s: 0.5x-1.5x
+                // keeps the clients from marching in lock-step (50 requests in the same millisecond is a burst, not a busy room).
+                await Task.Delay(options.ThinkMs / 2 + random.Next(options.ThinkMs));
             }
         }
         catch (Exception ex)
@@ -69,7 +101,23 @@ var workers = Enumerable.Range(0, options.Clients).Select(async worker =>
 await Task.WhenAll(workers);
 await Task.Delay(2000); // late hub events
 await CloseShiftAsync(http, cashier, shift, options.Password);
+watchTotal.Stop();
 Console.WriteLine(stats.Report(cycles, billsRequested, billRequestedEvents, options.P95Ms, out var passed));
+
+if (options.Out is { } outPath)
+{
+    var rows = stats.Rows();
+    var calls = rows.Sum(r => r.Calls);
+    var minutes = Math.Max(watchTotal.Elapsed.TotalMinutes, 0.001);
+    var result = new RunResult(
+        options.Label, options.Profile, options.Clients, Math.Round(minutes, 2), startedUtc, options.Machine, Environment.ProcessorCount,
+        RuntimeInformation.OSDescription, RuntimeInformation.FrameworkDescription, seeded.Tables, seeded.MenuItems, probes, rows, cycles,
+        Math.Round(cycles / minutes, 1), calls, Math.Round(calls / watchTotal.Elapsed.TotalSeconds, 1), stats.TotalErrors,
+        calls == 0 ? 0 : Math.Round(100.0 * stats.TotalErrors / calls, 2), stats.FirstErrors, options.ThinkMs);
+    await File.WriteAllTextAsync(outPath, JsonSerializer.Serialize(result, new JsonSerializerOptions { WriteIndented = true }));
+    Console.WriteLine($"Result written to {outPath}");
+}
+
 return passed && billRequestedEvents >= billsRequested ? 0 : 1;
 
 // The shift already open on this terminal, else a new one with an empty float.
@@ -143,7 +191,7 @@ async Task<bool> RunCycleAsync(Random random)
         }).ToList();
 
         var order = await SendAsync<OrderDetailDto>(http, waiter, HttpMethod.Post, "api/orders",
-            new CreateOrderRequest { TableId = free.Id, GuestCount = random.Next(1, 5), Items = items, Submit = true }, stats, "submit order", idempotent: true);
+            new CreateOrderRequest { TableId = free.Id, GuestCount = random.Next(1, Math.Min(4, Math.Max(1, free.Capacity)) + 1), Items = items, Submit = true }, stats, "submit order", idempotent: true);
         if (order is null)
         {
             return false;
@@ -178,6 +226,23 @@ async Task<bool> RunCycleAsync(Random random)
     {
         tableLocks.TryRemove(free.Id, out _);
     }
+}
+
+// Signs the administrator in, changing the password first when the account still has the one an administrator set (the
+// server refuses everything else until then). A changed password makes a second sign-in with the old one impossible,
+// so call this once per run.
+static async Task<string> LoginAdminAsync(HttpClient http, LoadOptions options, string deviceName)
+{
+    var token = await LoginAsync(http, options.AdminUser, options.AdminPassword, deviceName, DeviceType.Admin);
+    using var request = new HttpRequestMessage(HttpMethod.Post, "api/auth/change-password")
+    {
+        Content = JsonContent.Create(new ChangePasswordRequest { CurrentPassword = options.AdminPassword, NewPassword = options.AdminPassword + "!perf9" }, options: PosJson.Options),
+    };
+    request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+    using var response = await http.SendAsync(request);
+    return response.IsSuccessStatusCode
+        ? await LoginAsync(http, options.AdminUser, options.AdminPassword + "!perf9", deviceName, DeviceType.Admin)
+        : token;
 }
 
 static async Task<string> LoginAsync(HttpClient http, string username, string password, string deviceName, DeviceType deviceType)
@@ -230,26 +295,51 @@ static async Task<T?> SendAsync<T>(HttpClient http, string token, HttpMethod met
     return default;
 }
 
-internal sealed record LoadOptions(Uri Api, int Clients, TimeSpan Duration, double P95Ms, string Waiter, string Kitchen, string Cashier, string Password)
+// --profile small|medium|large|stress sets tables and concurrent devices (10/5, 30/15, 60/30, 100/50); --clients,
+// --seed-tables and --seed-menu override. --seed-* top the rehearsal database up to that TOTAL of tables / menu items (the demo
+// data counts) before the run.
+// --out <file.json> writes the machine-readable result; --label names the run in it.
+internal sealed record LoadOptions(
+    Uri Api, int Clients, TimeSpan Duration, double P95Ms, string Waiter, string Kitchen, string Cashier, string Password,
+    string Profile, int SeedTables, int SeedMenu, string? Out, string Label, string AdminUser, string AdminPassword, string Machine, int ThinkMs)
 {
+    private static readonly Dictionary<string, (int Tables, int Clients)> Profiles = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["small"] = (10, 5), ["medium"] = (30, 15), ["large"] = (60, 30), ["stress"] = (100, 50),
+    };
+
     public static LoadOptions Parse(string[] args)
     {
-        string Value(string name, string fallback)
+        string? Raw(string name)
         {
             var index = Array.IndexOf(args, "--" + name);
-            return index >= 0 && index + 1 < args.Length ? args[index + 1] : fallback;
+            return index >= 0 && index + 1 < args.Length ? args[index + 1] : null;
         }
 
+        string Value(string name, string fallback) => Raw(name) ?? fallback;
+        int Number(string name, int fallback) => int.Parse(Value(name, fallback.ToString(CultureInfo.InvariantCulture)), CultureInfo.InvariantCulture);
+
+        var profile = Value("profile", "custom");
+        var preset = Profiles.TryGetValue(profile, out var p) ? p : (Tables: 0, Clients: 20);
         var api = Value("api", "http://localhost:5000");
         return new LoadOptions(
             new Uri(api.EndsWith('/') ? api : api + "/"),
-            int.Parse(Value("clients", "20"), CultureInfo.InvariantCulture),
+            Number("clients", preset.Clients),
             TimeSpan.FromMinutes(double.Parse(Value("minutes", "10"), CultureInfo.InvariantCulture)),
             double.Parse(Value("p95", "300"), CultureInfo.InvariantCulture),
             Value("waiter", "waiter1"),
             Value("kitchen", "kitchen1"),
             Value("cashier", "cashier1"),
-            Value("password", "Pass@123"));
+            Value("password", "Pass@123"),
+            profile,
+            Number("seed-tables", preset.Tables),
+            Number("seed-menu", 0),
+            Raw("out"),
+            Value("label", profile),
+            Value("admin", "admin"),
+            Value("admin-password", "Admin@123"),
+            Value("machine", "unspecified"),
+            Number("think-ms", 0));
     }
 }
 
@@ -273,18 +363,28 @@ internal sealed class Stats
         }
     }
 
+    // One row per step: the numbers the baseline document and the JSON result are made of.
+    public IReadOnlyList<StepResult> Rows() => _timings.OrderBy(t => t.Key, StringComparer.Ordinal).Select(t =>
+    {
+        var sorted = t.Value.Order().ToArray();
+        double Percentile(double p) => sorted[Math.Min(sorted.Length - 1, (int)Math.Ceiling(p * sorted.Length) - 1)];
+        return new StepResult(t.Key, sorted.Length, Math.Round(Percentile(0.5), 1), Math.Round(Percentile(0.95), 1), Math.Round(Percentile(0.99), 1),
+            Math.Round(sorted[^1], 1), _conflicts.GetValueOrDefault(t.Key), _errors.GetValueOrDefault(t.Key));
+    }).ToList();
+
+    public int TotalErrors => _errors.Values.Sum();
+
+    public IReadOnlyList<string> FirstErrors => _firstErrors.ToList();
+
     public string Report(int cycles, int billsRequested, int billEvents, double p95Budget, out bool passed)
     {
-        var lines = new List<string> { string.Empty, $"{"step",-14} {"calls",7} {"p50 ms",8} {"p95 ms",8} {"max ms",8} {"conflicts",9} {"errors",7}" };
+        var lines = new List<string> { string.Empty, $"{"step",-14} {"calls",7} {"p50 ms",8} {"p95 ms",8} {"p99 ms",8} {"max ms",8} {"conflicts",9} {"errors",7}" };
         passed = _errors.IsEmpty;
-        foreach (var (step, bag) in _timings.OrderBy(t => t.Key, StringComparer.Ordinal))
+        foreach (var row in Rows())
         {
-            var sorted = bag.Order().ToArray();
-            double Percentile(double p) => sorted[Math.Min(sorted.Length - 1, (int)Math.Ceiling(p * sorted.Length) - 1)];
-            var p95 = Percentile(0.95);
-            passed &= p95 <= p95Budget;
-            lines.Add($"{step,-14} {sorted.Length,7} {Percentile(0.5),8:N0} {p95,8:N0} {sorted[^1],8:N0} {_conflicts.GetValueOrDefault(step),9} {_errors.GetValueOrDefault(step),7}"
-                + (p95 > p95Budget ? "  <-- over budget" : string.Empty));
+            passed &= row.P95 <= p95Budget;
+            lines.Add($"{row.Step,-14} {row.Calls,7} {row.P50,8:N0} {row.P95,8:N0} {row.P99,8:N0} {row.Max,8:N0} {row.Conflicts,9} {row.Errors,7}"
+                + (row.P95 > p95Budget ? "  <-- over budget" : string.Empty));
         }
 
         lines.Add(string.Empty);
@@ -294,5 +394,160 @@ internal sealed class Stats
         passed &= billEvents >= billsRequested;
         lines.Add(passed ? $"PASS: every p95 within {p95Budget} ms, no errors, every event delivered." : "FAIL");
         return string.Join(Environment.NewLine, lines);
+    }
+}
+
+internal sealed record StepResult(string Step, int Calls, double P50, double P95, double P99, double Max, int Conflicts, int Errors);
+
+// One endpoint measured alone, sequentially: the first call after the API started (cold: JIT, caches, connection pool)
+// against the next calls (warm), so the two are never mixed (spec 22.1).
+internal sealed record ProbeResult(string Name, double ColdMs, double WarmP50, double WarmP95, int WarmCalls, int Failures, string? FirstFailure = null);
+
+internal sealed record RunResult(
+    string Label, string Profile, int Clients, double Minutes, DateTime StartedUtc, string Machine, int LogicalCores, string Os, string Runtime,
+    int Tables, int MenuItems, IReadOnlyList<ProbeResult> Probes, IReadOnlyList<StepResult> Steps, int Cycles, double CyclesPerMinute,
+    int TotalCalls, double CallsPerSecond, int Errors, double ErrorRatePercent, IReadOnlyList<string> FirstErrors, int ThinkMs);
+
+// Tops a rehearsal database up with tables and menu items so a profile has a realistic size (spec 22.7). Run it against a
+// fresh database: codes are fixed, so a second run on the same database skips what already exists.
+internal static class Seeder
+{
+    // The first refusal, so a run that seeded nothing can say why.
+    public static string? FirstFailure { get; private set; }
+
+    public static async Task<(int Tables, int MenuItems)> RunAsync(HttpClient http, string adminToken, LoadOptions options)
+    {
+        var existingTables = (await GetAsync<List<JsonElement>>(http, adminToken, "api/sections"))?.Sum(s => s.TryGetProperty("tableCount", out var n) ? n.GetInt32() : 0) ?? 0;
+        var tables = existingTables;
+        if (options.SeedTables > existingTables)
+        {
+            var section = await PostAsync<JsonElement>(http, adminToken, "api/sections", new CreateSectionRequest { Name = "Load test floor", SortOrder = 99 });
+            if (section.ValueKind != JsonValueKind.Undefined)
+            {
+                var sectionId = section.GetProperty("id").GetInt32();
+                for (var i = 1; i <= options.SeedTables - existingTables; i++)
+                {
+                    var created = await PostAsync<JsonElement>(http, adminToken, "api/tables", new CreateTableRequest { Code = $"L{i:000}", SectionId = sectionId, Capacity = 4 });
+                    tables += created.ValueKind != JsonValueKind.Undefined ? 1 : 0;
+                }
+            }
+        }
+
+        var existingItems = (await GetAsync<List<JsonElement>>(http, adminToken, "api/menu-items"))?.Count ?? 0;
+        var items = existingItems;
+        if (options.SeedMenu > existingItems)
+        {
+            var category = await PostAsync<JsonElement>(http, adminToken, "api/categories", new CreateCategoryRequest { Name = "Load test menu", SortOrder = 99 });
+            var stations = await GetAsync<List<JsonElement>>(http, adminToken, "api/stations");
+            if (category.ValueKind != JsonValueKind.Undefined && stations is { Count: > 0 })
+            {
+                var (categoryId, stationId) = (category.GetProperty("id").GetInt32(), stations[0].GetProperty("id").GetInt32());
+                for (var i = 1; i <= options.SeedMenu - existingItems; i++)
+                {
+                    var created = await PostAsync<JsonElement>(http, adminToken, "api/menu-items", new CreateMenuItemRequest
+                    {
+                        CategoryId = categoryId, Name = $"Perf Item {i:0000}", Code = $"PF{i:0000}", Price = 40 + (i % 160), PreparationStationId = stationId, SortOrder = i,
+                    });
+                    items += created.ValueKind != JsonValueKind.Undefined ? 1 : 0;
+                }
+            }
+        }
+
+        return (tables, items);
+    }
+
+    private static async Task<T?> PostAsync<T>(HttpClient http, string token, string url, object body)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = JsonContent.Create(body, options: PosJson.Options) };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        using var response = await http.SendAsync(request);
+        var envelope = await response.Content.ReadFromJsonAsync<ApiResponse<T>>(PosJson.Options);
+        if (response.IsSuccessStatusCode && envelope?.Success == true)
+        {
+            return envelope.Data;
+        }
+
+        FirstFailure ??= $"POST {url} -> {(int)response.StatusCode} {envelope?.Errors.FirstOrDefault()?.Code}: {envelope?.Message}";
+        return default;
+    }
+
+    private static async Task<T?> GetAsync<T>(HttpClient http, string token, string url)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, url);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        using var response = await http.SendAsync(request);
+        var envelope = await response.Content.ReadFromJsonAsync<ApiResponse<T>>(PosJson.Options);
+        return response.IsSuccessStatusCode && envelope?.Success == true ? envelope.Data : default;
+    }
+}
+
+internal static class Probe
+{
+    private const int WarmCalls = 20;
+    private const int LoginWarmCalls = 3; // the login rate limiter refuses more than about ten attempts a minute
+
+    // First call of each endpoint in this process (cold), then sequential warm calls, one client, no other load.
+    public static async Task<IReadOnlyList<ProbeResult>> RunAsync(HttpClient http, string waiter, string kitchen, string admin, LoadOptions options)
+    {
+        var results = new List<ProbeResult>
+        {
+            await MeasureAsync("login", LoginWarmCalls, async () =>
+            {
+                using var response = await http.PostAsJsonAsync("api/auth/login", new LoginRequest
+                {
+                    Username = options.Waiter, Password = options.Password, DeviceName = "LOADTEST-PROBE-" + Guid.NewGuid().ToString("N")[..6],
+                    DeviceType = DeviceType.Waiter, MachineName = "loadtest", AppVersion = "loadtest",
+                }, PosJson.Options);
+                return response.IsSuccessStatusCode ? null : $"{(int)response.StatusCode}";
+            }),
+        };
+        foreach (var (name, token, url) in new[]
+        {
+            ("menu", waiter, "api/menu"), ("table map", waiter, "api/tables"), ("active orders", waiter, "api/orders/active"),
+            ("kitchen board", kitchen, "api/kitchen/orders"), ("dashboard", admin, "api/reports/dashboard"),
+        })
+        {
+            results.Add(await MeasureAsync(name, WarmCalls, async () =>
+            {
+                using var request = new HttpRequestMessage(HttpMethod.Get, url);
+                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+                using var response = await http.SendAsync(request);
+                await response.Content.ReadAsByteArrayAsync();
+                return response.IsSuccessStatusCode ? null : $"{(int)response.StatusCode} {url}";
+            }));
+        }
+
+        return results;
+    }
+
+    // call returns null when it worked, else a short description of the refusal.
+    private static async Task<ProbeResult> MeasureAsync(string name, int warmCalls, Func<Task<string?>> call)
+    {
+        var failures = 0;
+        string? firstFailure = null;
+        async Task<double> TimedAsync()
+        {
+            var watch = Stopwatch.StartNew();
+            var failure = await call();
+            watch.Stop();
+            if (failure is not null)
+            {
+                failures++;
+                firstFailure ??= failure;
+            }
+
+            return watch.Elapsed.TotalMilliseconds;
+        }
+
+        var cold = await TimedAsync();
+        var warm = new List<double>();
+        for (var i = 0; i < warmCalls; i++)
+        {
+            warm.Add(await TimedAsync());
+        }
+
+        var sorted = warm.Order().ToArray();
+        return new ProbeResult(name, Math.Round(cold, 1), Math.Round(sorted[sorted.Length / 2], 1),
+            Math.Round(sorted[(int)Math.Ceiling(0.95 * sorted.Length) - 1], 1), warmCalls, failures, firstFailure);
     }
 }

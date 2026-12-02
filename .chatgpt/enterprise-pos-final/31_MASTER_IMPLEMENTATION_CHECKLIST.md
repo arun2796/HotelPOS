@@ -6,7 +6,7 @@ Tick only with evidence (commit id + test name or evidence file). `[~]` = in pro
 - [x] Branch `feature/enterprise-restaurant-pos-final` from `main` 6e770eb (= origin/main)
 - [x] Solution build: OK, 0 errors, 5 warnings, 5 m 18 s — `evidence/phase0-build.log`
 - [x] Tests: Domain 451, Application 358, Api 269, Client 297, Desktop 542 (+2 skipped) = 1917 passed, 0 failed — `evidence/phase0-test-*.log`
-- [ ] Performance baseline harness + first numbers (Phase 16 baseline task, runs next — see 30) — 24
+- [x] Performance baseline harness + first numbers (Phase 16 baseline task) — 24; tools/HotelPOS.LoadTest (profiles, seeding, cold/warm probes, p50/p95/p99, JSON, run-profile.ps1); 6 runs in evidence/perf; finding PERF-001
 
 ## Phase 1–2 — Audit and registers
 - [x] Area audits 09, 11 (+12), 14, 16, 17, 18, 21, 22, 05, 26 (read-only, file:line evidence)

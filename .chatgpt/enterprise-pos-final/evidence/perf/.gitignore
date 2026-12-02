@@ -1,0 +1,3 @@
+# The throwaway API's own logs are scratch (large, no evidence value); the .json/.txt results are the evidence.
+*-api.log
+*-api.log.err

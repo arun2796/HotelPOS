@@ -9,7 +9,7 @@ Order.cs:91-101).
 Severity: **P0** money/data corruption or wrong customer · **P1** core workflow broken / auth bypass · **P2** degraded or
 edge · **P3** polish. Status: Open → Fixed (commit) → Verified (test/evidence). Duplicates point to the primary ID.
 
-**Totals:** 149 rows — P0 7, P1 38, P2 67, P3 37. Some rows restate another ID (marked "→" or "(= …)"); the P0s
+**Totals:** 150 rows — P0 7, P1 38, P2 67, P3 38 (PERF-001 added by the Phase 16 baseline). Some rows restate another ID (marked "→" or "(= …)"); the P0s
 collapse to 6 distinct defects. Phase column = plan in 30.
 
 | ID | Sev | Title | Phase | Status |
@@ -163,6 +163,7 @@ collapse to 6 distinct defects. Phase column = plan in 30.
 | PRN-006 | P2 | No cash drawer support | 18 | Open |
 | PRN-007 | P2 | Print failure state volatile; Android "Printed" when PDF opens | 18 | Open |
 | PRN-008 | P3 | Printer routing + duplicate-request gaps | 18 | Open |
+| PERF-001 | P3 | Finalize serialises: ceiling ≈ 43 bills/s; with ≥ 30 devices flat out p95 2–5 s, worst 25 s (likely the gap-free invoice counter lock; unproven — see 24 §4) | 16 | Open |
 
 ## Requirement gaps without a defect ID (features to build)
 Tracked as checklist items in 31: WT2 waiter dashboard sections (My Tables by ownership, pending pickups, held,
