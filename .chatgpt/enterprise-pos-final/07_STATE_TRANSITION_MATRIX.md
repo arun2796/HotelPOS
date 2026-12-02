@@ -20,7 +20,7 @@ on an appended batch). No command sets these directly except Submit.
 | From | To | Trigger | Who | Side effects |
 |---|---|---|---|---|
 | Draft | Submitted | `POST orders/{id}/submit`, create-with-submit | perm `orders.create` (W, C, M; A excluded) | items Draft->Sent, tickets created per station/seat, stock deducted, table follows, events |
-| Draft | Cancelled | `POST orders/{id}/cancel` | owner or M | items cancelled, chair links released, table recomputed |
+| Draft | Cancelled | `POST orders/{id}/cancel` | owner or M | items cancelled, chair links released, table recomputed; also by the server when a draft hold expires with nothing ordered (Phase 4 T6: `ExpireDraftHoldsCommand`, reason Expired) |
 | Submitted / Accepted / Preparing / Ready | Cancelled | `POST orders/{id}/cancel` | Submitted/Accepted: owner or M. Preparing/Ready: M with reason (`OrderStateMachine.CanCancel`) | tickets cancelled, stock restocked only for unprepared items (BD-21), chairs released |
 | Submitted, Accepted, Preparing, Ready, Served | any other member of the band | ticket change (`KitchenSync.Recompute`), appended batch | kitchen.operate / orders.create | derived; `ServedAt` stamped on entry to Served |
 | Ready / Served | BillRequested | `POST orders/{id}/request-bill` (dine-in; takeaway/delivery may request from any band state) | W, C, M | chairs -> AwaitingBill, table Billing, bill created |
@@ -98,6 +98,7 @@ Free=1, Occupied=2, AwaitingBill=3, Cleaning=4, Reserved=5, PaidSeated=6 (Phase 
 | Occupied / AwaitingBill / PaidSeated | PaidSeated | `MarkPaidSeated` | bill paid (Phase 4 T2) | guest still sits; link stays active |
 | PaidSeated / Free / Reserved | Cleaning | `MarkCleaning` | group departed with `Floor.CleaningRequired` | refused while Occupied/AwaitingBill |
 | Cleaning | Free | `MarkClean` | someone marks it clean | refused from any other status |
+| (inactive) | -- | `Chair.Deactivate` / `Reactivate` | table capacity cut or raised (Phase 4 T8): seats above the capacity are switched off (`IsActive=false`, status Free), never deleted; refused while a chair is in use | an inactive chair is not listed, seated, reserved or allocated; its `OrderChairs` history stays |
 | any not in use | Reserved | `Reserve` | reservation sync | refused while in use |
 | any | Free | `Release` | order cancelled, payment when `Floor.ReleaseChairsOn=Payment`, group departed (no cleaning), reservation released | payment with the default `Departure` mode moves to PaidSeated instead (Phase 4 T2) |
 | PaidSeated / Occupied | Free / Cleaning | `MarkDepartedAsync` | `POST api/orders/{id}/departed`, or the 60 s sweep after `Floor.PaidSeatedReleaseMinutes` | only the departing group's chairs; link released with reason Departed |

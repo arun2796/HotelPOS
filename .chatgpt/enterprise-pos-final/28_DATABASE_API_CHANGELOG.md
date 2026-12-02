@@ -67,7 +67,7 @@ No event added or removed. `TableStatusChanged` now carries the derived status a
 ### Rollback notes
 `Phase38_KitchenPickupKind` Down removes the column and constraint; no code path depends on it for correctness. Reverting the table-derivation commit restores the pointer-order writers.
 
-## Phase 4 — Tables, chairs and independent groups (Tasks 1-5)
+## Phase 4 — Tables, chairs and independent groups (Tasks 1-10)
 
 ### Database
 | Migration | Change | Backfill | Used by |
@@ -156,3 +156,6 @@ Not in this migration (plan T1 text): `OrderChairs.ChairId` FK stays **Cascade**
 | Contracts (not serialised) | `TableDto.SeatedSummary` ("3/4 seated · A B") and `TableDto.SummarizeSeating(...)`; `ChairDto.StatusIcon` (PaidSeated check, Cleaning clock); `ChairTapRouting.For(chair, currentOrderId)` -> `ChairTap` (open the group the server named, or "Occupied — Bill B" / "Paid, still seated — Bill B"). All `[JsonIgnore]`/static: the wire format is unchanged. |
 | Android | Table card shows the seated summary; chair picker lists "Paid, still seated" in the legend, shows PaidSeated and Cleaning chairs with icon and label, an unreadable (another waiter's) occupied chair says "Occupied" + "Bill B" and can be tapped to read it; details page actions "Mark departed", "Release a chair" (sheet listing the group's chairs), "Mark chairs clean". `WaiterApi.MarkDepartedAsync / ChangeOrderChairsAsync / MarkChairsCleanAsync`. |
 | Desktop | Table tile shows the seated summary and follows `ChairStatusChanged` events; table details show chair chips (label, state icon, bill) with tap routing and a per-chip Release for the group's own chairs, plus buttons Mark departed and Mark chairs clean. `IOrdersApi.MarkDepartedAsync / ChangeChairsAsync`, `IFloorApi.MarkChairsCleanAsync`. |
+
+### Phase 4 summary (gate)
+Migrations: `Phase39_ChairLifecycle`, `Phase40_ReservationChairs` (needs the `btree_gist` extension), `Phase40_OrderChairsRestrict`. New routes: `POST api/orders/{id}/departed`, `POST api/orders/{id}/chairs/change`, `POST api/tables/{id}/chairs/clean`, `POST api/tables/{id}/seat`. New error codes: `CHAIR_CONFLICT`, `NOT_ENOUGH_CHAIRS`. New background services: `PaidSeatedReleaseService`, `DraftHoldExpiryService` (60 s each). New events: `GroupDeparted`; `TableStatusChanged` no longer carries order identity. New settings: `Floor.ReleaseChairsOn`, `Floor.PaidSeatedReleaseMinutes`, `Floor.CleaningRequired`, `Floor.DraftHoldMinutes`. Backfill SQL (Phase39 orphan repair, Phase40 ReservationChairs) ran on empty tables only: verify on a copy of real data in Phase 21.

@@ -3,11 +3,11 @@
 | Field | Value |
 |---|---|
 | Branch | `feature/enterprise-restaurant-pos-final` (from `main` 6e770eb; not pushed) |
-| Last verified checkpoint | Phase 4 Tasks 1-5 (2026-12-02): build 0 errors; Domain 658, Application 423, Api 270, Client 308, Desktop 553 (+2 skipped) = 2212 passed, 0 failed (evidence/p04-t5-*) |
-| Next action | `plans/P04_TABLE_CHAIR.md` Task 6 (draft holds expire); Tasks 6-10 and the Phase 4 gate are done by a second agent |
+| Last verified checkpoint | Phase 4 gate (2026-12-02): build 0 errors; Domain 661, Application 441, Api 270, Client 319, Desktop 562 (+2 skipped) = 2253 passed, 0 failed (evidence/p04-*) |
+| Next action | `plans/P05_MERGED_TABLES.md` Task 1 (TableGroup). Phase 4 is complete (commits af0e73b, 4e34e9b, 5538be2, 4ee7f0b, e93732e, b41eb55, 9e5fb11, a6107fb, 3c2cd83 + gate docs) |
 | Code changes so far | 2B T1–T6: payment filters; settle keeps live tickets; OrderBatchKeys; merge moves tickets; multi-group tables open no default order; unconfirmed sends: guarded draft slots (both clients), stored request replay + by-key lookup (Android), state-dependent 409s not replayed (API); Phase 3: transition matrix 07 pinned; Accept = Preparing; PickupKind + migration 38; TableOccupancy single writer; clients: no Start, Accepted shown as Preparing, pickup only Waiter/Manager |
-| Migrations added | Phase37_OrderBatchKeys; Phase38_KitchenPickupKind; Phase39_ChairLifecycle (Chairs.IsActive, OrderChairs.HoldExpiresAtUtc/ReleaseReason, PaidSeated/Cleaning checks) - next free: 40 |
-| Last full test run | 2212 passed / 0 failed / 2 skipped @ Phase 4 Task 5 (`evidence/p04-t5-*`) |
+| Migrations added | Phase37_OrderBatchKeys; Phase38_KitchenPickupKind; Phase39_ChairLifecycle (Chairs.IsActive, OrderChairs.HoldExpiresAtUtc/ReleaseReason, PaidSeated/Cleaning checks); Phase40_ReservationChairs (ReservationChairs + btree_gist exclusion); Phase40_OrderChairsRestrict (OrderChairs.ChairId FK Restrict) - next free: 41 |
+| Last full test run | 2253 passed / 0 failed / 2 skipped @ Phase 4 gate (`evidence/p04-*`) |
 | Blockers | none for 2B–6. Hardware gates (devices, thermal printer, clean VM, multi-terminal Wi-Fi) remain NOT VERIFIED. |
 | Owner questions pending | BD-10/11/15 (CA confirmation), BD-17 (Android cashier scope), installer/APK builds (Phase 21), JWT key rotation (SEC-010) |
 
@@ -202,3 +202,8 @@
   Desktop an unknown user id (tests) does not gate by owner. (3) Mark chairs clean: all Cleaning chairs of the table at once. (4) Tapping another waiter's occupied chair gives a toast ("Occupied — Bill B"), never the group (Phase 2B masking); a manager or cashier gets the order id from the server and opens it. (5) The chair
   summary text and tap routing live in Contracts (static, not serialised) so both clients and their tests share one rule. (6) FLR-002 remainder (desktop keypad Occupy on a chaired table) recorded in 03, not fixed: no Phase 4 task covers it and about 30 tests rest on a chair-less Occupy. (7) Flaky tests
   fixed (not just noted): see 33. (8) Not looked at on a real screen: XAML is only covered by the render test (`ScreenRenderingTests`, green) and view-model tests; no screenshot or device check. NOT VERIFIED visually.
+- 2026-12-02 — Phase 4 Task 10 (gate) done. Phase 4 complete: build 0 errors; Domain 661, Application 441, Api 270, Client 319, Desktop 562 (+2 skipped) = 2253 passed, 0 failed (Phase 3 gate 2140, +113); evidence/p04-*. Issues: FLR-003/004/008/010/011/012/017/019/020/022/024/025 Fixed; FLR-002, FLR-016, FLR-018 Part-fixed (remainders in 03).
+  Existing tests changed in Tasks 6-9: `ReservationTests.UpdateReservation_WithValidFields_UpdatesAndPublishes` (party 5 -> 4, table of 4 seats); the two flaky tests were made deterministic (`Acceptance_ChairPartyFlow_*` wait loop, `Builder_ContinueOrder_PerItemDineInOrParcel_*` WaitForAssertion); nothing else.
+  Open from Phase 4 (carry-over): (1) FLR-002 remainder: desktop keypad Occupy on a chaired table; (2) FLR-018: hold job that marks chairs Reserved when the window opens, multi-table bookings; (3) Phase 37-40 backfill SQL (OrderBatchKeys, PickupKind, Phase39 orphan-chair repair, Phase40 ReservationChairs backfill + `btree_gist`
+  extension creation) have only run on empty tables and the extension needs a database role that may create trusted extensions: **verify all of it on a copy of a real database in Phase 21**, and add `btree_gist` to the installer/ops prerequisites; (4) no device, screenshot or real-screen check of the new floor UI (render test and view-model/bUnit tests only);
+  (5) the three Domain tests for chair soft delete were written after the code (not red first); (6) the unused `orderNumber` parameter of `TableEvents.PublishStatusAsync` can be removed in a later clean-up; (7) Android has no UI for "Moved" seat changes (server supports it).

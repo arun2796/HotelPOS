@@ -1,0 +1,17 @@
+Phase 4 gate (2026-12-02) - Tables, chairs and independent groups. Branch feature/enterprise-restaurant-pos-final (not pushed).
+Build: dotnet build HotelPOS.sln -> 0 errors, 5 warnings (all in test projects / package advisory, none new in production code) (p04-build.log)
+Tests, each project run on its own, one after the other, --no-build (Domain re-run once after 3 domain tests were added):
+
+Project       Passed  Failed  Skipped  Phase 3 gate   Task 1-5   now vs Phase 3
+Domain          661      0       0         638          658        +23
+Application     441      0       0         378          423        +63
+Api             270      0       0         270          270         0
+Client          319      0       0         306          308        +13
+Desktop         562      0       2         548 (+2)     553 (+2)   +14
+Total          2253      0       2        2140         2212        +113
+
+New tests in Tasks 6-10: Application DraftHoldTests 7, ReservationIntegrityTests 7, ChairHistoryTests 4 (=18); Domain ChairHistoryDomainTests 3;
+Client WaiterScreensTests.ChairGroups 11; Desktop ChairGroupsTests 7 + TableMapViewModelTests 2.
+No hang or render-host timeout occurred in this run (Desktop 3 m 38 s). Logs: p04-test-<Project>.log; p04-test-Domain-before-domain-tests.log is the first Domain run (658).
+Per-task evidence: p04-task6-tests.txt .. p04-task9-tests.txt.
+Not run / not verified: Android device, desktop screenshots, performance, thermal printer, clean-VM install, multi-terminal Wi-Fi, installers, APK; Phase 37-40 backfill SQL only ran on empty tables.

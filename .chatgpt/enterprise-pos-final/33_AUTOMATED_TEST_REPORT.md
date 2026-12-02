@@ -174,3 +174,18 @@ No existing test changed in this task.
 | Client `WaiterScreensTests.ChairGroups` 11 (bUnit + page) | `SeatedSummary`, `ChairTapRouting`, `ChairDto.StatusIcon` and the page actions did not exist (compile errors); the page test for the release action failed once for a wrong fixture (two groups open no order, FLR-001) and was fixed |
 | Desktop `ChairGroupsTests` 7 | `SeatedText`, `ChairChips`, the commands and API methods did not exist (compile errors); two tests needed a one-group fixture (same FLR-001 rule) |
 Flaky tests made deterministic without weaker assertions: Api `Acceptance_ChairPartyFlow_*` now waits until both chair events arrived (was: one signal, then two asserts); Client `Builder_ContinueOrder_PerItemDineInOrParcel_*` waits for the navigation after the send gate opens (failed alone, passed in the full run). Existing assertions unchanged. No other existing test changed in this task.
+
+## Phase 4 gate (end of Task 10, 2026-12-02)
+Build `dotnet build HotelPOS.sln`: **0 errors**, 5 warnings (test projects and a package advisory; none in production code). Each project run once, one after the other, `evidence/p04-*` (Domain re-run once after three domain tests were added; the first run is kept as `p04-test-Domain-before-domain-tests.log`):
+
+| Project | Passed | Failed | Skipped | Phase 3 gate | Tasks 1-5 |
+|---|---|---|---|---|---|
+| Domain | 661 | 0 | 0 | 638 | 658 |
+| Application | 441 | 0 | 0 | 378 | 423 |
+| Api | 270 | 0 | 0 | 270 | 270 |
+| Client | 319 | 0 | 0 | 306 | 308 |
+| Desktop | 562 | 0 | 2 | 548 | 553 |
+| **Total** | **2253** | **0** | **2** | **2140** | **2212** |
+
+No hang. Domain `Floor.ChairHistoryDomainTests` (3) was written after the code, not red first. Not run / not covered: Android device and desktop screenshots, performance, backfills with real data (Phase 37-40), multi-terminal Wi-Fi, printers, installers, APK. NOT VERIFIED.
+Both earlier flaky tests passed in this run (made deterministic, see Task 9).
