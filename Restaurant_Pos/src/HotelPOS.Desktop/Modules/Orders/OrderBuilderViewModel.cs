@@ -1608,7 +1608,9 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
             source = menu.Items
                 .Where(i => i.Name.Contains(query, StringComparison.OrdinalIgnoreCase)
                     || (i.Code?.Contains(query, StringComparison.OrdinalIgnoreCase) ?? false))
-                .OrderBy(i => i.SortOrder);
+                // Short code first (Phase 7 WT3): exact code, then code prefix, then menu order.
+                .OrderBy(i => string.Equals(i.Code, query, StringComparison.OrdinalIgnoreCase) ? 0 : (i.Code?.StartsWith(query, StringComparison.OrdinalIgnoreCase) ?? false) ? 1 : 2)
+                .ThenBy(i => i.SortOrder);
         }
         else if (SelectedCategory is null)
         {
