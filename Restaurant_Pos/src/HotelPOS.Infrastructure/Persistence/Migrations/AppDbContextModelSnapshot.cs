@@ -3179,6 +3179,13 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)");
 
+                    b.Property<string>("ServingTableCode")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<int?>("ServingTableId")
+                        .HasColumnType("integer");
+
                     b.Property<int>("Status")
                         .HasColumnType("integer");
 
@@ -3208,6 +3215,8 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                     b.HasIndex("OrderId");
 
                     b.HasIndex("PortionId");
+
+                    b.HasIndex("ServingTableId");
 
                     b.ToTable("OrderItems", null, t =>
                         {
@@ -3898,6 +3907,11 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                     b.HasOne("HotelPOS.Domain.Menu.MenuItemPortion", null)
                         .WithMany()
                         .HasForeignKey("PortionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("HotelPOS.Domain.Floor.Table", null)
+                        .WithMany()
+                        .HasForeignKey("ServingTableId")
                         .OnDelete(DeleteBehavior.SetNull);
                 });
 

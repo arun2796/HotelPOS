@@ -77,6 +77,9 @@ internal sealed class OrderItemConfiguration : IEntityTypeConfiguration<OrderIte
         builder.Property(i => i.PortionQuantity).HasPrecision(18, 3);
         builder.Property(i => i.SeatCode).HasMaxLength(16);
         builder.Property(i => i.ChairId).IsRequired(false);
+        builder.Property(i => i.ServingTableCode).HasMaxLength(HotelPOS.Contracts.Floor.FloorLimits.CodeMaxLength);
+        builder.HasOne<HotelPOS.Domain.Floor.Table>().WithMany().HasForeignKey(i => i.ServingTableId).IsRequired(false).OnDelete(DeleteBehavior.SetNull);
+        builder.HasIndex(i => i.ServingTableId);
         builder.HasIndex(i => i.ChairId);
         builder.HasIndex(i => i.OrderId);
         // Deleting a portion keeps the order line: the name, quantity, unit and price are frozen on it.

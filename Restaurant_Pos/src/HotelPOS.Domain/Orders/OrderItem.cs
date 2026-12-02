@@ -61,6 +61,17 @@ public sealed class OrderItem : BaseEntity
     // HPOS-F007: optional specific ChairId for per-chair item tracking & splitting.
     public int? ChairId { get; private set; }
 
+    // MT5: the table of a joined group the dish is served at (T01: Dosa x4 / T02: Idli x6); null = whole party. The code is copied so the
+    // KOT and the kitchen board read it without a join, and keep it if the table is later renamed.
+    public int? ServingTableId { get; private set; }
+    public string? ServingTableCode { get; private set; }
+
+    public void SetServingTable(int? tableId, string? tableCode)
+    {
+        ServingTableId = tableId;
+        ServingTableCode = tableId is null || string.IsNullOrWhiteSpace(tableCode) ? null : tableCode.Trim().ToUpperInvariant();
+    }
+
     public void SetChair(int? chairId) => ChairId = chairId;
 
     internal void MoveToOrder(int targetOrderId) => OrderId = targetOrderId;

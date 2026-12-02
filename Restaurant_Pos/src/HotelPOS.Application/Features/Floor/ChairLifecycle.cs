@@ -613,7 +613,7 @@ internal sealed class ChairLifecycle
     }
 
     // Cleaning chairs become Free once someone has wiped them; the table follows (Cleaning -> Available).
-    public async Task<Result<List<Chair>>> MarkChairsCleanAsync(Table table, IReadOnlyCollection<int> chairIds, CancellationToken cancellationToken)
+    public async Task<Result<List<Chair>>> MarkChairsCleanAsync(Table table, IReadOnlyCollection<int> chairIds, TableMerges merges, CancellationToken cancellationToken)
     {
         var chairs = await _db.Chairs.Where(c => c.TableId == table.Id && chairIds.Contains(c.Id)).ToListAsync(cancellationToken);
         var missing = chairIds.Except(chairs.Select(c => c.Id)).FirstOrDefault();
@@ -633,7 +633,15 @@ internal sealed class ChairLifecycle
             chair.MarkClean();
         }
 
-        await _occupancy.RecomputeAsync(table, cancellationToken);
+        // A joined table has no status of its own to recompute: the group is judged on its primary table, and it ends once the chairs of
+        // every table of the party are wiped (BD-03).
+        var judged = table;
+        if (table.MergedIntoTableId is { } primaryId)
+        {
+            judged = await _db.Tables.FirstOrDefaultAsync(t => t.Id == primaryId, cancellationToken) ?? table;
+        }
+
+        await RecomputeAndFreeCompanionsAsync(judged, keepSeated: false, merges, cancellationToken);
         await QueueChairEventsAsync(chairs, table, cancellationToken);
         return chairs;
     }

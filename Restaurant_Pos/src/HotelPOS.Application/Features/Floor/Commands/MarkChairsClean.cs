@@ -21,9 +21,11 @@ internal sealed class MarkChairsCleanHandler : ICommandHandler<MarkChairsCleanCo
     private readonly IAuditTrail _audit;
     private readonly IAfterCommit _afterCommit;
     private readonly TableEvents _events;
+    private readonly TableMerges _merges;
 
-    public MarkChairsCleanHandler(FloorTables tables, ChairLifecycle chairs, IAuditTrail audit, IAfterCommit afterCommit, TableEvents events)
+    public MarkChairsCleanHandler(FloorTables tables, ChairLifecycle chairs, IAuditTrail audit, IAfterCommit afterCommit, TableEvents events, TableMerges merges)
     {
+        _merges = merges;
         _tables = tables;
         _chairs = chairs;
         _audit = audit;
@@ -44,7 +46,7 @@ internal sealed class MarkChairsCleanHandler : ICommandHandler<MarkChairsCleanCo
             return AppErrors.NotFound("Table", command.TableId);
         }
 
-        var cleaned = await _chairs.MarkChairsCleanAsync(table, command.ChairIds, cancellationToken);
+        var cleaned = await _chairs.MarkChairsCleanAsync(table, command.ChairIds, _merges, cancellationToken);
         if (cleaned.IsFailure)
         {
             return cleaned.Error!;

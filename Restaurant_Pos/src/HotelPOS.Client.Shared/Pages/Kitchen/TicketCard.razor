@@ -43,6 +43,10 @@
                     {
                         <span class="ticket-seat" data-testid="ticket-seat">@seat</span>
                     }
+                    @if (!string.IsNullOrWhiteSpace(line.ServingTableCode))
+                    {
+                        <span class="chip info" data-testid="ticket-serving-table">@line.ServingTableCode</span>
+                    }
                 </div>
                 @if (line.Modifiers.Count > 0)
                 {

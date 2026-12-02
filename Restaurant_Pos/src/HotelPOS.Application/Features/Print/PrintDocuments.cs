@@ -162,6 +162,7 @@ internal sealed class PrintDocuments
                 IsCancelled = i.IsCancelled,
                 IsParcel = i.OrderItem?.IsParcel ?? false,
                 SeatCode = i.OrderItem?.SeatCode,
+                ServingTableCode = i.OrderItem?.ServingTableCode,
                 UnitPrice = showPrices ? i.OrderItem?.UnitPrice : null,
                 PortionName = i.OrderItem?.PortionName,
                 PortionQuantity = i.OrderItem?.PortionQuantity,

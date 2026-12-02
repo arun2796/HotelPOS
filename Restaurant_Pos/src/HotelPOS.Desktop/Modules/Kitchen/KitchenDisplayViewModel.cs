@@ -175,7 +175,7 @@ public sealed partial class TicketCardViewModel : ObservableObject
     private void RebuildLines()
     {
         _lines = Ticket.Items
-            .Select(i => new TicketLine($"{i.Quantity} × {i.Name}", i.Notes, string.Join(", ", i.Modifiers), i.IsCancelled, i.ImageUrl))
+            .Select(i => new TicketLine((string.IsNullOrWhiteSpace(i.ServingTableCode) ? string.Empty : $"{i.ServingTableCode} · ") + $"{i.Quantity} × {i.Name}", i.Notes, string.Join(", ", i.Modifiers), i.IsCancelled, i.ImageUrl))
             .ToList();
         foreach (var line in _lines)
         {

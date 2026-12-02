@@ -192,3 +192,14 @@ Migrations: `Phase39_ChairLifecycle`, `Phase40_ReservationChairs` (needs the `bt
 | Table status | A primary table counts the chairs of its joined tables as its own when it decides between Occupied and Available/Cleaning, so a group is not freed while a companion chair is still taken. |
 | Clients | Android: `ChairPicker` has a `Companions` parameter (one block per joined table, chairs shown as T02-C1, selection across tables; the details page loads the companions and locks chairs by id). Desktop: the chair chips of a primary table list every table of the group with qualified labels. The Android order builder (item chair tags) still shows only the primary table chairs. |
 | Authorization matrix | No change. |
+### Task 4 - serving table, group-wide release (MT1, MT5, FLR-006, FLR-016)
+| Item | Change |
+|---|---|
+| Migration `Phase41_ServingTable` | `OrderItems.ServingTableId int NULL` (FK Tables, ON DELETE SET NULL, indexed) and `OrderItems.ServingTableCode varchar(10) NULL` (the code copied when the dish is added, so the KOT and the kitchen board read it without a join and keep it if the table is renamed). Nullable, no backfill. |
+| Contracts | `OrderItemInput.ServingTableId`; `OrderItemDto.ServingTableId/ServingTableCode`; `KitchenTicketItemDto.ServingTableCode`; `KotLine.ServingTableCode`. All additive. |
+| `POST api/orders`, `POST api/tables/{id}/orders`, `POST api/orders/{id}/items` | A dish may name the table of the group it is served at (the order table or a table joined to it); another table is 400 `VALIDATION_ERROR` ("not part of this order or the tables joined to it"). One KOT per batch and station either way: the dishes of both tables are on the same ticket. |
+| KOT print / kitchen board | With dishes for two or more tables the thermal KOT lists them under `SERVE AT T01`, `SERVE AT T02` (dishes with no table under `ALL TABLES`); one table or none prints as before. Android ticket card shows a table chip per dish, the desktop KDS prefixes the line ("T02 - 6 x Idli"). |
+| `POST api/orders/{id}/move` | Behaviour: an order whose guests sit on chairs of a joined table is refused (409 `INVALID_STATE_TRANSITION`, nothing moves): the guests of the joined tables get up first (`chairs/change`, reason Left); then the rest moves and the group ends with the table it leaves. A table that is a member or primary of a group is not a move target. |
+| Settlement and departure | Pay (chairs PaidSeated), depart, cancel, void and the auto-depart sweep let go of the chairs of **every** table of the party and close the group (BD-03) once the primary shows Available. With `Floor.CleaningRequired`, the group ends only when the chairs of every table are marked clean (`POST api/tables/{id}/chairs/clean` on a joined table judges the group on its primary). |
+| Authorization matrix | No change. |
+

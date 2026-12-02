@@ -60,6 +60,9 @@ public sealed record KotLine
     public bool IsParcel { get; init; }
     public string? SeatCode { get; init; }
 
+    // Joined tables (MT5): the table the dish is served at; the printout groups the lines under it when there are two or more.
+    public string? ServingTableCode { get; init; }
+
     // Name already reads "Chicken Biryani (Half)"; the portion on its own, for a renderer that styles it separately. Null for one price.
     public string? PortionName { get; init; }
     public decimal? PortionQuantity { get; init; }

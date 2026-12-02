@@ -227,8 +227,21 @@ public sealed class EscPosRenderer
             Pair($"Station {kot.StationCode}", Time(kot.CreatedAtUtc));
             Rule();
             var itemStyle = LargeText ? LineStyle.Large : LineStyle.DoubleHeight | LineStyle.Bold;
-            foreach (var item in kot.Items)
+            // Joined tables (MT5): with dishes for two or more tables the lines are listed under the table they are served at.
+            var servingCodes = kot.Items.Select(i => i.ServingTableCode).Where(c => !string.IsNullOrWhiteSpace(c)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            var groupByServing = servingCodes.Count >= 2;
+            var items = groupByServing
+                ? kot.Items.GroupBy(i => string.IsNullOrWhiteSpace(i.ServingTableCode) ? string.Empty : i.ServingTableCode!.ToUpperInvariant()).SelectMany(g => g).ToList()
+                : kot.Items.ToList();
+            string? currentServing = null;
+            foreach (var item in items)
             {
+                if (groupByServing && !string.Equals(currentServing, item.ServingTableCode ?? string.Empty, StringComparison.OrdinalIgnoreCase))
+                {
+                    currentServing = item.ServingTableCode ?? string.Empty;
+                    Add(string.IsNullOrWhiteSpace(currentServing) ? "ALL TABLES" : $"SERVE AT {currentServing.ToUpperInvariant()}", LineStyle.Bold);
+                }
+
                 var quantity = item.Quantity.ToString(CultureInfo.InvariantCulture).PadLeft(2);
                 var name = item.IsCancelled ? $"{item.Name} (CANCELLED)" : item.Name;
                 var price = item.UnitPrice is { } unit && kot.ShowPrices ? Money(unit, kot.CurrencySymbol) : string.Empty;

@@ -194,6 +194,7 @@ internal sealed class KitchenTickets
             IsCancelled = i.IsCancelled,
             IsParcel = i.OrderItem?.IsParcel ?? false,
             SeatCode = i.OrderItem?.SeatCode,
+            ServingTableCode = i.OrderItem?.ServingTableCode,
             ImageUrl = i.OrderItem is not null && images.TryGetValue(i.OrderItem.MenuItemId, out var url) ? url : null,
         }).ToList(),
         RowVersion = RowVersions.Encode(ticket.RowVersion),

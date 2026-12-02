@@ -49,6 +49,17 @@ internal sealed class OrderItemFactory
                 .ToListAsync(cancellationToken);
         }
 
+        // MT5: a dish may name the table of the group it is served at.
+        Dictionary<int, string> servingTables = new();
+        if (inputs.Any(i => i.ServingTableId is not null))
+        {
+            servingTables = tableId is { } groupTableId
+                ? await _db.Tables.AsNoTracking()
+                    .Where(t => t.Id == groupTableId || t.MergedIntoTableId == groupTableId)
+                    .ToDictionaryAsync(t => t.Id, t => t.Code, cancellationToken)
+                : new();
+        }
+
         var menuItemIds = inputs.Select(i => i.MenuItemId).Distinct().ToList();
         var menuItems = await _db.MenuItems.AsNoTracking()
             .Include(m => m.Category)
@@ -156,6 +167,16 @@ internal sealed class OrderItemFactory
             if (portion is not null && menuItem.Portions.Count > 1)
             {
                 line.SetPortion(portion.Id, portion.Name, portion.Quantity, portion.Unit);
+            }
+
+            if (input.ServingTableId is { } servingId)
+            {
+                if (!servingTables.TryGetValue(servingId, out var servingCode))
+                {
+                    return AppErrors.Validation(field, "That table is not part of this order or the tables joined to it.");
+                }
+
+                line.SetServingTable(servingId, servingCode);
             }
 
             result.Add(line);

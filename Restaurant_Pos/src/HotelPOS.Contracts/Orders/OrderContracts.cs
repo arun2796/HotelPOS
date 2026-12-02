@@ -40,6 +40,9 @@ public sealed record OrderItemInput
     // HPOS-F007: optional specific ChairId for per-chair split/billing.
     public int? ChairId { get; init; }
 
+    // Joined tables (MT5): the table of the group the dish is served at. Null = the whole party; one KOT either way.
+    public int? ServingTableId { get; init; }
+
     // The portion ordered (Quarter, Half...). Null on an item with a single portion on sale means that portion; on an item with
     // two or more portions on sale it is refused, so an older app can never charge the wrong one by default.
     public int? PortionId { get; init; }
@@ -193,6 +196,8 @@ public sealed record OrderItemDto
     public string? SeatCode { get; init; }
     public int? ChairId { get; init; }
     public int? ChairNumber { get; init; }
+    public int? ServingTableId { get; init; }
+    public string? ServingTableCode { get; init; }
     public IReadOnlyList<OrderItemModifierDto> Modifiers { get; init; } = Array.Empty<OrderItemModifierDto>();
     public decimal LineTotal { get; init; }
     public int? TicketId { get; init; }

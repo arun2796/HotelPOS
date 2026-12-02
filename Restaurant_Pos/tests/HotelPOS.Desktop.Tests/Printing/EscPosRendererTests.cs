@@ -85,6 +85,35 @@ public sealed class EscPosRendererTests
         old.Should().NotContain(l => l.StartsWith("SEAT", StringComparison.Ordinal) || l.StartsWith("Merged", StringComparison.Ordinal));
     }
 
+    // Phase 5 (MT5): one ticket for a party on joined tables; the dishes are listed under the table they are served at.
+    [Fact]
+    public void Kot_GroupsTheDishesByTheTableTheyAreServedAt()
+    {
+        var kot = Kot() with
+        {
+            TableCode = "T01",
+            MergedWith = "T02",
+            Items = new[]
+            {
+                new KotLine { Name = "Dosa", Quantity = 4, ServingTableCode = "T01" },
+                new KotLine { Name = "Idli", Quantity = 6, ServingTableCode = "T02" },
+                new KotLine { Name = "Vada", Quantity = 2, ServingTableCode = "T01" },
+            },
+        };
+
+        var text = EscPosRenderer.Layout(kot, 48, "Rs.").Select(l => l.Text).ToList();
+
+        text.Should().ContainInOrder("SERVE AT T01", " 4  Dosa", " 2  Vada", "SERVE AT T02", " 6  Idli");
+        text.Should().OnlyContain(l => l.Length <= 48);
+        Console.WriteLine(string.Join(Environment.NewLine, text));
+
+        // a ticket whose dishes name no serving table (or only one) prints no headings
+        var plain = EscPosRenderer.Layout(Kot(), 48, "Rs.").Select(l => l.Text).ToList();
+        plain.Should().NotContain(l => l.StartsWith("SERVE AT", StringComparison.Ordinal));
+        var single = EscPosRenderer.Layout(Kot() with { Items = new[] { new KotLine { Name = "Dosa", Quantity = 1, ServingTableCode = "T05" } } }, 48, "Rs.").Select(l => l.Text).ToList();
+        single.Should().NotContain(l => l.StartsWith("SERVE AT", StringComparison.Ordinal), "one table needs no heading");
+    }
+
     [Fact]
     public void Kot_58mm_WrapsLongItemNames()
     {

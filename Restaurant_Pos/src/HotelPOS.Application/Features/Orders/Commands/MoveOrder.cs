@@ -119,6 +119,18 @@ internal sealed class MoveOrderHandler : ICommandHandler<MoveOrderCommand, Order
             return AppErrors.TableNotAvailable(targetTable.Code);
         }
 
+        // MT5, FLR-016: a party on joined tables is not carried to another table in one go. The guests on the joined tables get up (or move
+        // to chairs of the main table) first; then the rest can move, and the group ends with the table it leaves.
+        if (order.OrderChairs.Any(oc => oc.IsActive && oc.Chair is { } chair && chair.TableId != order.TableId))
+        {
+            return AppErrors.InvalidState($"Order {order.OrderNumber} sits on joined tables. Release the chairs on the joined tables first, then move the rest of the party.");
+        }
+
+        if (await _db.TableGroupMembers.AnyAsync(m => m.TableId == req.TargetTableId && m.LeftAtUtc == null, cancellationToken))
+        {
+            return AppErrors.TableNotAvailable(targetTable.Code);
+        }
+
         var now = _clock.UtcNow;
         var oldTable = order.Table;
         var releasedChairs = new List<HotelPOS.Domain.Floor.Chair>();

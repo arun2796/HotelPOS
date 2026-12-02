@@ -256,6 +256,8 @@ internal sealed class OrderSteps
                     PackagingCharge = i.PackagingCharge,
                     SeatCode = i.SeatCode,
                     ChairId = i.ChairId,
+                    ServingTableId = i.ServingTableId,
+                    ServingTableCode = i.ServingTableCode,
                     ChairNumber = i.ChairId is { } cid ? order.OrderChairs.FirstOrDefault(oc => oc.ChairId == cid)?.Chair?.Number : null,
                     Modifiers = i.Modifiers.Select(m => new OrderItemModifierDto(m.ModifierOptionId, m.Name, m.PriceDelta)).ToList(),
                     LineTotal = i.LineTotal,

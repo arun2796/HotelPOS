@@ -54,6 +54,9 @@ public sealed record KitchenTicketItemDto
     // The seat the dish is for ("4A"); also written at the front of Notes so every ticket view shows it.
     public string? SeatCode { get; init; }
 
+    // Joined tables (MT5): the table the dish is served at ("T02"); null when the party is on one table or the dish is for everyone.
+    public string? ServingTableCode { get; init; }
+
     // The menu item's picture URL (same scheme as MenuItemDto.ImageUrl); null when the item has none.
     public string? ImageUrl { get; init; }
 }

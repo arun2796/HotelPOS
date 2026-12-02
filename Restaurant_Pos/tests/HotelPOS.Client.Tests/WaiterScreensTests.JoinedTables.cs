@@ -4,6 +4,7 @@ using HotelPOS.Client.Shared;
 using HotelPOS.Contracts.Enums;
 using HotelPOS.Contracts.Floor;
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace HotelPOS.Client.Tests;
@@ -42,6 +43,27 @@ public sealed partial class WaiterScreensTests
         picker.Find("[data-testid=chair-occupancy-badge]").TextContent.Trim().Should().Be("1/2 occupied", "the primary block counts its own chairs");
         picker.Find("[data-testid=chair-block-occupancy][data-table-code=T02]").TextContent.Trim().Should().Be("1/3 occupied");
         picker.FindAll("[data-testid=chair-node]").Should().HaveCount(5);
+    }
+
+    // MT5: one ticket for a party on joined tables; every dish says which table it is served at.
+    [Fact]
+    public void TicketCard_JoinedTables_ShowsTheTableEachDishIsServedAt()
+    {
+        var ticket = new HotelPOS.Contracts.Kitchen.KitchenTicketDto
+        {
+            Id = 1, TicketNumber = "1001-1-MAIN", OrderId = 1, OrderNumber = 1001, BatchNumber = 1, TableCode = "T01", WaiterName = "Asha", StationCode = "MAIN", Status = KitchenOrderStatus.New, CreatedAtUtc = DateTime.UtcNow,
+            Items = new[]
+            {
+                new HotelPOS.Contracts.Kitchen.KitchenTicketItemDto { OrderItemId = 1, Name = "Dosa", Quantity = 4, ServingTableCode = "T01" },
+                new HotelPOS.Contracts.Kitchen.KitchenTicketItemDto { OrderItemId = 2, Name = "Idli", Quantity = 6, ServingTableCode = "T02" },
+                new HotelPOS.Contracts.Kitchen.KitchenTicketItemDto { OrderItemId = 3, Name = "Tea", Quantity = 1 },
+            },
+        };
+
+        Services.AddSingleton(NSubstitute.Substitute.For<HotelPOS.Client.Services.IClientHost>());
+        var card = RenderComponent<HotelPOS.Client.Pages.Kitchen.TicketCard>(p => p.Add(x => x.Ticket, ticket));
+
+        card.FindAll("[data-testid=ticket-serving-table]").Select(e => e.TextContent.Trim()).Should().Equal("T01", "T02");
     }
 
     [Fact]
