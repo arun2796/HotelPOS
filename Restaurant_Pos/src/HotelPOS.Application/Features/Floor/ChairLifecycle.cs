@@ -13,12 +13,14 @@ namespace HotelPOS.Application.Features.Floor;
 internal sealed class ChairLifecycle
 {
     private readonly IAppDbContext _db;
+    private readonly TableOccupancyService _occupancy;
     private readonly IClock _clock;
     private readonly IAfterCommit _afterCommit;
     private readonly TableEvents _tableEvents;
 
-    public ChairLifecycle(IAppDbContext db, IClock clock, IAfterCommit afterCommit, TableEvents tableEvents)
+    public ChairLifecycle(IAppDbContext db, IClock clock, IAfterCommit afterCommit, TableEvents tableEvents, TableOccupancyService occupancy)
     {
+        _occupancy = occupancy;
         _db = db;
         _clock = clock;
         _afterCommit = afterCommit;
@@ -186,34 +188,10 @@ internal sealed class ChairLifecycle
 
         if (table is not null)
         {
-            var otherActiveOrder = await _db.Orders
-                .Where(o => o.TableId == table.Id
-                    && o.Id != order.Id
-                    && o.Status != OrderStatus.Paid
-                    && o.Status != OrderStatus.Completed
-                    && o.Status != OrderStatus.Cancelled)
-                .OrderBy(o => o.Id)
-                .FirstOrDefaultAsync(cancellationToken);
-
-            if (otherActiveOrder is not null)
+            // The order is already Paid, Cancelled or moved in memory, so the groups left on the table decide what it shows (FLR-013).
+            await _occupancy.RecomputeAsync(table, cancellationToken, keepGuestsSeated);
+            if (table.Status == TableStatus.Available)
             {
-                if (table.CurrentOrderId == order.Id)
-                {
-                    table.DetachOrder(keepGuestsSeated: true);
-                    // Re-point primary reference cleanly to remaining open order on this table.
-                    var guestSum = await _db.Orders
-                        .Where(o => o.TableId == table.Id
-                            && o.Id != order.Id
-                            && o.Status != OrderStatus.Paid
-                            && o.Status != OrderStatus.Completed
-                            && o.Status != OrderStatus.Cancelled)
-                        .SumAsync(o => o.GuestCount, cancellationToken);
-                    table.AttachChairOrder(otherActiveOrder, Math.Max(guestSum, 1), now);
-                }
-            }
-            else if (table.CurrentOrderId == order.Id || table.Status != TableStatus.Available)
-            {
-                table.DetachOrder(keepGuestsSeated);
                 var hasActiveJoin = await _db.TableJoins.AnyAsync(j => j.IsActive && j.PrimaryTableId == table.Id, cancellationToken);
                 if (!hasActiveJoin)
                 {

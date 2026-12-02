@@ -114,7 +114,7 @@ internal sealed class ReopenBillHandler : ICommandHandler<ReopenBillCommand, Bil
                 order.ReopenFromBill();
                 await _chairs.MarkOccupiedOnReopenAsync(order, table, cancellationToken);
                 var tickets = await _kitchen.LoadTicketsAsync(order.Id, cancellationToken);
-                _kitchen.Recompute(order, tickets, table);
+                await _kitchen.RecomputeAsync(order, tickets, table, cancellationToken);
                 _audit.Add(AuditActions.BillReopened, nameof(Bill), bill.Id.ToString(CultureInfo.InvariantCulture), newValues: new
                 {
                     bill.BillNumber,

@@ -58,7 +58,7 @@ internal sealed class ServeOrderHandler : ICommandHandler<ServeOrderCommand, Ord
         }
 
         var table = order.Table!;
-        var change = _kitchen.Recompute(order, tickets, table, await _kitchen.AutoCloseEnabledAsync(cancellationToken));
+        var change = await _kitchen.RecomputeAsync(order, tickets, table, cancellationToken, await _kitchen.AutoCloseEnabledAsync(cancellationToken));
         _audit.Add(AuditActions.OrderServed, nameof(Order), order.Id.ToString(),
             newValues: new { order.OrderNumber, Tickets = ready.Select(t => t.TicketNumber).ToList(), order.Status });
 

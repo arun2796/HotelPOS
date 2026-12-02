@@ -34,6 +34,7 @@ public sealed class MergeOrdersRequestValidator : AbstractValidator<MergeOrdersR
 internal sealed class MergeOrdersHandler : ICommandHandler<MergeOrdersCommand, OrderDetailDto>
 {
     private readonly IAppDbContext _db;
+    private readonly TableOccupancyService _occupancy;
     private readonly IAuditTrail _audit;
     private readonly IAfterCommit _afterCommit;
     private readonly IClock _clock;
@@ -50,8 +51,10 @@ internal sealed class MergeOrdersHandler : ICommandHandler<MergeOrdersCommand, O
         OrderSteps orders,
         OrderEvents events,
         TableEvents tableEvents,
-        KitchenSync kitchen)
+        KitchenSync kitchen,
+        TableOccupancyService occupancy)
     {
+        _occupancy = occupancy;
         _db = db;
         _audit = audit;
         _afterCommit = afterCommit;
@@ -132,31 +135,13 @@ internal sealed class MergeOrdersHandler : ICommandHandler<MergeOrdersCommand, O
             ticket.ReassignOrder(target, batchOffset);
         }
 
-        var kitchenChange = _kitchen.Recompute(target, targetTickets.Concat(movedTickets).ToList(), target.Table);
-
+        // The source is cancelled first so the table is derived from the groups that are left (FLR-013).
         source.Cancel(_orders.UserId, $"Merged into Order #{target.OrderNumber}", _clock.UtcNow);
 
-        if (source.Table is { } sourceTable && sourceTable.CurrentOrderId == source.Id)
+        var kitchenChange = await _kitchen.RecomputeAsync(target, targetTickets.Concat(movedTickets).ToList(), target.Table, cancellationToken);
+        if (source.Table is { } sourceTable && sourceTable.Id != target.TableId)
         {
-            var nextOpenOnSourceTable = await _db.Orders
-                .Where(o => o.TableId == sourceTable.Id
-                    && o.Id != source.Id
-                    && o.Status != OrderStatus.Completed
-                    && o.Status != OrderStatus.Cancelled)
-                .OrderBy(o => o.Id)
-                .FirstOrDefaultAsync(cancellationToken);
-            if (nextOpenOnSourceTable is not null)
-            {
-                sourceTable.DetachOrder(keepGuestsSeated: true);
-                var nextGuests = await _db.Orders.AsNoTracking()
-                    .Where(o => o.TableId == sourceTable.Id && o.Status != OrderStatus.Completed && o.Status != OrderStatus.Cancelled)
-                    .SumAsync(o => o.GuestCount, cancellationToken);
-                sourceTable.AttachChairOrder(nextOpenOnSourceTable, nextGuests, _clock.UtcNow);
-            }
-            else if (sourceTable.Id != target.TableId)
-            {
-                sourceTable.DetachOrder(keepGuestsSeated: false);
-            }
+            await _occupancy.RecomputeAsync(sourceTable, cancellationToken);
         }
 
         var targetOpenBills = await _db.Bills

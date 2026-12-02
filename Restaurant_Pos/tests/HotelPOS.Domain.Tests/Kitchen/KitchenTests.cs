@@ -299,13 +299,13 @@ public class OrderStatusDerivationTests
     public void Table_ShowsReady_WhileAnyTicketIsReady_AndOccupiedOnceServed()
     {
         var table = new Table("T05", null, 1, 4) { Id = 5 };
-        table.AttachOrder(new Order(table, 3, 2, null), DateTime.UtcNow);
+        var now = DateTime.UtcNow;
 
-        table.FollowKitchen(OrderStatus.Submitted, anyTicketReady: true);
+        TableOccupancy.Apply(table, new[] { new GroupState(1, OrderStatus.Submitted, 2, now, AnyTicketReady: true) }, 2, now);
         table.Status.Should().Be(TableStatus.Ready);
-        table.FollowKitchen(OrderStatus.Preparing, anyTicketReady: false);
+        TableOccupancy.Apply(table, new[] { new GroupState(1, OrderStatus.Preparing, 2, now, AnyTicketReady: false) }, 2, now);
         table.Status.Should().Be(TableStatus.Preparing);
-        table.FollowKitchen(OrderStatus.Served, anyTicketReady: false);
+        TableOccupancy.Apply(table, new[] { new GroupState(1, OrderStatus.Served, 2, now, AnyTicketReady: false) }, 2, now);
         table.Status.Should().Be(TableStatus.Occupied);
     }
 }

@@ -144,7 +144,7 @@ internal sealed class AppendOrderItemsHandler : ICommandHandler<AppendOrderItems
         var created = await _tickets.CreateAsync(order, batch, cancellationToken);
         _db.KitchenOrders.AddRange(created);
         var table = order.Table!;
-        var change = _kitchen.Recompute(order, existing.Concat(created).ToList(), table);
+        var change = await _kitchen.RecomputeAsync(order, existing.Concat(created).ToList(), table, cancellationToken);
         _audit.Add(AuditActions.OrderItemsAppended, nameof(Order), order.Id.ToString(),
             newValues: new { order.OrderNumber, Batch = batch, Items = items.Value.Select(i => new { i.ItemName, i.Quantity }).ToList() });
 

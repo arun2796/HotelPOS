@@ -33,14 +33,16 @@ public sealed class UpdateOrderRequestValidator : AbstractValidator<UpdateOrderR
 internal sealed class UpdateOrderHandler : ICommandHandler<UpdateOrderCommand, OrderDetailDto>
 {
     private readonly IAppDbContext _db;
+    private readonly TableOccupancyService _occupancy;
     private readonly IAuditTrail _audit;
     private readonly IAfterCommit _afterCommit;
     private readonly OrderSteps _orders;
     private readonly OrderEvents _events;
     private readonly TableEvents _tableEvents;
 
-    public UpdateOrderHandler(IAppDbContext db, IAuditTrail audit, IAfterCommit afterCommit, OrderSteps orders, OrderEvents events, TableEvents tableEvents)
+    public UpdateOrderHandler(IAppDbContext db, IAuditTrail audit, IAfterCommit afterCommit, OrderSteps orders, OrderEvents events, TableEvents tableEvents, TableOccupancyService occupancy)
     {
+        _occupancy = occupancy;
         _db = db;
         _audit = audit;
         _afterCommit = afterCommit;
@@ -82,7 +84,7 @@ internal sealed class UpdateOrderHandler : ICommandHandler<UpdateOrderCommand, O
         var table = order.Table;
         if (table is not null)
         {
-            table.SetGuestCount(order.GuestCount);
+            await _occupancy.RecomputeAsync(table, cancellationToken);
         }
         _audit.Add(AuditActions.OrderUpdated, nameof(Order), order.Id.ToString(), oldValues, new { order.GuestCount, order.Notes });
 

@@ -322,80 +322,50 @@ public sealed class Table : BaseEntity, IHasRowVersion
         IsActive = false;
     }
 
-    public void AttachOrder(Order order, DateTime nowUtc)
+    // The guards of the old AttachOrder / AttachChairOrder. Writing the status, guests and current order is
+    // TableOccupancy's job alone.
+    public void EnsureCanTakeNewOrder()
     {
         if (!CanTakeNewOrder)
         {
             throw new DomainException($"Table {Code} already has an order or is not available.", ErrorCodes.TableNotAvailable);
         }
-
-        CurrentOrder = order;
-        GuestCount = order.GuestCount;
-        OccupiedAt ??= nowUtc;
-        FollowOrder(order.Status);
     }
 
-    /// <summary>Attaches an independent chair-party order without rejecting other active chair orders on the table.</summary>
-    public void AttachChairOrder(Order order, int totalActiveGuests, DateTime nowUtc)
+    public void EnsureCanTakeChairOrder()
     {
         if (!IsActive || IsMerged || Status == TableStatus.OutOfService)
         {
             throw new DomainException($"Table {Code} is not available for ordering.", ErrorCodes.TableNotAvailable);
         }
-
-        if (CurrentOrderId is null && CurrentOrder is null)
-        {
-            CurrentOrder = order;
-            FollowOrder(order.Status);
-        }
-        else if (Status == TableStatus.Available)
-        {
-            Status = TableStatus.Occupied;
-        }
-
-        GuestCount = Math.Max(totalActiveGuests, 1);
-        OccupiedAt ??= nowUtc;
     }
 
-    public void FollowOrder(OrderStatus status)
+    // Only TableOccupancy.Apply calls this: the status, the guests and the compat pointer are derived from the active groups.
+    internal void ApplyOccupancy(TableStatus status, int? guestCount, DateTime? occupiedAt, int? currentOrderId, Order? currentOrder)
     {
-        Status = status switch
+        Status = status;
+        GuestCount = guestCount;
+        OccupiedAt = occupiedAt;
+        if (currentOrder is not null)
         {
-            OrderStatus.Draft => TableStatus.Ordering,
-            OrderStatus.Submitted or OrderStatus.Accepted or OrderStatus.Preparing => TableStatus.Preparing,
-            OrderStatus.Ready => TableStatus.Ready,
-            OrderStatus.Served => TableStatus.Occupied,
-            OrderStatus.BillRequested or OrderStatus.Billed => TableStatus.Billing,
-            _ => Status,
-        };
-    }
-
-    // A table shows Ready while any of its tickets waits to be served, even if other stations are still cooking.
-    public void FollowKitchen(OrderStatus orderStatus, bool anyTicketReady)
-    {
-        if (anyTicketReady && orderStatus is OrderStatus.Submitted or OrderStatus.Accepted or OrderStatus.Preparing or OrderStatus.Ready)
-        {
-            Status = TableStatus.Ready;
-            return;
+            CurrentOrder = currentOrder;
+            if (currentOrder.Id != 0)
+            {
+                CurrentOrderId = currentOrder.Id;
+            }
         }
-
-        FollowOrder(orderStatus);
-    }
-
-    public void SetGuestCount(int guestCount) => GuestCount = guestCount;
-
-    public void DetachOrder(bool keepGuestsSeated)
-    {
-        CurrentOrderId = null;
-        CurrentOrder = null;
-        if (keepGuestsSeated)
+        else if (currentOrderId is { } id)
         {
-            Status = TableStatus.Occupied;
-            return;
+            CurrentOrderId = id;
+            if (CurrentOrder is not null && CurrentOrder.Id != id)
+            {
+                CurrentOrder = null;
+            }
         }
-
-        Status = TableStatus.Available;
-        GuestCount = null;
-        OccupiedAt = null;
+        else
+        {
+            CurrentOrderId = null;
+            CurrentOrder = null;
+        }
     }
 }

@@ -25,6 +25,7 @@ public sealed record RequestBillCommand(int OrderId, bool SplitBySeat = false, G
 internal sealed class RequestBillHandler : ICommandHandler<RequestBillCommand, BillDetailDto>
 {
     private readonly IAppDbContext _db;
+    private readonly TableOccupancyService _occupancy;
     private readonly IAuditTrail _audit;
     private readonly IAfterCommit _afterCommit;
     private readonly IClock _clock;
@@ -41,8 +42,10 @@ internal sealed class RequestBillHandler : ICommandHandler<RequestBillCommand, B
         BillSteps bills,
         BillEvents events,
         TableEvents tableEvents,
-        ChairLifecycle chairs)
+        ChairLifecycle chairs,
+        TableOccupancyService occupancy)
     {
+        _occupancy = occupancy;
         _db = db;
         _audit = audit;
         _afterCommit = afterCommit;
@@ -135,9 +138,9 @@ internal sealed class RequestBillHandler : ICommandHandler<RequestBillCommand, B
             return new AppError(ex.Code, ex.Message);
         }
 
-        if (table != null && table.CurrentOrderId == order.Id)
+        if (table != null)
         {
-            table.FollowOrder(order.Status);
+            await _occupancy.RecomputeAsync(table, cancellationToken);
         }
 
         await _chairs.MarkAwaitingBillAsync(order, table, cancellationToken);

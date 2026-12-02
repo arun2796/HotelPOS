@@ -22,9 +22,11 @@ public sealed class KitchenSync
     private readonly IRealtimeNotifier _realtime;
     private readonly IClock _clock;
     private readonly TableEvents _tableEvents;
+    private readonly TableOccupancyService _occupancy;
 
-    public KitchenSync(IAppDbContext db, IRealtimeNotifier realtime, IClock clock, TableEvents tableEvents)
+    public KitchenSync(IAppDbContext db, IRealtimeNotifier realtime, IClock clock, TableEvents tableEvents, TableOccupancyService occupancy)
     {
+        _occupancy = occupancy;
         _db = db;
         _realtime = realtime;
         _clock = clock;
@@ -39,7 +41,7 @@ public sealed class KitchenSync
 
     // closeSettledOrder: pass AutoCloseEnabledAsync() from commands that finish tickets. A Paid order whose last open
     // ticket just left the kitchen is closed here, because payment alone no longer closes tickets that were not cooked.
-    public KitchenChange Recompute(Order order, IReadOnlyCollection<KitchenOrder> tickets, Table? table, bool closeSettledOrder = false)
+    public async Task<KitchenChange> RecomputeAsync(Order order, IReadOnlyCollection<KitchenOrder> tickets, Table? table, CancellationToken cancellationToken, bool closeSettledOrder = false)
     {
         var orderBefore = order.Status;
         var tableBefore = table?.Status ?? TableStatus.Available;
@@ -48,14 +50,16 @@ public sealed class KitchenSync
             order.ApplyKitchenStatus(derived, _clock.UtcNow);
         }
 
-        if (table != null && (table.CurrentOrderId == order.Id || ReferenceEquals(table.CurrentOrder, order)))
-        {
-            table.FollowKitchen(order.Status, tickets.Any(t => t.Status == KitchenOrderStatus.Ready));
-        }
-
         if (closeSettledOrder && order.Status == OrderStatus.Paid && !tickets.Any(t => t.IsOpen))
         {
             order.Close(_clock.UtcNow);
+        }
+
+        // The table follows every active group (this order included), not only the one that just changed (FLR-013). A Paid order
+        // whose last tickets are still being cooked is no longer a group: its party has left and the table may be seated again.
+        if (table != null && OrderStateMachine.IsActive(order.Status))
+        {
+            await _occupancy.RecomputeAsync(table, cancellationToken);
         }
 
         return new KitchenChange(orderBefore, order.Status, tableBefore, table?.Status ?? TableStatus.Available);

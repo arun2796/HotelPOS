@@ -30,7 +30,7 @@ collapse to 6 distinct defects. Phase column = plan in 30.
 | FLR-007 | P1 | MergeOrders destroys kitchen state, no preview (preview part → Phase 5) | 2B/5 | Part fixed (2B-T4: tickets kept); preview in Phase 5 |
 | KIT-004 | P1 | No real Picked/handover model; Completed conflates pickup, bulk serve, settle | 3 | Part-fixed (Phase 3 T3: PickupKind recorded + exposed; HandoverCommand and takeaway flow are Phase 8) |
 | KIT-009 | P3 | Legacy intermediate state/buttons; pickup button shown to rejected roles | 3 | Open |
-| FLR-013 | P2 | Table status + guest count driven by one pointer order | 3 | Open |
+| FLR-013 | P2 | Table status + guest count driven by one pointer order | 3 | Fixed (Phase 3 T4) |
 | FLR-002 | P1 | Occupancy without chair allocation (desktop, Occupy, reservation seat) | 4 | Open |
 | FLR-003 | P1 | MoveOrder within same table orphans a chair | 4 | Open |
 | FLR-004 | P1 | Payment = departure; no paid-still-seated, no cleaning | 4 | Open |

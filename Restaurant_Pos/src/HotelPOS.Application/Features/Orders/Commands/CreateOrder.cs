@@ -62,6 +62,7 @@ internal sealed class CreateOrderHandler : ICommandHandler<CreateOrderCommand, O
     private readonly TableEvents _tableEvents;
     private readonly ChairLifecycle _chairs;
     private readonly OrderStock _stock;
+    private readonly TableOccupancyService _occupancy;
 
     public CreateOrderHandler(
         IAppDbContext db,
@@ -75,9 +76,11 @@ internal sealed class CreateOrderHandler : ICommandHandler<CreateOrderCommand, O
         KitchenSync kitchen,
         TableEvents tableEvents,
         ChairLifecycle chairs,
-        OrderStock stock)
+        OrderStock stock,
+        TableOccupancyService occupancy)
     {
         _stock = stock;
+        _occupancy = occupancy;
         _db = db;
         _audit = audit;
         _afterCommit = afterCommit;
@@ -233,20 +236,18 @@ internal sealed class CreateOrderHandler : ICommandHandler<CreateOrderCommand, O
                     return occupyResult.Error!;
                 }
 
-                var existingGuests = await _db.Orders.AsNoTracking()
-                    .Where(o => o.TableId == table.Id
-                        && o.Status != OrderStatus.Paid
-                        && o.Status != OrderStatus.Completed
-                        && o.Status != OrderStatus.Cancelled)
-                    .SumAsync(o => o.GuestCount, cancellationToken);
-                table.AttachChairOrder(order, existingGuests + order.GuestCount, now);
+                table.EnsureCanTakeChairOrder();
             }
             else
             {
-                table.AttachOrder(order, now);
+                table.EnsureCanTakeNewOrder();
             }
         }
         _db.Orders.Add(order);
+        if (table != null)
+        {
+            await _occupancy.RecomputeAsync(table, cancellationToken);
+        }
 
         try
         {

@@ -203,24 +203,26 @@ public class OrderTests
     {
         var table = NewTable();
         var order = new Order(table, 3, 2, null);
-        table.AttachOrder(order, Now);
+        table.EnsureCanTakeNewOrder();
+        TableOccupancy.Apply(table, new[] { new GroupState(1, order.Status, order.GuestCount, Now, false, order) }, 0, Now);
 
         table.Status.Should().Be(TableStatus.Ordering);
         table.GuestCount.Should().Be(2);
         table.CanTakeNewOrder.Should().BeFalse();
-        table.Invoking(t => t.AttachOrder(new Order(t, 4, 2, null), Now)).Should().Throw<DomainException>()
+        table.Invoking(t => t.EnsureCanTakeNewOrder()).Should().Throw<DomainException>()
             .Which.Code.Should().Be(ErrorCodes.TableNotAvailable);
 
-        table.FollowOrder(OrderStatus.Submitted);
+        TableOccupancy.Apply(table, new[] { new GroupState(1, OrderStatus.Submitted, order.GuestCount, Now, false, order) }, 0, Now);
         table.Status.Should().Be(TableStatus.Preparing);
 
-        table.DetachOrder(keepGuestsSeated: false);
+        TableOccupancy.Apply(table, Array.Empty<GroupState>(), 0, Now);
         table.Status.Should().Be(TableStatus.Available);
         table.GuestCount.Should().BeNull();
 
         table.Occupy(3, Now);
-        table.AttachOrder(new Order(table, 3, 3, null), Now);
-        table.DetachOrder(keepGuestsSeated: true);
+        var seatedOrder = new Order(table, 3, 3, null);
+        TableOccupancy.Apply(table, new[] { new GroupState(2, seatedOrder.Status, 3, Now, false, seatedOrder) }, 0, Now);
+        TableOccupancy.Apply(table, Array.Empty<GroupState>(), 0, Now, keepSeated: true);
         table.Status.Should().Be(TableStatus.Occupied);
         table.GuestCount.Should().Be(3);
     }

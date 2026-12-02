@@ -22,6 +22,7 @@ public sealed record SubmitOrderCommand(int Id) : ICommand<OrderDetailDto>, IReq
 internal sealed class SubmitOrderHandler : ICommandHandler<SubmitOrderCommand, OrderDetailDto>
 {
     private readonly IAppDbContext _db;
+    private readonly TableOccupancyService _occupancy;
     private readonly IAuditTrail _audit;
     private readonly IAfterCommit _afterCommit;
     private readonly IClock _clock;
@@ -42,8 +43,10 @@ internal sealed class SubmitOrderHandler : ICommandHandler<SubmitOrderCommand, O
         TicketFactory tickets,
         KitchenSync kitchen,
         TableEvents tableEvents,
-        OrderStock stock)
+        OrderStock stock,
+        TableOccupancyService occupancy)
     {
+        _occupancy = occupancy;
         _stock = stock;
         _db = db;
         _audit = audit;
@@ -114,12 +117,12 @@ internal sealed class SubmitOrderHandler : ICommandHandler<SubmitOrderCommand, O
 
         order.Submit(_clock.UtcNow);
         var table = order.Table;
-        if (table is not null)
-        {
-            table.FollowOrder(order.Status);
-        }
         var tickets = await _tickets.CreateAsync(order, 1, cancellationToken);
         _db.KitchenOrders.AddRange(tickets);
+        if (table is not null)
+        {
+            await _occupancy.RecomputeAsync(table, cancellationToken);
+        }
         var tableLabel = OrderChannels.TableLabel(order.OrderType, order.OrderNumber, table?.Code);
         _audit.Add(AuditActions.OrderSubmitted, nameof(Order), order.Id.ToString(),
             newValues: new { order.OrderNumber, Table = tableLabel, Items = order.Items.Count });

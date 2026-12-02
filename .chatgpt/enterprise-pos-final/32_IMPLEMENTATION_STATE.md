@@ -4,7 +4,7 @@
 |---|---|
 | Branch | `feature/enterprise-restaurant-pos-final` (from `main` 6e770eb; not pushed) |
 | Last verified checkpoint | Phase 2B gate passed 2026-12-02 (commit ba39ea3 + docs): build OK, 1943 tests passed / 0 failed / 2 skipped |
-| Next action | `plans/P03_STATE_MACHINES.md` Task 4 (TableOccupancy single writer, FLR-013) — a WIP `TableOccupancy.cs` + `Table.cs` edit is in `git stash` (stash@{0}); pop it after the Task 3 commit |
+| Next action | `plans/P03_STATE_MACHINES.md` Task 5 (clients follow the new flow, KIT-009 client part) |
 | Code changes so far | 2B T1–T6: payment filters; settle keeps live tickets; OrderBatchKeys; merge moves tickets; multi-group tables open no default order; unconfirmed sends: guarded draft slots (both clients), stored request replay + by-key lookup (Android), state-dependent 409s not replayed (API) |
 | Migrations added | Phase37_OrderBatchKeys (OrderBatchKeys table + backfill from Orders.LastAppendKey; KitchenOrders.MergedFromOrderId) — next: Phase38_KitchenPickupKind |
 | Last full test run | 1943 passed / 0 failed / 2 skipped @ ba39ea3 (`evidence/p2b-summary.txt`) |
@@ -93,3 +93,20 @@
   permission decision in Phase 12). (3) Bulk `ServeOrder` still records WaiterPickup whoever calls it (cashier included) — splitting that is Phase 8
   (BD-05). (4) KIT-004 marked part-fixed: HandoverCommand and the takeaway counter flow are Phase 8. Backfill SQL ran on an empty table only
   (syntax verified by MigrateAsync); verify on a copy of real data in Phase 21.
+- 2026-12-02 — Phase 3 Task 4 done. `TableOccupancy.Apply` (Domain) is the only writer of `Table.Status/GuestCount/CurrentOrderId/OccupiedAt` for
+  orders; `TableOccupancyService.RecomputeAsync(table, ct, keepSeated)` (Application, scoped) reads the table's active orders from the
+  database plus unsaved changes of the unit of work and calls it. Callers migrated: CreateOrder, SubmitOrder, RequestBill, UpdateOrder,
+  MoveOrder, MergeOrders, `ChairLifecycle.ReleaseOrderChairsAsync` (settle, void, cancel), `KitchenSync` (`Recompute` is now `RecomputeAsync`;
+  6 callers). `Table.AttachOrder/AttachChairOrder/FollowOrder/FollowKitchen/DetachOrder/SetGuestCount` deleted; their guards live on as
+  `Table.EnsureCanTakeNewOrder/EnsureCanTakeChairOrder`. `CurrentOrderId` stays (oldest active group) as the compat field the clients read.
+  Rulings: (1) group status mapping keeps the old `Submitted -> Preparing` (the plan said "Submitted(no ticket) -> Ordering", but a
+  GroupState has no ticket count and a sent order with no cooked item would flip existing behaviour); only Draft is Ordering. (2) A ticket
+  counts as "any ready" only while the order is in the kitchen band and not Served (same as the old FollowKitchen). (3) `KitchenSync` does not
+  touch the table when the order is no longer active (Paid with tickets still cooking): its party has left, and recomputing would free a table
+  that was seated again. (4) "No active group" frees the table unless chairs are in use or `keepSeated` (cancel of an order opened on an
+  already-seated table, as before); MergeOrders across two tables now leaves the source table Occupied while its chairs are still in use
+  (old code freed it with chairs occupied; Phase 5 reworks cross-table merge). (5) Tests re-pointed to the new writer with the same
+  assertions: Domain `Table_ShowsReady_WhileAnyTicketIsReady_AndOccupiedOnceServed` (KitchenTests) and
+  `Table_FollowsTheOrder_AndCancellingRestoresWhatWasThereBefore` (OrderTests) now call `TableOccupancy.Apply` / `EnsureCanTakeNewOrder`
+  instead of the deleted methods. (6) Cost: 2-3 extra small queries per table-changing command (orders, tickets, chairs of one table) — measure in
+  Phase 16. Split-order children are not yet recomputed (SplitOrder never touched the table); the next recompute sums them.

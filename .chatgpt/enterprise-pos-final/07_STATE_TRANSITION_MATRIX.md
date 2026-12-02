@@ -109,7 +109,7 @@ Available=1, Occupied=2, Ordering=3, Preparing=4, Ready=5, Billing=6, OutOfServi
 | Available | OutOfService / back | `SetOutOfService`, `ReturnToService` | `tables.manage` |
 | Available | Occupied (companion) | `Merge`, `Join` (companion locked, `MergedIntoTableId`) | `tables.operate` |
 | Occupied (companion) | Available | `Unmerge` | `tables.operate` |
-| any live | Ordering / Preparing / Ready / Billing / Occupied | **derived from the active groups** (Phase 3 Task 4: `TableOccupancy`, single writer; before: `FollowOrder`/`FollowKitchen` followed one pointer order, FLR-013) | order/ticket/bill/chair changes |
+| any live | Ordering / Preparing / Ready / Billing / Occupied | **derived from the active groups** by `TableOccupancy.Apply` (single writer, called through `TableOccupancyService.RecomputeAsync` from create, submit, request-bill, update, move, merge, kitchen ticket changes and chair release; before Phase 3 `FollowOrder`/`FollowKitchen` followed one pointer order, FLR-013) | order/ticket/bill/chair changes |
 
 Derivation rule (Phase 3): most urgent across active groups, Ready > Billing > Preparing > Ordering > Occupied; no active group and no
 occupied/awaiting-bill chair -> Available; OutOfService is preserved; GuestCount = sum of active groups; `CurrentOrderId` = oldest active

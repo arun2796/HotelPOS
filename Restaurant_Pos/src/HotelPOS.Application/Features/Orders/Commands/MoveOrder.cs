@@ -31,6 +31,7 @@ public sealed class MoveOrderRequestValidator : AbstractValidator<MoveOrderReque
 internal sealed class MoveOrderHandler : ICommandHandler<MoveOrderCommand, OrderDetailDto>
 {
     private readonly IAppDbContext _db;
+    private readonly TableOccupancyService _occupancy;
     private readonly IAuditTrail _audit;
     private readonly IAfterCommit _afterCommit;
     private readonly IClock _clock;
@@ -47,8 +48,10 @@ internal sealed class MoveOrderHandler : ICommandHandler<MoveOrderCommand, Order
         OrderSteps orders,
         OrderEvents events,
         ChairLifecycle chairs,
-        TableEvents tableEvents)
+        TableEvents tableEvents,
+        TableOccupancyService occupancy)
     {
+        _occupancy = occupancy;
         _db = db;
         _audit = audit;
         _afterCommit = afterCommit;
@@ -114,10 +117,7 @@ internal sealed class MoveOrderHandler : ICommandHandler<MoveOrderCommand, Order
             }
 
             order.MoveToTable(targetTable);
-            var existingGuests = await _db.Orders.AsNoTracking()
-                .Where(o => o.TableId == targetTable.Id && o.Id != order.Id && o.Status != OrderStatus.Completed && o.Status != OrderStatus.Cancelled)
-                .SumAsync(o => o.GuestCount, cancellationToken);
-            targetTable.AttachChairOrder(order, existingGuests + order.GuestCount, now);
+            targetTable.EnsureCanTakeChairOrder();
         }
         else
         {
@@ -127,10 +127,6 @@ internal sealed class MoveOrderHandler : ICommandHandler<MoveOrderCommand, Order
             }
 
             order.MoveToTable(targetTable);
-            if (targetTable.Id != oldTable?.Id)
-            {
-                targetTable.AttachOrder(order, now);
-            }
         }
 
         if (oldTable is not null && oldTable.Id != targetTable.Id)
@@ -149,22 +145,13 @@ internal sealed class MoveOrderHandler : ICommandHandler<MoveOrderCommand, Order
                 order.SetBillLetter(BillLetterHelper.FirstAvailableLetter(targetTable.Capacity, usedLetters));
             }
 
-            var otherOpen = await _db.Orders
-                .Where(o => o.TableId == oldTable.Id && o.Id != order.Id && o.Status != OrderStatus.Completed && o.Status != OrderStatus.Cancelled)
-                .OrderBy(o => o.Id)
-                .FirstOrDefaultAsync(cancellationToken);
-            if (otherOpen is not null)
-            {
-                oldTable.DetachOrder(keepGuestsSeated: true);
-                var remGuests = await _db.Orders.AsNoTracking()
-                    .Where(o => o.TableId == oldTable.Id && o.Id != order.Id && o.Status != OrderStatus.Completed && o.Status != OrderStatus.Cancelled)
-                    .SumAsync(o => o.GuestCount, cancellationToken);
-                oldTable.AttachChairOrder(otherOpen, remGuests, now);
-            }
-            else
-            {
-                oldTable.DetachOrder(keepGuestsSeated: false);
-            }
+        }
+
+        // Both tables are derived again from the groups they have left or gained (FLR-013).
+        await _occupancy.RecomputeAsync(targetTable, cancellationToken);
+        if (oldTable is not null && oldTable.Id != targetTable.Id)
+        {
+            await _occupancy.RecomputeAsync(oldTable, cancellationToken);
         }
 
         var openBills = await _db.Bills

@@ -127,7 +127,7 @@ internal sealed class CancelOrderItemHandler : ICommandHandler<CancelOrderItemCo
         ticket.CancelItem(itemId, now);
         _db.Entry(order).State = EntityState.Modified;
         var table = order.Table!;
-        var change = _kitchen.Recompute(order, tickets, table);
+        var change = await _kitchen.RecomputeAsync(order, tickets, table, cancellationToken);
         _audit.Add(AuditActions.OrderItemCancelled, nameof(Order), order.Id.ToString(),
             newValues: new { order.OrderNumber, ItemName = item.DisplayName, item.Quantity, Ticket = ticket.TicketNumber, request.Reason, ApproverId = approverId });
 
