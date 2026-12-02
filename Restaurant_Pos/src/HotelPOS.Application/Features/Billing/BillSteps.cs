@@ -238,6 +238,7 @@ internal sealed class BillSteps
                 RefundOfPaymentId = p.RefundOfPaymentId,
                 RefundReason = p.RefundReason,
                 RefundableAmount = bill.Status == BillStatus.Settled ? bill.RefundableAmount(p) : 0m,
+                ReceiptPrintStatus = p.ReceiptPrintStatus,
             }).ToList(),
             CustomerName = bill.CustomerName,
             CustomerPhone = bill.CustomerPhone,

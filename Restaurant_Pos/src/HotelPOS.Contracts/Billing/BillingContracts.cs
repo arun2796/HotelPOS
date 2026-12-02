@@ -128,6 +128,7 @@ public sealed record PaymentDto
     public int? RefundOfPaymentId { get; init; }
     public string? RefundReason { get; init; }
     public decimal RefundableAmount { get; init; }
+    public ReceiptPrintStatus ReceiptPrintStatus { get; init; }
 }
 
 public sealed record BillDetailDto

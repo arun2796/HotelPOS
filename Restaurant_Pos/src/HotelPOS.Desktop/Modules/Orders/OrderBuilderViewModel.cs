@@ -1141,7 +1141,8 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
                 _drafts.TryDelete(CurrentDraftKey, resolvedKey);
                 var order = outcome.Data!;
                 _notifications.Success(submit
-                    ? order.ParentOrderId is not null ? $"Order #{order.OrderNumber} ({OrderWorkspace.SupplementalLabel(ExistingOrder)}) sent to the kitchen."
+                    ? order.Status == OrderStatus.Served && !IsAppendMode ? $"Order #{order.OrderNumber} recorded - nothing needs the kitchen, so it is ready to bill."
+                    : order.ParentOrderId is not null ? $"Order #{order.OrderNumber} ({OrderWorkspace.SupplementalLabel(ExistingOrder)}) sent to the kitchen."
                     : IsAppendMode ? $"Added items sent for order #{order.OrderNumber}." : $"Order #{order.OrderNumber} sent to the kitchen."
                     : $"Draft saved as order #{order.OrderNumber}.");
                 if (submit && BillOnSend)

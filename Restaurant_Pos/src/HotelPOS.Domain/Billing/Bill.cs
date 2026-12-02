@@ -640,6 +640,11 @@ public sealed class Payment : BaseEntity
     // The cash shift whose drawer took (or paid back) this cash; null for card, UPI and payments before Phase 13.
     public int? CashShiftId { get; private set; }
 
+    // PAY-004: how the receipt ended. Printed or Failed is reported by the terminal that printed; a reprint never changes the payment itself.
+    public ReceiptPrintStatus ReceiptPrintStatus { get; private set; }
+
+    public void RecordReceiptPrint(ReceiptPrintStatus status) => ReceiptPrintStatus = status;
+
     public bool IsRefund => RefundOfPaymentId is not null;
 
     public void RecordInShift(int cashShiftId)
