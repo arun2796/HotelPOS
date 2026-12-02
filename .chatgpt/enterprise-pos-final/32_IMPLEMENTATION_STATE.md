@@ -3,11 +3,11 @@
 | Field | Value |
 |---|---|
 | Branch | `feature/enterprise-restaurant-pos-final` (from `main` 6e770eb; not pushed) |
-| Last verified checkpoint | Phase 0–2 complete (audit + plans), 2026-12-02 |
-| Next action | Phase 2B Task 7 (phase gate: full build + all five test projects, update 03/28/33/39) — owner: one task at a time |
+| Last verified checkpoint | Phase 2B gate passed 2026-12-02 (commit ba39ea3 + docs): build OK, 1943 tests passed / 0 failed / 2 skipped |
+| Next action | Phase 16 baseline task (performance harness + first measurements), then `plans/P03_STATE_MACHINES.md` Task 1 — owner: one task at a time, confirm before the next |
 | Code changes so far | 2B T1–T6: payment filters; settle keeps live tickets; OrderBatchKeys; merge moves tickets; multi-group tables open no default order; unconfirmed sends: guarded draft slots (both clients), stored request replay + by-key lookup (Android), state-dependent 409s not replayed (API) |
 | Migrations added | Phase37_OrderBatchKeys (OrderBatchKeys table + backfill from Orders.LastAppendKey; KitchenOrders.MergedFromOrderId) — next: Phase38_KitchenPickupKind |
-| Last full test run | 1917 passed / 0 failed / 2 skipped @ 6e770eb (`evidence/phase0-test-summary.txt`) |
+| Last full test run | 1943 passed / 0 failed / 2 skipped @ ba39ea3 (`evidence/p2b-summary.txt`) |
 | Blockers | none for 2B–6. Hardware gates (devices, thermal printer, clean VM, multi-terminal Wi-Fi) remain NOT VERIFIED. |
 | Owner questions pending | BD-10/11/15 (CA confirmation), BD-17 (Android cashier scope), installer/APK builds (Phase 21), JWT key rotation (SEC-010) |
 
@@ -60,3 +60,6 @@
   `GET api/orders/{id}` and applies GetOrder's waiter-ownership rule; added to the reviewed authorization-matrix.txt.
   (7) Desktop already cleared its key on rejections and replays an identical body (no bill letter/chairs on desktop), so
   only the slot guard was needed there.
+- 2026-12-02 — 2B Task 7 (gate) done. Phase 2B complete: 13 register rows Fixed (the 6 P0s + KIT-002, ORD-002, ORD-004, ORD-005,
+  RT-001, STK-003, RPT-001; FLR-007 part-fixed). 26 tests added, none removed. Open from 2B: Phase 37 backfill not exercised
+  with real data; RT-002 (hold and send share a key) is Phase 6.

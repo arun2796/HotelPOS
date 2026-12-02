@@ -1,0 +1,6 @@
+﻿build exit=0 sec=287
+Domain exit=0 sec=11
+Application exit=0 sec=447
+Api exit=0 sec=133
+Client exit=0 sec=119
+Desktop exit=0 sec=145

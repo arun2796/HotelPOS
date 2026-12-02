@@ -6,7 +6,7 @@ Tick only with evidence (commit id + test name or evidence file). `[~]` = in pro
 - [x] Branch `feature/enterprise-restaurant-pos-final` from `main` 6e770eb (= origin/main)
 - [x] Solution build: OK, 0 errors, 5 warnings, 5 m 18 s — `evidence/phase0-build.log`
 - [x] Tests: Domain 451, Application 358, Api 269, Client 297, Desktop 542 (+2 skipped) = 1917 passed, 0 failed — `evidence/phase0-test-*.log`
-- [ ] Performance baseline harness + first numbers (Phase 16 baseline task, run right after 2B) — 24
+- [ ] Performance baseline harness + first numbers (Phase 16 baseline task, runs next — see 30) — 24
 
 ## Phase 1–2 — Audit and registers
 - [x] Area audits 09, 11 (+12), 14, 16, 17, 18, 21, 22, 05, 26 (read-only, file:line evidence)
@@ -23,7 +23,7 @@ Tick only with evidence (commit id + test name or evidence file). `[~]` = in pro
 - [x] T4 Merge keeps kitchen state, refuses drafts (KIT-001, ORD-004/005, STK-003) — MergeOrdersTests (4); Orders+Floor+Kitchen+Billing 115/115, Api 269/269, Domain 456/456
 - [x] T5 Multi-group table never opens group A by default (FLR-001) — Client Details_TableWithTwoGroups_*, Desktop TableGroupsViewModelTests (2); Client 298/298, Desktop 544/544 (+2 skipped as baseline), Api 269/269
 - [x] T6 Uncertain sends survive; identical retry body (DRF-002, RT-001, ORD-002) — Client 302/302 (3 page tests RED→GREEN + 1 store test), Desktop 546/546 +2 skipped (2 new, RED with guard off; the render test timed out once in a slower full run and passed alone and on re-run), Api 270/270, Application LookupByKey_* passes
-- [ ] T7 Phase gate
+- [x] T7 Phase gate — build 0 errors; Domain 456, Application 369, Api 270, Client 302, Desktop 546 (+2 skipped) = 1943 passed, 0 failed (evidence/p2b-*); 28, 33, 39 written
 
 ## Phase 3 — State machines (`plans/P03_STATE_MACHINES.md`)
 - [ ] T1 07 matrix pinned by tests · [ ] T2 Accept = Preparing · [ ] T3 PickupKind · [ ] T4 TableOccupancy single writer · [ ] T5 Kitchen UI · [ ] T6 gate
