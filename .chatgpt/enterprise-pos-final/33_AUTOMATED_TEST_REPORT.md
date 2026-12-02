@@ -92,3 +92,21 @@ Desktop run 1 of the gate script: 7 `KeyScreens_RenderAtSupportedResolutionsAndD
 
 ### Not run / not covered
 Android device and desktop screenshots, performance, printers, multi-terminal Wi-Fi, installers, APK, clean VM, and the Phase 37 and 38 backfills with real data: NOT VERIFIED.
+
+## Phase 4 Tasks 1-5 (in progress, 2026-12-02; Tasks 6-10 and the gate are done by a second agent)
+Only the projects each task touched were run while working; the full five-project run is recorded at the end of Task 5 (see below once present).
+
+### Tests added
+| Task / issue | Tests (project) | Red first because |
+|---|---|---|
+| T1 schema | `Floor.ChairTests` 12 cases (Domain): Free -> Occupied -> PaidSeated -> Cleaning -> Free, Occupy refuses PaidSeated/Cleaning, guards, enum append-only, OrderChair release reason + hold; `SettingsTests.FloorSettings_*` 5 cases (Application) | compile error (new API); 3 settings cases failed without `SettingRules` |
+| T2 FLR-004 | `Floor.ChairLifecycleTests` 14 cases (Application), `TableOccupancyTests` Cleaning x4 (Domain) | 7 of 14 failed against the old settle path (temporarily restored to prove it); Domain: compile error (no `cleaningChairCount`) |
+
+### Existing tests changed (assertion follows the intended new behaviour; list for review)
+- T2, Application `Floor.TableOccupancyTests.SettlingGroupA_LeavesTableBusyWhileGroupBIsSeated`: group A's chairs are `PaidSeated` after payment (were `Free`).
+- T2, Api `TableBillLetterChairSeatingTests` (pay-one-bill test): chairs 3,4 are `PaidSeated` after payment, then the test calls `/departed` and asserts `Free` so the shared demo table is left clean for other tests.
+- T2, Api `TableChairOrderAcceptanceTests.Acceptance_ChairPartyFlow_*`: `PaidSeated` and label "A 3/4" after payment, `/departed`, then `Free` and "A 1/4".
+- T2, Api `authorization-matrix.txt`: +2 lines (`POST api/orders/{id}/departed`, `POST api/tables/{id}/chairs/clean`).
+
+### Flakiness seen
+`Acceptance_ChairPartyFlow_*` failed once at "chair events contain 1 and 3" (it waits for one SignalR signal, then asserts two events); passed on two re-runs; the wait is racy by construction, not related to this task.

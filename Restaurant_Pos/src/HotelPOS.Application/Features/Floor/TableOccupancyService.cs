@@ -77,6 +77,6 @@ public sealed class TableOccupancyService
         var groups = active
             .Select(o => new GroupState(o.Id, o.Status, o.GuestCount, o.CreatedAt == default ? now : o.CreatedAt, readyOrderIds.Contains(o.Id) && o.Id != 0, o))
             .ToList();
-        TableOccupancy.Apply(table, groups, chairs.Count(c => c.IsInUse), now, keepSeated);
+        TableOccupancy.Apply(table, groups, chairs.Count(c => c.IsInUse), now, keepSeated, chairs.Count(c => c.Status == ChairStatus.Cleaning));
     }
 }

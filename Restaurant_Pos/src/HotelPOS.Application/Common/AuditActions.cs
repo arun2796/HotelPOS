@@ -54,6 +54,8 @@ public static class AuditActions
     public const string OrderSplit = "Order.Split";
     public const string OrderMerged = "Order.Merged";
     public const string OrderMoved = "Order.Moved";
+    public const string OrderGroupDeparted = "Order.GroupDeparted";
+    public const string ChairsCleaned = "Table.ChairsCleaned";
     public const string MenuItemStockChanged = "MenuItem.StockChanged";
     public const string MenuItemStockAdjusted = "MenuItem.StockAdjusted";
 

@@ -211,7 +211,7 @@ internal sealed class BillWorkflow
             order.Close(now);
         }
 
-        await _chairs.ReleaseOrderChairsAsync(order, table, keepGuestsSeated: false, _merges, cancellationToken);
+        await _chairs.MarkPaidAsync(order, table, _merges, cancellationToken);
 
         _audit.Add(AuditActions.BillSettled, nameof(Bill), bill.Id.ToString(CultureInfo.InvariantCulture), newValues: new
         {

@@ -81,3 +81,15 @@ Not in this migration (plan T1 text): `OrderChairs.ChairId` FK stays **Cascade**
 
 ### Contracts
 `ChairStatus.PaidSeated = 6`, `TableStatus.Cleaning = 8`, new enum `ChairReleaseReason` (Paid=1, Departed=2, Moved=3, Left=4, Cancelled=5, Consolidated=6, Expired=7), all append only. Labels: "Paid, still seated"; `StatusPresentation` Cleaning.
+
+### Task 2 - paying is not leaving (FLR-004)
+| Item | Change |
+|---|---|
+| `POST api/orders/{id}/departed` | **New.** `MarkGroupDepartedCommand`, permission `orders.create`, owner or a user with edit-any (same rule as every order change; another waiter gets 403). Only a Paid or Completed order (else 409 `InvalidStateTransition`). Releases only that group's chairs: Free, or Cleaning when `Floor.CleaningRequired`; link released with reason Departed. Repeating it is a no-op. Returns the order. |
+| `POST api/tables/{id}/chairs/clean` | **New.** Body `{ "chairIds": [..] }`, permission `tables.operate`. Cleaning chairs become Free; a chair in any other status is refused (409). Returns the table. |
+| Settling a bill (`POST api/billing/{id}/payments`) | Behaviour: with `Floor.ReleaseChairsOn = Departure` (default, BD-01) the group's chairs become **PaidSeated** and the links stay active; table stays Occupied, guest count counts only groups still being served. With `Payment` (or an order with no chairs) the chairs are released at once as before, link reason Paid. |
+| Cancel order / void bill | Link released with reason Cancelled. |
+| `TableStatus.Cleaning` | Derived by `TableOccupancy` when no group and no sitter remains and at least one chair is being cleaned. |
+| `ReleasePaidSeatedGroupsCommand` (server-internal) | Sent by the new `PaidSeatedReleaseService` every 60 s: a Paid group whose last bill settled more than `Floor.PaidSeatedReleaseMinutes` ago is departed automatically; audited as `Order.GroupDeparted` with `Automatic = true`. |
+| Realtime | New `GroupDeparted` event (`OrderId, TableId, TableCode, ChairIds, ChairNumbers`) to Admin, Manager, Cashier and Waiter (not Kitchen); `ChairStatusChanged` is published for every chair that changed. |
+| Authorization matrix | Two lines added: `POST api/orders/{id:int}/departed`, `POST api/tables/{id:int}/chairs/clean`. |

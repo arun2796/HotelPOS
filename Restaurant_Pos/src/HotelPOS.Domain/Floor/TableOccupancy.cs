@@ -38,10 +38,11 @@ public static class TableOccupancy
     public static TableStatus StatusOf(IEnumerable<GroupState> activeGroups) =>
         activeGroups.Select(g => g.TableStatus).OrderByDescending(Urgency).FirstOrDefault(TableStatus.Available);
 
-    // activeGroups: the table's orders that are not Paid, Completed or Cancelled. occupiedChairCount: chairs Occupied or
-    // AwaitingBill. keepSeated: the guests were seated on the table before the order, so they stay when the last group goes.
+    // activeGroups: the table's orders that are not Paid, Completed or Cancelled. occupiedChairCount: chairs Occupied,
+    // AwaitingBill or PaidSeated. cleaningChairCount: chairs being cleaned (the table shows Cleaning once no group and no sitter
+    // remains). keepSeated: the guests were seated on the table before the order, so they stay when the last group goes.
     // OutOfService and merged companion tables are left alone (a companion is billed on its primary's order).
-    public static void Apply(Table table, IReadOnlyCollection<GroupState> activeGroups, int occupiedChairCount, DateTime nowUtc, bool keepSeated = false)
+    public static void Apply(Table table, IReadOnlyCollection<GroupState> activeGroups, int occupiedChairCount, DateTime nowUtc, bool keepSeated = false, int cleaningChairCount = 0)
     {
         if (table.Status == TableStatus.OutOfService || table.IsMerged)
         {
@@ -53,6 +54,11 @@ public static class TableOccupancy
             if (occupiedChairCount > 0 || keepSeated)
             {
                 table.ApplyOccupancy(TableStatus.Occupied, table.GuestCount ?? Math.Max(occupiedChairCount, 1), table.OccupiedAt ?? nowUtc, null, null);
+            }
+            else if (cleaningChairCount > 0)
+            {
+                // Everybody left and the seats are being wiped: not available until someone marks them clean.
+                table.ApplyOccupancy(TableStatus.Cleaning, null, null, null, null);
             }
             else
             {

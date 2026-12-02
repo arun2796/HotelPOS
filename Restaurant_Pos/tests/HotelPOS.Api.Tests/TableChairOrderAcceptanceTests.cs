@@ -131,7 +131,7 @@ public class TableChairOrderAcceptanceTests : IClassFixture<ApiFactory>
         var disableResp = await manager.DeleteAsync($"/api/tables/{tableA.Id}");
         disableResp.IsSuccessStatusCode.Should().BeFalse();
 
-        // 5. Serve & settle ONLY Party 1's bill -> Chairs 1,3 become Free while Chair 2 stays Occupied
+        // 5. Serve & settle ONLY Party 1's bill -> Chairs 1,3 become PaidSeated, then Free once it departs, while Chair 2 stays Occupied
         foreach (var ticket in order1.Tickets)
         {
             (await kitchen.PostAsync($"/api/kitchen/orders/{ticket.Id}/start", null)).EnsureSuccessStatusCode();
@@ -156,10 +156,19 @@ public class TableChairOrderAcceptanceTests : IClassFixture<ApiFactory>
         (await cashier.SendAsync(payReq)).EnsureSuccessStatusCode();
 
         var afterSettle = await FindTableAsync(waiter, "A");
-        afterSettle.Chairs.Single(c => c.Number == 1).Status.Should().Be(ChairStatus.Free);
-        afterSettle.Chairs.Single(c => c.Number == 3).Status.Should().Be(ChairStatus.Free);
+        // Paying is not leaving (BD-01): the paid party still sits on chairs 1 and 3 until it is marked departed.
+        afterSettle.Chairs.Single(c => c.Number == 1).Status.Should().Be(ChairStatus.PaidSeated);
+        afterSettle.Chairs.Single(c => c.Number == 3).Status.Should().Be(ChairStatus.PaidSeated);
         afterSettle.Chairs.Single(c => c.Number == 2).Status.Should().Be(ChairStatus.Occupied);
-        afterSettle.OccupancyLabel.Should().Be("A 1/4");
+        afterSettle.OccupancyLabel.Should().Be("A 3/4");
+
+        (await waiter.PostAsync($"/api/orders/{order1.Id}/departed", null)).EnsureSuccessStatusCode();
+
+        var afterDeparture = await FindTableAsync(waiter, "A");
+        afterDeparture.Chairs.Single(c => c.Number == 1).Status.Should().Be(ChairStatus.Free);
+        afterDeparture.Chairs.Single(c => c.Number == 3).Status.Should().Be(ChairStatus.Free);
+        afterDeparture.Chairs.Single(c => c.Number == 2).Status.Should().Be(ChairStatus.Occupied);
+        afterDeparture.OccupancyLabel.Should().Be("A 1/4");
 
         // Cleanup Party 2
         (await manager.PostAsJsonAsync($"/api/orders/{order2.Id}/cancel", new CancelOrderRequest { Reason = "Test cleanup" }, PosJson.Options)).EnsureSuccessStatusCode();

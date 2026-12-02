@@ -134,3 +134,16 @@
   change today); `MarkCleaning` is allowed from PaidSeated. (4) The four settings are seeded by `DbSeeder.SeedSettingsAsync` (adds missing keys at every start), not
   by the migration SQL; reads use code fallbacks equal to the defaults, so a database not yet re-seeded behaves as the defaults. (5) Cleaning icon "clock" (no new icon).
   Tests: Domain 650/650 (12 new), Application Floor+Settings 46/46 (5 new), Client status/primitives 100/100; solution build 0 errors.
+- 2026-12-02 — Phase 4 Task 2 done (FLR-004). `ChairLifecycle.MarkPaidAsync/MarkDepartedAsync/MarkChairsCleanAsync`, commands `MarkGroupDepartedCommand`, `MarkChairsCleanCommand`, system command
+  `ReleasePaidSeatedGroupsCommand` (+ `PaidSeatedReleaseService`), `TableOccupancy.Apply(..., cleaningChairCount)`, event `GroupDeparted`. Rulings: (1) "paid at" for the auto-departure is
+  the last Settled bill of the order (`Bills.SettledAt`), so no new column; cost if wrong: a bill row deleted by hand would never auto-depart (the manual button still works).
+  (2) `GroupDeparted` carries the order id but goes only to Admin/Manager/Cashier/Waiter, not to the kitchen and not to `All` (FLR-025 is about the table event, fixed in Task 8);
+  cost if wrong: the Kitchen display does not learn of departures (it does not need them). (3) Mark departed is allowed only for Paid/Completed orders; an unpaid group must be
+  cancelled or paid (cost if wrong: a waiter cannot free chairs of a group that walked out unpaid without the cancel flow). (4) A Cleaning table is not "Available": `Table.Occupy`/
+  `CanTakeNewOrder` still need Available or Occupied, chair-level orders on the table remain allowed by `EnsureCanTakeChairOrder`. (5) Table guest count while a group sits paid =
+  guests of the groups still being served (the paid group is no longer counted); table stays Occupied while any PaidSeated chair exists. (6) `ReleaseOrderChairsAsync` gained a
+  `reason` (default Cancelled; settle in Payment mode passes Paid). (7) Existing tests changed (assertions follow the intended new behaviour): Application
+  `Floor.TableOccupancyTests.SettlingGroupA_LeavesTableBusyWhileGroupBIsSeated` (chairs 1,2 PaidSeated instead of Free); Api `TableBillLetterChairSeatingTests` paying test (chairs 3,4
+  PaidSeated, then `/departed` and Free so the shared demo table is left clean) and `TableChairOrderAcceptanceTests.Acceptance_ChairPartyFlow_*` (PaidSeated and label "A 3/4"
+  after payment, `/departed`, then Free and "A 1/4"); `authorization-matrix.txt` +2 lines. Flake seen: the same acceptance test once failed waiting for chair event 3 (it waits for
+  one SignalR signal then asserts two events); passed on two re-runs, not caused by this task.

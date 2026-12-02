@@ -33,7 +33,7 @@ collapse to 6 distinct defects. Phase column = plan in 30.
 | FLR-013 | P2 | Table status + guest count driven by one pointer order | 3 | Fixed (Phase 3 T4) |
 | FLR-002 | P1 | Occupancy without chair allocation (desktop, Occupy, reservation seat) | 4 | Open |
 | FLR-003 | P1 | MoveOrder within same table orphans a chair | 4 | Open |
-| FLR-004 | P1 | Payment = departure; no paid-still-seated, no cleaning | 4 | Open |
+| FLR-004 | P1 | Payment = departure; no paid-still-seated, no cleaning | 4 | Fixed (Phase 4 T2) |
 | FLR-008 | P1 | Move/Merge/Split bypass ownership, edit lock, row version | 4 | Open |
 | FLR-010 | P2 | Seating two groups on one table at once → false conflict | 4 | Open |
 | FLR-011 | P2 | No command to release/change individual chairs | 4 | Open |

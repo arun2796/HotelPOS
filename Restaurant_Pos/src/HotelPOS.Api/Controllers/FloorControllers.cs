@@ -101,6 +101,12 @@ public sealed class TablesController : ApiControllerBase
     public async Task<IActionResult> Release(int id, CancellationToken cancellationToken) =>
         FromResult(await Sender.Send(new ReleaseTableCommand(id), cancellationToken), message: "Table released.");
 
+    [HttpPost("{id:int}/chairs/clean")]
+    [Authorize(Policy = Permissions.TablesOperate)]
+    [ProducesResponseType<ApiResponse<TableDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> MarkChairsClean(int id, MarkChairsCleanRequest request, CancellationToken cancellationToken) =>
+        FromResult(await Sender.Send(new MarkChairsCleanCommand(id, request.ChairIds), cancellationToken), message: "Chairs marked clean.");
+
     [HttpPost("{id:int}/merge")]
     [Authorize(Policy = Permissions.TablesOperate)]
     [ProducesResponseType<ApiResponse<TableDto>>(StatusCodes.Status200OK)]

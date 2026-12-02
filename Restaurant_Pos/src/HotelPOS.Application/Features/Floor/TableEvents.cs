@@ -1,6 +1,7 @@
 using HotelPOS.Application.Common;
 using HotelPOS.Application.Common.Interfaces;
 using HotelPOS.Contracts.Realtime;
+using HotelPOS.Contracts.Security;
 using HotelPOS.Domain.Floor;
 
 namespace HotelPOS.Application.Features.Floor;
@@ -69,6 +70,18 @@ public sealed class TableEvents
             }, RealtimeAudience.All, CancellationToken.None);
         }
     }
+
+    public Task PublishGroupDepartedAsync(int orderId, Table table, IReadOnlyCollection<Chair> chairs) =>
+        _realtime.PublishAsync(HubEvents.GroupDeparted, new GroupDepartedEvent
+        {
+            OccurredAtUtc = _clock.UtcNow,
+            EntityId = orderId,
+            OrderId = orderId,
+            TableId = table.Id,
+            TableCode = table.Code,
+            ChairIds = chairs.Select(c => c.Id).ToList(),
+            ChairNumbers = chairs.Select(c => c.Number).OrderBy(n => n).ToList(),
+        }, RealtimeAudience.ForRoles(Roles.Admin, Roles.Manager, Roles.Cashier, Roles.Waiter), CancellationToken.None);
 
     public Task PublishTableJoinedAsync(int primaryTableId, string primaryTableCode, int? parentOrderId, IReadOnlyList<int> tableIds, IReadOnlyList<string> tableCodes, bool joined) =>
         _realtime.PublishAsync(HubEvents.TableJoined, new TableJoinedEvent

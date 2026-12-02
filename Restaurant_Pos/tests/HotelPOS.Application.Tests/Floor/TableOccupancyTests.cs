@@ -89,7 +89,7 @@ public class TableOccupancyTests : CashTestBase
         table.Status.Should().Be(TableStatus.Preparing, "B is still cooking");
         table.GuestCount.Should().Be(1);
         table.CurrentOrderId.Should().Be(b.Id);
-        table.Chairs.OrderBy(c => c.Number).Select(c => c.Status).Should().Equal(ChairStatus.Free, ChairStatus.Free, ChairStatus.Occupied, ChairStatus.Free);
+        table.Chairs.OrderBy(c => c.Number).Select(c => c.Status).Should().Equal(ChairStatus.PaidSeated, ChairStatus.PaidSeated, ChairStatus.Occupied, ChairStatus.Free);
     }
 
     [Fact]

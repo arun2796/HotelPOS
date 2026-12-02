@@ -166,3 +166,8 @@ public sealed record SeatWaitlistRequest
 {
     public int TableId { get; init; }
 }
+
+public sealed record MarkChairsCleanRequest
+{
+    public IReadOnlyList<int> ChairIds { get; init; } = Array.Empty<int>();
+}

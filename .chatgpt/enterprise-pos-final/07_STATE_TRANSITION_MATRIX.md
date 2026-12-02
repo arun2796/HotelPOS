@@ -98,7 +98,8 @@ Free=1, Occupied=2, AwaitingBill=3, Cleaning=4, Reserved=5, PaidSeated=6 (Phase 
 | PaidSeated / Free / Reserved | Cleaning | `MarkCleaning` | group departed with `Floor.CleaningRequired` | refused while Occupied/AwaitingBill |
 | Cleaning | Free | `MarkClean` | someone marks it clean | refused from any other status |
 | any not in use | Reserved | `Reserve` | reservation sync | refused while in use |
-| any | Free | `Release` | payment (today), order cancelled/moved, reservation released | Phase 4: payment moves to PaidSeated instead |
+| any | Free | `Release` | order cancelled, payment when `Floor.ReleaseChairsOn=Payment`, group departed (no cleaning), reservation released | payment with the default `Departure` mode moves to PaidSeated instead (Phase 4 T2) |
+| PaidSeated / Occupied | Free / Cleaning | `MarkDepartedAsync` | `POST api/orders/{id}/departed`, or the 60 s sweep after `Floor.PaidSeatedReleaseMinutes` | only the departing group's chairs; link released with reason Departed |
 
 ## 6. Table (`TableStatus` 1-8)
 
@@ -115,7 +116,7 @@ Available=1, Occupied=2, Ordering=3, Preparing=4, Ready=5, Billing=6, OutOfServi
 
 Derivation rule (Phase 3): most urgent across active groups, Ready > Billing > Preparing > Ordering > Occupied; no active group and no
 occupied/awaiting-bill chair -> Available; OutOfService is preserved; GuestCount = sum of active groups; `CurrentOrderId` = oldest active
-group (compat field that clients read).
+group (compat field that clients read). Phase 4 T2: a PaidSeated chair counts as in use (table stays Occupied); no group, nobody sitting and at least one Cleaning chair -> Cleaning.
 
 Group -> table status (`GroupState.TableStatus`): Draft -> Ordering; any ticket Ready while the order is in the kitchen band (not Served), or order Ready -> Ready; BillRequested/Billed -> Billing; Submitted/Accepted/Preparing -> Preparing; Served -> Occupied. Paid, Completed and Cancelled orders are not groups. Pinned by `TableOccupancyTests` (Domain, 16 cases) and `Floor.TableOccupancyTests` (Application, 6 end-to-end).
 

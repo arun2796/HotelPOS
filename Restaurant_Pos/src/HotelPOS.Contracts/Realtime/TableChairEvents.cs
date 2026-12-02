@@ -26,3 +26,13 @@ public sealed record TableJoinedEvent : RealtimeEvent
     public IReadOnlyList<string> TableCodes { get; init; } = Array.Empty<string>();
     public bool Joined { get; init; }
 }
+
+// A paid group left its table (Phase 4): only its own chairs were freed. For the staff floor screens; the kitchen does not need it.
+public sealed record GroupDepartedEvent : RealtimeEvent
+{
+    public int OrderId { get; init; }
+    public int TableId { get; init; }
+    public string TableCode { get; init; } = string.Empty;
+    public IReadOnlyList<int> ChairIds { get; init; } = Array.Empty<int>();
+    public IReadOnlyList<int> ChairNumbers { get; init; } = Array.Empty<int>();
+}

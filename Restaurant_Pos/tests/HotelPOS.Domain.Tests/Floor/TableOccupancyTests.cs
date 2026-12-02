@@ -143,4 +143,49 @@ public class TableOccupancyTests
 
         table.Invoking(t => t.EnsureCanTakeChairOrder()).Should().Throw<DomainException>().Which.Code.Should().Be(ErrorCodes.TableNotAvailable);
     }
+
+    // Phase 4 Task 2: a paid group that is still sitting keeps the table occupied; once everybody left and only
+    // chairs being wiped remain, the table shows Cleaning instead of Available.
+    [Fact]
+    public void NoActiveGroup_ButChairsBeingCleaned_TableShowsCleaning()
+    {
+        var table = NewTable();
+
+        TableOccupancy.Apply(table, Array.Empty<GroupState>(), occupiedChairCount: 0, Now, keepSeated: false, cleaningChairCount: 2);
+
+        table.Status.Should().Be(TableStatus.Cleaning);
+        table.GuestCount.Should().BeNull();
+        table.CurrentOrderId.Should().BeNull();
+    }
+
+    [Fact]
+    public void NoActiveGroup_NothingToClean_TableIsAvailable()
+    {
+        var table = NewTable();
+        TableOccupancy.Apply(table, Array.Empty<GroupState>(), 0, Now, false, cleaningChairCount: 1);
+
+        TableOccupancy.Apply(table, Array.Empty<GroupState>(), 0, Now, false, cleaningChairCount: 0);
+
+        table.Status.Should().Be(TableStatus.Available);
+    }
+
+    [Fact]
+    public void NoActiveGroup_PaidSeatedChairsStillInUse_TableStaysOccupiedEvenIfOthersAreBeingCleaned()
+    {
+        var table = NewTable();
+
+        TableOccupancy.Apply(table, Array.Empty<GroupState>(), occupiedChairCount: 2, Now, false, cleaningChairCount: 2);
+
+        table.Status.Should().Be(TableStatus.Occupied);
+    }
+
+    [Fact]
+    public void ActiveGroupPresent_CleaningChairsDoNotChangeTheStatus()
+    {
+        var table = NewTable();
+
+        TableOccupancy.Apply(table, new[] { Group(1, OrderStatus.Preparing) }, 1, Now, false, cleaningChairCount: 2);
+
+        table.Status.Should().Be(TableStatus.Preparing);
+    }
 }
