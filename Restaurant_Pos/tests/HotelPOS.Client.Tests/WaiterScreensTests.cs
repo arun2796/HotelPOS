@@ -11,6 +11,7 @@ using HotelPOS.Client.Tests.Support;
 using HotelPOS.Contracts.Admin;
 using HotelPOS.Contracts.Auth;
 using HotelPOS.Contracts.Common;
+using HotelPOS.Contracts.Drafts;
 using HotelPOS.Contracts.Enums;
 using HotelPOS.Contracts.Floor;
 using HotelPOS.Contracts.Kitchen;
@@ -111,6 +112,8 @@ public sealed partial class WaiterScreensTests : TestContext
         Services.AddSingleton<ShellState>();
         Services.AddSingleton<ToastService>();
     }
+
+    private string StoredDraftJson(HotelPOS.Contracts.Drafts.DraftKey key) => _storage.Items["hotelpos.draft2." + key.StorageId];
 
     private Task StopRealtimeAsync() => Services.GetRequiredService<WebRealtimeClient>().StopAsync();
 
@@ -550,7 +553,7 @@ public sealed partial class WaiterScreensTests : TestContext
         request.GuestCount.Should().Be(3);
         request.Submit.Should().BeTrue();
         request.Items.Should().ContainSingle().Which.MenuItemId.Should().Be(20);
-        _storage.Items.Keys.Should().NotContain(k => k.StartsWith("hotelpos.draft.", StringComparison.Ordinal), "a confirmed send removes the draft");
+        _storage.Items.Keys.Should().NotContain(k => k.StartsWith("hotelpos.draft", StringComparison.Ordinal), "a confirmed send removes the draft");
         await StopRealtimeAsync();
     }
 
@@ -568,7 +571,7 @@ public sealed partial class WaiterScreensTests : TestContext
         page.Find("[data-testid=cart-review]").Click();
         page.Find("[data-testid=order-notes]").Change("Birthday table");
 
-        var draft = JsonSerializer.Deserialize<WebDraft>(_storage.Items["hotelpos.draft.5"], PosJson.Options)!;
+        var draft = JsonSerializer.Deserialize<WebDraft>(StoredDraftJson(DraftKey.DineInNew(Me, 5)), PosJson.Options)!;
         draft.Notes.Should().Be("Birthday table");
         draft.Lines.Should().ContainSingle();
 
@@ -992,7 +995,7 @@ public sealed partial class WaiterScreensTests : TestContext
         var sent = JsonSerializer.Deserialize<CreateOrderRequest>(handler.Bodies[index], PosJson.Options)!;
         sent.BillLetter.Should().Be("A", "the stored request is replayed, not rebuilt from the changed table");
         sent.ChairNumbers.Should().Equal(1, 2);
-        _storage.Items.Keys.Should().NotContain(k => k.StartsWith("hotelpos.draft.", StringComparison.Ordinal), "the confirmed send frees the slot");
+        _storage.Items.Keys.Should().NotContain(k => k.StartsWith("hotelpos.draft", StringComparison.Ordinal), "the confirmed send frees the slot");
         await StopRealtimeAsync();
     }
 
@@ -1021,7 +1024,7 @@ public sealed partial class WaiterScreensTests : TestContext
         await page.InvokeAsync(() => page.Find("[data-testid=cart-review]").Click());
 
         await page.InvokeAsync(() => page.Find("[data-testid=send]").Click());
-        JsonSerializer.Deserialize<WebDraft>(_storage.Items["hotelpos.draft.5"], PosJson.Options)!.PendingKey
+        JsonSerializer.Deserialize<WebDraft>(StoredDraftJson(DraftKey.DineInAppend(Me, 5, 1)), PosJson.Options)!.PendingKey
             .Should().BeNull("a rolled-back send spent its key; keeping it would make a changed retry look like a reused key");
         await page.InvokeAsync(() => page.Find("[data-testid=send]").Click());
 
@@ -1065,7 +1068,7 @@ public sealed partial class WaiterScreensTests : TestContext
         await page.InvokeAsync(() => page.Find("[data-testid=send]").Click());
 
         Services.GetRequiredService<ToastService>().Items.Should().Contain(t => t.Text.Contains("T05-C3") && t.Text.Contains("just taken"));
-        JsonSerializer.Deserialize<WebDraft>(_storage.Items["hotelpos.draft.5"], PosJson.Options)!.Lines.Should().NotBeEmpty("the cart is kept");
+        JsonSerializer.Deserialize<WebDraft>(StoredDraftJson(DraftKey.DineInAppend(Me, 5, 1)), PosJson.Options)!.Lines.Should().NotBeEmpty("the cart is kept");
         await StopRealtimeAsync();
     }
 
@@ -1100,7 +1103,10 @@ public sealed partial class WaiterScreensTests : TestContext
         await page.InvokeAsync(() => page.Find("button.item-card").Click());
         await page.InvokeAsync(() => page.Find("[data-testid=options-confirm]").Click());
 
-        _storage.Items["hotelpos.draft.5"].Should().Be(seeded, "the unconfirmed send keeps its draft and its key");
+        var kept = JsonSerializer.Deserialize<WebDraft>(StoredDraftJson(DraftKey.DineInNew(Me, 5)), PosJson.Options)!;
+        kept.PendingKey.Should().Be(key, "the unconfirmed send keeps its draft and its key");
+        kept.PendingRequest.Should().Be(JsonSerializer.Serialize(stored, PosJson.Options));
+        kept.Lines.Should().ContainSingle().Which.MenuItemId.Should().Be(20);
         await StopRealtimeAsync();
     }
 

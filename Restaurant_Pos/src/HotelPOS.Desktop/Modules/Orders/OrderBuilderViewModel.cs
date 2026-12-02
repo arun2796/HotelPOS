@@ -17,6 +17,7 @@ using HotelPOS.Desktop.Services.Auth;
 using HotelPOS.Desktop.Services.Configuration;
 using HotelPOS.Desktop.Services.Menu;
 using HotelPOS.Desktop.Services.Navigation;
+using HotelPOS.Contracts.Drafts;
 using HotelPOS.Desktop.Services.Orders;
 using HotelPOS.Desktop.Services.Ui;
 
@@ -29,7 +30,8 @@ public sealed record OrderBuilderContext(
     int GuestCount,
     int? OrderId = null,
     int? OrderNumber = null,
-    OrderType OrderType = OrderType.DineIn);
+    OrderType OrderType = OrderType.DineIn,
+    Guid? DraftId = null);
 
 public sealed partial class MenuTileViewModel : ObservableObject
 {
@@ -108,6 +110,9 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
     private bool _chairsCustomized;
     private bool _settingChairs;
     private Guid? _pendingKey;
+    // Which unsent draft this screen is (DRF-001/004/007): a takeaway or delivery draft is found again by DraftId, a new one gets its own.
+    private Guid _localId = Guid.NewGuid();
+    private bool _justRestored;
     private bool _slotBusyWarned;
     private string _currency = string.Empty;
     // Nothing is saved until the stored draft has been restored, or opening the page would overwrite it.
@@ -180,6 +185,18 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Title), nameof(IsDelivery), nameof(IsTakeaway), nameof(IsDineIn), nameof(CanChangeGuests), nameof(BillOnSend), nameof(SendText), nameof(IsPackedOrder), nameof(ShowParcelControls), nameof(ShowForTable))]
     private OrderType _orderType = OrderType.DineIn;
+
+    // A draft moved from the pre-Phase 6 format: "Recovered draft - check before sending" until the waiter changes the items or sends.
+    [ObservableProperty]
+    private bool _draftNeedsReview;
+
+    private int DraftUserId => _session?.User?.Id ?? 0;
+
+    private DraftKey CurrentDraftKey =>
+        _context.OrderId is { } orderId ? DraftKey.DineInAppend(DraftUserId, _context.TableId, orderId)
+        : OrderType == OrderType.Takeaway ? DraftKey.Takeaway(DraftUserId, _localId)
+        : OrderType == OrderType.Delivery ? DraftKey.Delivery(DraftUserId, _localId)
+        : DraftKey.DineInNew(DraftUserId, _context.TableId ?? 0);
 
     [ObservableProperty]
     private string _customerName = string.Empty;
@@ -480,6 +497,7 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
         {
             _context = context;
             OrderType = context.OrderType;
+            _localId = context.DraftId ?? Guid.NewGuid();
         }
 
         GuestCount = Math.Max(1, _context.GuestCount);
@@ -617,6 +635,15 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
     partial void OnSelectedCategoryChanged(MenuCategoryDto? value) => ShowItems();
 
     partial void OnSearchTextChanged(string value) => ShowItems();
+
+    // The customer of a takeaway or delivery is part of the draft (RT-010).
+    partial void OnCustomerNameChanged(string value) => SaveLocalDraft();
+
+    partial void OnCustomerPhoneChanged(string value) => SaveLocalDraft();
+
+    partial void OnDeliveryAddressChanged(string value) => SaveLocalDraft();
+
+    partial void OnDeliveryNotesChanged(string value) => SaveLocalDraft();
 
     partial void OnGuestCountChanged(int value)
     {
@@ -961,8 +988,7 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
                     RecordOrdered();
                 }
 
-                var draftKey = _context.TableId ?? (OrderType == OrderType.Delivery ? -2 : -1);
-                _drafts.TryDelete(draftKey, resolvedKey);
+                _drafts.TryDelete(CurrentDraftKey, resolvedKey);
                 var order = outcome.Data!;
                 _notifications.Success(submit
                     ? IsAppendMode ? $"Added items sent for order #{order.OrderNumber}." : $"Order #{order.OrderNumber} sent to the kitchen."
@@ -1091,13 +1117,22 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
         _restoring = true;
         try
         {
+            DraftNeedsReview = false;
             Cart.Clear();
-            var draftKey = _context.TableId ?? (OrderType == OrderType.Delivery ? -2 : -1);
-            var local = _drafts.Load(draftKey);
+            var local = _drafts.Load(CurrentDraftKey);
             if (local is not null && local.Mode == _context.Mode && local.OrderId == _context.OrderId)
             {
                 GuestCount = Math.Max(1, local.GuestCount);
                 _pendingKey = local.PendingKey;
+                DraftNeedsReview = local.NeedsReview;
+                if (OrderType != OrderType.DineIn)
+                {
+                    CustomerName = local.CustomerName ?? string.Empty;
+                    CustomerPhone = local.CustomerPhone ?? string.Empty;
+                    DeliveryAddress = local.DeliveryAddress ?? string.Empty;
+                    DeliveryNotes = local.DeliveryNotes ?? string.Empty;
+                }
+
                 foreach (var line in local.Lines)
                 {
                     Cart.Add(new CartItemViewModel(line));
@@ -1149,7 +1184,10 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
             _restoring = false;
         }
 
+        // The restore itself is not the waiter changing the items: a recovered draft keeps its "check before sending" mark.
+        _justRestored = true;
         OnCartChanged();
+        _justRestored = false;
     }
 
     private void OnCartChanged()
@@ -1165,6 +1203,11 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
         OnPropertyChanged(nameof(SummaryText));
         OnPropertyChanged(nameof(IsCartEmpty));
         RefreshSeatOwners();
+        if (!_restoring && !_justRestored)
+        {
+            DraftNeedsReview = false;
+        }
+
         SaveLocalDraft();
     }
 
@@ -1179,8 +1222,8 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
     // spentKey: this screen's own pending key, just refused definitively; it frees the slot for new work.
     private void SaveLocalDraft(Guid? spentKey = null)
     {
-        var draftKey = _context.TableId ?? (OrderType == OrderType.Delivery ? -2 : -1);
-        if (_restoring || draftKey == 0)
+        var draftKey = CurrentDraftKey;
+        if (_restoring || draftKey is { Kind: DraftKind.DineInNew, TableId: null or 0 })
         {
             return;
         }
@@ -1190,7 +1233,14 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
             : _drafts.TrySave(
                 new LocalDraft
                 {
-                    TableId = draftKey,
+                    Key = draftKey,
+                    OrderType = OrderType,
+                    CustomerName = CustomerName,
+                    CustomerPhone = CustomerPhone,
+                    DeliveryAddress = DeliveryAddress,
+                    DeliveryNotes = DeliveryNotes,
+                    NeedsReview = DraftNeedsReview,
+                    TableId = draftKey.TableId ?? 0,
                     TableCode = _context.TableCode,
                     Mode = _context.Mode,
                     OrderId = _context.OrderId,
