@@ -2134,6 +2134,9 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                     b.Property<int?>("CreatedBy")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("MergedFromOrderId")
+                        .HasColumnType("integer");
+
                     b.Property<int>("OrderId")
                         .HasColumnType("integer");
 
@@ -2857,6 +2860,27 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("CK_Orders_Status", "\"Status\" IN (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11)");
                         });
+                });
+
+            modelBuilder.Entity("HotelPOS.Domain.Orders.OrderBatchKey", b =>
+                {
+                    b.Property<Guid>("IdempotencyKey")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("BatchNumber")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp(3) with time zone");
+
+                    b.Property<int>("OrderId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("IdempotencyKey");
+
+                    b.HasIndex("OrderId");
+
+                    b.ToTable("OrderBatchKeys", (string)null);
                 });
 
             modelBuilder.Entity("HotelPOS.Domain.Orders.OrderChair", b =>
@@ -3584,6 +3608,15 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Table");
+                });
+
+            modelBuilder.Entity("HotelPOS.Domain.Orders.OrderBatchKey", b =>
+                {
+                    b.HasOne("HotelPOS.Domain.Orders.Order", null)
+                        .WithMany()
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("HotelPOS.Domain.Orders.OrderChair", b =>

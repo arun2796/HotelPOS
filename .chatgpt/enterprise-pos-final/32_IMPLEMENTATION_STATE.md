@@ -4,9 +4,9 @@
 |---|---|
 | Branch | `feature/enterprise-restaurant-pos-final` (from `main` 6e770eb; not pushed) |
 | Last verified checkpoint | Phase 0–2 complete (audit + plans), 2026-12-02 |
-| Next action | Execute `plans/P02B_P0_CONTAINMENT.md` Task 3 (owner: one task at a time, confirm before the next) |
+| Next action | Execute `plans/P02B_P0_CONTAINMENT.md` Task 4 (owner: one task at a time, confirm before the next) |
 | Code changes so far | 2B-T1 payment filters `!= Voided`; 2B-T2 `CloseOnSettle` Ready-only, `BillWorkflow.SettleAsync` closes order only when no live ticket, `KitchenSync.Recompute(..., closeSettledOrder)` + `AutoCloseEnabledAsync` |
-| Migrations added | none (next: Phase37_OrderBatchKeys) |
+| Migrations added | Phase37_OrderBatchKeys (OrderBatchKeys table + backfill from Orders.LastAppendKey; KitchenOrders.MergedFromOrderId) — next: Phase38_KitchenPickupKind |
 | Last full test run | 1917 passed / 0 failed / 2 skipped @ 6e770eb (`evidence/phase0-test-summary.txt`) |
 | Blockers | none for 2B–6. Hardware gates (devices, thermal printer, clean VM, multi-terminal Wi-Fi) remain NOT VERIFIED. |
 | Owner questions pending | BD-10/11/15 (CA confirmation), BD-17 (Android cashier scope), installer/APK builds (Phase 21), JWT key rotation (SEC-010) |
@@ -24,3 +24,10 @@
   order Completed / no pending tickets): `BillingTests.Refund_WithApproval_*` and `ReportTests.Dashboard_*` now cook
   and serve first; assertions unchanged. (3) Known follow-up: a Paid dine-in order with a live ticket still frees its
   chairs/table at payment — Phase 4 (PaidSeated) changes that.
+- 2026-12-02 — 2B Task 3 done. Rulings: (1) key reused on a *different* order answers `DUPLICATE` (409) — the plan only
+  said "conflict"; cost if wrong: a client that wrongly reuses a key sees an error instead of a silent replay.
+  (2) `OrderBatchKey` is not a `BaseEntity` (key is the PK, no audit columns) and rows are never purged — one 40-byte row
+  per append. (3) `KitchenOrders.MergedFromOrderId` added in this migration with the property but unused until Task 4.
+  (4) Backfill SQL ran against empty tables in the test DB (syntax verified); not exercised with data — verify on a
+  copy of a real DB in Phase 21 migration verification. (5) Lookup-by-key endpoint (`GET api/orders/by-key/{key}`) is
+  built in Task 6 on top of OrderBatchKeys.

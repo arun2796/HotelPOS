@@ -15,7 +15,7 @@ collapse to 6 distinct defects. Phase column = plan in 30.
 | ID | Sev | Title | Phase | Status |
 |---|---|---|---|---|
 | FLR-001 | P0 | Multi-group table opens group A's order as "the table's order" | 2B | Open |
-| ORD-001 | P0 | Append retried after a later append runs twice (single LastAppendKey) | 2B | Open |
+| ORD-001 | P0 | Append retried after a later append runs twice (single LastAppendKey) | 2B | Fixed (2B-T3) |
 | DRF-002 | P0 | Another builder on the same slot destroys an uncertain send's draft + key | 2B | Open |
 | KIT-001 | P0 | Merge orders cancels in-flight tickets while items stay billable (= FLR-007, ORD-005) | 2B | Open |
 | BIL-001 | P0 | Settling a bill force-completes unprepared tickets (= KIT-002) | 2B | Fixed (2B-T2) |

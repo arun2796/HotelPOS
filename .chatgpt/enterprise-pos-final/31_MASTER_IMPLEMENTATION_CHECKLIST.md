@@ -19,7 +19,7 @@ Tick only with evidence (commit id + test name or evidence file). `[~]` = in pro
 ## Phase 2B — P0 containment (`plans/P02B_P0_CONTAINMENT.md`)
 - [x] T1 Full refunds counted once (SHF-001, RPT-001) — tests ExpectedCash_AfterAFullCashRefund_StillMatchesTheDrawer, PaymentsReport_AfterAFullRefund_ShowsTheSaleTheRefundAndZeroNet; Cash+Reports classes 53/53
 - [x] T2 Payment never completes unprepared tickets (BIL-001, KIT-002) — tests CloseOnSettle_* (Domain), SettlingATakeawayBeforeItIsCooked_*, SettlingADineInWithReadyFood_* (Application); Billing+Kitchen+Cash 64/64, Orders+Floor+Reports+Print 126/127→fixed test premise, Api 269/269
-- [ ] T3 Durable per-append keys (ORD-001)
+- [x] T3 Durable per-append keys (ORD-001) — tests AppendRetriedAfterALaterAppendCommitted_*, AppendKey_ReusedOnAnotherOrder_*; Orders+Stock 44/44, Api 269/269, Domain 456/456; migration Phase37_OrderBatchKeys
 - [ ] T4 Merge keeps kitchen state, refuses drafts (KIT-001, ORD-004/005, STK-003)
 - [ ] T5 Multi-group table never opens group A by default (FLR-001)
 - [ ] T6 Uncertain sends survive; identical retry body (DRF-002, RT-001, ORD-002)

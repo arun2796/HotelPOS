@@ -42,6 +42,7 @@ internal sealed class AppendOrderItemsHandler : ICommandHandler<AppendOrderItems
     private readonly TicketFactory _tickets;
     private readonly KitchenSync _kitchen;
     private readonly OrderStock _stock;
+    private readonly IClock _clock;
 
     public AppendOrderItemsHandler(
         IAppDbContext db,
@@ -52,9 +53,11 @@ internal sealed class AppendOrderItemsHandler : ICommandHandler<AppendOrderItems
         OrderItemFactory itemFactory,
         TicketFactory tickets,
         KitchenSync kitchen,
-        OrderStock stock)
+        OrderStock stock,
+        IClock clock)
     {
         _stock = stock;
+        _clock = clock;
         _db = db;
         _audit = audit;
         _afterCommit = afterCommit;
@@ -75,10 +78,24 @@ internal sealed class AppendOrderItemsHandler : ICommandHandler<AppendOrderItems
         }
 
         // The same request again, after its first attempt committed without the client hearing back: the batch is
-        // already with the kitchen, so answer with the order as it is instead of appending it a second time.
-        if (command.IdempotencyKey is { } key && order!.WasAppendedWith(key))
+        // already with the kitchen, so answer with the order as it is instead of appending it a second time. Every
+        // key is remembered (OrderBatchKeys), not only the latest, so an older append retried after a newer one is
+        // recognised too (ORD-001). LastAppendKey still answers for rows written before that table existed.
+        if (command.IdempotencyKey is { } key)
         {
-            return await _orders.GetAsync(order.Id, cancellationToken);
+            var known = await _db.OrderBatchKeys.AsNoTracking()
+                .Where(k => k.IdempotencyKey == key)
+                .Select(k => (int?)k.OrderId)
+                .FirstOrDefaultAsync(cancellationToken);
+            if (known is { } knownOrderId && knownOrderId != order!.Id)
+            {
+                return AppErrors.Duplicate("This request key was already used for a different order.");
+            }
+
+            if (known is not null || order!.WasAppendedWith(key))
+            {
+                return await _orders.GetAsync(order!.Id, cancellationToken);
+            }
         }
 
         if (order!.LockedByUserId is { } lockerId
@@ -115,6 +132,13 @@ internal sealed class AppendOrderItemsHandler : ICommandHandler<AppendOrderItems
 
         var batch = order.AppendBatch(items.Value);
         order.RecordAppendKey(command.IdempotencyKey);
+        if (command.IdempotencyKey is { } appendKey)
+        {
+            // Same transaction as the batch: the key is committed with it or not at all; a concurrent duplicate
+            // collides on the primary key and is answered as a conflict.
+            _db.OrderBatchKeys.Add(new OrderBatchKey(appendKey, order.Id, batch, _clock.UtcNow));
+        }
+
         _db.Entry(order).State = EntityState.Modified;
         var existing = await _kitchen.LoadTicketsAsync(order.Id, cancellationToken);
         var created = await _tickets.CreateAsync(order, batch, cancellationToken);

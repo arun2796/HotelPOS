@@ -177,6 +177,48 @@ public class OrderTests : DatabaseTestBase
         next.Value.Items.Select(i => i.BatchNumber).Should().Equal(1, 2, 3);
     }
 
+    // ORD-001: A commits, B commits, A is retried (lost response, restart, expired middleware record): A must not run twice.
+    [Fact]
+    public async Task AppendRetriedAfterALaterAppendCommitted_DoesNotCreateAThirdBatch_OrTakeStockOrKotTwice()
+    {
+        var s = await SetupAsync();
+        await AsWaiterAsync(s.WaiterA);
+        var track = await SendAsAdminAsync(new SetMenuItemStockCommand(s.Naan, new SetStockRequest { Mode = StockTrackingMode.Exact, Quantity = 20 }));
+        track.IsSuccess.Should().BeTrue(track.Error?.Message);
+        await AsWaiterAsync(s.WaiterA);
+        var order = await CreateAsync(s, submit: true, Line(s.Naan, 1));
+        var (keyA, keyB) = (Guid.NewGuid(), Guid.NewGuid());
+
+        (await SendAsync(new AppendOrderItemsCommand(order.Id, new AppendOrderItemsRequest { Items = new[] { Line(s.Naan, 2) } }, keyA))).IsSuccess.Should().BeTrue();
+        (await SendAsync(new AppendOrderItemsCommand(order.Id, new AppendOrderItemsRequest { Items = new[] { Line(s.Naan, 3) } }, keyB))).IsSuccess.Should().BeTrue();
+        Realtime.Reset();
+        var retryA = await SendAsync(new AppendOrderItemsCommand(order.Id, new AppendOrderItemsRequest { Items = new[] { Line(s.Naan, 2) } }, keyA));
+
+        retryA.IsSuccess.Should().BeTrue(retryA.Error?.Message);
+        retryA.Value.Items.Select(i => i.BatchNumber).Should().Equal(1, 2, 3);
+        (await QueryAsync(db => db.KitchenOrders.CountAsync(k => k.OrderId == order.Id))).Should().Be(3, "one ticket per committed batch");
+        (await QueryAsync(db => db.MenuItems.Where(m => m.Id == s.Naan).Select(m => m.StockRemaining).SingleAsync())).Should().Be(14, "20 - 1 - 2 - 3, the retry took nothing");
+        Realtime.Events.Should().NotContain(e => e.EventName == HubEvents.KitchenTicketCreated);
+    }
+
+    [Fact]
+    public async Task AppendKey_ReusedOnAnotherOrder_IsRefused_AndAppendsNothing()
+    {
+        var s = await SetupAsync();
+        await AsWaiterAsync(s.WaiterA);
+        var first = await CreateAsync(s, submit: true, Line(s.Naan, 1));
+        var key = Guid.NewGuid();
+        (await SendAsync(new AppendOrderItemsCommand(first.Id, new AppendOrderItemsRequest { Items = new[] { Line(s.Naan, 1) } }, key))).IsSuccess.Should().BeTrue();
+        await SendAsync(new CancelOrderCommand(first.Id, new CancelOrderRequest { Reason = "Guests left" }));
+        var second = await CreateAsync(s, submit: true, Line(s.Naan, 1));
+
+        var reused = await SendAsync(new AppendOrderItemsCommand(second.Id, new AppendOrderItemsRequest { Items = new[] { Line(s.Naan, 1) } }, key));
+
+        reused.IsFailure.Should().BeTrue();
+        reused.Error!.Code.Should().Be(ErrorCodes.Duplicate);
+        (await QueryAsync(db => db.OrderItems.CountAsync(i => i.OrderId == second.Id))).Should().Be(1);
+    }
+
     [Fact]
     public async Task Append_CreatesTheNextBatch_ButNotOnceABillWasRequested()
     {

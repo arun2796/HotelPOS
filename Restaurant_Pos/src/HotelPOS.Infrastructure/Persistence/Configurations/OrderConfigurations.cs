@@ -114,3 +114,16 @@ internal sealed class OrderChairConfiguration : IEntityTypeConfiguration<OrderCh
             .OnDelete(DeleteBehavior.Cascade);
     }
 }
+
+internal sealed class OrderBatchKeyConfiguration : IEntityTypeConfiguration<OrderBatchKey>
+{
+    public void Configure(EntityTypeBuilder<OrderBatchKey> builder)
+    {
+        builder.ToTable("OrderBatchKeys");
+        // The key is the primary key: two requests with the same key can never both commit a batch.
+        builder.HasKey(k => k.IdempotencyKey);
+        builder.Property(k => k.IdempotencyKey).ValueGeneratedNever();
+        builder.HasIndex(k => k.OrderId);
+        builder.HasOne<Order>().WithMany().HasForeignKey(k => k.OrderId).OnDelete(DeleteBehavior.Cascade);
+    }
+}

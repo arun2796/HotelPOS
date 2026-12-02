@@ -54,6 +54,7 @@ public sealed class AppDbContext : DbContext, IAppDbContext
     public DbSet<Order> Orders => Set<Order>();
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
     public DbSet<OrderChair> OrderChairs => Set<OrderChair>();
+    public DbSet<OrderBatchKey> OrderBatchKeys => Set<OrderBatchKey>();
     public DbSet<KitchenOrder> KitchenOrders => Set<KitchenOrder>();
     public DbSet<KitchenOrderItem> KitchenOrderItems => Set<KitchenOrderItem>();
     public DbSet<Discount> Discounts => Set<Discount>();

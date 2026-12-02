@@ -45,6 +45,9 @@ public sealed class KitchenOrder : BaseEntity, IHasRowVersion
     }
 
     public int OrderId { get; private set; }
+
+    // The order this ticket came from when its order was merged into another one (the audit trail of a consolidation).
+    public int? MergedFromOrderId { get; private set; }
     public Order? Order { get; private set; }
     public string TicketNumber { get; private set; } = string.Empty;
     public int BatchNumber { get; private set; }

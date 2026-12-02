@@ -47,6 +47,7 @@ public interface IAppDbContext
     DbSet<Order> Orders { get; }
     DbSet<OrderItem> OrderItems { get; }
     DbSet<OrderChair> OrderChairs { get; }
+    DbSet<OrderBatchKey> OrderBatchKeys { get; }
     DbSet<KitchenOrder> KitchenOrders { get; }
     DbSet<KitchenOrderItem> KitchenOrderItems { get; }
     DbSet<Discount> Discounts { get; }
