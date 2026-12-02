@@ -181,3 +181,17 @@ touch the same files — it touches XAML/razor/css, business phases touch Domain
 - 21: Release builds; installer + signed APK **only with owner go-ahead**; migration from 6e770eb DB copy verified
   (backup → migrate → smoke); write 36.
 - 22: UAT checklist 35 with the owner on real hardware; 37 with separate Development / UAT / Production verdicts.
+
+## Owner directive 2026-12-03 — code-only mode for Phases 7–18
+
+The owner decided: from Phase 7 on, **write code only, no tests** (no new tests, no test runs per phase). All testing is done once at the
+end (Phases 19–20 become the test phases: write the missing tests, run the full five-project suite, fix what breaks, device + screenshot
+checks). Consequences, recorded honestly: Phases 7–18 are "code complete, unverified"; regressions in existing tests may appear only at
+Phase 19; the issue register marks rows **Coded (untested)**, never Fixed.
+
+Execution: phases run as **parallel agents, one git worktree each** (siblings of the repo, `../HotelPOS-p<N>`, branch `feature/p<N>-…`),
+followed by one integration agent that merges them in phase order, creates the EF migrations, builds, and consolidates the docs.
+Rules for phase agents: the solution must still **build** (compiling is not testing); **no EF migrations** (entity/config changes are
+listed in the phase notes; the integrator generates one migration per phase, named `Phase4x_<Topic>`); **no edits to shared docs**
+(03, 07, 28, 31, 32, 33, 39) — each phase writes `evidence/p<N>-notes.md` instead; existing tests may be left broken only if the note
+lists them.

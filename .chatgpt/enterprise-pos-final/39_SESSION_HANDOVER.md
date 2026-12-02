@@ -66,3 +66,7 @@ to main, build installers/APK, rotate secrets or touch production without the ow
 - `KitchenOrderStatus.Accepted` (2) is only a legacy persisted value: never produced, shown as Preparing, can be Ready/Cancelled/Preparing.
 - Foreground `until grep ...` loops are the allowed way to wait for a background test log; a foreground command is moved to the background after 3 minutes and notifies on completion.
 - Phase 38 backfill SQL and the Phase 37 one have only run on empty tables: verify both against a copy of a real database in Phase 21.
+
+## 2026-12-03 — code-only mode
+Owner directive (see 30 "Owner directive 2026-12-03"): Phases 7–18 are coded without tests by parallel agents in sibling worktrees, then
+merged by an integration agent; all testing happens in Phases 19–20. Phases 7–11 started together from commit after 18c5c57.
