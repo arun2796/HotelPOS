@@ -1,0 +1,56 @@
+# 31 Master Implementation Checklist
+
+Tick only with evidence (commit id + test name or evidence file). `[~]` = in progress, `[!]` = blocked (say why).
+
+## Phase 0 — Baseline
+- [x] Branch `feature/enterprise-restaurant-pos-final` from `main` 6e770eb (= origin/main)
+- [x] Solution build: OK, 0 errors, 5 warnings, 5 m 18 s — `evidence/phase0-build.log`
+- [x] Tests: Domain 451, Application 358, Api 269, Client 297, Desktop 542 (+2 skipped) = 1917 passed, 0 failed — `evidence/phase0-test-*.log`
+- [ ] Performance baseline harness + first numbers (Phase 16 baseline task, run right after 2B) — 24
+
+## Phase 1–2 — Audit and registers
+- [x] Area audits 09, 11 (+12), 14, 16, 17, 18, 21, 22, 05, 26 (read-only, file:line evidence)
+- [x] 03 master issue register (149 rows), 04 requirements, 38 decisions, 30 master plan
+- [x] P0s re-verified in source by planner
+- [ ] 06 module/screen inventory (from 21 + 22 inventories) — do in Phase 14/15 start
+- [ ] 07 state transition matrix — Phase 3 Task 1
+- [ ] 08 scenario matrix — skeleton exists; filled per phase, completed in Phase 19
+
+## Phase 2B — P0 containment (`plans/P02B_P0_CONTAINMENT.md`)
+- [ ] T1 Full refunds counted once (SHF-001, RPT-001)
+- [ ] T2 Payment never completes unprepared tickets (BIL-001, KIT-002)
+- [ ] T3 Durable per-append keys (ORD-001)
+- [ ] T4 Merge keeps kitchen state, refuses drafts (KIT-001, ORD-004/005, STK-003)
+- [ ] T5 Multi-group table never opens group A by default (FLR-001)
+- [ ] T6 Uncertain sends survive; identical retry body (DRF-002, RT-001, ORD-002)
+- [ ] T7 Phase gate
+
+## Phase 3 — State machines (`plans/P03_STATE_MACHINES.md`)
+- [ ] T1 07 matrix pinned by tests · [ ] T2 Accept = Preparing · [ ] T3 PickupKind · [ ] T4 TableOccupancy single writer · [ ] T5 Kitchen UI · [ ] T6 gate
+
+## Phase 4 — Tables/chairs (`plans/P04_TABLE_CHAIR.md`)
+- [ ] T1 schema · [ ] T2 paid ≠ departed · [ ] T3 seating concurrency · [ ] T4 chairs mandatory, SeatParty · [ ] T5 change/move chairs · [ ] T6 draft holds · [ ] T7 reservations · [ ] T8 privacy/history · [ ] T9 floor UI · [ ] T10 gate
+
+## Phase 5 — Merged tables (`plans/P05_MERGED_TABLES.md`)
+- [ ] T1 TableGroup · [ ] T2 rule set + legacy routes · [ ] T3 cross-table chairs/one order · [ ] T4 serving location + release · [ ] T5 consolidation preview · [ ] T6 map + no double count · [ ] T7 no equal-share order split · [ ] T8 gate
+
+## Phase 6 — Orders/drafts (`plans/P06_ORDERS_DRAFTS.md`)
+- [ ] T1 draft identity · [ ] T2 stale drafts · [ ] T3 pending sends · [ ] T4 append rules/withdraw/supplemental · [ ] T5 held orders · [ ] T6 workspace existing vs new · [ ] T7 concurrency · [ ] T8 gate
+
+## Phases 7–22 (write plan file at phase start from the brief in 30)
+- [ ] 7 Waiter workflow
+- [ ] 8 Kitchen/KOT/pickup/KOT printing
+- [ ] 9 Cashier workspace
+- [ ] 10 GST/payment/shift
+- [ ] 11 Menu/portions/stock
+- [ ] 12 Roles/security
+- [ ] 13 Design system
+- [ ] 14 Windows shell + screens
+- [ ] 15 Android responsive
+- [ ] 16 Performance (baseline + optimise) — 24, 25
+- [ ] 17 Realtime + recovery
+- [ ] 18 Reports + printing
+- [ ] 19 Scenario matrix + concurrency — 08, 34
+- [ ] 20 Regression + device + perf validation — 23, 33
+- [ ] 21 Release builds / installer / APK (owner go-ahead needed) — 36
+- [ ] 22 UAT + final readiness — 35, 37

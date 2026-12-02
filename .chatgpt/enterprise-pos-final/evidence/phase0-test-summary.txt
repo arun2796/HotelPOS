@@ -1,0 +1,5 @@
+﻿Domain exit=0 sec=9
+Application exit=0 sec=401
+Api exit=0 sec=131
+Client exit=0 sec=110
+Desktop exit=0 sec=123

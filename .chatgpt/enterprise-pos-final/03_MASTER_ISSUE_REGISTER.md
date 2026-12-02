@@ -1,0 +1,172 @@
+# 03 Master Issue Register
+
+Source audits (2026-12-02, read-only, `main` @ 6e770eb): 09 floor · 11 orders/drafts · 14 kitchen/print · 16 billing ·
+17 shift/reports · 18 stock · 21 desktop shell · 22 Android · 05 roles · 26 realtime/security. Each ID's full entry
+(evidence file:line, reproduction, root cause, fix, verification) is in the source doc. Every P0 was re-checked in
+source by the planner (MergeOrders.cs:111-118, TableDetailsPage.razor:686, ShiftSteps.cs:94 + Bill.cs:440,
+Order.cs:91-101).
+
+Severity: **P0** money/data corruption or wrong customer · **P1** core workflow broken / auth bypass · **P2** degraded or
+edge · **P3** polish. Status: Open → Fixed (commit) → Verified (test/evidence). Duplicates point to the primary ID.
+
+**Totals:** 149 rows — P0 7, P1 38, P2 67, P3 37. Some rows restate another ID (marked "→" or "(= …)"); the P0s
+collapse to 6 distinct defects. Phase column = plan in 30.
+
+| ID | Sev | Title | Phase | Status |
+|---|---|---|---|---|
+| FLR-001 | P0 | Multi-group table opens group A's order as "the table's order" | 2B | Open |
+| ORD-001 | P0 | Append retried after a later append runs twice (single LastAppendKey) | 2B | Open |
+| DRF-002 | P0 | Another builder on the same slot destroys an uncertain send's draft + key | 2B | Open |
+| KIT-001 | P0 | Merge orders cancels in-flight tickets while items stay billable (= FLR-007, ORD-005) | 2B | Open |
+| BIL-001 | P0 | Settling a bill force-completes unprepared tickets (= KIT-002) | 2B | Open |
+| SHF-001 | P0 | Fully refunded payment drops out while its refund still subtracts (= RPT-001, PAY report) | 2B | Open |
+| RPT-001 | P0 | Payments report/day-end wrong after a full refund → SHF-001 | 2B | Open |
+| RT-001 | P1 | Android lost-response send duplicated after reopening the builder | 2B | Open |
+| ORD-002 | P1 | Android keeps key after 409; server replays stored 409 forever | 2B | Open |
+| ORD-004 | P1 | Merge accepts Draft orders → double deduction / unbilled KOT (= STK-003) | 2B | Open |
+| ORD-005 | P1 | Merge cancels source tickets, rewrites batch numbers → KIT-001 | 2B | Open |
+| STK-003 | P1 | Merge into held draft then submit deducts twice → ORD-004 | 2B | Open |
+| KIT-002 | P1 | → BIL-001 | 2B | Open |
+| FLR-007 | P1 | MergeOrders destroys kitchen state, no preview (preview part → Phase 5) | 2B/5 | Open |
+| KIT-004 | P1 | No real Picked/handover model; Completed conflates pickup, bulk serve, settle | 3 | Open |
+| KIT-009 | P3 | Legacy intermediate state/buttons; pickup button shown to rejected roles | 3 | Open |
+| FLR-013 | P2 | Table status + guest count driven by one pointer order | 3 | Open |
+| FLR-002 | P1 | Occupancy without chair allocation (desktop, Occupy, reservation seat) | 4 | Open |
+| FLR-003 | P1 | MoveOrder within same table orphans a chair | 4 | Open |
+| FLR-004 | P1 | Payment = departure; no paid-still-seated, no cleaning | 4 | Open |
+| FLR-008 | P1 | Move/Merge/Split bypass ownership, edit lock, row version | 4 | Open |
+| FLR-010 | P2 | Seating two groups on one table at once → false conflict | 4 | Open |
+| FLR-011 | P2 | No command to release/change individual chairs | 4 | Open |
+| FLR-012 | P2 | Abandoned drafts hold chairs and bill letters forever | 4 | Open |
+| FLR-017 | P2 | Server lets a new group take Reserved/Cleaning chairs | 4 | Open |
+| FLR-018 | P2 | Reservation integrity: chair holds, seating, capacity, overlap race | 4 | Open |
+| FLR-019 | P2 | Waitlist "seat" is bookkeeping only | 4 | Open |
+| FLR-020 | P2 | OrderItem.ChairId never validated | 4 | Open |
+| FLR-022 | P3 | DB chair-conflict message does not name the chair | 4 | Open |
+| FLR-024 | P3 | Reducing table capacity deletes allocation history | 4 | Open |
+| FLR-025 | P3 | Group A's order id broadcast to every terminal | 4 | Open |
+| FLR-005 | P1 | Chair resolution scoped to one table; joined companions' chairs unusable | 5 | Open |
+| FLR-006 | P1 | JoinTables groups never released at settle/cancel | 5 | Open |
+| FLR-009 | P1 | Equal-share order split rewrites real items (tax/report wrong) (+ STK-011) | 5 | Open |
+| FLR-014 | P2 | Concurrent merge/join can create a cycle | 5 | Open |
+| FLR-015 | P2 | Three overlapping merge workflows with divergent rules | 5 | Open |
+| FLR-016 | P2 | MoveOrder leaves merged companions on an empty primary | 5 | Open |
+| FLR-021 | P2 | Join/merge ignores reservations on the companion | 5 | Open |
+| FLR-023 | P3 | Migration backfill risks (partly UNCONFIRMED) | 5 | Open |
+| DRF-001 | P1 | One draft slot per table + one shared takeaway + one shared delivery | 6 | Open |
+| DRF-003 | P1 | Android cannot resume/edit/send a server-held draft (= ORD-003) | 6 | Open |
+| ORD-003 | P1 | Android sends server drafts through Append; server refuses | 6 | Open |
+| DRF-004 | P2 | Drafts not scoped to signed-in user; survive sign-out | 6 | Open |
+| DRF-005 | P2 | Stale draft restored for the next party at the same table | 6 | Open |
+| DRF-006 | P2 | Pending-uncertain sends shown as "unsent" | 6 | Open |
+| DRF-007 | P3 | Table route saves draft under one id, loads under another | 6 | Open |
+| ORD-007 | P2 | No qty reduction / modifier / note correction after submit (AmendOrderItemCommand) | 8 | Open |
+| ORD-008 | P2 | No supplemental bill / withdraw path for append after bill request or payment | 6 | Open |
+| ORD-009 | P3 | `/orders/{id}/submit` not [Idempotent] | 6 | Open |
+| ORD-010 | P3 | Append loser gets generic conflict; cart must be resent by hand | 6 | Open |
+| RT-002 | P2 | Android hold and send share one pending key | 6 | Open |
+| RT-010 | P3 | Android drafts lose order type/delivery details (→ DRF-001) | 6 | Open |
+| SEC-004 | P2 | Order edit lock enforced only on append | 6 | Open |
+| KIT-003 | P1 | `/orders/{id}/serve` bypasses pickup authz (Admin/Cashier, all tickets) | 8 | Open |
+| SEC-005 | P2 | Any waiter can pick up any waiter's ticket | 8 | Open |
+| KIT-005 | P2 | Recall: single tap, no reason/authz, waiter not told | 8 | Open |
+| KIT-006 | P2 | Amendments = whole-line cancel only; prepared/wasted not modelled | 8 | Open |
+| KIT-007 | P2 | Monitoring boards not live for Manager/Admin; Android no poll (= RT-005) | 8 | Open |
+| RT-005 | P2 | Android kitchen board has no safety-net reload → KIT-007 | 8 | Open |
+| KIT-008 | P2 | KDS card missing required fields; uncollected ready food never escalated | 8 | Open |
+| KIT-010 | P3 | KOT header rebuilt from live data (not immutable) | 8 | Open |
+| ORD-006 | P1 | Cancellation never prints a cancellation slip; original ticket mutated (= PRN-005) | 8 | Open |
+| PRN-005 | P2 | Cancellations/amendments never print at station → ORD-006 | 8 | Open |
+| PRN-001 | P1 | KOT auto-print depends on live SignalR; offline kitchen never prints; double print | 8 | Open |
+| PRN-002 | P1 | Failed first print consumes copy 1 → real first copy says DUPLICATE | 8 | Open |
+| RT-008 | P3 | Station-bound kitchen screens get all stations after reconnect | 8 | Open |
+| BIL-009 | P2 | No "no-kitchen" items | 9 | Open |
+| BIL-010 | P1 | Android has no cashier workspace (scope per BD-17) | 9 | Open |
+| BIL-011 | P2 | Cashier workspace missing destinations; overlapping nav | 9 | Open |
+| BIL-012 | P2 | Combined billing impossible once any bill is requested | 9 | Open |
+| PAY-004 | P2 | "Payment successful — receipt not printed" not first-class | 9 | Open |
+| BIL-002 | P1 | Partly paid bill cannot be corrected/voided/refunded | 10 | Open |
+| BIL-003 | P2 | Reopening an invoiced bill needs no reason | 10 | Open |
+| BIL-004 | P1 | Split moves whole lines only; parts can drift from payable | 10 | Open |
+| BIL-005 | P2 | One bill discount; predefined discounts bypass cashier cap | 10 | Open |
+| BIL-006 | P2 | Invoice never shows IGST; GSTR-1 does | 10 | Open |
+| BIL-007 | P2 | Seller identity + HSN read live, not snapshotted (= RPT-006) | 10 | Open |
+| BIL-008 | P3 | Invoice period uses server local time + calendar year | 10 | Open |
+| PAY-001 | P1 | Non-cash payments need no shift, carry no shift id (= SHF-003) | 10 | Open |
+| PAY-002 | P1 | Cash goes to device's shift whoever is signed in (= SHF-002) | 10 | Open |
+| PAY-003 | P2 | Manual UPI/card indistinguishable from verified gateway | 10 | Open |
+| PAY-005 | P3 | Non-cash reconciliation hard-codes UPI and CARD | 10 | Open |
+| SHF-002 | P1 | → PAY-002 | 10 | Open |
+| SHF-003 | P1 | → PAY-001 | 10 | Open |
+| SHF-004 | P1 | Closed (Z) shift reports recomputed live | 10 | Open |
+| SHF-005 | P1 | Refund after day-end needs day reopen; refunds rewrite sale day | 10 | Open |
+| SHF-006 | P2 | Cash movements / non-till collections not idempotent | 10 | Open |
+| SHF-007 | P2 | Variance and reopen leave no adjustment record | 10 | Open |
+| SHF-008 | P3 | Close/handover ignore bills the cashier still handles | 10 | Open |
+| STK-001 | P1 | Cancelling an order restocks cooked/served food | 11 | Open |
+| STK-002 | P1 | Cancelling an item restocks while ticket Preparing | 11 | Open |
+| STK-006 | P1 | Import "blank tax uses default" — no default → 0% GST | 11 | Open |
+| STK-004 | P2 | Sold-out switch and stock count share one flag | 11 | Open |
+| STK-005 | P2 | Import undo deletes ledger rows, overwrites live count | 11 | Open |
+| STK-007 | P2 | Re-import with stock columns resets live counts mid-service | 11 | Open |
+| STK-008 | P3 | Tracking-off writes no ledger row | 11 | Open |
+| STK-009 | P3 | Non-deterministic reservation order (deadlock), stale approx ledger, first shortage only | 11 | Open |
+| STK-010 | P3 | Docs contradict code/template | 11 | Open |
+| STK-011 | P3 | Equal-split share lines carry real MenuItemId → phantom restock (→ FLR-009) | 5 | Open |
+| STK-012 | P3 | Menu export / template round-trip missing; no image/subcategory columns | 11 | Open |
+| SEC-001 | P1 | Device identity client-asserted + optional → revocation/licence bypass | 12 | Open |
+| SEC-002 | P2 | Permission revocation takes ≤60 min; hub groups never re-evaluated | 12 | Open |
+| SEC-003 | P2 | ~30 endpoints + all realtime audiences use role names | 12 | Open |
+| SEC-006 | P3 | Approval tokens unbound; anonymous approval endpoint → manager lockout | 12 | Open |
+| SEC-007 | P3 | Admin passes every policy by role | 12 | Open |
+| SEC-008 | P3 | No server-provided action capabilities | 12 | Open |
+| SEC-010 | P2 | `.tokcache.json` in history (expired tokens; rotation needs owner OK) | 12 | Open |
+| SEC-011 | P3 | Android cleartext + user CAs trusted (document LAN exception / tighten) | 12 | Open |
+| SEC-012 | P3 | CI dependency scan covers only Api + Client.Shared | 12 | Open |
+| SEC-013 | P3 | Android release keystore password handling | 21 | Open |
+| UIX-012 | P3 | Status tokens incomplete; two pairs indistinguishable | 13 | Open |
+| UIX-006 | P3 | Nav focus state, fill-only active indicator, focus ring overlap | 13 | Open |
+| AND-008 | P3 | Reduced-motion coverage partial | 13 | Open |
+| UIX-001 | P1 | Window minimum 1024×680 exceeds effective screen at 125 %/200 % | 14 | Open |
+| UIX-002 | P2 | Sidebar never collapses; dead collapse code | 14 | Open |
+| UIX-003 | P2 | Connection/terminal/version shown 2–3×; duplicate bells | 14 | Open |
+| UIX-004 | P2 | Top bar lacks breadcrumb, business date, shift, quick actions | 14 | Open |
+| UIX-005 | P3 | Shell overlays not modal to whole window | 14 | Open |
+| UIX-007 | P2 | Admin nav flat 35 items; footer ~200 DIP | 14 | Open |
+| UIX-008 | P2 | Money/time columns left-aligned, sorted as strings | 14 | Open |
+| UIX-009 | P2 | Grids clip columns at 1024 | 14 | Open |
+| UIX-010 | P3 | Inconsistent loading/empty/error states | 14 | Open |
+| UIX-011 | P3 | Page headers hand-rolled on 30/40 pages | 14 | Open |
+| AND-001 | P2 | No nav rail on tablets; bottom bar stretched | 15 | Open |
+| AND-002 | P2 | Order builder single-column on tablets | 15 | Open |
+| AND-003 | P2 | Kitchen/waiter top bar overflow at 320/360 px | 15 | Open |
+| AND-004 | P2 | IME insets ignored under edge-to-edge (UNCONFIRMED) | 15 | Open |
+| AND-005 | P3 | px-only type; pinch zoom disabled (UNCONFIRMED) | 15 | Open |
+| AND-006 | P3 | Role/multi-role coverage of Android shell | 15 | Open |
+| AND-007 | P3 | Hardware Back ignores open sheets | 15 | Open |
+| RT-003 | P2 | Desktop table map full reload per event; drop-if-busy without trailing refresh | 17 | Open |
+| RT-004 | P2 | Android pages: concurrent reloads, last-response-wins | 17 | Open |
+| RT-006 | P2 | No gap detection for dropped events | 17 | Open |
+| RT-007 | P2 | Desktop reconnect refresh skips non-IRefreshable pages (order builder) | 17 | Open |
+| RT-009 | P3 | Reconnected multicast awaits only last handler | 17 | Open |
+| RPT-002 | P1 | Sales vs collections use different clocks | 18 | Open |
+| RPT-003 | P1 | GST return dates invoices by settlement; omits unpaid invoices | 18 | Open |
+| RPT-004 | P2 | Cancellations report drops takeaway/delivery; misstates value | 18 | Open |
+| RPT-005 | P2 | Floor performance "Orders" not limited to window | 18 | Open |
+| RPT-006 | P2 | Historical documents read live master data → BIL-007 | 10 | Open |
+| RPT-007 | P2 | No outstanding/receivables report | 18 | Open |
+| RPT-008 | P2 | Day-end mixes shift business day and payment window | 18 | Open |
+| RPT-009 | P3 | Waiter AOV mixes gross and split parts | 18 | Open |
+| RPT-010 | P2 | Receipt business date / invoice period ignore cut-off | 18 | Open |
+| PRN-003 | P2 | One serial print queue per terminal; dead printer delays all | 18 | Open |
+| PRN-004 | P2 | "Printed" = bytes accepted; no printer status | 18 | Open |
+| PRN-006 | P2 | No cash drawer support | 18 | Open |
+| PRN-007 | P2 | Print failure state volatile; Android "Printed" when PDF opens | 18 | Open |
+| PRN-008 | P3 | Printer routing + duplicate-request gaps | 18 | Open |
+
+## Requirement gaps without a defect ID (features to build)
+Tracked as checklist items in 31: WT2 waiter dashboard sections (My Tables by ownership, pending pickups, held,
+drafts); MT3 joined-table floor visuals; MT5 per-item serving location; AO2 ordering workspace "existing vs new"
+panel; CA1/CA3 cashier destinations + three-panel layout; KT2 KDS fields; PS2 till vouchers/handover UI; RP1 chair
+occupancy, table turnover, wastage, outstanding reports; PF1 performance baseline harness; SC1 scenario matrix +
+full-day simulation; UX9 semantic states Cleaning / Partially paid / Out of service.

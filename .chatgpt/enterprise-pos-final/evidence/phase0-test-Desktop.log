@@ -1,0 +1,4 @@
+﻿Test run for C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\bin\Debug\net10.0-windows\HotelPOS.Desktop.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:   542, Skipped:     2, Total:   544, Duration: 1 m 57 s - HotelPOS.Desktop.Tests.dll (net10.0)
