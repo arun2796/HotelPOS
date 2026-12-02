@@ -24,7 +24,7 @@ public sealed class AssignOrderChairsRequestValidator : AbstractValidator<Assign
 {
     public AssignOrderChairsRequestValidator()
     {
-        RuleFor(x => x).Must(x => x.ChairIds.Count > 0 || x.ChairNumbers.Count > 0)
+        RuleFor(x => x).Must(x => x.ChairIds.Count > 0 || x.ChairNumbers.Count > 0 || x.ChairRefs.Count > 0)
             .WithMessage("Select at least one chair.");
     }
 }
@@ -83,7 +83,7 @@ internal sealed class AssignOrderChairsHandler : ICommandHandler<AssignOrderChai
         }
 
         var waiterName = await _orders.WaiterNameAsync(order.WaiterId, cancellationToken);
-        var occupy = await _chairs.ResolveAndOccupyAsync(order, table, command.Input.ChairIds, command.Input.ChairNumbers, waiterName, cancellationToken);
+        var occupy = await _chairs.ResolveAndOccupyAsync(order, table, command.Input.ChairIds, command.Input.ChairNumbers, waiterName, cancellationToken, chairRefs: command.Input.ChairRefs);
         if (occupy.IsFailure)
         {
             return occupy.Error!;
@@ -105,7 +105,7 @@ internal sealed class AssignOrderChairsHandler : ICommandHandler<AssignOrderChai
         catch (DbUpdateException)
         {
             _db.ChangeTracker.Clear();
-            return await _chairs.ConflictAfterRaceAsync(tableId, command.Input.ChairIds, command.Input.ChairNumbers, cancellationToken);
+            return await _chairs.ConflictAfterRaceAsync(tableId, command.Input.ChairIds.Concat(occupy.Value.Select(c => c.Id)).Distinct().ToList(), command.Input.ChairNumbers, cancellationToken);
         }
 
         _afterCommit.Enqueue(() => _tableEvents.PublishStatusAsync(table, order.OrderNumber));

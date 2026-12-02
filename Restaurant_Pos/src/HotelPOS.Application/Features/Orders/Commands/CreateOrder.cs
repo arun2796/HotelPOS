@@ -10,6 +10,7 @@ using HotelPOS.Contracts.Floor;
 using HotelPOS.Contracts.Orders;
 using HotelPOS.Contracts.Security;
 using HotelPOS.Domain.Floor;
+using HotelPOS.Domain.Common;
 using HotelPOS.Domain.Kitchen;
 using HotelPOS.Domain.Orders;
 using Microsoft.EntityFrameworkCore;
@@ -64,6 +65,7 @@ internal sealed class CreateOrderHandler : ICommandHandler<CreateOrderCommand, O
     private readonly ChairLifecycle _chairs;
     private readonly OrderStock _stock;
     private readonly TableOccupancyService _occupancy;
+    private readonly TableGroups _groups;
 
     public CreateOrderHandler(
         IAppDbContext db,
@@ -78,9 +80,11 @@ internal sealed class CreateOrderHandler : ICommandHandler<CreateOrderCommand, O
         TableEvents tableEvents,
         ChairLifecycle chairs,
         OrderStock stock,
-        TableOccupancyService occupancy)
+        TableOccupancyService occupancy,
+        TableGroups groups)
     {
         _stock = stock;
+        _groups = groups;
         _occupancy = occupancy;
         _db = db;
         _audit = audit;
@@ -112,8 +116,9 @@ internal sealed class CreateOrderHandler : ICommandHandler<CreateOrderCommand, O
 
         Table? table = null;
         string? normalizedBillLetter = BillLetterHelper.Normalize(request.BillLetter);
-        var hasChairSelection = request.ChairIds.Count > 0 || request.ChairNumbers.Count > 0;
+        var hasChairSelection = request.ChairIds.Count > 0 || request.ChairNumbers.Count > 0 || request.ChairRefs.Count > 0;
         var allocatedChairIds = new List<int>();
+        TableGroup? group = null;
         if (request.OrderType == OrderType.DineIn)
         {
             // Seat one group at a time per table (TC5, FLR-010): wait for any group being seated right now, then read the table and its chairs.
@@ -126,6 +131,32 @@ internal sealed class CreateOrderHandler : ICommandHandler<CreateOrderCommand, O
             if (table is null)
             {
                 return AppErrors.Validation("tableId", "The selected table does not exist.");
+            }
+
+            // Joined tables (MT2): the order of the party lives on the primary table. A joined table never starts an order of its own,
+            // and the primary never starts a second one while the party is there.
+            group = await _groups.FindByMemberAsync(table.Id, cancellationToken);
+            if (group is not null)
+            {
+                if (group.PrimaryTableId != table.Id)
+                {
+                    var ownOrder = await _db.Orders.AsNoTracking().AnyAsync(o => o.TableId == table.Id
+                        && o.Status != OrderStatus.Paid && o.Status != OrderStatus.Completed && o.Status != OrderStatus.Cancelled, cancellationToken);
+                    if (ownOrder)
+                    {
+                        return new AppError(Contracts.Common.ErrorCodes.TableGroupHasSeparateOrder,
+                            $"Table {table.Code} has an order of its own besides the one of the joined tables. Combine the orders first.");
+                    }
+
+                    var partySummary = group.PrimaryOrderId is { } partyId ? await _orders.SummaryAsync(partyId, cancellationToken) : null;
+                    return AppErrors.TableNotAvailable(table.Code, (object?)partySummary ?? TableMapping.ToDto(table));
+                }
+
+                if (group.PrimaryOrder is { } party
+                    && (OrderStateMachine.IsActive(party.Status) || table.Chairs.Any(c => c.Status == ChairStatus.PaidSeated)))
+                {
+                    return AppErrors.TableNotAvailable(table.Code, await _orders.SummaryAsync(party.Id, cancellationToken));
+                }
             }
 
             if (normalizedBillLetter is not null)
@@ -200,7 +231,9 @@ internal sealed class CreateOrderHandler : ICommandHandler<CreateOrderCommand, O
             if (!hasChairSelection)
             {
                 // No chairs named: the group gets guest-count free chairs, or the order is refused (FLR-002).
-                var allocation = _chairs.AllocateFreeChairs(table, request.GuestCount, atLeastOne: seats > table.Capacity);
+                var allocation = group is not null && group.ActiveMembers.Count() > 1
+                    ? _chairs.AllocateGroupChairs(group.ActiveMembers.OrderBy(m => m.IsPrimary ? 0 : 1).ThenBy(m => m.TableId).Select(m => m.Table!).ToList(), request.GuestCount)
+                    : _chairs.AllocateFreeChairs(table, request.GuestCount, atLeastOne: seats > table.Capacity);
                 if (allocation.IsFailure)
                 {
                     return allocation.Error!;
@@ -251,7 +284,7 @@ internal sealed class CreateOrderHandler : ICommandHandler<CreateOrderCommand, O
             if (hasChairSelection)
             {
                 var waiterName = await _orders.WaiterNameAsync(_orders.UserId, cancellationToken);
-                var occupyResult = await _chairs.ResolveAndOccupyAsync(order, table, request.ChairIds, request.ChairNumbers, waiterName, cancellationToken, request.ReservationId);
+                var occupyResult = await _chairs.ResolveAndOccupyAsync(order, table, request.ChairIds, request.ChairNumbers, waiterName, cancellationToken, request.ReservationId, request.ChairRefs);
                 if (occupyResult.IsFailure)
                 {
                     return occupyResult.Error!;
@@ -289,6 +322,18 @@ internal sealed class CreateOrderHandler : ICommandHandler<CreateOrderCommand, O
             return wrongChair;
         }
 
+        if (group is not null)
+        {
+            try
+            {
+                group.AttachOrder(order);
+            }
+            catch (DomainException ex)
+            {
+                return TableGroups.ToError(ex);
+            }
+        }
+
         _db.Orders.Add(order);
         if (table != null)
         {
@@ -307,7 +352,7 @@ internal sealed class CreateOrderHandler : ICommandHandler<CreateOrderCommand, O
         catch (DbUpdateException ex) when (ex.InnerException?.Message.Contains("IX_OrderChairs_ChairId_Active", StringComparison.OrdinalIgnoreCase) == true)
         {
             _db.ChangeTracker.Clear();
-            return await _chairs.ConflictAfterRaceAsync(request.TableId ?? 0, request.ChairIds, request.ChairNumbers, cancellationToken);
+            return await _chairs.ConflictAfterRaceAsync(request.TableId ?? 0, request.ChairIds.Concat(itemChairScope).Distinct().ToList(), request.ChairNumbers, cancellationToken);
         }
         catch (DbUpdateException ex) when (ex.InnerException?.Message.Contains("IX_Orders_TableId_BillLetter_Active", StringComparison.OrdinalIgnoreCase) == true)
         {

@@ -311,9 +311,15 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
             }
 
             var own = ShowReleaseChair ? Order!.Chairs.Where(c => c.IsActive).Select(c => c.ChairId).ToHashSet() : new HashSet<int>();
-            return table.Chairs.OrderBy(c => c.Number).Select(c =>
+            // The party of joined tables sits on all of them: every table's chairs, named by table once there are two (MT3, MT4).
+            var companions = table.HasCompanions
+                ? (_mergeCandidates?.Invoke() ?? Array.Empty<TableTileViewModel>()).Where(t => t.MergedIntoTableId == table.Id).OrderBy(t => t.Code, StringComparer.OrdinalIgnoreCase).ToList()
+                : new List<TableTileViewModel>();
+            var qualify = companions.Count > 0;
+            var chairs = table.Chairs.OrderBy(c => c.Number).Concat(companions.SelectMany(t => t.Chairs.OrderBy(c => c.Number)));
+            return chairs.Select(c =>
             {
-                var label = $"C{c.Number}";
+                var label = qualify ? c.Label : $"C{c.Number}";
                 var caption = string.IsNullOrWhiteSpace(c.BillLetter) ? label : $"{label} · Bill {c.BillLetter}";
                 return new ChairChipViewModel(c.Id, label, ChairDto.StatusLabel(c.Status), ChairDto.StatusIcon(c.Status), c.BillLetter, caption, c.ActiveOrderId, own.Contains(c.Id), c);
             }).ToList();

@@ -128,6 +128,14 @@ public class SeatGroupProductionApiTests : IClassFixture<ApiFactory>
         // lower the guest count, then the second table can go back
         var current = (await GetJsonAsync<OrderDetailDto>(waiter, $"/api/orders/{order.Id}"));
         (await Put(waiter, $"/api/orders/{order.Id}", new UpdateOrderRequest { GuestCount = 3, RowVersion = current.RowVersion })).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        // Phase 5: the six guests sit on chairs of both tables, so the second table only goes back once its guests got up (MT8).
+        var seatedOnCompanion = (await LookupAsync(waiter, "MH")).Chairs.Where(c => c.Status == ChairStatus.Occupied).Select(c => c.Id).ToList();
+        seatedOnCompanion.Should().NotBeEmpty("a party of six sits on both tables");
+        (await Post(waiter, $"/api/tables/{companion.Id}/unmerge", new { })).StatusCode.Should().NotBe(HttpStatusCode.OK, "guests still sit on its chairs");
+        var lowered = await GetJsonAsync<OrderDetailDto>(waiter, $"/api/orders/{order.Id}");
+        (await Post(waiter, $"/api/orders/{order.Id}/chairs/change", new ChangeOrderChairsRequest { RemoveChairIds = seatedOnCompanion, Reason = ChairReleaseReason.Left, RowVersion = lowered.RowVersion }))
+            .StatusCode.Should().Be(HttpStatusCode.OK);
         (await Post(waiter, $"/api/tables/{companion.Id}/unmerge", new { })).StatusCode.Should().Be(HttpStatusCode.OK);
 
         var freed = await LookupAsync(waiter, "MH");

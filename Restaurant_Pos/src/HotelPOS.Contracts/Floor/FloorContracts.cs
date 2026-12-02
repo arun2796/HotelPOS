@@ -49,6 +49,7 @@ public sealed record TableDto
     public int? MergedIntoTableId { get; init; }
     public string? MergedIntoTableCode { get; init; }
     public IReadOnlyList<string> MergedTableCodes { get; init; } = Array.Empty<string>();
+    public IReadOnlyList<int> MergedTableIds { get; init; } = Array.Empty<int>();
 
     // The seat codes of this table ("4A".."4D"), limited by its capacity.
     public IReadOnlyList<string> SeatCodes { get; init; } = Array.Empty<string>();

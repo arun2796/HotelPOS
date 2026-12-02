@@ -160,7 +160,8 @@ public sealed class TableGroup : BaseEntity, IHasRowVersion
             throw new DomainException("The group order belongs on its primary table.", ErrorCodes.ValidationError);
         }
 
-        if (PrimaryOrderId is { } existing && existing != order.Id)
+        // A cancelled or paid order of the group may be replaced by the next one; an order still being served may not.
+        if (PrimaryOrderId is { } existing && existing != order.Id && (PrimaryOrder is null || OrderStateMachine.IsActive(PrimaryOrder.Status)))
         {
             throw new DomainException("The group already has an order. Combine orders instead of opening another.", ErrorCodes.TableGroupHasSeparateOrder);
         }

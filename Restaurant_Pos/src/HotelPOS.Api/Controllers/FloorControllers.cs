@@ -153,6 +153,7 @@ public sealed class TablesController : ApiControllerBase
             Items = request.Items,
             ChairIds = request.ChairIds,
             ChairNumbers = request.ChairNumbers,
+            ChairRefs = request.ChairRefs,
             Submit = request.Submit,
         }, RequestIdempotencyKey);
         return FromResult(await Sender.Send(cmd, cancellationToken), StatusCodes.Status201Created,

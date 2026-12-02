@@ -74,7 +74,7 @@
         <span class="chair-legend-item chair-reserved">Reserved</span>
     </div>
 
-    <div class="chair-stage @ShapeClass @(IsSketchSixChair ? "sketch-6" : null)">
+    <div class="chair-stage @ShapeClass @(IsSketchSixChair ? "sketch-6" : null)" data-testid="@(IsGroup ? "chair-picker-block" : null)" data-table-code="@(IsGroup ? Table.Code : null)">
         @if (IsSketchSixChair)
         {
             <div class="chair-grid sketch-6" role="group" aria-label="Chairs for Table @Table.Code">
@@ -112,11 +112,35 @@
         }
     </div>
 
+    @foreach (var companion in Companions)
+    {
+        var companionChairs = companion.Chairs.OrderBy(c => c.Number).ToList();
+        <div class="chair-stage chair-block-companion shape-rectangle" data-testid="chair-picker-block" data-table-code="@companion.Code">
+            <div class="chair-picker-head">
+                <div>
+                    <span class="chair-picker-title">Table @companion.Code</span>
+                    <span class="muted small"> · joined with @Table.Code</span>
+                </div>
+                <span class="chip info num-tab" data-testid="chair-block-occupancy" data-table-code="@companion.Code">@companionChairs.Count(c => c.Status is ChairStatus.Occupied or ChairStatus.AwaitingBill or ChairStatus.PaidSeated)/@companionChairs.Count occupied</span>
+            </div>
+            <div class="chair-table-surface shape-rectangle" aria-hidden="true">
+                <b>Table @companion.Code</b>
+                <span class="muted small num-tab">@companionChairs.Count chairs</span>
+            </div>
+            <div class="chair-grid shape-rectangle" role="group" aria-label="Chairs for Table @companion.Code">
+                @foreach (var chair in companionChairs)
+                {
+                    @RenderChairButton(chair)
+                }
+            </div>
+        </div>
+    }
+
     @if (ShowStartOrder)
     {
-        var selectedChairs = EffectiveChairs
+        var selectedChairs = AllChairs
             .Where(c => SelectedSet.Contains(c.Id) && (c.Status == ChairStatus.Free || (AllowSelectingReserved && c.Status == ChairStatus.Reserved)))
-            .OrderBy(c => c.Number)
+            .OrderBy(c => c.TableId == Table.Id ? 0 : 1).ThenBy(c => c.TableId).ThenBy(c => c.Number)
             .ToList();
         <div class="chair-picker-actions">
             @if (selectedChairs.Count > 0 && !string.IsNullOrWhiteSpace(EffectiveSelectedLetter))
@@ -126,7 +150,7 @@
                         data-testid="lock-chairs-btn"
                         disabled="@Busy"
                         @onclick="() => HandleLockChairsAsync(EffectiveSelectedLetter!, selectedChairs)">
-                    Lock chairs @string.Join(", ", selectedChairs.Select(c => c.Number)) - Bill @EffectiveSelectedLetter - Table @Table.Code
+                    Lock chairs @string.Join(", ", selectedChairs.Select(c => IsGroup ? c.Label : c.Number.ToString())) - Bill @EffectiveSelectedLetter - Table @Table.Code
                 </button>
             }
             else if (selectedChairs.Count > 0)
@@ -166,6 +190,9 @@
 
     [Parameter] public bool Busy { get; set; }
 
+    // The tables joined to Table (Phase 5): one block each, with chairs named by table (T02-C1). Empty for a table on its own.
+    [Parameter] public IReadOnlyList<TableDto> Companions { get; set; } = Array.Empty<TableDto>();
+
     [Parameter] public EventCallback<ChairDto> OnChairClicked { get; set; }
 
     [Parameter] public EventCallback<BillLetterDto> OnBillLetterOpened { get; set; }
@@ -173,6 +200,11 @@
     [Parameter] public EventCallback<(string BillLetter, IReadOnlyList<ChairDto> Chairs)> OnLockChairs { get; set; }
 
     [Parameter] public EventCallback<IReadOnlyList<ChairDto>> OnStartOrder { get; set; }
+
+    private bool IsGroup => Companions.Count > 0;
+
+    private IReadOnlyList<ChairDto> AllChairs =>
+        Companions.Count == 0 ? EffectiveChairs : EffectiveChairs.Concat(Companions.SelectMany(t => t.Chairs.OrderBy(c => c.Number))).ToList();
 
     private HashSet<int> SelectedSet => SelectedChairIds as HashSet<int> ?? SelectedChairIds.ToHashSet();
 
@@ -249,7 +281,7 @@
                 aria-pressed="@((isSelected || isOwnOrderChair) ? "true" : "false")"
                 aria-label="@AriaLabelFor(c)"
                 @onclick="() => HandleClickAsync(c, isOwnOrderChair)">
-            <span class="chair-number num-tab">C@(c.Number)</span>
+            <span class="chair-number num-tab" data-testid="chair-number">@(IsGroup ? c.Label : $"C{c.Number}")</span>
             @if (isLockedOther && c.ActiveOrderNumber is null)
             {
                 <span class="chair-status-label"><Icon Name="lock" Size="11" /> @ChairDto.StatusLabel(c.Status)</span>
@@ -328,7 +360,7 @@
                 next.Remove(chair.Id);
             }
 
-            await SelectedChairIdsChanged.InvokeAsync(EffectiveChairs.Where(c => next.Contains(c.Id)).Select(c => c.Id).ToList());
+            await SelectedChairIdsChanged.InvokeAsync(AllChairs.Where(c => next.Contains(c.Id)).Select(c => c.Id).ToList());
         }
 
         if (OnChairClicked.HasDelegate)

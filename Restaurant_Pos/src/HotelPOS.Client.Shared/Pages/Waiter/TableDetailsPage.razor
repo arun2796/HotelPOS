@@ -114,6 +114,7 @@ else
     {
         <div style="margin-top:10px" data-testid="table-chair-section">
             <ChairPicker Table="table"
+                         Companions="_companions"
                          SelectedChairIds="_selectedChairIds"
                          SelectedChairIdsChanged="OnChairsChanged"
                          @bind-SelectedBillLetter="_selectedBillLetter"
@@ -495,6 +496,7 @@ else
     private int _guests = 2;
     private string? _selectedBillLetter;
     private readonly List<int> _selectedChairIds = new();
+    private IReadOnlyList<TableDto> _companions = Array.Empty<TableDto>();
 
     private bool CanOpenAnyBill => Auth.IsInRole(Roles.Cashier) || Auth.IsInRole(Roles.Manager) || Auth.IsInRole(Roles.Admin) || Auth.Has(Permissions.OrdersEditAny);
 
@@ -503,6 +505,22 @@ else
         _selectedChairIds.Clear();
         _selectedChairIds.AddRange(ids);
         return Task.CompletedTask;
+    }
+
+    // The tables joined to this one, with their chairs, so the picker can draw one block per table (MT3, MT4).
+    private async Task<IReadOnlyList<TableDto>> LoadCompanionsAsync(TableDto table)
+    {
+        var list = new List<TableDto>();
+        foreach (var id in table.MergedTableIds)
+        {
+            var companion = await Api.GetTableAsync(id);
+            if (companion.Success && companion.Data is { } detail)
+            {
+                list.Add(detail.Table);
+            }
+        }
+
+        return list;
     }
 
     private async Task LockChairsAsync((string BillLetter, IReadOnlyList<ChairDto> Chairs) args)
@@ -519,7 +537,8 @@ else
             {
                 BillLetter = args.BillLetter,
                 ChairIds = args.Chairs.Select(c => c.Id).Where(id => id > 0).ToList(),
-                ChairNumbers = args.Chairs.Select(c => c.Number).OrderBy(n => n).ToList(),
+                // Bare numbers mean this table; once a chair of a joined table is chosen the ids name every chair.
+                ChairNumbers = args.Chairs.Any(c => c.TableId != table.Id) ? Array.Empty<int>() : args.Chairs.Select(c => c.Number).OrderBy(n => n).ToList(),
                 GuestCount = args.Chairs.Count,
                 Submit = false,
             };
@@ -528,7 +547,7 @@ else
             {
                 _selectedChairIds.Clear();
                 _selectedBillLetter = null;
-                Toasts.Success($"Locked chairs {string.Join(", ", req.ChairNumbers)} - Bill {args.BillLetter} - Table {table.Code}.");
+                Toasts.Success($"Locked chairs {string.Join(", ", args.Chairs.Select(c => args.Chairs.Any(x => x.TableId != table.Id) ? c.Label : c.Number.ToString()))} - Bill {args.BillLetter} - Table {table.Code}.");
                 Navigation.NavigateTo($"tables/{table.Id}/order/{created.Id}/add");
                 return;
             }
@@ -716,6 +735,7 @@ else
         }
 
         _detail = result.Data;
+        _companions = await LoadCompanionsAsync(_detail.Table);
         _error = null;
         _hasDraft = OrderId is null && await Drafts.LoadAsync(tableId) is not null;
         if (order is null && !_detail.Table.HasSeveralGroups && _detail.Table.CurrentOrderId is { } currentId)

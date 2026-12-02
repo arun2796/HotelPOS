@@ -45,7 +45,7 @@ collapse to 6 distinct defects. Phase column = plan in 30.
 | FLR-022 | P3 | DB chair-conflict message does not name the chair | 4 | Fixed (Phase 4 T3) |
 | FLR-024 | P3 | Reducing table capacity deletes allocation history | 4 | Fixed (Phase 4 T8) |
 | FLR-025 | P3 | Group A's order id broadcast to every terminal | 4 | Fixed (Phase 4 T8) |
-| FLR-005 | P1 | Chair resolution scoped to one table; joined companions' chairs unusable | 5 | Open |
+| FLR-005 | P1 | Chair resolution scoped to one table; joined companions chairs unusable | 5 | Fixed (5-T3) |
 | FLR-006 | P1 | JoinTables groups never released at settle/cancel | 5 | Open |
 | FLR-009 | P1 | Equal-share order split rewrites real items (tax/report wrong) (+ STK-011) | 5 | Open |
 | FLR-014 | P2 | Concurrent merge/join can create a cycle | 5 | Fixed (5-T1: unique open membership per table + TableGroup rules) |

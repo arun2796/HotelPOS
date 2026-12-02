@@ -93,6 +93,13 @@ internal sealed class GetTableMapHandler : IQueryHandler<GetTableMapQuery, Table
             .GroupBy(x => x.OrderId)
             .ToDictionary(g => g.Key, g => g.Select(x => x.ChairNumber).OrderBy(n => n).ToList());
 
+        // The shared order of every open group, by the primary table that carries it.
+        var partyOrderByPrimary = (await _db.TableGroups.AsNoTracking()
+                .Where(g => g.Status == HotelPOS.Contracts.Enums.TableGroupStatus.Active && g.PrimaryOrderId != null)
+                .Select(g => new { g.PrimaryTableId, g.PrimaryOrderId })
+                .ToListAsync(cancellationToken))
+            .ToDictionary(g => g.PrimaryTableId, g => g.PrimaryOrderId);
+
         var ordersByTable = activeOrders.GroupBy(x => x.TableId).ToDictionary(g => g.Key, g => (IReadOnlyCollection<ActiveTableOrderInfo>)g.ToList());
 
         var windowEnd = serverTime.AddMinutes(HotelPOS.Contracts.Reservations.ReservationLimits.ReservedSoonWindowMinutes);
@@ -163,6 +170,16 @@ internal sealed class GetTableMapHandler : IQueryHandler<GetTableMapQuery, Table
                         {
                             dto = dto with { CurrentOrderId = null, CurrentOrderNumber = null };
                         }
+
+                        // A joined table leads to the order of its party (MT2) under the same masking; the amount stays on the primary (no double counting).
+                        if (t.MergedIntoTableId is { } primaryId)
+                        {
+                            var partyOrderId = partyOrderByPrimary.GetValueOrDefault(primaryId) ?? tables.FirstOrDefault(p => p.Id == primaryId)?.CurrentOrderId;
+                            ActiveTableOrderInfo? party = null;
+                            var visible = partyOrderId is { } pid && orderInfoById.TryGetValue(pid, out party) && (isPrivileged || party!.WaiterId == viewerId);
+                            dto = dto with { CurrentOrderId = visible ? party!.Id : null, CurrentOrderNumber = visible ? party!.OrderNumber : null, RunningBillTotal = null };
+                        }
+
                         return dto;
                     })
                     .ToList(),

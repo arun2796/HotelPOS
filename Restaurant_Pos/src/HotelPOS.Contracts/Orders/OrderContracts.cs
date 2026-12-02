@@ -60,6 +60,9 @@ public sealed record CreateOrderRequest
     public IReadOnlyList<int> ChairIds { get; init; } = Array.Empty<int>();
     public IReadOnlyList<int> ChairNumbers { get; init; } = Array.Empty<int>();
 
+    // Chairs named by table (T02-C1) for a party on several joined tables (MT4); bare ChairNumbers mean the order table.
+    public IReadOnlyList<Floor.ChairRef> ChairRefs { get; init; } = Array.Empty<Floor.ChairRef>();
+
     // Set by the seating flow (SeatParty): the booking whose reserved chairs this group may take (FLR-017).
     public int? ReservationId { get; init; }
     public bool Submit { get; init; }
@@ -158,6 +161,9 @@ public sealed record OrderDetailDto
 
     public bool CanModify { get; init; }
     public IReadOnlyList<Floor.OrderChairDto> Chairs { get; init; } = Array.Empty<Floor.OrderChairDto>();
+
+    // The chairs of the order named by their table ("T01-C1", "T02-C6"): numbers alone are ambiguous once the order sits on joined tables.
+    public IReadOnlyList<string> ChairLabels { get; init; } = Array.Empty<string>();
     public string? LockedByWaiterName { get; init; }
     public string RowVersion { get; init; } = string.Empty;
 }

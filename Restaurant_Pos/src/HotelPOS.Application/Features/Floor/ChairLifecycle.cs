@@ -29,6 +29,8 @@ internal sealed class ChairLifecycle
         _tableEvents = tableEvents;
     }
 
+    // chairIds may name chairs of any table of the order group; chairNumbers (the old way) always mean the own table of the order; chairRefs
+    // ("T02", 1) name a chair by its table and may be any table of the group (MT4). A chair of a table outside the group is refused.
     public async Task<Result<List<Chair>>> ResolveAndOccupyAsync(
         Order order,
         Table table,
@@ -36,20 +38,32 @@ internal sealed class ChairLifecycle
         IReadOnlyCollection<int> chairNumbers,
         string? waiterName,
         CancellationToken cancellationToken,
-        int? reservationId = null)
+        int? reservationId = null,
+        IReadOnlyCollection<ChairRef>? chairRefs = null)
     {
-        if (chairIds.Count == 0 && chairNumbers.Count == 0)
+        chairRefs ??= Array.Empty<ChairRef>();
+        if (chairIds.Count == 0 && chairNumbers.Count == 0 && chairRefs.Count == 0)
         {
             return new List<Chair>();
         }
 
         // Idempotent inside the command's transaction: callers take it before they first read the table, so the chairs below are fresh.
+        // Only the table of the order is locked: joining and unjoining lock their tables in id order and never wait on a seating, so no deadlock.
         await _db.LockTableAsync(table.Id, cancellationToken);
 
+        // The tables a chair may come from: this one and the tables joined to it.
+        var codeByTable = new Dictionary<int, string> { [table.Id] = table.Code };
+        foreach (var member in await _db.Tables.AsNoTracking().Where(t => t.MergedIntoTableId == table.Id).Select(t => new { t.Id, t.Code }).ToListAsync(cancellationToken))
+        {
+            codeByTable[member.Id] = member.Code;
+        }
+
+        var scopeIds = codeByTable.Keys.ToList();
         var tableChairs = await _db.Chairs
-            .Where(c => c.TableId == table.Id && c.IsActive)
-            .OrderBy(c => c.Number)
+            .Where(c => scopeIds.Contains(c.TableId) && c.IsActive)
+            .OrderBy(c => c.TableId).ThenBy(c => c.Number)
             .ToListAsync(cancellationToken);
+        string CodeOf(Chair c) => codeByTable.GetValueOrDefault(c.TableId, table.Code);
 
         var selected = new List<Chair>();
         foreach (var id in chairIds.Distinct())
@@ -57,7 +71,9 @@ internal sealed class ChairLifecycle
             var found = tableChairs.FirstOrDefault(c => c.Id == id);
             if (found is null)
             {
-                return AppErrors.Validation("chairIds", $"Chair {id} does not belong to table {table.Code}.");
+                return AppErrors.Validation("chairIds", scopeIds.Count > 1
+                    ? $"Chair {id} does not belong to table {table.Code} or the tables joined to it."
+                    : $"Chair {id} does not belong to table {table.Code}.");
             }
             if (!selected.Contains(found))
             {
@@ -67,10 +83,29 @@ internal sealed class ChairLifecycle
 
         foreach (var num in chairNumbers.Distinct().OrderBy(n => n))
         {
-            var found = tableChairs.FirstOrDefault(c => c.Number == num);
+            var found = tableChairs.FirstOrDefault(c => c.TableId == table.Id && c.Number == num);
             if (found is null)
             {
                 return AppErrors.Validation("chairNumbers", $"Table {table.Code} does not have chair {num}.");
+            }
+            if (!selected.Contains(found))
+            {
+                selected.Add(found);
+            }
+        }
+
+        foreach (var reference in chairRefs.Distinct())
+        {
+            var owner = codeByTable.Where(kv => string.Equals(kv.Value, reference.TableCode?.Trim(), StringComparison.OrdinalIgnoreCase)).Select(kv => (int?)kv.Key).FirstOrDefault();
+            if (owner is null)
+            {
+                return AppErrors.Validation("chairRefs", $"Table {reference.TableCode} is not part of table {table.Code} or the tables joined to it.");
+            }
+
+            var found = tableChairs.FirstOrDefault(c => c.TableId == owner && c.Number == reference.ChairNumber);
+            if (found is null)
+            {
+                return AppErrors.Validation("chairRefs", $"Table {codeByTable[owner.Value]} does not have chair {reference.ChairNumber}.");
             }
             if (!selected.Contains(found))
             {
@@ -82,22 +117,22 @@ internal sealed class ChairLifecycle
         var cleaning = selected.FirstOrDefault(c => c.Status == ChairStatus.Cleaning);
         if (cleaning is not null)
         {
-            return AppErrors.BusinessRule($"Chair {ChairDto.LabelFor(table.Code, cleaning.Number)} is being cleaned. Choose another chair.");
+            return AppErrors.BusinessRule($"Chair {ChairDto.LabelFor(CodeOf(cleaning), cleaning.Number)} is being cleaned. Choose another chair.");
         }
 
         var reservedChairs = selected.Where(c => c.Status == ChairStatus.Reserved).ToList();
         if (reservedChairs.Count > 0)
         {
             var bookings = await _db.Reservations.AsNoTracking()
-                .Where(r => r.TableId == table.Id && (r.Status == ReservationStatus.Booked || r.Status == ReservationStatus.Seated))
+                .Where(r => scopeIds.Contains(r.TableId) && (r.Status == ReservationStatus.Booked || r.Status == ReservationStatus.Seated))
                 .ToListAsync(cancellationToken);
             foreach (var chair in reservedChairs)
             {
-                var holder = bookings.FirstOrDefault(r => r.GetChairNumbers().Contains(chair.Number));
+                var holder = bookings.FirstOrDefault(r => r.TableId == chair.TableId && r.GetChairNumbers().Contains(chair.Number));
                 if (holder is null || holder.Id != reservationId)
                 {
                     var who = holder is null ? string.Empty : $" for {holder.CustomerName}";
-                    return AppErrors.BusinessRule($"Chair {ChairDto.LabelFor(table.Code, chair.Number)} is reserved{who}. Choose another chair.");
+                    return AppErrors.BusinessRule($"Chair {ChairDto.LabelFor(CodeOf(chair), chair.Number)} is reserved{who}. Choose another chair.");
                 }
             }
         }
@@ -108,7 +143,7 @@ internal sealed class ChairLifecycle
             .Join(_db.Orders.AsNoTracking(), oc => oc.OrderId, o => o.Id, (oc, o) => new { oc.ChairId, o.BillLetter })
             .ToListAsync(cancellationToken);
 
-        // A chair that is in use without a group of its own (or one of this order's own links still unsaved) also blocks.
+        // A chair that is in use without a group of its own (or one of the own links of this order still unsaved) also blocks.
         var blockedByStatus = selected
             .Where(c => c.IsInUse && !_db.OrderChairs.Local.Any(oc => oc.ChairId == c.Id && oc.OrderId == order.Id && oc.IsActive))
             .Select(c => c.Id)
@@ -127,7 +162,7 @@ internal sealed class ChairLifecycle
         if (taken.Count > 0)
         {
             var held = activeLinks.FirstOrDefault()?.BillLetter;
-            return AppErrors.ChairConflict(ConflictOf(table.Code, selected.Where(c => taken.Contains(c.Id)), held));
+            return AppErrors.ChairConflict(ConflictOf(codeByTable, selected.Where(c => taken.Contains(c.Id)), held));
         }
 
         var now = _clock.UtcNow;
@@ -143,7 +178,14 @@ internal sealed class ChairLifecycle
             }
         }
 
-        _afterCommit.Enqueue(() => _tableEvents.PublishChairChangesAsync(selected, table.Code, order.Id, order.OrderNumber, waiterName, billLetter: order.BillLetter));
+        // One event per table, naming the table the chairs sit on.
+        foreach (var onTable in selected.GroupBy(c => c.TableId))
+        {
+            var chairsOnTable = onTable.ToList();
+            var code = codeByTable.GetValueOrDefault(onTable.Key, table.Code);
+            _afterCommit.Enqueue(() => _tableEvents.PublishChairChangesAsync(chairsOnTable, code, order.Id, order.OrderNumber, waiterName, billLetter: order.BillLetter));
+        }
+
         return selected;
     }
 
@@ -245,6 +287,26 @@ internal sealed class ChairLifecycle
         return free.Take(needed).Select(c => c.Id).ToList();
     }
 
+    // A party on joined tables takes the lowest free chairs of the primary table first, then of each joined table in turn, one per guest;
+    // fewer free chairs than guests is refused (MT1).
+    public Result<List<int>> AllocateGroupChairs(IReadOnlyList<Table> tablesInOrder, int guestCount)
+    {
+        var free = tablesInOrder
+            .SelectMany(t => t.Chairs.Where(c => c.IsActive && c.Status == ChairStatus.Free).OrderBy(c => c.Number))
+            .ToList();
+        if (tablesInOrder.All(t => t.Chairs.Count == 0))
+        {
+            return new List<int>();
+        }
+
+        if (free.Count < guestCount)
+        {
+            return AppErrors.NotEnoughChairs(string.Join("+", tablesInOrder.Select(t => t.Code)), free.Count, guestCount);
+        }
+
+        return free.Take(guestCount).Select(c => c.Id).ToList();
+    }
+
     // FLR-020: an item tagged with a chair must be tagged with one of its own order's chairs.
     public static AppError? ItemChairError(IEnumerable<int?> itemChairIds, IReadOnlyCollection<int> orderChairIds)
     {
@@ -264,14 +326,28 @@ internal sealed class ChairLifecycle
         };
     }
 
+    // The chairs of a group may sit on several tables: the labels carry each chair own table; TableCode is the first one (clients name all of them from the labels).
+    internal static ChairConflictDto ConflictOf(IReadOnlyDictionary<int, string> codeByTable, IEnumerable<Chair> chairs, string? heldByBillLetter)
+    {
+        var list = chairs.OrderBy(c => c.TableId).ThenBy(c => c.Number).ToList();
+        string CodeOf(Chair c) => codeByTable.GetValueOrDefault(c.TableId, string.Empty);
+        return new ChairConflictDto
+        {
+            TableCode = list.Count > 0 ? CodeOf(list[0]) : string.Empty,
+            ChairNumbers = list.Select(c => c.Number).ToList(),
+            ChairLabels = list.Select(c => ChairDto.LabelFor(CodeOf(c), c.Number)).ToList(),
+            HeldByBillLetter = heldByBillLetter,
+        };
+    }
+
     // A save failed on IX_OrderChairs_ChairId_Active (the real double-allocation guard) although the seating was checked:
     // read again who holds the chairs that were asked for, so the loser is told which one went (FLR-022). Call after the
     // change tracker was cleared.
     public async Task<AppError> ConflictAfterRaceAsync(int tableId, IReadOnlyCollection<int> chairIds, IReadOnlyCollection<int> chairNumbers, CancellationToken cancellationToken)
     {
         var tableCode = await _db.Tables.AsNoTracking().Where(t => t.Id == tableId).Select(t => t.Code).FirstOrDefaultAsync(cancellationToken) ?? string.Empty;
-        var requested = await _db.Chairs.AsNoTracking()
-            .Where(c => c.TableId == tableId && (chairIds.Contains(c.Id) || chairNumbers.Contains(c.Number)))
+        var requested = await _db.Chairs.AsNoTracking().Include(c => c.Table)
+            .Where(c => chairIds.Contains(c.Id) || (c.TableId == tableId && chairNumbers.Contains(c.Number)))
             .ToListAsync(cancellationToken);
         var requestedIds = requested.Select(c => c.Id).ToList();
         var holders = await _db.OrderChairs.AsNoTracking()
@@ -279,7 +355,30 @@ internal sealed class ChairLifecycle
             .Join(_db.Orders.AsNoTracking(), oc => oc.OrderId, o => o.Id, (oc, o) => new { oc.ChairId, o.BillLetter })
             .ToListAsync(cancellationToken);
         var taken = holders.Count == 0 ? requested : requested.Where(c => holders.Any(h => h.ChairId == c.Id)).ToList();
-        return AppErrors.ChairConflict(ConflictOf(tableCode, taken, holders.FirstOrDefault()?.BillLetter));
+        var codes = taken.Where(c => c.Table is not null).ToDictionary(c => c.TableId, c => c.Table!.Code);
+        codes.TryAdd(tableId, tableCode);
+        return AppErrors.ChairConflict(ConflictOf(codes, taken, holders.FirstOrDefault()?.BillLetter));
+    }
+
+    // One ChairStatusChanged per chair, naming the table the chair sits on (a joined group has chairs on several tables).
+    private async Task QueueChairEventsAsync(IReadOnlyCollection<Chair> chairs, Table table, CancellationToken cancellationToken, int? orderId = null, int? orderNumber = null, string? billLetter = null)
+    {
+        var codes = new Dictionary<int, string> { [table.Id] = table.Code };
+        var otherIds = chairs.Select(c => c.TableId).Where(id => id != table.Id).Distinct().ToList();
+        if (otherIds.Count > 0)
+        {
+            foreach (var other in await _db.Tables.AsNoTracking().Where(t => otherIds.Contains(t.Id)).Select(t => new { t.Id, t.Code }).ToListAsync(cancellationToken))
+            {
+                codes[other.Id] = other.Code;
+            }
+        }
+
+        foreach (var onTable in chairs.GroupBy(c => c.TableId))
+        {
+            var list = onTable.ToList();
+            var code = codes.GetValueOrDefault(onTable.Key, table.Code);
+            _afterCommit.Enqueue(() => _tableEvents.PublishChairChangesAsync(list, code, orderId, orderNumber, billLetter: billLetter));
+        }
     }
 
     public async Task MarkAwaitingBillAsync(Order order, Table? table, CancellationToken cancellationToken)
@@ -301,7 +400,7 @@ internal sealed class ChairLifecycle
 
         if (updated.Count > 0 && table is not null)
         {
-            _afterCommit.Enqueue(() => _tableEvents.PublishChairChangesAsync(updated, table.Code, order.Id, order.OrderNumber));
+            await QueueChairEventsAsync(updated, table, cancellationToken, order.Id, order.OrderNumber);
         }
     }
 
@@ -324,7 +423,7 @@ internal sealed class ChairLifecycle
 
         if (updated.Count > 0 && table is not null)
         {
-            _afterCommit.Enqueue(() => _tableEvents.PublishChairChangesAsync(updated, table.Code, order.Id, order.OrderNumber));
+            await QueueChairEventsAsync(updated, table, cancellationToken, order.Id, order.OrderNumber);
         }
     }
 
@@ -354,7 +453,7 @@ internal sealed class ChairLifecycle
 
         if (releasedChairs.Count > 0 && table is not null)
         {
-            _afterCommit.Enqueue(() => _tableEvents.PublishChairChangesAsync(releasedChairs, table.Code, billLetter: order.BillLetter));
+            await QueueChairEventsAsync(releasedChairs, table, cancellationToken, billLetter: order.BillLetter);
         }
     }
 
@@ -435,7 +534,7 @@ internal sealed class ChairLifecycle
         await RecomputeAndFreeCompanionsAsync(table, keepSeated: false, merges, cancellationToken);
         if (released.Count > 0)
         {
-            _afterCommit.Enqueue(() => _tableEvents.PublishChairChangesAsync(released, table.Code, billLetter: order.BillLetter));
+            await QueueChairEventsAsync(released, table, cancellationToken, billLetter: order.BillLetter);
         }
 
         return new ChairChange(taken, released);
@@ -467,7 +566,7 @@ internal sealed class ChairLifecycle
         if (table is not null)
         {
             await _occupancy.RecomputeAsync(table, cancellationToken);
-            _afterCommit.Enqueue(() => _tableEvents.PublishChairChangesAsync(updated, table.Code, billLetter: order.BillLetter));
+            await QueueChairEventsAsync(updated, table, cancellationToken, billLetter: order.BillLetter);
         }
     }
 
@@ -506,7 +605,7 @@ internal sealed class ChairLifecycle
         if (table is not null && left.Count > 0)
         {
             await RecomputeAndFreeCompanionsAsync(table, keepSeated: false, merges, cancellationToken);
-            _afterCommit.Enqueue(() => _tableEvents.PublishChairChangesAsync(left, table.Code, billLetter: order.BillLetter));
+            await QueueChairEventsAsync(left, table, cancellationToken, billLetter: order.BillLetter);
             _afterCommit.Enqueue(() => _tableEvents.PublishGroupDepartedAsync(order.Id, table, left));
         }
 
@@ -535,7 +634,7 @@ internal sealed class ChairLifecycle
         }
 
         await _occupancy.RecomputeAsync(table, cancellationToken);
-        _afterCommit.Enqueue(() => _tableEvents.PublishChairChangesAsync(chairs, table.Code));
+        await QueueChairEventsAsync(chairs, table, cancellationToken);
         return chairs;
     }
 

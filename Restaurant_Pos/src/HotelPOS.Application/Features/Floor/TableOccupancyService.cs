@@ -71,9 +71,16 @@ public sealed class TableOccupancyService
             }
         }
 
+        // The chairs of a primary table count with the chairs of the tables joined to it: the party sits on all of them (MT1).
+        var chairTableIds = new List<int> { tableId };
+        if (tableId != 0)
+        {
+            chairTableIds.AddRange(await _db.Tables.Where(t => t.MergedIntoTableId == tableId).Select(t => t.Id).ToListAsync(cancellationToken));
+        }
+
         var chairs = tableId == 0
             ? new List<Chair>()
-            : await _db.Chairs.Where(c => c.TableId == tableId).ToListAsync(cancellationToken);
+            : await _db.Chairs.Where(c => chairTableIds.Contains(c.TableId)).ToListAsync(cancellationToken);
         var groups = active
             .Select(o => new GroupState(o.Id, o.Status, o.GuestCount, o.CreatedAt == default ? now : o.CreatedAt, readyOrderIds.Contains(o.Id) && o.Id != 0, o))
             .ToList();

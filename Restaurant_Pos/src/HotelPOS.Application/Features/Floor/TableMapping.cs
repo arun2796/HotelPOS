@@ -36,6 +36,7 @@ internal static class TableMapping
         MergedIntoTableId = table.MergedIntoTableId,
         MergedIntoTableCode = table.MergedInto?.Code,
         MergedTableCodes = table.MergedTables.Select(t => t.Code).OrderBy(c => c, StringComparer.OrdinalIgnoreCase).ToList(),
+        MergedTableIds = table.MergedTables.OrderBy(t => t.Code, StringComparer.OrdinalIgnoreCase).Select(t => t.Id).ToList(),
         SeatCodes = TableSeats.CodesFor(table.Code, table.Capacity),
         UpcomingReservation = upcomingReservation,
         PosX = table.PosX,

@@ -37,7 +37,7 @@ internal sealed class TableGroups
     // Tracked, with its members and their tables, so a change to the group reaches the table rows too.
     public Task<TableGroup?> FindByPrimaryAsync(int primaryTableId, CancellationToken cancellationToken) =>
         _db.TableGroups
-            .Include(g => g.Members).ThenInclude(m => m.Table)
+            .Include(g => g.Members).ThenInclude(m => m.Table).ThenInclude(t => t!.Chairs)
             .Include(g => g.PrimaryTable)
             .Include(g => g.PrimaryOrder)
             .FirstOrDefaultAsync(g => g.PrimaryTableId == primaryTableId && g.Status == TableGroupStatus.Active, cancellationToken);
@@ -55,7 +55,7 @@ internal sealed class TableGroups
         }
 
         return await _db.TableGroups
-            .Include(g => g.Members).ThenInclude(m => m.Table)
+            .Include(g => g.Members).ThenInclude(m => m.Table).ThenInclude(t => t!.Chairs)
             .Include(g => g.PrimaryTable)
             .Include(g => g.PrimaryOrder)
             .FirstOrDefaultAsync(g => g.Id == groupId, cancellationToken);

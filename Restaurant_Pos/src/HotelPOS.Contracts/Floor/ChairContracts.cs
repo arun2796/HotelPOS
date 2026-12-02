@@ -69,6 +69,9 @@ public sealed record ChairDto
     };
 }
 
+// A chair named by its table, "T02" + 1 = T02-C1: the only unambiguous way to pick a chair once tables are joined (MT4).
+public sealed record ChairRef(string TableCode, int ChairNumber);
+
 public sealed record OrderChairDto
 {
     public int Id { get; init; }
@@ -124,6 +127,9 @@ public sealed record CreateTableOrderRequest
     public string? BillLetter { get; init; }
     public IReadOnlyList<int> ChairIds { get; init; } = Array.Empty<int>();
     public IReadOnlyList<int> ChairNumbers { get; init; } = Array.Empty<int>();
+
+    // Chairs named by table, for a party that sits on several joined tables. Bare ChairNumbers always mean the order table.
+    public IReadOnlyList<ChairRef> ChairRefs { get; init; } = Array.Empty<ChairRef>();
     public int GuestCount { get; init; } = 1;
     public string? Notes { get; init; }
     public IReadOnlyList<Orders.OrderItemInput> Items { get; init; } = Array.Empty<Orders.OrderItemInput>();
@@ -134,6 +140,7 @@ public sealed record AssignOrderChairsRequest
 {
     public IReadOnlyList<int> ChairIds { get; init; } = Array.Empty<int>();
     public IReadOnlyList<int> ChairNumbers { get; init; } = Array.Empty<int>();
+    public IReadOnlyList<ChairRef> ChairRefs { get; init; } = Array.Empty<ChairRef>();
     public int? GuestCount { get; init; }
 }
 

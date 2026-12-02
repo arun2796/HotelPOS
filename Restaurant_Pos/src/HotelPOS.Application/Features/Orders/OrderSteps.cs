@@ -53,7 +53,7 @@ internal sealed class OrderSteps
     public Task<bool> IsAnyWaiterEditAllowedAsync(CancellationToken cancellationToken) => AnyWaiterMayEditAsync(cancellationToken);
 
     public IQueryable<Order> WithItems() =>
-        _db.Orders.Include(o => o.Table).Include(o => o.OrderChairs).ThenInclude(oc => oc.Chair).Include(o => o.Items).ThenInclude(i => i.Modifiers);
+        _db.Orders.Include(o => o.Table).Include(o => o.OrderChairs).ThenInclude(oc => oc.Chair).ThenInclude(c => c!.Table).Include(o => o.Items).ThenInclude(i => i.Modifiers);
 
     public async Task<(Order? Order, AppError? Error)> LoadForChangeAsync(int id, CancellationToken cancellationToken)
     {
@@ -298,12 +298,16 @@ internal sealed class OrderSteps
                 ChairId = oc.ChairId,
                 ChairNumber = oc.Chair?.Number ?? 0,
                 TableId = oc.Chair?.TableId ?? order.TableId ?? 0,
-                TableCode = order.Table?.Code ?? string.Empty,
+                TableCode = oc.Chair?.Table?.Code ?? order.Table?.Code ?? string.Empty,
                 IsActive = oc.IsActive,
                 AssignedAtUtc = oc.AssignedAtUtc,
                 ReleasedAtUtc = oc.ReleasedAtUtc,
             }).ToList(),
             ChairNumbers = order.OrderChairs.Where(oc => oc.IsActive && oc.Chair != null).Select(oc => oc.Chair!.Number).OrderBy(n => n).ToList(),
+            ChairLabels = order.OrderChairs.Where(oc => oc.IsActive && oc.Chair != null)
+                .Select(oc => (Table: oc.Chair!.Table?.Code ?? order.Table?.Code ?? string.Empty, oc.Chair.Number))
+                .OrderBy(x => x.Table, StringComparer.OrdinalIgnoreCase).ThenBy(x => x.Number)
+                .Select(x => HotelPOS.Contracts.Floor.ChairDto.LabelFor(x.Table, x.Number)).ToList(),
             LockedByWaiterName = order.LockedByWaiterName,
             RowVersion = RowVersions.Encode(order.RowVersion),
         };
