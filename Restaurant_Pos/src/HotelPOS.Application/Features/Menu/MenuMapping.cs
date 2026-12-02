@@ -35,6 +35,7 @@ internal static class MenuMapping
         Price = item.Price,
         TaxId = item.TaxId,
         HsnSac = item.HsnSac,
+        RequiresPreparation = item.RequiresPreparation,
         TaxName = item.Tax?.Name,
         TaxRatePercent = item.Tax?.RatePercent ?? 0m,
         PreparationStationId = item.PreparationStationId,

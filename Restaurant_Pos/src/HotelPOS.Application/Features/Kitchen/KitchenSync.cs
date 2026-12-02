@@ -178,9 +178,29 @@ public sealed class TicketFactory
         _db = db;
     }
 
+    // BIL-009: an order made only of no-kitchen items has no ticket to ever finish, so it is served the moment it is sent and the bill can be requested.
+    public static void ServeWhenNoKitchenWork(Order order, IReadOnlyCollection<KitchenOrder> created, DateTime nowUtc)
+    {
+        if (created.Count == 0 && order.Status == OrderStatus.Submitted)
+        {
+            order.ApplyKitchenStatus(OrderStatus.Served, nowUtc);
+        }
+    }
+
     public async Task<List<KitchenOrder>> CreateAsync(Order order, int batchNumber, CancellationToken cancellationToken)
     {
         var items = order.Items.Where(i => i.BatchNumber == batchNumber && i.Status == OrderItemStatus.Sent).ToList();
+        // BIL-009: a line for an item that needs no kitchen (bottled water, packed snacks) never makes a ticket.
+        var menuIds = items.Select(i => i.MenuItemId).Distinct().ToList();
+        var noKitchen = await _db.MenuItems.AsNoTracking()
+            .Where(m => menuIds.Contains(m.Id) && !m.RequiresPreparation)
+            .Select(m => m.Id)
+            .ToListAsync(cancellationToken);
+        if (noKitchen.Count > 0)
+        {
+            items = items.Where(i => !noKitchen.Contains(i.MenuItemId)).ToList();
+        }
+
         // One ticket per station and seat group: a seat group's status is its own, never inherited from another group's dishes.
         var byStation = items.GroupBy(i => (Station: i.PreparationStationId, Seat: i.SeatCode ?? string.Empty)).ToList();
         var stationIds = byStation.Select(g => g.Key.Station).Distinct().ToList();

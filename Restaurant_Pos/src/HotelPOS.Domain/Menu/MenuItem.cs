@@ -45,6 +45,10 @@ public sealed class MenuItem : BaseEntity, IHasRowVersion
     // HSN/SAC code when it differs from the restaurant default (setting DefaultSacCode); null uses the default.
     public string? HsnSac { get; private set; }
 
+    // BIL-009: false for items that need no kitchen (bottled water, packed snacks). The order line never makes a kitchen ticket, so the
+    // counter can bill it at once (Quick Bill). Default true: every existing item still goes to its station.
+    public bool RequiresPreparation { get; private set; } = true;
+
     public int SortOrder { get; private set; }
     public uint RowVersion { get; set; }
 
@@ -179,6 +183,8 @@ public sealed class MenuItem : BaseEntity, IHasRowVersion
 
         ReorderLevel = level is null or 0 ? null : level;
     }
+
+    public void SetRequiresPreparation(bool requiresPreparation) => RequiresPreparation = requiresPreparation;
 
     public void SetPackagingCharge(decimal charge) =>
         PackagingCharge = MenuGuard.Money(charge, 0m, MenuLimits.MaxPrice, "Packaging charge");

@@ -206,6 +206,7 @@ internal sealed class CreateSupplementalOrderHandler : ICommandHandler<CreateSup
 
         var tableLabel = OrderChannels.TableLabel(order.OrderType, order.OrderNumber, table?.Code);
         var created = await _tickets.CreateAsync(order, 1, cancellationToken);
+        TicketFactory.ServeWhenNoKitchenWork(order, created, _clock.UtcNow);
         _db.KitchenOrders.AddRange(created);
         _audit.Add(AuditActions.OrderSupplementalCreated, nameof(Order), order.Id.ToString(), newValues: new
         {

@@ -64,6 +64,7 @@ internal sealed class CreateMenuItemHandler : ICommandHandler<CreateMenuItemComm
         item.SetAvailability(request.IsAvailable);
         item.SetModifierGroups(request.ModifierGroupIds);
         item.SetHsnSac(request.HsnSac);
+        item.SetRequiresPreparation(request.RequiresPreparation);
         item.SetPackagingCharge(request.PackagingCharge);
         if (MenuMapping.ToSpecs(request.Portions) is { } portions)
         {

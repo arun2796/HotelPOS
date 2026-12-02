@@ -376,6 +376,7 @@ internal sealed class CreateOrderHandler : ICommandHandler<CreateOrderCommand, O
         {
             // The tickets and the audit entry need the generated id and number.
             created = await _tickets.CreateAsync(order, 1, cancellationToken);
+            TicketFactory.ServeWhenNoKitchenWork(order, created, _clock.UtcNow);
             _db.KitchenOrders.AddRange(created);
             _audit.Add(AuditActions.OrderSubmitted, nameof(Order), order.Id.ToString(),
                 newValues: new { order.OrderNumber, Table = tableLabel, Items = order.Items.Count });
