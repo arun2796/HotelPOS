@@ -17,6 +17,11 @@ public sealed class FavouritesStore
 
     public const string CategoryName = "★ Favourites";
 
+    /// <summary>Pseudo-category id of the Frequent chip: the floor's top dishes of the last 7 days (server list, Phase 7 WT3).</summary>
+    public const int FrequentCategoryId = -2;
+
+    public const string FrequentCategoryName = "Frequent";
+
     /// <summary>How many most-ordered items follow the pinned ones, and how many counters are kept at all.</summary>
     public const int MostOrderedCount = 8;
 
@@ -102,10 +107,20 @@ public sealed class FavouritesStore
     public static IEnumerable<MenuEntryDto> Search(MenuDto menu, string text)
     {
         var query = text.Trim();
+        // Short-code first (Phase 7 WT3): an exact code, then a code that starts with the text, then the rest in menu order.
         return menu.Items
             .Where(i => i.Name.Contains(query, StringComparison.OrdinalIgnoreCase)
                 || (i.Code?.Contains(query, StringComparison.OrdinalIgnoreCase) ?? false))
-            .OrderBy(i => i.SortOrder);
+            .OrderBy(i => string.Equals(i.Code, query, StringComparison.OrdinalIgnoreCase) ? 0
+                : (i.Code?.StartsWith(query, StringComparison.OrdinalIgnoreCase) ?? false) ? 1 : 2)
+            .ThenBy(i => i.SortOrder);
+    }
+
+    /// <summary>The server's frequent dishes in rank order; only items still on the menu.</summary>
+    public static IReadOnlyList<MenuEntryDto> Frequent(MenuDto menu, IReadOnlyList<int> rankedItemIds)
+    {
+        var byId = menu.Items.ToDictionary(i => i.Id);
+        return rankedItemIds.Where(byId.ContainsKey).Select(id => byId[id]).ToList();
     }
 
     private ValueTask SaveAsync() => _storage.SetAsync(StorageKey, JsonSerializer.Serialize(_model, PosJson.Options));

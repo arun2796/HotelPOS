@@ -75,6 +75,14 @@ public sealed class WaiterApi
     public Task<ApiResult<OrderDetailDto>> GetOrderByKeyAsync(Guid key, CancellationToken ct = default) =>
         _api.GetAsync<OrderDetailDto>($"api/orders/by-key/{key}", ct);
 
+    /// <summary>Phase 7 (WT2): the waiter home in one call (my groups, tickets, bills, held orders, free tables).</summary>
+    public Task<ApiResult<WaiterHomeDto>> GetHomeAsync(CancellationToken ct = default) =>
+        _api.GetAsync<WaiterHomeDto>("api/waiter/home", ct);
+
+    /// <summary>Phase 7 (WT3): the 12 dishes ordered most in the last 7 days.</summary>
+    public Task<ApiResult<List<FrequentItemDto>>> GetFrequentItemsAsync(CancellationToken ct = default) =>
+        _api.GetAsync<List<FrequentItemDto>>("api/waiter/frequent-items", ct);
+
     public Task<ApiResult<List<OrderSummaryDto>>> GetActiveOrdersAsync(CancellationToken ct = default) =>
         _api.GetAsync<List<OrderSummaryDto>>("api/orders/active", ct);
 
