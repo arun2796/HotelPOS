@@ -2965,6 +2965,9 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasDefaultValue(1);
 
+                    b.Property<int?>("ParentOrderId")
+                        .HasColumnType("integer");
+
                     b.Property<uint>("RowVersion")
                         .IsConcurrencyToken()
                         .ValueGeneratedOnAddOrUpdate()
@@ -3008,6 +3011,9 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.HasIndex("OrderType");
+
+                    b.HasIndex("ParentOrderId")
+                        .HasFilter("\"ParentOrderId\" IS NOT NULL");
 
                     b.HasIndex("Status");
 
@@ -3902,6 +3908,11 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                     b.HasOne("HotelPOS.Domain.Orders.Order", null)
                         .WithMany()
                         .HasForeignKey("ConsolidatedIntoOrderId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("HotelPOS.Domain.Orders.Order", null)
+                        .WithMany()
+                        .HasForeignKey("ParentOrderId")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("HotelPOS.Domain.Floor.TableGroup", "TableGroup")

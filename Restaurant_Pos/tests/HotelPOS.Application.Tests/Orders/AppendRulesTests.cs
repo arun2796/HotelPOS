@@ -141,6 +141,91 @@ public class AppendRulesTests : DatabaseTestBase
         (await SendAsync(new GetOrderQuery(order.Id))).Value.Items.Select(i => i.BatchNumber).Distinct().Should().HaveCount(expectedBatches);
     }
 
+    // ---- SEC-004: the edit lock holds for every change of the order, not only for an append ----
+
+    [Fact]
+    public async Task EditLockHeldByA_BlocksBsCancelItem_AndTheOtherChangesOfASentOrder()
+    {
+        var s = await SetupAsync();
+        await SetSettingAsync(SettingKeys.AllowAnyWaiterToEditOrders, "true");
+        await AsAsync(s.WaiterA, "waitera");
+        var order = await CreateAsync(s, Line(s.Naan, 1));
+        (await SendAsync(new AcquireOrderLockCommand(order.Id))).IsSuccess.Should().BeTrue();
+        await AsAsync(s.WaiterB, "waiterb");
+        var itemId = order.Items.Single().Id;
+
+        var cancelItem = await SendAsync(new CancelOrderItemCommand(order.Id, itemId, new HotelPOS.Contracts.Kitchen.CancelOrderItemRequest { Reason = "Changed mind" }));
+        var cancelOrder = await SendAsync(new CancelOrderCommand(order.Id, new CancelOrderRequest { Reason = "Guests left" }));
+        var update = await SendAsync(new UpdateOrderCommand(order.Id, new UpdateOrderRequest { GuestCount = 3, RowVersion = order.RowVersion }));
+        var transfer = await SendAsync(new TransferOrderCommand(order.Id, new TransferOrderRequest { WaiterId = s.WaiterB, RowVersion = order.RowVersion }));
+
+        foreach (var refused in new[] { cancelItem, cancelOrder, update, transfer })
+        {
+            refused.Error!.Code.Should().Be(ErrorCodes.OrderLocked);
+        }
+
+        var after = (await SendAsync(new GetOrderQuery(order.Id))).Value;
+        after.Status.Should().NotBe(OrderStatus.Cancelled);
+        after.Items.Should().OnlyContain(i => i.Status == OrderItemStatus.Sent);
+        after.WaiterId.Should().Be(s.WaiterA);
+    }
+
+    [Fact]
+    public async Task EditLockHeldByA_BlocksBsEditsOfAHeldDraft()
+    {
+        var s = await SetupAsync();
+        await SetSettingAsync(SettingKeys.AllowAnyWaiterToEditOrders, "true");
+        await AsAsync(s.WaiterA, "waitera");
+        var draft = (await SendAsync(new CreateOrderCommand(new CreateOrderRequest { TableId = s.TableId, GuestCount = 2, Items = new[] { Line(s.Naan, 1) }, Submit = false }))).Value;
+        (await SendAsync(new AcquireOrderLockCommand(draft.Id))).IsSuccess.Should().BeTrue();
+        await AsAsync(s.WaiterB, "waiterb");
+
+        var replace = await SendAsync(new ReplaceOrderItemsCommand(draft.Id, new ReplaceOrderItemsRequest { Items = new[] { Line(s.Naan, 5) }, RowVersion = draft.RowVersion }));
+        var submit = await SendAsync(new SubmitOrderCommand(draft.Id));
+
+        replace.Error!.Code.Should().Be(ErrorCodes.OrderLocked);
+        submit.Error!.Code.Should().Be(ErrorCodes.OrderLocked);
+        (await SendAsync(new GetOrderQuery(draft.Id))).Value.Status.Should().Be(OrderStatus.Draft);
+    }
+
+    [Fact]
+    public async Task EditLock_ExpiresAfterFiveMinutes_AndTheOwnerIsNeverBlockedByTheirOwnLock()
+    {
+        var s = await SetupAsync();
+        await SetSettingAsync(SettingKeys.AllowAnyWaiterToEditOrders, "true");
+        await AsAsync(s.WaiterA, "waitera");
+        var order = await CreateAsync(s, Line(s.Naan, 1));
+        (await SendAsync(new AcquireOrderLockCommand(order.Id))).IsSuccess.Should().BeTrue();
+        (await SendAsync(new AppendOrderItemsCommand(order.Id, Request(Line(s.Naan, 1)), Guid.NewGuid()))).IsSuccess.Should().BeTrue("A holds the lock");
+        await AsAsync(s.WaiterB, "waiterb");
+        (await SendAsync(new AppendOrderItemsCommand(order.Id, Request(Line(s.Naan, 1)), Guid.NewGuid()))).Error!.Code.Should().Be(ErrorCodes.OrderLocked);
+
+        Clock.Advance(TimeSpan.FromMinutes(6));
+        var later = await SendAsync(new AppendOrderItemsCommand(order.Id, Request(Line(s.Naan, 1)), Guid.NewGuid()));
+
+        later.IsSuccess.Should().BeTrue(later.Error?.Message);
+    }
+
+    [Fact]
+    public async Task ManagerOverrideAppend_IsAudited()
+    {
+        var s = await SetupAsync();
+        await AsAsync(s.WaiterA, "waitera");
+        var order = await CreateAsync(s, Line(s.Naan, 1));
+        (await SendAsync(new AcquireOrderLockCommand(order.Id))).IsSuccess.Should().BeTrue();
+        await AsAsync(s.Manager, "managerx", Roles.Manager);
+
+        var appended = await SendAsync(new AppendOrderItemsCommand(order.Id, Request(Line(s.Naan, 2)), Guid.NewGuid()));
+
+        appended.IsSuccess.Should().BeTrue(appended.Error?.Message);
+        appended.Value.Items.Select(i => i.BatchNumber).Should().Equal(1, 2);
+        var overrides = await QueryAsync(db => db.AuditLogs.Where(a => a.Action == HotelPOS.Application.Common.AuditActions.OrderLockOverridden).ToListAsync());
+        overrides.Should().ContainSingle();
+        overrides[0].UserId.Should().Be(s.Manager);
+        overrides[0].EntityId.Should().Be(order.Id.ToString());
+        overrides[0].NewValues.Should().Contain("waitera");
+    }
+
     private ConflictRetryBehavior<ProbeAppend, Result<OrderDetailDto>> Behavior() => new(Get<IAppDbContext>());
 
     private sealed record ProbeAppend(int OrderId, bool RetryOnConflict) : IRequest<Result<OrderDetailDto>>, IRetryOnConflict;

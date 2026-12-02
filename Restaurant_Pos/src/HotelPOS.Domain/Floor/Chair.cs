@@ -78,6 +78,22 @@ public sealed class Chair : BaseEntity, IHasRowVersion
         Status = ChairStatus.Occupied;
     }
 
+    // The party that paid orders more (a supplemental order): the guest never left, so the chair is theirs again.
+    public void ResumeOrdering()
+    {
+        if (Status is ChairStatus.Occupied)
+        {
+            return;
+        }
+
+        if (Status != ChairStatus.PaidSeated)
+        {
+            throw new DomainException($"Chair {Number} is {Status}, not a paid seat the guest is still sitting at.", ErrorCodes.InvalidStateTransition);
+        }
+
+        Status = ChairStatus.Occupied;
+    }
+
     // The bill is paid but the guest has not left: the chair stays blocked until the group departs.
     public void MarkPaidSeated()
     {

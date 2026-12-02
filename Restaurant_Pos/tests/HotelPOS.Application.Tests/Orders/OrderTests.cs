@@ -259,7 +259,7 @@ public class OrderTests : DatabaseTestBase
 
         appended.Value.Items.Select(i => i.BatchNumber).Should().Equal(1, 2);
         appended.Value.Items.Should().OnlyContain(i => i.Status == OrderItemStatus.Sent);
-        locked.Error!.Code.Should().Be(ErrorCodes.OrderLocked);
+        locked.Error!.Code.Should().Be(ErrorCodes.WithdrawBillFirst);
     }
 
     [Fact]

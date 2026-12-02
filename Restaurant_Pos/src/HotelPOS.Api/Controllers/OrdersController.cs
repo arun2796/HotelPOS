@@ -75,6 +75,22 @@ public sealed class OrdersController : ApiControllerBase
     public async Task<IActionResult> AppendItems(int id, AppendOrderItemsRequest request, CancellationToken cancellationToken) =>
         FromResult(await Sender.Send(new AppendOrderItemsCommand(id, request, RequestIdempotencyKey), cancellationToken), message: "Items sent to the kitchen.");
 
+    // AO3: the guests want more after the bill was requested: take the request back, then add items (WITHDRAW_BILL_FIRST names this route).
+    [HttpPost("{id:int}/withdraw-bill")]
+    [Idempotent(KeyOptional = true)]
+    [Authorize(Policy = Permissions.OrdersCreate)]
+    [ProducesResponseType<ApiResponse<OrderDetailDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> WithdrawBill(int id, WithdrawBillRequest request, CancellationToken cancellationToken) =>
+        FromResult(await Sender.Send(new WithdrawBillRequestCommand(id, request.Reason, request.RowVersion), cancellationToken), message: "Bill request withdrawn.");
+
+    // AO3: more items for a paid or part paid order: a new order linked to it (ORDER_PAID names this route).
+    [HttpPost("{id:int}/supplemental")]
+    [Idempotent]
+    [Authorize(Policy = Permissions.OrdersCreate)]
+    [ProducesResponseType<ApiResponse<OrderDetailDto>>(StatusCodes.Status201Created)]
+    public async Task<IActionResult> CreateSupplemental(int id, AppendOrderItemsRequest request, CancellationToken cancellationToken) =>
+        FromResult(await Sender.Send(new CreateSupplementalOrderCommand(id, request, RequestIdempotencyKey), cancellationToken), StatusCodes.Status201Created, "Items sent to the kitchen on a supplemental order.");
+
     [HttpPost("{id:int}/serve")]
     [Authorize(Policy = Permissions.OrdersCreate)]
     [ProducesResponseType<ApiResponse<OrderDetailDto>>(StatusCodes.Status200OK)]

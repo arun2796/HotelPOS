@@ -35,6 +35,8 @@ internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.Property(o => o.RowVersion).IsRowVersion();
         builder.HasOne<Order>().WithMany().HasForeignKey(o => o.ConsolidatedIntoOrderId).IsRequired(false).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(o => o.ConsolidatedIntoOrderId).HasFilter("\"ConsolidatedIntoOrderId\" IS NOT NULL");
+        builder.HasOne<Order>().WithMany().HasForeignKey(o => o.ParentOrderId).IsRequired(false).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(o => o.ParentOrderId).HasFilter("\"ParentOrderId\" IS NOT NULL");
 
         var inactive = string.Join(", ", new[] { OrderStatus.Paid, OrderStatus.Completed, OrderStatus.Cancelled }.Select(s => (int)s));
         builder.HasIndex(o => o.TableId).IsUnique(false).HasFilter($"\"TableId\" IS NOT NULL AND \"Status\" NOT IN ({inactive})").HasDatabaseName("IX_Orders_TableId_Active");

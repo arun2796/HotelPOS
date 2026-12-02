@@ -79,6 +79,12 @@ internal sealed class CancelOrderHandler : ICommandHandler<CancelOrderCommand, O
             return AppErrors.NotFound("Order", id);
         }
 
+        // Another waiter is editing this order: wait for them, or a manager overrides (SEC-004).
+        if (await _orders.EditLockErrorAsync(order, cancellationToken) is { } locked)
+        {
+            return locked;
+        }
+
         int? approverId = null;
         var isOwner = await _orders.IsOwnerAsync(order, cancellationToken);
         switch (OrderStateMachine.CanCancel(order.Status, _orders.MayCancelAny, isOwner))

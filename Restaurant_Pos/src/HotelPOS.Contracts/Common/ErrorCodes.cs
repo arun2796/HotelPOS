@@ -30,6 +30,12 @@ public static class ErrorCodes
     // The order split no longer shares a bill equally (BD-28): that is done on the bill.
     public const string UseBillSplit = "USE_BILL_SPLIT";
     public const string OrderLocked = "ORDER_LOCKED";
+    // Adding items (AO3): the bill was requested; withdraw the request first.
+    public const string WithdrawBillFirst = "WITHDRAW_BILL_FIRST";
+    // Adding items (AO3): the invoice is finalized; a manager must reopen the bill first.
+    public const string InvoiceFinalized = "INVOICE_FINALIZED";
+    // Adding items (AO3): the order is paid or part paid; add a supplemental order instead.
+    public const string OrderPaid = "ORDER_PAID";
     public const string BillClaimed = "BILL_CLAIMED";
     public const string IdempotencyKeyReused = "IDEMPOTENCY_KEY_REUSED";
     public const string RequestInProgress = "REQUEST_IN_PROGRESS";

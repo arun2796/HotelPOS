@@ -107,6 +107,7 @@ public sealed class IdempotencyMiddleware
     private static readonly string[] StateDependentConflictCodes =
     {
         ErrorCodes.ConcurrencyConflict, ErrorCodes.TableNotAvailable, ErrorCodes.ChairConflict, ErrorCodes.NotEnoughChairs, ErrorCodes.OrderLocked, ErrorCodes.BillClaimed,
+        ErrorCodes.WithdrawBillFirst, ErrorCodes.InvoiceFinalized, ErrorCodes.OrderPaid,
         ErrorCodes.TableHasOtherGuests, ErrorCodes.TableGroupHasSeparateOrder, ErrorCodes.TableReservedSoon,
     };
 

@@ -26,9 +26,12 @@ on an appended batch). No command sets these directly except Submit.
 | Ready / Served | BillRequested | `POST orders/{id}/request-bill` (dine-in; takeaway/delivery may request from any band state) | W, C, M | chairs -> AwaitingBill, table Billing, bill created |
 | BillRequested | Billed | bill finalized (`BillWorkflow`) | cashier flow | invoice number issued |
 | BillRequested / Billed | Served | bill reopened or voided (`ReopenFromBill`) | `billing.operate` | order is re-derived from its tickets afterwards |
+| BillRequested | Served | **withdraw the bill request** (`WithdrawBillRequestCommand`, `POST orders/{id}/withdraw-bill`, Phase 6): only while the bill is Open and unpaid; no approval | the owning waiter (or any waiter if the setting allows) or `billing.operate`; not while another counter has claimed the bill (a manager may take over, audited) | the Open bill is voided (reason kept), chairs AwaitingBill -> Occupied, table recomputed, `BillUpdated`/`OrderUpdated` (BillReopened) |
 | Billed | Paid | bill settled (full payment) | `billing.operate` | chairs/table freed (Phase 4 changes this to PaidSeated), live tickets stay open (BD-04) |
 | Billed | Cancelled | order cancelled with a finalized bill (`CanTransition` allows it; `CanCancel` returns NotCancellable for Billed, so no command reaches it) | -- | unreachable through the API |
 | Paid | Completed | `Close` at settle when no ticket is open (`BillWorkflow`), `POST billing/{id}/close`, or when the last ticket finishes (`KitchenSync`) | billing.operate / system | `ClosedAt` |
+
+**Adding items by state (Phase 6, AO3; no new order status).** Draft: change the draft's items. Submitted..Served: append a batch. BillRequested: refused `WITHDRAW_BILL_FIRST` (withdraw, then append). Billed with no payment: refused `INVOICE_FINALIZED` (manager reopens the bill). Billed with a payment, Paid, Completed: refused `ORDER_PAID`; more food goes on a **supplemental order** (`POST orders/{id}/supplemental`): a new order (Draft -> Submitted as any order) with `ParentOrderId` set to the paid order; the paid order, its bill and its payments never change. Cancelled: `ORDER_LOCKED`.
 
 Not allowed (examples the test pins): Draft -> anything but Submitted/Cancelled; Served -> Cancelled; BillRequested -> Cancelled;
 Paid -> Cancelled; Completed and Cancelled are terminal; no state moves back to Draft; a state never "moves" to itself.

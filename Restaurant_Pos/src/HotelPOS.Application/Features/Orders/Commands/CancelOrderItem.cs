@@ -76,6 +76,12 @@ internal sealed class CancelOrderItemHandler : ICommandHandler<CancelOrderItemCo
             return AppErrors.NotFound("Order item", itemId);
         }
 
+        // Another waiter is editing this order: wait for them, or a manager overrides (SEC-004).
+        if (await _orders.EditLockErrorAsync(order, cancellationToken) is { } locked)
+        {
+            return locked;
+        }
+
         if (!OrderStateMachine.IsInKitchenBand(order.Status))
         {
             return AppErrors.OrderLocked($"Order {order.OrderNumber} is {order.Status}; reopen the bill to change its items.", await _orders.GetDetailAsync(id, cancellationToken));

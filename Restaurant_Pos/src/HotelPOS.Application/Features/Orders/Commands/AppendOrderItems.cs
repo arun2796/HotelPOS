@@ -4,6 +4,7 @@ using HotelPOS.Application.Common.Cqrs;
 using HotelPOS.Application.Common.Interfaces;
 using HotelPOS.Application.Common.Results;
 using HotelPOS.Application.Features.Kitchen;
+using HotelPOS.Contracts.Common;
 using HotelPOS.Contracts.Enums;
 using HotelPOS.Contracts.Orders;
 using HotelPOS.Contracts.Realtime;
@@ -72,13 +73,45 @@ internal sealed class AppendOrderItemsHandler : ICommandHandler<AppendOrderItems
         _kitchen = kitchen;
     }
 
+    // AO3: what an append says about an order that is not with the kitchen. The data names the reason (AppendConflictDto) so the client
+    // keeps its cart: withdraw the bill request, ask a manager to reopen the invoice, or add a supplemental order.
+    private async Task<AppError> RefusedByStateAsync(Order order, CancellationToken cancellationToken)
+    {
+        switch (order.Status)
+        {
+            case OrderStatus.BillRequested:
+                return AppErrors.WithdrawBillFirst(order.OrderNumber, _orders.AppendConflict(order, AppendConflictReasons.BillRequested));
+            case OrderStatus.Billed:
+                var hasPayment = await _db.Bills.AsNoTracking()
+                    .AnyAsync(b => b.OrderId == order.Id && b.Status != BillStatus.Voided && b.PaidAmount > 0, cancellationToken);
+                return hasPayment
+                    ? AppErrors.OrderPaid(order.OrderNumber, _orders.AppendConflict(order, AppendConflictReasons.Paid))
+                    : AppErrors.InvoiceFinalized(order.OrderNumber, _orders.AppendConflict(order, AppendConflictReasons.InvoiceFinalized));
+            case OrderStatus.Paid or OrderStatus.Completed:
+                return AppErrors.OrderPaid(order.OrderNumber, _orders.AppendConflict(order, AppendConflictReasons.Paid));
+            default:
+                return AppErrors.OrderLocked($"Order {order.OrderNumber} is {order.Status} and can no longer take items.", _orders.AppendConflict(order, AppendConflictReasons.Closed));
+        }
+    }
+
     public async Task<Result<OrderDetailDto>> Handle(AppendOrderItemsCommand command, CancellationToken cancellationToken)
     {
         var (id, request) = (command.Id, command.Input);
         var (order, error) = await _orders.LoadForChangeAsync(id, cancellationToken);
         if (error is not null)
         {
-            return error;
+            // Locked by another user: say how the order stands, so the client keeps its cart and can review and resend (ORD-010).
+            return error.Code == ErrorCodes.OrderLocked && error.Data is OrderDetailDto current
+                ? error with
+                {
+                    Data = new AppendConflictDto
+                    {
+                        OrderRowVersion = current.RowVersion,
+                        Reason = AppendConflictReasons.Locked,
+                        CurrentItemsCount = current.Items.Count(i => i.Status != OrderItemStatus.Cancelled),
+                    },
+                }
+                : error;
         }
 
         // The same request again, after its first attempt committed without the client hearing back: the batch is
@@ -102,15 +135,6 @@ internal sealed class AppendOrderItemsHandler : ICommandHandler<AppendOrderItems
             }
         }
 
-        if (order!.LockedByUserId is { } lockerId
-            && lockerId != _orders.UserId
-            && order.LockedAtUtc is { } lockedAt
-            && lockedAt > _clock.UtcNow.AddMinutes(-5))
-        {
-            return AppErrors.OrderLocked($"Order #{order.OrderNumber} is in use by {order.LockedByWaiterName ?? "another waiter"}.",
-                _orders.AppendConflict(order, AppendConflictReasons.Locked));
-        }
-
         if (order!.Status == OrderStatus.Draft)
         {
             return AppErrors.InvalidState("The order is still a draft: change its items instead.");
@@ -118,7 +142,7 @@ internal sealed class AppendOrderItemsHandler : ICommandHandler<AppendOrderItems
 
         if (!OrderStateMachine.IsInKitchenBand(order.Status))
         {
-            return AppErrors.OrderLocked($"Order {order.OrderNumber} is {order.Status} and can no longer take items.");
+            return await RefusedByStateAsync(order, cancellationToken);
         }
 
         var items = await _itemFactory.CreateAsync(request.Items, order.TableId, order.ActiveItems.Select(i => i.SeatCode), cancellationToken);

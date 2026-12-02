@@ -129,8 +129,10 @@ AMW-C  POST   api/orders/{id:int}/request-bill
 AMW-C  POST   api/orders/{id:int}/serve
 AMW-C  POST   api/orders/{id:int}/split
 AMW-C  POST   api/orders/{id:int}/submit
+AMW-C  POST   api/orders/{id:int}/supplemental
 AMW-C  POST   api/orders/{id:int}/transfer
 AMW-C  POST   api/orders/{id:int}/unlock
+AMW-C  POST   api/orders/{id:int}/withdraw-bill
 AMWKC  GET    api/payment-methods
 A----  POST   api/payment-methods
 A----  DELETE api/payment-methods/{id:int}

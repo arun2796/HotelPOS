@@ -64,6 +64,27 @@ public sealed class Order : BaseEntity, IHasRowVersion
     public int? ConsolidatedIntoOrderId { get; private set; }
 
     public void MarkConsolidatedInto(int targetOrderId) => ConsolidatedIntoOrderId = targetOrderId;
+
+    // Set on a supplemental order (Phase 6, AO3): more food ordered after the order was billed or paid. It is a new order with its own
+    // bill and tickets that points at the order which started the visit (never at another supplemental one); the paid order stays as it was.
+    public int? ParentOrderId { get; private set; }
+
+    public void MarkSupplementalOf(Order parent)
+    {
+        if (ReferenceEquals(parent, this) || parent.Id == 0)
+        {
+            throw new DomainException("A supplemental order needs a saved order of its own to follow.", ErrorCodes.ValidationError);
+        }
+
+        if (parent.Status is not (OrderStatus.Billed or OrderStatus.Paid or OrderStatus.Completed))
+        {
+            throw new DomainException(
+                $"Order {parent.OrderNumber} is {parent.Status}: add items to it normally. A supplemental order follows an order that is billed or paid.",
+                ErrorCodes.InvalidStateTransition);
+        }
+
+        ParentOrderId = parent.ParentOrderId ?? parent.Id;
+    }
     public string? BillLetter { get; private set; }
     public int WaiterId { get; private set; }
     public int GuestCount { get; private set; }

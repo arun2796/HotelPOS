@@ -108,6 +108,13 @@ public static class AppendConflictReasons
     public const string Closed = "closed";
 }
 
+// Takes a bill request back so items can be added to the order again (AO3). RowVersion is the order's version as the screen saw it.
+public sealed record WithdrawBillRequest
+{
+    public string Reason { get; init; } = string.Empty;
+    public string RowVersion { get; init; } = string.Empty;
+}
+
 public sealed record UpdateOrderRequest
 {
     public int GuestCount { get; init; }
@@ -140,6 +147,8 @@ public sealed record OrderSummaryDto
 {
     public int Id { get; init; }
     public int OrderNumber { get; init; }
+    // The paid order this one adds to (a supplemental order, AO3); null for an ordinary order.
+    public int? ParentOrderId { get; init; }
     public OrderType OrderType { get; init; }
     public int? TableId { get; init; }
     public string TableCode { get; init; } = string.Empty;
@@ -162,6 +171,9 @@ public sealed record OrderDetailDto
 {
     public int Id { get; init; }
     public int OrderNumber { get; init; }
+    // The paid order this one adds to (a supplemental order, AO3); null for an ordinary order. Its number is for display.
+    public int? ParentOrderId { get; init; }
+    public int? ParentOrderNumber { get; init; }
     public OrderType OrderType { get; init; }
     public int? TableId { get; init; }
     public string TableCode { get; init; } = string.Empty;

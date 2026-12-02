@@ -48,6 +48,16 @@ public static class AppErrors
     public static AppError OrderLocked(string message, object? current = null) =>
         new(ErrorCodes.OrderLocked, message) { Data = current };
 
+    // AO3: the three ways an append can be refused because of the bill. Data is the AppendConflictDto naming the reason, so the client keeps its cart.
+    public static AppError WithdrawBillFirst(int orderNumber, object? current = null) =>
+        new(ErrorCodes.WithdrawBillFirst, $"The bill for order {orderNumber} was requested. Withdraw the bill request first, then add the items.") { Data = current };
+
+    public static AppError InvoiceFinalized(int orderNumber, object? current = null) =>
+        new(ErrorCodes.InvoiceFinalized, $"The invoice for order {orderNumber} is already issued. A manager must reopen the bill before items can be added.") { Data = current };
+
+    public static AppError OrderPaid(int orderNumber, object? current = null) =>
+        new(ErrorCodes.OrderPaid, $"Order {orderNumber} is paid or part paid and stays as it is. Add the items as a supplemental order.") { Data = current };
+
     public static AppError BillClaimed(string holder, object? current = null) =>
         new(ErrorCodes.BillClaimed, $"This bill is being handled by {holder}.") { Data = current };
 
