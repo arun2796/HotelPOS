@@ -22,6 +22,12 @@ namespace HotelPOS.Desktop.Modules.Tables;
 
 public sealed record OrderBatchViewModel(string Title, IReadOnlyList<OrderLineViewModel> Lines);
 
+// One customer group seated at the table: Bill A · chairs 1,2 · #1010 · waiter. OrderId is null for another waiter's group.
+public sealed record GroupChoiceViewModel(string Letter, int? OrderId, string Text)
+{
+    public bool CanOpen => OrderId is not null;
+}
+
 public sealed record OrderTicketRowViewModel(
     OrderTicketDto Ticket,
     string Label,
@@ -90,7 +96,7 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
     }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsOpen), nameof(OccupiedSinceText), nameof(ShowKeypad))]
+    [NotifyPropertyChangedFor(nameof(IsOpen), nameof(OccupiedSinceText), nameof(ShowKeypad), nameof(HasSeveralGroups), nameof(GroupChoices))]
     private TableTileViewModel? _table;
 
     [ObservableProperty]
@@ -200,6 +206,41 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
 
     public IReadOnlyList<string> Keys { get; } = new[] { "1", "2", "3", "4", "5", "6", "7", "8", "9" };
 
+    // FLR-001: with several customer groups at the table nothing is "the table's order". The groups are listed and the
+    // order of the chosen group opens; until one is chosen there is no order, so no Request bill / Cancel to misapply.
+    private int? _selectedGroupOrderId;
+
+    [ObservableProperty]
+    private string? _selectedGroupLetter;
+
+    public bool HasSeveralGroups => Table?.HasSeveralGroups == true;
+
+    public IReadOnlyList<GroupChoiceViewModel> GroupChoices => Table is null || !Table.HasSeveralGroups
+        ? Array.Empty<GroupChoiceViewModel>()
+        : Table.ActiveGroups.Select(g => new GroupChoiceViewModel(
+            g.Letter,
+            g.OrderId,
+            $"Bill {g.Letter} · {ChairsText(g.ChairNumbers)}"
+                + (g.OrderNumber is { } number ? $" · #{number}" : " · occupied")
+                + (string.IsNullOrWhiteSpace(g.WaiterName) ? string.Empty : $" · {g.WaiterName}"))).ToList();
+
+    private int? TargetOrderId => Table is null ? null : Table.HasSeveralGroups ? _selectedGroupOrderId : Table.CurrentOrderId;
+
+    private static string ChairsText(IReadOnlyList<int> chairs) => chairs.Count == 0 ? "no chairs" : $"chair{(chairs.Count > 1 ? "s" : string.Empty)} {string.Join(",", chairs)}";
+
+    [RelayCommand]
+    private async Task SelectGroupAsync(GroupChoiceViewModel? choice)
+    {
+        if (choice?.OrderId is not { } orderId)
+        {
+            return;
+        }
+
+        _selectedGroupOrderId = orderId;
+        SelectedGroupLetter = choice.Letter;
+        await ReloadOrderAsync();
+    }
+
     public bool ShowOccupy => Table?.IsAvailable == true;
 
     public bool ShowSeatReservation => Table is { HasUpcomingReservation: true, IsAvailable: true };
@@ -240,6 +281,8 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
 
     public void Show(TableTileViewModel? table)
     {
+        _selectedGroupOrderId = null;
+        SelectedGroupLetter = null;
         Table = table;
         GuestInput = string.Empty;
         ErrorMessage = null;
@@ -254,7 +297,17 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
     {
         OnPropertyChanged(nameof(OccupiedSinceText));
         OnPropertyChanged(nameof(ShowKeypad));
-        if (Table?.CurrentOrderId != Order?.Id)
+        OnPropertyChanged(nameof(HasSeveralGroups));
+        OnPropertyChanged(nameof(GroupChoices));
+        // A chosen group that has left the table (paid, moved) is dropped; a table back to one group opens that order again.
+        if (_selectedGroupOrderId is { } chosen
+            && (Table is not { HasSeveralGroups: true } current || current.ActiveGroups.All(g => g.OrderId != chosen)))
+        {
+            _selectedGroupOrderId = null;
+            SelectedGroupLetter = null;
+        }
+
+        if (TargetOrderId != Order?.Id)
         {
             _ = ReloadOrderAsync();
         }
@@ -266,7 +319,7 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
     {
         var table = Table;
         HasLocalDraft = table is not null && _drafts.Exists(table.Id);
-        if (table?.CurrentOrderId is not { } orderId)
+        if (table is null || TargetOrderId is not { } orderId)
         {
             Order = null;
             BillDetail = null;

@@ -21,7 +21,7 @@ Tick only with evidence (commit id + test name or evidence file). `[~]` = in pro
 - [x] T2 Payment never completes unprepared tickets (BIL-001, KIT-002) — tests CloseOnSettle_* (Domain), SettlingATakeawayBeforeItIsCooked_*, SettlingADineInWithReadyFood_* (Application); Billing+Kitchen+Cash 64/64, Orders+Floor+Reports+Print 126/127→fixed test premise, Api 269/269
 - [x] T3 Durable per-append keys (ORD-001) — tests AppendRetriedAfterALaterAppendCommitted_*, AppendKey_ReusedOnAnotherOrder_*; Orders+Stock 44/44, Api 269/269, Domain 456/456; migration Phase37_OrderBatchKeys
 - [x] T4 Merge keeps kitchen state, refuses drafts (KIT-001, ORD-004/005, STK-003) — MergeOrdersTests (4); Orders+Floor+Kitchen+Billing 115/115, Api 269/269, Domain 456/456
-- [ ] T5 Multi-group table never opens group A by default (FLR-001)
+- [x] T5 Multi-group table never opens group A by default (FLR-001) — Client Details_TableWithTwoGroups_*, Desktop TableGroupsViewModelTests (2); Client 298/298, Desktop 544/544 (+2 skipped as baseline), Api 269/269
 - [ ] T6 Uncertain sends survive; identical retry body (DRF-002, RT-001, ORD-002)
 - [ ] T7 Phase gate
 

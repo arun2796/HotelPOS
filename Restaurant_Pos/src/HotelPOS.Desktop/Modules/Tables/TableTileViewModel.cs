@@ -51,6 +51,16 @@ public sealed partial class TableTileViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(StatusLine))]
     private int? _currentOrderNumber;
 
+    // The customer groups (bill letters) seated here, as the last table map or table detail reported them.
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ActiveGroups), nameof(HasSeveralGroups))]
+    private IReadOnlyList<BillLetterDto> _billLetters = Array.Empty<BillLetterDto>();
+
+    public IReadOnlyList<BillLetterDto> ActiveGroups => BillLetters.Where(b => b.State != BillLetterState.Free).ToList();
+
+    // With several groups there is no "the table's order": nothing opens by default (FLR-001).
+    public bool HasSeveralGroups => ActiveGroups.Count > 1;
+
     // The open order's running amount; shown after the status on the cashier's tile.
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(StatusLine), nameof(TotalText))]
@@ -186,6 +196,7 @@ public sealed partial class TableTileViewModel : ObservableObject
         OccupiedAtUtc = table.OccupiedAtUtc;
         CurrentOrderId = table.CurrentOrderId;
         CurrentOrderNumber = table.CurrentOrderNumber;
+        BillLetters = table.BillLetters;
         CurrentOrderTotal = table.CurrentOrderTotal;
         UpcomingReservation = table.UpcomingReservation;
         RowVersion = table.RowVersion;

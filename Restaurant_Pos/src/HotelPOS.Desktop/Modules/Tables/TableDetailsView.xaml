@@ -107,6 +107,27 @@
             </StackPanel>
           </Grid>
 
+          <!-- Several customer groups at this table: choose whose order to open (FLR-001). -->
+          <Border Background="{DynamicResource Brush.SurfaceAlt}" CornerRadius="8" Padding="12" Margin="0,0,0,12"
+                  AutomationProperties.Name="Customer groups at this table"
+                  Visibility="{Binding HasSeveralGroups, Converter={StaticResource BoolToVisibility}}">
+            <StackPanel>
+              <TextBlock Text="Customer groups at this table" FontWeight="SemiBold" Foreground="{DynamicResource Brush.TextPrimary}" />
+              <TextBlock Text="Choose a group to see its order." Style="{StaticResource Text.Caption}" Margin="0,2,0,6" />
+              <ItemsControl ItemsSource="{Binding GroupChoices}" Focusable="False">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Button Content="{Binding Text}" Style="{StaticResource Button.Base}" MinHeight="40" Margin="0,0,0,6"
+                            HorizontalContentAlignment="Left" Padding="12,4"
+                            IsEnabled="{Binding CanOpen}"
+                            Command="{Binding DataContext.SelectGroupCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            CommandParameter="{Binding}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+
           <Border Background="{DynamicResource Brush.SurfaceAlt}" CornerRadius="8" Padding="12" Margin="0,0,0,12"
                   Visibility="{Binding HasOrder, Converter={StaticResource BoolToVisibility}}">
             <StackPanel>

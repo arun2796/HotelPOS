@@ -125,3 +125,87 @@ public sealed class PrePaymentBillRenderingTests
         await printer.Received(1).PrintAsync(PrintDocumentType.Invoice, 77);
     }
 }
+
+// FLR-001: the desktop table screen showed only Table.CurrentOrderId, so groups B and C were unreachable and group A's
+// order (with its Request bill / Cancel buttons) was presented as the table's order.
+public sealed class TableGroupsViewModelTests
+{
+    [Fact]
+    public async Task TableDetailsViewModel_WithTwoGroups_OpensNoOrder_UntilAGroupIsChosen()
+    {
+        var ordersApi = Substitute.For<IOrdersApi>();
+        ordersApi.GetAsync(10, Arg.Any<CancellationToken>()).Returns(ApiResult<OrderDetailDto>.Ok(Order(10, 1010, OrderStatus.Preparing)));
+        ordersApi.GetAsync(11, Arg.Any<CancellationToken>()).Returns(ApiResult<OrderDetailDto>.Ok(Order(11, 1011, OrderStatus.Served)));
+        var vm = NewViewModel(ordersApi);
+
+        vm.Show(new TableTileViewModel(TwoGroupTable(), DateTime.UtcNow));
+        await Task.Delay(100);
+
+        vm.Order.Should().BeNull("the table has two groups and nobody chose one");
+        vm.HasSeveralGroups.Should().BeTrue();
+        vm.GroupChoices.Select(g => (g.Letter, g.OrderId)).Should().Equal(("A", 10), ("B", 11));
+        vm.ShowRequestBill.Should().BeFalse();
+        vm.ShowCancelOrder.Should().BeFalse();
+        await ordersApi.DidNotReceive().GetAsync(10, Arg.Any<CancellationToken>());
+
+        await vm.SelectGroupCommand.ExecuteAsync(vm.GroupChoices[1]);
+
+        vm.Order!.Id.Should().Be(11);
+        vm.SelectedGroupLetter.Should().Be("B");
+    }
+
+    [Fact]
+    public async Task TableDetailsViewModel_WithOneGroup_StillOpensItsOrderDirectly()
+    {
+        var ordersApi = Substitute.For<IOrdersApi>();
+        ordersApi.GetAsync(10, Arg.Any<CancellationToken>()).Returns(ApiResult<OrderDetailDto>.Ok(Order(10, 1010, OrderStatus.Preparing)));
+        var vm = NewViewModel(ordersApi);
+        var table = TwoGroupTable() with
+        {
+            BillLetters = new[] { new BillLetterDto { Letter = "A", State = BillLetterState.Mine, OrderId = 10, OrderNumber = 1010, ChairNumbers = new[] { 1, 2 } } },
+        };
+
+        vm.Show(new TableTileViewModel(table, DateTime.UtcNow));
+        await Task.Delay(100);
+
+        vm.HasSeveralGroups.Should().BeFalse();
+        vm.Order!.Id.Should().Be(10);
+    }
+
+    private static TableDetailsViewModel NewViewModel(IOrdersApi ordersApi) => new(
+        Substitute.For<IFloorApi>(),
+        ordersApi,
+        Substitute.For<ILocalDraftStore>(),
+        Substitute.For<INavigationService>(),
+        Substitute.For<IDialogService>(),
+        Substitute.For<INotificationService>(),
+        _ => { },
+        () => Task.CompletedTask,
+        canTakeOrders: true);
+
+    private static TableDto TwoGroupTable() => new()
+    {
+        Id = 1,
+        Code = "T01",
+        Capacity = 4,
+        Status = TableStatus.Preparing,
+        CurrentOrderId = 10,
+        BillLetters = new[]
+        {
+            new BillLetterDto { Letter = "A", State = BillLetterState.Mine, OrderId = 10, OrderNumber = 1010, ChairNumbers = new[] { 1, 2 }, WaiterName = "waiter1" },
+            new BillLetterDto { Letter = "B", State = BillLetterState.Mine, OrderId = 11, OrderNumber = 1011, ChairNumbers = new[] { 3 }, WaiterName = "waiter1" },
+            new BillLetterDto { Letter = "C", State = BillLetterState.Free },
+            new BillLetterDto { Letter = "D", State = BillLetterState.Free },
+        },
+    };
+
+    private static OrderDetailDto Order(int id, int number, OrderStatus status) => new()
+    {
+        Id = id,
+        OrderNumber = number,
+        TableId = 1,
+        TableCode = "T01",
+        Status = status,
+        CanModify = true,
+    };
+}

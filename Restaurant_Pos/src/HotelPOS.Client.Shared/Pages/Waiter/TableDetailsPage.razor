@@ -684,7 +684,7 @@ else
         _detail = result.Data;
         _error = null;
         _hasDraft = OrderId is null && await Drafts.LoadAsync(tableId) is not null;
-        if (order is null && _detail.Table.CurrentOrderId is { } currentId)
+        if (order is null && !_detail.Table.HasSeveralGroups && _detail.Table.CurrentOrderId is { } currentId)
         {
             var current = await Api.GetOrderAsync(currentId);
             order = current.Success ? current.Data : null;

@@ -590,6 +590,7 @@ else
             if (applyQueryChairs
                 && OrderId is null
                 && string.IsNullOrWhiteSpace(Chairs)
+                && !detail.Table.HasSeveralGroups
                 && detail.Table.CurrentOrderId is { } activeOrderId
                 && detail.Table.Chairs.Count == 0)
             {

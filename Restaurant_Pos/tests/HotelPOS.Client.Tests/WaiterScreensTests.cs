@@ -754,6 +754,50 @@ public sealed partial class WaiterScreensTests : TestContext
         await StopRealtimeAsync();
     }
 
+    // FLR-001: a table with several customer groups must not open group A's order as "the table's order".
+    [Fact]
+    public async Task Details_TableWithTwoGroups_OpensNoOrderByDefault_AndLeavesTheChoiceToTheChairPicker()
+    {
+        var table = Table5(TableStatus.Preparing, 1);
+        table = table with
+        {
+            Table = table.Table with
+            {
+                Chairs = new[]
+                {
+                    new ChairDto { Id = 51, TableId = 5, Number = 1, Status = ChairStatus.Occupied, BillLetter = "A", ActiveOrderId = 1 },
+                    new ChairDto { Id = 52, TableId = 5, Number = 2, Status = ChairStatus.Occupied, BillLetter = "B" },
+                    new ChairDto { Id = 53, TableId = 5, Number = 3, Status = ChairStatus.Free },
+                    new ChairDto { Id = 54, TableId = 5, Number = 4, Status = ChairStatus.Free },
+                },
+                BillLetters = new[]
+                {
+                    new BillLetterDto { Letter = "A", State = BillLetterState.Mine, OrderId = 1, OrderNumber = 1005, ChairNumbers = new[] { 1 } },
+                    new BillLetterDto { Letter = "B", State = BillLetterState.Locked, ChairNumbers = new[] { 2 } },
+                    new BillLetterDto { Letter = "C", State = BillLetterState.Free },
+                    new BillLetterDto { Letter = "D", State = BillLetterState.Free },
+                },
+            },
+        };
+        var handler = new RouteHandler
+        {
+            Respond = r => r.RequestUri!.AbsolutePath switch
+            {
+                "/api/tables/5" => table,
+                "/api/orders/1" => Detail(OrderStatus.Preparing, true),
+                _ => null,
+            },
+        };
+        var page = await RenderDetailsAsync(handler);
+
+        handler.Calls.Should().NotContain(c => c.Contains("/api/orders/1", StringComparison.Ordinal), "no group's order is opened until someone chooses it");
+        page.FindAll("[data-testid=order-status]").Should().BeEmpty();
+        page.FindAll("[data-action=request-bill]").Should().BeEmpty();
+        page.FindAll("[data-action=cancel]").Should().BeEmpty();
+        page.Find("[data-testid=table-chair-section]").Should().NotBeNull("the chairs show who sits where");
+        await StopRealtimeAsync();
+    }
+
     [Fact]
     public async Task Details_HidesEditOrder_AndShowsContinueOrderPrimaryAction()
     {

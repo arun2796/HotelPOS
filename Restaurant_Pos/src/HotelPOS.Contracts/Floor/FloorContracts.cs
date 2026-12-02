@@ -68,6 +68,13 @@ public sealed record TableDto
     public IReadOnlyList<ChairDto> Chairs { get; init; } = Array.Empty<ChairDto>();
     public IReadOnlyList<BillLetterDto> BillLetters { get; init; } = Array.Empty<BillLetterDto>();
     public IReadOnlyList<string> AvailableBillLetters => BillLetters.Where(b => b.State == BillLetterState.Free).Select(b => b.Letter).ToList();
+
+    // Customer groups (bill letters) currently seated on this table, mine or someone else's.
+    public int ActiveGroupCount => BillLetters.Count(b => b.State != BillLetterState.Free);
+
+    // With several groups there is no such thing as "the table's order" (CurrentOrderId is only the oldest group's):
+    // clients must not open it by default, or the waiter works on another customer's bill (FLR-001).
+    public bool HasSeveralGroups => ActiveGroupCount > 1;
     public decimal? RunningBillTotal { get; init; }
     public bool IsJoined => MergedIntoTableId is not null || MergedTableCodes.Count > 0;
     public int OccupiedChairCount => Chairs.Count(c => c.Status is ChairStatus.Occupied or ChairStatus.AwaitingBill);
