@@ -17,6 +17,12 @@ namespace HotelPOS.Application.Features.Kitchen.Commands;
 public sealed record RecallKitchenTicketCommand(int Id, RecallRequest Input)
     : ICommand<KitchenTicketDto>, IHasInput<RecallRequest>, IRequirePermission, IAuditedCommand
 {
+    // Older callers (pre-Phase-8 clients and code) that send no reason.
+    public RecallKitchenTicketCommand(int id)
+        : this(id, new RecallRequest { Reason = RecallRequest.LegacyReason })
+    {
+    }
+
     public string Permission => Permissions.KitchenRecall;
 }
 

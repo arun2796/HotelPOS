@@ -82,6 +82,7 @@ public static class DependencyInjection
         services.AddScoped<TicketFactory>();
         services.AddScoped<KitchenSync>();
         services.AddScoped<KitchenTickets>();
+        services.AddScoped<KitchenAmendmentSlips>();
         services.AddScoped<ManagerApprovals>();
         services.AddScoped<BillSteps>();
         services.AddScoped<BillEvents>();
