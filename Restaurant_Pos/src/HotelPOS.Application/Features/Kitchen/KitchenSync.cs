@@ -1,6 +1,7 @@
 using HotelPOS.Application.Common;
 using HotelPOS.Application.Common.Interfaces;
 using HotelPOS.Application.Features.Floor;
+using HotelPOS.Contracts.Admin;
 using HotelPOS.Contracts.Enums;
 using HotelPOS.Contracts.Floor;
 using HotelPOS.Contracts.Orders;
@@ -33,7 +34,12 @@ public sealed class KitchenSync
     public Task<List<KitchenOrder>> LoadTicketsAsync(int orderId, CancellationToken cancellationToken) =>
         _db.KitchenOrders.Include(k => k.Items).Where(k => k.OrderId == orderId).ToListAsync(cancellationToken);
 
-    public KitchenChange Recompute(Order order, IReadOnlyCollection<KitchenOrder> tickets, Table? table)
+    public Task<bool> AutoCloseEnabledAsync(CancellationToken cancellationToken) =>
+        _db.BoolSettingAsync(SettingKeys.AutoCloseOnFullPayment, true, cancellationToken);
+
+    // closeSettledOrder: pass AutoCloseEnabledAsync() from commands that finish tickets. A Paid order whose last open
+    // ticket just left the kitchen is closed here, because payment alone no longer closes tickets that were not cooked.
+    public KitchenChange Recompute(Order order, IReadOnlyCollection<KitchenOrder> tickets, Table? table, bool closeSettledOrder = false)
     {
         var orderBefore = order.Status;
         var tableBefore = table?.Status ?? TableStatus.Available;
@@ -45,6 +51,11 @@ public sealed class KitchenSync
         if (table != null && (table.CurrentOrderId == order.Id || ReferenceEquals(table.CurrentOrder, order)))
         {
             table.FollowKitchen(order.Status, tickets.Any(t => t.Status == KitchenOrderStatus.Ready));
+        }
+
+        if (closeSettledOrder && order.Status == OrderStatus.Paid && !tickets.Any(t => t.IsOpen))
+        {
+            order.Close(_clock.UtcNow);
         }
 
         return new KitchenChange(orderBefore, order.Status, tableBefore, table?.Status ?? TableStatus.Available);

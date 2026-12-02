@@ -64,6 +64,59 @@ public class KitchenTicketTests
         ticket.Invoking(t => t.Recall()).Should().Throw<DomainException>();
     }
 
+    // BIL-001 / KIT-002: paying never decides that food nobody has cooked was served.
+    [Theory]
+    [InlineData(KitchenOrderStatus.New)]
+    [InlineData(KitchenOrderStatus.Accepted)]
+    [InlineData(KitchenOrderStatus.Preparing)]
+    public void CloseOnSettle_LeavesNewAcceptedAndPreparingTicketsOpen(KitchenOrderStatus status)
+    {
+        var ticket = NewTicket(out _);
+        if (status == KitchenOrderStatus.Accepted)
+        {
+            ticket.Accept(5, Now);
+        }
+
+        if (status == KitchenOrderStatus.Preparing)
+        {
+            ticket.Start(5, Now);
+        }
+
+        ticket.CloseOnSettle(9, Now.AddMinutes(30));
+
+        ticket.Status.Should().Be(status);
+        ticket.CompletedAt.Should().BeNull();
+        ticket.IsOpen.Should().BeTrue();
+    }
+
+    [Fact]
+    public void ApplyKitchenStatus_DoesNotDemoteAPaidOrder()
+    {
+        var ticket = NewTicket(out _);
+        var order = ticket.Order!;
+        order.RequestBill(Now, allowBeforeReady: true);
+        order.MarkBilled();
+        order.MarkPaid();
+
+        order.ApplyKitchenStatus(OrderStatus.Preparing, Now.AddMinutes(1)).Should().BeFalse();
+
+        order.Status.Should().Be(OrderStatus.Paid);
+    }
+
+    [Fact]
+    public void CloseOnSettle_ClosesAReadyTicketAsHandedOver()
+    {
+        var ticket = NewTicket(out _);
+        ticket.Start(5, Now);
+        ticket.MarkReady(Now.AddMinutes(9));
+
+        ticket.CloseOnSettle(9, Now.AddMinutes(30));
+
+        ticket.Status.Should().Be(KitchenOrderStatus.Completed);
+        ticket.CompletedBy.Should().Be(9);
+        ticket.CompletedAt.Should().Be(Now.AddMinutes(30));
+    }
+
     [Fact]
     public void CancellingTheLastOpenItem_CancelsTheTicket()
     {

@@ -197,15 +197,18 @@ internal sealed class BillWorkflow
         }
 
         order.MarkPaid();
-        if (await _db.BoolSettingAsync(SettingKeys.AutoCloseOnFullPayment, true, cancellationToken))
-        {
-            order.Close(now);
-        }
-
-        var closed = (await _kitchen.LoadTicketsAsync(order.Id, cancellationToken)).Where(t => t.IsOpen).ToList();
+        // Only cooked (Ready) tickets are closed by payment. Tickets still New/Preparing stay on the kitchen board and
+        // the order stays Paid until the kitchen hands them over; KitchenSync then closes the order (BIL-001, KIT-002).
+        var tickets = await _kitchen.LoadTicketsAsync(order.Id, cancellationToken);
+        var closed = tickets.Where(t => t.Status == KitchenOrderStatus.Ready).ToList();
         foreach (var ticket in closed)
         {
             ticket.CloseOnSettle(_bills.UserId, now);
+        }
+
+        if (await _kitchen.AutoCloseEnabledAsync(cancellationToken) && !tickets.Any(t => t.IsOpen))
+        {
+            order.Close(now);
         }
 
         await _chairs.ReleaseOrderChairsAsync(order, table, keepGuestsSeated: false, _merges, cancellationToken);

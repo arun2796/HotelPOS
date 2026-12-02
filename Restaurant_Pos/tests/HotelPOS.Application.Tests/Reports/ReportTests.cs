@@ -330,7 +330,16 @@ public class ReportTests : DatabaseTestBase
     public async Task Dashboard_SummarisesTheDay_AndWaitersSeeTheirOwnFigures()
     {
         var s = await SetupAsync();
-        await SettledBillAsync(s, s.Tables[0], Line(s.Biryani, 1));
+        // The first order's food is cooked before it is paid: payment no longer closes uncooked tickets (BIL-001).
+        var first = await SendAsync(s, s.Tables[0], Line(s.Biryani, 1));
+        CurrentUser.SignIn(s.Cook, "cook", Roles.Kitchen);
+        foreach (var ticket in first.Tickets)
+        {
+            await SendAsync(new StartKitchenTicketCommand(ticket.Id));
+            await SendAsync(new MarkKitchenTicketReadyCommand(ticket.Id));
+        }
+
+        await SettleAsync(s, first.Id);
         var open = await SendAsync(s, s.Tables[1], Line(s.Naan, 1));
         var bill = await SendAsync(new RequestBillCommand(open.Id));
         bill.IsSuccess.Should().BeTrue();

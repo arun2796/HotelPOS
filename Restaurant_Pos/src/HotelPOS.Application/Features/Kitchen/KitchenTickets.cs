@@ -121,7 +121,7 @@ internal sealed class KitchenTickets
         var order = ticket.Order!;
         var table = order.Table!;
         var tickets = await _sync.LoadTicketsAsync(order.Id, cancellationToken);
-        var kitchenChange = _sync.Recompute(order, tickets, table);
+        var kitchenChange = _sync.Recompute(order, tickets, table, await _sync.AutoCloseEnabledAsync(cancellationToken));
         _audit.Add(auditAction, "KitchenTicket", ticket.Id.ToString(CultureInfo.InvariantCulture),
             newValues: new { ticket.TicketNumber, ticket.Status, Order = order.OrderNumber });
 

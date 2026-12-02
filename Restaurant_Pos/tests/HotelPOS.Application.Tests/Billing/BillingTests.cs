@@ -420,7 +420,10 @@ public class BillingTests : DatabaseTestBase
     public async Task Refund_WithApproval_AddsANegativePayment_AndAFullRefundMarksTheBill()
     {
         var s = await SetupAsync();
-        var bill = await BillAsync(s, s.Tables[0]);
+        // The food is cooked and served before the bill: paying no longer pretends uncooked food was served (BIL-001),
+        // so the order only closes once the kitchen is done.
+        var served = await ServedOrderAsync(s, s.Tables[0], Line(s.Biryani, 2), Line(s.Naan, 4));
+        var bill = (await SendAsync(new RequestBillCommand(served.Id))).Value;
         AsCashier(s, CounterOne);
         var cash = (await SendAsync(new AddPaymentCommand(bill.Id, Cash(bill.RowVersion, 400m), Guid.NewGuid()))).Value;
         var settled = (await SendAsync(new AddPaymentCommand(bill.Id, Upi(cash.RowVersion, 230m), Guid.NewGuid()))).Value;

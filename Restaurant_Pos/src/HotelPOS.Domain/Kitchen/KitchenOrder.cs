@@ -110,10 +110,12 @@ public sealed class KitchenOrder : BaseEntity, IHasRowVersion
         CompletedBy = userId;
     }
 
-    // A paid bill closes the order, so whatever the kitchen still shows is treated as handed over.
+    // A paid bill only closes food that is already cooked (Ready): nobody is going to carry it to the table any more.
+    // New, Accepted and Preparing tickets stay open so paid food that is not cooked yet still reaches the kitchen board
+    // (BIL-001, KIT-002).
     public void CloseOnSettle(int userId, DateTime nowUtc)
     {
-        if (!IsOpen)
+        if (Status != KitchenOrderStatus.Ready)
         {
             return;
         }

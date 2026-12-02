@@ -4,8 +4,8 @@
 |---|---|
 | Branch | `feature/enterprise-restaurant-pos-final` (from `main` 6e770eb; not pushed) |
 | Last verified checkpoint | Phase 0–2 complete (audit + plans), 2026-12-02 |
-| Next action | Execute `plans/P02B_P0_CONTAINMENT.md` Task 2 (owner asked: one task at a time, confirm before the next) |
-| Code changes so far | 2B-T1: payment filters `Status != Voided` in ShiftSteps.cs (2 sites) and ReportQueries.cs (payments report) |
+| Next action | Execute `plans/P02B_P0_CONTAINMENT.md` Task 3 (owner: one task at a time, confirm before the next) |
+| Code changes so far | 2B-T1 payment filters `!= Voided`; 2B-T2 `CloseOnSettle` Ready-only, `BillWorkflow.SettleAsync` closes order only when no live ticket, `KitchenSync.Recompute(..., closeSettledOrder)` + `AutoCloseEnabledAsync` |
 | Migrations added | none (next: Phase37_OrderBatchKeys) |
 | Last full test run | 1917 passed / 0 failed / 2 skipped @ 6e770eb (`evidence/phase0-test-summary.txt`) |
 | Blockers | none for 2B–6. Hardware gates (devices, thermal printer, clean VM, multi-terminal Wi-Fi) remain NOT VERIFIED. |
@@ -17,3 +17,10 @@
 - 2026-12-02 — 2B Task 1 done. Ruling: plan's `PaymentCounting.CountsTowardMoney` helper dropped (EF cannot translate a
   static method in a LINQ filter); filters use `Status != Voided` inline with comments — cost if wrong: none (same
   behaviour). Execution mode: owner asked to finish one task and ask before continuing, so no continuous run.
+- 2026-12-02 — 2B Task 2 done. Rulings: (1) closing a Paid order moved into `KitchenSync.Recompute` via an optional
+  `closeSettledOrder` flag (callers: KitchenTickets.ChangeCoreAsync, ServeOrder) instead of a new method — keeps the
+  returned KitchenChange accurate for events; cost if wrong: another ticket-finishing path (e.g. a future handover
+  command in Phase 8) must pass the flag. (2) Two existing tests encoded the bug (pay with uncooked food, expect
+  order Completed / no pending tickets): `BillingTests.Refund_WithApproval_*` and `ReportTests.Dashboard_*` now cook
+  and serve first; assertions unchanged. (3) Known follow-up: a Paid dine-in order with a live ticket still frees its
+  chairs/table at payment — Phase 4 (PaidSeated) changes that.
