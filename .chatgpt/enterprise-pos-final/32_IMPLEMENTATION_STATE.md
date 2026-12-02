@@ -3,11 +3,11 @@
 | Field | Value |
 |---|---|
 | Branch | `feature/enterprise-restaurant-pos-final` (from `main` 6e770eb; not pushed) |
-| Last verified checkpoint | Phase 3 gate passed 2026-12-02: build OK, 2140 tests passed / 0 failed / 2 skipped (evidence/p03-summary.txt) |
-| Next action | `plans/P04_TABLE_CHAIR.md` Task 2 (Tasks 1-5 are being done by one agent; 6-10 and the gate by another) |
+| Last verified checkpoint | Phase 4 Tasks 1-5 (2026-12-02): build 0 errors; Domain 658, Application 423, Api 270, Client 308, Desktop 553 (+2 skipped) = 2212 passed, 0 failed (evidence/p04-t5-*) |
+| Next action | `plans/P04_TABLE_CHAIR.md` Task 6 (draft holds expire); Tasks 6-10 and the Phase 4 gate are done by a second agent |
 | Code changes so far | 2B T1–T6: payment filters; settle keeps live tickets; OrderBatchKeys; merge moves tickets; multi-group tables open no default order; unconfirmed sends: guarded draft slots (both clients), stored request replay + by-key lookup (Android), state-dependent 409s not replayed (API); Phase 3: transition matrix 07 pinned; Accept = Preparing; PickupKind + migration 38; TableOccupancy single writer; clients: no Start, Accepted shown as Preparing, pickup only Waiter/Manager |
-| Migrations added | Phase37_OrderBatchKeys; Phase38_KitchenPickupKind (KitchenOrders.PickupKind) — next free: 40 |
-| Last full test run | 2140 passed / 0 failed / 2 skipped @ Phase 3 gate (`evidence/p03-summary.txt`) |
+| Migrations added | Phase37_OrderBatchKeys; Phase38_KitchenPickupKind; Phase39_ChairLifecycle (Chairs.IsActive, OrderChairs.HoldExpiresAtUtc/ReleaseReason, PaidSeated/Cleaning checks) - next free: 40 |
+| Last full test run | 2212 passed / 0 failed / 2 skipped @ Phase 4 Task 5 (`evidence/p04-t5-*`) |
 | Blockers | none for 2B–6. Hardware gates (devices, thermal printer, clean VM, multi-terminal Wi-Fi) remain NOT VERIFIED. |
 | Owner questions pending | BD-10/11/15 (CA confirmation), BD-17 (Android cashier scope), installer/APK builds (Phase 21), JWT key rotation (SEC-010) |
 
@@ -173,3 +173,12 @@
   test: the error code is now `CHAIR_CONFLICT`); Api `SplitBillApiTests`, `BillingApiTests`, `SeatGroupProductionApiTests` x2, `ReconciliationApiTests` (POST `/departed` before "table released"),
   `TableChairOrderAcceptanceTests` (waitlist seat now holds chairs on table D: the test cancels that group; the join test failed because of it), `FloorOverviewApiTests` (the free table must not be T03, which the test occupies: the stale map
   listed T03 as the first Available table once T01/T02 stayed seated), `authorization-matrix.txt` +1. Every other test passes unchanged.
+- 2026-12-02 — Phase 4 Task 5 done (FLR-003, FLR-008, FLR-011 fixed on the server; FLR-016 part-fixed). `ChairLifecycle.ChangeChairsAsync`, `ChangeOrderChairsCommand` (+ `POST api/orders/{id}/chairs/change`), `OrderSteps.EditLockErrorAsync`,
+  `MoveOrderCommand` rewritten, Split and Merge through `LoadForChangeAsync`. Rulings: (1) route `POST api/orders/{id}/chairs` stays `AssignChairs` (the Android client uses it); the new command is at `.../chairs/change`; cost if wrong:
+  none (additive). (2) `MoveOrderRequest.RowVersion` is required (FLR-008 fix text); the only caller in the tests is updated; no client calls Move (API only), so nothing in production breaks; cost if wrong: an external script that moved orders
+  without a version gets a validation error. (3) Same-table `MoveOrder` is refused, not redirected: the caller must say which chairs to add and release. (4) A move with no chairs named allocates free chairs on the target (it used to leave the group
+  with none, FLR-002 again), and a target table that already has another group is now allowed for a move (it used to need an empty table when no chairs were named). (5) Reason `Left` lowers the order guest count by the chairs
+  released; `Moved` leaves it. Cost if wrong: guests of a party that shares a chair keep their count wrong until edited by hand. (6) Only `Left` sends a released chair to Cleaning (when `Floor.CleaningRequired`); a chair given
+  up by a party that stays (`Moved`) is Free at once. (7) Release the chairs of a group that is paying is not part of this command (that is `/departed`, Task 2). (8) FLR-016 is only part-fixed: a move frees the old table companions; moving a **merged** group (the
+  group moves its table group, or closes it with confirmation) is Phase 5. (9) Not done in this task (plan lists none): the Android "Release chair" button and desktop client calls of `/chairs/change`; FLR-011 is fixed for the server and API only.
+  Existing test changed: Api `SeatingLabelDocumentsTests` move request carries `RowVersion`; `authorization-matrix.txt` +1 line.

@@ -127,3 +127,24 @@ Runs before the fixes below: Application full 406/412 (6 failures, all intended 
 ### Existing tests changed in Task 4 (assertion intent kept; a paid party now stays seated until it departs)
 - Application: `BillingTests.SplitPayment_SettlesAtTheTotal_*`, `WithoutAutoClose_TheOrderStaysPaidUntilClosed`, `Refund_WithApproval_*` (depart before "table Available"); `ReportTests.Dashboard_SummarisesTheDay_*` (depart before counting active tables); `ChairLifecycleTests.NewGroupCannotTakePaidSeatedChairs` (own Task 2 test, code `CHAIR_CONFLICT`).
 - Api: `SplitBillApiTests.SplitBySeat_*`, `BillingApiTests.RequestBill_Reaches*`, `SeatGroupProductionApiTests` x2, `ReconciliationApiTests.ASplitDiscountedOrder_*` (POST `/departed` first); `TableChairOrderAcceptanceTests` (cleanup of the seated waitlist group); `FloorOverviewApiTests.OrderOverview_*` (the free table must not be T03, which the test occupies); `authorization-matrix.txt` +1.
+
+### Task 5 (FLR-003, FLR-008, FLR-011, FLR-016 part)
+| Tests | Red first because |
+|---|---|
+| `Floor.ChairChangeTests` 11 (Application) | the commands and request fields did not exist (compile errors); with the same-table refusal removed from `MoveOrder`, `MoveOrder_OnTheSameTable_IsRefused_NoChairIsOrphaned` fails ("move.IsFailure expected True"), which is the old behaviour that orphaned a chair |
+Existing test changed: Api `SeatingLabelDocumentsTests` (the move request carries the order `RowVersion`); `authorization-matrix.txt` +1 line (`POST api/orders/{id:int}/chairs/change`).
+
+## Phase 4 Tasks 1-5 run (end of Task 5, 2026-12-02)
+Build `dotnet build HotelPOS.sln`: **0 errors**, 3 warnings (existing). Each project run once, one after the other, `evidence/p04-t5-*`:
+
+| Project | Passed | Failed | Skipped | vs Phase 3 gate |
+|---|---|---|---|---|
+| Domain | 658 | 0 | 0 | +20 |
+| Application | 423 | 0 | 0 | +45 |
+| Api | 269 | 1 -> 0 | 0 | 0 (the 1 was the authorization-matrix line for `/chairs/change`, accepted; the 6 tests touched by the matrix and Task 4 re-run green: `AuthorizationMatrix`, `SeatingLabelDocuments`, `FloorOverview`) |
+| Client | 308 | 0 | 0 | +2 |
+| Desktop | 553 | 0 | 2 | +5 |
+| **Total** | **2211 + 1 re-run = 2212** | **0** | **2** | **+72** |
+
+Not run / not covered: Android device and desktop screenshots, performance, the Phase 37/38/39 backfills with real data, multi-terminal Wi-Fi, printers, installers, APK. The desktop chair picker is verified by view-model tests only, not by looking at the screen. NOT VERIFIED.
+Pre-existing flakes seen in this work (not caused by it): Client `Builder_ContinueOrder_PerItemDineInOrParcel_*` fails when run alone (also at 27575b7), passes in the full run; Api `Acceptance_ChairPartyFlow_*` waits for one SignalR signal then asserts two events (failed once, passed on re-runs).

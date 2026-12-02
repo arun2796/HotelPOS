@@ -68,24 +68,24 @@ internal sealed class MergeOrdersHandler : ICommandHandler<MergeOrdersCommand, O
     public async Task<Result<OrderDetailDto>> Handle(MergeOrdersCommand command, CancellationToken cancellationToken)
     {
         var req = command.Input;
-        var target = await _db.Orders
-            .Include(o => o.Table)
-            .Include(o => o.Items).ThenInclude(i => i.Modifiers)
-            .Include(o => o.OrderChairs).ThenInclude(oc => oc.Chair)
-            .FirstOrDefaultAsync(o => o.Id == req.TargetOrderId, cancellationToken);
-        if (target is null)
+        // Both orders: the caller must be allowed to change each (owner, or a manager), and neither may be open for editing elsewhere (FLR-008).
+        var (loadedTarget, targetError) = await _orders.LoadForChangeAsync(req.TargetOrderId, cancellationToken);
+        if (targetError is not null)
         {
-            return AppErrors.NotFound("Order", req.TargetOrderId);
+            return targetError;
         }
 
-        var source = await _db.Orders
-            .Include(o => o.Table)
-            .Include(o => o.Items).ThenInclude(i => i.Modifiers)
-            .Include(o => o.OrderChairs).ThenInclude(oc => oc.Chair)
-            .FirstOrDefaultAsync(o => o.Id == req.SourceOrderId, cancellationToken);
-        if (source is null)
+        var (loadedSource, sourceError) = await _orders.LoadForChangeAsync(req.SourceOrderId, cancellationToken);
+        if (sourceError is not null)
         {
-            return AppErrors.NotFound("Order", req.SourceOrderId);
+            return sourceError;
+        }
+
+        var (target, source) = (loadedTarget!, loadedSource!);
+        var editLocked = await _orders.EditLockErrorAsync(target, cancellationToken) ?? await _orders.EditLockErrorAsync(source, cancellationToken);
+        if (editLocked is not null)
+        {
+            return editLocked;
         }
 
         // A draft has not been sent to the kitchen and has not taken stock: moving its lines into a sent order would

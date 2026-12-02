@@ -170,6 +170,7 @@ public class SeatingLabelDocumentsTests : IClassFixture<ApiFactory>
         {
             TargetTableId = t01.Id,
             TargetChairNumbers = new[] { 5, 6 },
+            RowVersion = order2.RowVersion,
         }, Guid.NewGuid());
         moveResp.StatusCode.Should().Be(HttpStatusCode.OK);
         var movedOrder2 = (await moveResp.ReadEnvelopeAsync<OrderDetailDto>()).Data!;

@@ -110,6 +110,12 @@ public sealed class OrdersController : ApiControllerBase
     public async Task<IActionResult> MarkDeparted(int id, CancellationToken cancellationToken) =>
         FromResult(await Sender.Send(new MarkGroupDepartedCommand(id), cancellationToken), message: "Group marked as departed.");
 
+    [HttpPost("{id:int}/chairs/change")]
+    [Authorize(Policy = Permissions.OrdersCreate)]
+    [ProducesResponseType<ApiResponse<OrderDetailDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> ChangeChairs(int id, HotelPOS.Contracts.Floor.ChangeOrderChairsRequest request, CancellationToken cancellationToken) =>
+        FromResult(await Sender.Send(new ChangeOrderChairsCommand(id, request.AddChairIds, request.RemoveChairIds, request.Reason, request.RowVersion), cancellationToken), message: "Chairs changed.");
+
     [HttpPost("{id:int}/split")]
     [Authorize(Policy = Permissions.OrdersCreate)]
     [ProducesResponseType<ApiResponse<HotelPOS.Contracts.Floor.SplitOrderResponseDto>>(StatusCodes.Status200OK)]

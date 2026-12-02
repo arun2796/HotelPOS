@@ -148,6 +148,9 @@ public sealed record MoveOrderRequest
     public int TargetTableId { get; init; }
     public IReadOnlyList<int> TargetChairIds { get; init; } = Array.Empty<int>();
     public IReadOnlyList<int> TargetChairNumbers { get; init; } = Array.Empty<int>();
+
+    // The order version the caller saw: another terminal changing the order first makes the move a conflict (FLR-008).
+    public string RowVersion { get; init; } = string.Empty;
 }
 
 public sealed record JoinTablesRequest
@@ -177,4 +180,14 @@ public sealed record SeatWaitlistRequest
 public sealed record MarkChairsCleanRequest
 {
     public IReadOnlyList<int> ChairIds { get; init; } = Array.Empty<int>();
+}
+
+// One call changes a group chairs (FLR-003, FLR-011): add some, release some (a guest left early, or the party changes seats).
+// A chair named in both lists simply stays. A group always keeps at least one chair.
+public sealed record ChangeOrderChairsRequest
+{
+    public IReadOnlyList<int> AddChairIds { get; init; } = Array.Empty<int>();
+    public IReadOnlyList<int> RemoveChairIds { get; init; } = Array.Empty<int>();
+    public ChairReleaseReason Reason { get; init; } = ChairReleaseReason.Moved;
+    public string RowVersion { get; init; } = string.Empty;
 }

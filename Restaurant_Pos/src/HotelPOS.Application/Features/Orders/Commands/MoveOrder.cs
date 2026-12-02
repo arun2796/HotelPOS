@@ -25,6 +25,7 @@ public sealed class MoveOrderRequestValidator : AbstractValidator<MoveOrderReque
     public MoveOrderRequestValidator()
     {
         RuleFor(x => x.TargetTableId).GreaterThan(0);
+        RuleFor(x => x.RowVersion).NotEmpty().WithMessage("RowVersion is required.");
     }
 }
 
@@ -39,6 +40,7 @@ internal sealed class MoveOrderHandler : ICommandHandler<MoveOrderCommand, Order
     private readonly OrderEvents _events;
     private readonly ChairLifecycle _chairs;
     private readonly TableEvents _tableEvents;
+    private readonly TableMerges _merges;
 
     public MoveOrderHandler(
         IAppDbContext db,
@@ -49,8 +51,10 @@ internal sealed class MoveOrderHandler : ICommandHandler<MoveOrderCommand, Order
         OrderEvents events,
         ChairLifecycle chairs,
         TableEvents tableEvents,
-        TableOccupancyService occupancy)
+        TableOccupancyService occupancy,
+        TableMerges merges)
     {
+        _merges = merges;
         _occupancy = occupancy;
         _db = db;
         _audit = audit;
@@ -65,18 +69,40 @@ internal sealed class MoveOrderHandler : ICommandHandler<MoveOrderCommand, Order
     public async Task<Result<OrderDetailDto>> Handle(MoveOrderCommand command, CancellationToken cancellationToken)
     {
         var req = command.Input;
-        var order = await _db.Orders
-            .Include(o => o.Table).ThenInclude(t => t!.Chairs)
-            .Include(o => o.OrderChairs).ThenInclude(oc => oc.Chair)
-            .FirstOrDefaultAsync(o => o.Id == command.OrderId, cancellationToken);
-        if (order is null)
+
+        // Both tables are locked, lower id first, before anything is read: a move never races a seating or another move.
+        var sourceTableId = await _db.Orders.AsNoTracking().Where(o => o.Id == command.OrderId).Select(o => o.TableId).FirstOrDefaultAsync(cancellationToken);
+        foreach (var tableId in new[] { sourceTableId ?? 0, req.TargetTableId }.Where(id => id > 0).Distinct().OrderBy(id => id))
         {
-            return AppErrors.NotFound("Order", command.OrderId);
+            await _db.LockTableAsync(tableId, cancellationToken);
+        }
+
+        // Ownership like every other order change: another waiter's group is moved by a manager only (FLR-008).
+        var (order, error) = await _orders.LoadForChangeAsync(command.OrderId, cancellationToken);
+        if (error is not null)
+        {
+            return error;
+        }
+
+        if (!RowVersions.Matches(order!.RowVersion, req.RowVersion))
+        {
+            return await _orders.ConflictAsync(order.Id, cancellationToken);
+        }
+
+        var locked = await _orders.EditLockErrorAsync(order, cancellationToken);
+        if (locked is not null)
+        {
+            return locked;
         }
 
         if (OrderStateMachine.IsTerminal(order.Status) || order.Status == OrderStatus.Paid)
         {
             return AppErrors.OrderLocked($"Order {order.OrderNumber} is {order.Status} and cannot be moved.");
+        }
+
+        if (order.TableId == req.TargetTableId)
+        {
+            return AppErrors.InvalidState($"Order {order.OrderNumber} is already on this table. To change its chairs use change chairs.");
         }
 
         var targetTable = await _db.Tables
@@ -98,7 +124,7 @@ internal sealed class MoveOrderHandler : ICommandHandler<MoveOrderCommand, Order
         var releasedChairs = new List<HotelPOS.Domain.Floor.Chair>();
         foreach (var oldLink in order.OrderChairs.Where(oc => oc.IsActive).ToList())
         {
-            oldLink.Release(now);
+            oldLink.Release(now, ChairReleaseReason.Moved);
             if (oldLink.Chair is not null)
             {
                 oldLink.Chair.Release();
@@ -106,28 +132,28 @@ internal sealed class MoveOrderHandler : ICommandHandler<MoveOrderCommand, Order
             }
         }
 
+        // The group keeps real chairs on the new table: the ones asked for, or the lowest free ones, one per guest.
+        var targetChairIds = req.TargetChairIds;
+        if (targetChairIds.Count == 0 && req.TargetChairNumbers.Count == 0)
+        {
+            var allocation = _chairs.AllocateFreeChairs(targetTable, order.GuestCount);
+            if (allocation.IsFailure)
+            {
+                return allocation.Error!;
+            }
+
+            targetChairIds = allocation.Value;
+        }
+
         var waiterName = await _orders.WaiterNameAsync(order.WaiterId, cancellationToken);
-        var hasChairTargets = req.TargetChairIds.Count > 0 || req.TargetChairNumbers.Count > 0;
-        if (hasChairTargets)
+        var occupyResult = await _chairs.ResolveAndOccupyAsync(order, targetTable, targetChairIds, req.TargetChairNumbers, waiterName, cancellationToken);
+        if (occupyResult.IsFailure)
         {
-            var occupyResult = await _chairs.ResolveAndOccupyAsync(order, targetTable, req.TargetChairIds, req.TargetChairNumbers, waiterName, cancellationToken);
-            if (occupyResult.IsFailure)
-            {
-                return occupyResult.Error!;
-            }
-
-            order.MoveToTable(targetTable);
-            targetTable.EnsureCanTakeChairOrder();
+            return occupyResult.Error!;
         }
-        else
-        {
-            if (targetTable.Id != oldTable?.Id && !targetTable.CanTakeNewOrder)
-            {
-                return AppErrors.TableNotAvailable(targetTable.Code);
-            }
 
-            order.MoveToTable(targetTable);
-        }
+        order.MoveToTable(targetTable);
+        targetTable.EnsureCanTakeChairOrder();
 
         if (oldTable is not null && oldTable.Id != targetTable.Id)
         {
@@ -151,7 +177,8 @@ internal sealed class MoveOrderHandler : ICommandHandler<MoveOrderCommand, Order
         await _occupancy.RecomputeAsync(targetTable, cancellationToken);
         if (oldTable is not null && oldTable.Id != targetTable.Id)
         {
-            await _occupancy.RecomputeAsync(oldTable, cancellationToken);
+            // The old table may now be free: its merged companions go back to independent tables with it (FLR-016).
+            await _chairs.RecomputeAndFreeCompanionsAsync(oldTable, keepSeated: false, _merges, cancellationToken);
         }
 
         var openBills = await _db.Bills

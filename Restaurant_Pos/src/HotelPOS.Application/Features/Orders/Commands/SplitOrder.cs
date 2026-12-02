@@ -62,14 +62,18 @@ internal sealed class SplitOrderHandler : ICommandHandler<SplitOrderCommand, Spl
     public async Task<Result<SplitOrderResponseDto>> Handle(SplitOrderCommand command, CancellationToken cancellationToken)
     {
         var req = command.Input;
-        var source = await _db.Orders
-            .Include(o => o.Table)
-            .Include(o => o.Items).ThenInclude(i => i.Modifiers)
-            .Include(o => o.OrderChairs).ThenInclude(oc => oc.Chair)
-            .FirstOrDefaultAsync(o => o.Id == command.OrderId, cancellationToken);
-        if (source is null)
+        // Ownership and the edit lock like every other order change: another waiter's order is split by a manager only (FLR-008).
+        var (loaded, loadError) = await _orders.LoadForChangeAsync(command.OrderId, cancellationToken);
+        if (loadError is not null)
         {
-            return AppErrors.NotFound("Order", command.OrderId);
+            return loadError;
+        }
+
+        var source = loaded!;
+        var editLocked = await _orders.EditLockErrorAsync(source, cancellationToken);
+        if (editLocked is not null)
+        {
+            return editLocked;
         }
 
         if (OrderStateMachine.IsTerminal(source.Status) || source.Status is OrderStatus.Paid or OrderStatus.BillRequested or OrderStatus.Billed)

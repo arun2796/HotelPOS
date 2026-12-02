@@ -32,11 +32,11 @@ collapse to 6 distinct defects. Phase column = plan in 30.
 | KIT-009 | P3 | Legacy intermediate state/buttons; pickup button shown to rejected roles | 3 | Fixed (Phase 3 T2 server + T5 clients) |
 | FLR-013 | P2 | Table status + guest count driven by one pointer order | 3 | Fixed (Phase 3 T4) |
 | FLR-002 | P1 | Occupancy without chair allocation (desktop, Occupy, reservation seat) | 4 | Part-fixed (Phase 4 T4: chairless orders, reservation and waitlist seating allocate chairs; table-level Occupy stays chair-less) |
-| FLR-003 | P1 | MoveOrder within same table orphans a chair | 4 | Open |
+| FLR-003 | P1 | MoveOrder within same table orphans a chair | 4 | Fixed (Phase 4 T1 repair SQL + T5) |
 | FLR-004 | P1 | Payment = departure; no paid-still-seated, no cleaning | 4 | Fixed (Phase 4 T2) |
-| FLR-008 | P1 | Move/Merge/Split bypass ownership, edit lock, row version | 4 | Open |
+| FLR-008 | P1 | Move/Merge/Split bypass ownership, edit lock, row version | 4 | Fixed (Phase 4 T5; row version required on Move; Merge/Split enforce ownership and edit lock) |
 | FLR-010 | P2 | Seating two groups on one table at once → false conflict | 4 | Fixed (Phase 4 T3) |
-| FLR-011 | P2 | No command to release/change individual chairs | 4 | Open |
+| FLR-011 | P2 | No command to release/change individual chairs | 4 | Fixed on the server (Phase 4 T5); Android button not built |
 | FLR-012 | P2 | Abandoned drafts hold chairs and bill letters forever | 4 | Open |
 | FLR-017 | P2 | Server lets a new group take Reserved/Cleaning chairs | 4 | Fixed (Phase 4 T4) |
 | FLR-018 | P2 | Reservation integrity: chair holds, seating, capacity, overlap race | 4 | Open |
@@ -50,7 +50,7 @@ collapse to 6 distinct defects. Phase column = plan in 30.
 | FLR-009 | P1 | Equal-share order split rewrites real items (tax/report wrong) (+ STK-011) | 5 | Open |
 | FLR-014 | P2 | Concurrent merge/join can create a cycle | 5 | Open |
 | FLR-015 | P2 | Three overlapping merge workflows with divergent rules | 5 | Open |
-| FLR-016 | P2 | MoveOrder leaves merged companions on an empty primary | 5 | Open |
+| FLR-016 | P2 | MoveOrder leaves merged companions on an empty primary | 5 | Part-fixed (Phase 4 T5: a move frees the old table companions); merged-group move is Phase 5 |
 | FLR-021 | P2 | Join/merge ignores reservations on the companion | 5 | Open |
 | FLR-023 | P3 | Migration backfill risks (partly UNCONFIRMED) | 5 | Open |
 | DRF-001 | P1 | One draft slot per table + one shared takeaway + one shared delivery | 6 | Open |

@@ -280,6 +280,88 @@ internal sealed class ChairLifecycle
         }
     }
 
+    // Changes the chairs of one group by diffing the sets in memory (FLR-003, FLR-011): chairs in both lists stay, the rest of
+    // Remove is released with the reason, the rest of Add is taken (named conflicts like seating). The group keeps at least one chair.
+    // The caller has locked the table before loading the order and checked ownership and the row version.
+    public async Task<Result<ChairChange>> ChangeChairsAsync(
+        Order order,
+        Table table,
+        IReadOnlyCollection<int> addChairIds,
+        IReadOnlyCollection<int> removeChairIds,
+        ChairReleaseReason reason,
+        string? waiterName,
+        TableMerges merges,
+        CancellationToken cancellationToken)
+    {
+        var active = order.OrderChairs.Where(oc => oc.IsActive).ToList();
+        var keep = addChairIds.Intersect(removeChairIds).ToHashSet();
+        var remove = removeChairIds.Except(keep).Distinct().ToList();
+        var add = addChairIds.Except(keep).Except(active.Select(oc => oc.ChairId)).Distinct().ToList();
+
+        var notMine = remove.FirstOrDefault(id => active.All(oc => oc.ChairId != id));
+        if (notMine != 0)
+        {
+            return AppErrors.Validation("removeChairIds", $"Chair {notMine} is not one of this group's chairs.");
+        }
+
+        if (active.Count - remove.Count + add.Count < 1)
+        {
+            return AppErrors.BusinessRule("A group keeps at least one chair. Cancel the order, or mark the group as departed once it has paid.");
+        }
+
+        if (add.Count == 0 && remove.Count == 0)
+        {
+            return new ChairChange(new List<Chair>(), new List<Chair>());
+        }
+
+        var taken = new List<Chair>();
+        if (add.Count > 0)
+        {
+            var occupy = await ResolveAndOccupyAsync(order, table, add, Array.Empty<int>(), waiterName, cancellationToken);
+            if (occupy.IsFailure)
+            {
+                return occupy.Error!;
+            }
+
+            taken = occupy.Value;
+        }
+
+        var cleaningRequired = reason == ChairReleaseReason.Left && await _db.BoolSettingAsync(SettingKeys.FloorCleaningRequired, false, cancellationToken);
+        var now = _clock.UtcNow;
+        var released = new List<Chair>();
+        foreach (var link in active.Where(oc => remove.Contains(oc.ChairId)))
+        {
+            link.Release(now, reason);
+            if (link.Chair is null)
+            {
+                continue;
+            }
+
+            // The guest got up from an occupied chair: free it, then have it wiped when the restaurant wants that.
+            link.Chair.Release();
+            if (cleaningRequired)
+            {
+                link.Chair.MarkCleaning();
+            }
+
+            released.Add(link.Chair);
+        }
+
+        // A guest who leaves early takes his place out of the party; changing seats does not change the party size.
+        if (reason == ChairReleaseReason.Left && released.Count > 0)
+        {
+            order.UpdateDetails(Math.Max(1, order.GuestCount - released.Count), order.Notes);
+        }
+
+        await RecomputeAndFreeCompanionsAsync(table, keepSeated: false, merges, cancellationToken);
+        if (released.Count > 0)
+        {
+            _afterCommit.Enqueue(() => _tableEvents.PublishChairChangesAsync(released, table.Code, billLetter: order.BillLetter));
+        }
+
+        return new ChairChange(taken, released);
+    }
+
     // Called when the group's bill is settled. With ReleaseChairsOn=Departure (BD-01, the default) the guests are still
     // sitting: their chairs become PaidSeated, the links stay active (still the double-allocation guard) and the group
     // leaves with MarkDepartedAsync. With Payment, or with no chairs at all, the chairs go free at once as before.
@@ -378,7 +460,7 @@ internal sealed class ChairLifecycle
         return chairs;
     }
 
-    private async Task RecomputeAndFreeCompanionsAsync(Table table, bool keepSeated, TableMerges merges, CancellationToken cancellationToken)
+    public async Task RecomputeAndFreeCompanionsAsync(Table table, bool keepSeated, TableMerges merges, CancellationToken cancellationToken)
     {
         // The order is already Paid, Cancelled or moved in memory, so the groups left on the table decide what it shows (FLR-013).
         await _occupancy.RecomputeAsync(table, cancellationToken, keepSeated);
@@ -392,3 +474,6 @@ internal sealed class ChairLifecycle
         }
     }
 }
+
+// The chairs a ChangeChairsAsync call took and released.
+internal sealed record ChairChange(IReadOnlyList<Chair> Taken, IReadOnlyList<Chair> Released);

@@ -36,6 +36,20 @@ internal sealed class OrderSteps
         && !_currentUser.IsInRole(Roles.Manager)
         && !_currentUser.IsInRole(Roles.Admin);
 
+    // Another waiter has the order open for editing (taken in the last 5 minutes): changes to it wait (the same rule as adding items).
+    public async Task<AppError?> EditLockErrorAsync(Order order, CancellationToken cancellationToken)
+    {
+        if (order.LockedByUserId is { } lockerId
+            && lockerId != UserId
+            && order.LockedAtUtc is { } lockedAt
+            && lockedAt > DateTime.UtcNow.AddMinutes(-5))
+        {
+            return AppErrors.OrderLocked($"Order #{order.OrderNumber} is in use by {order.LockedByWaiterName ?? "another waiter"}.", await GetDetailAsync(order.Id, cancellationToken));
+        }
+
+        return null;
+    }
+
     public Task<bool> IsAnyWaiterEditAllowedAsync(CancellationToken cancellationToken) => AnyWaiterMayEditAsync(cancellationToken);
 
     public IQueryable<Order> WithItems() =>
