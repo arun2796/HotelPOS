@@ -89,6 +89,7 @@ internal sealed class AssignOrderChairsHandler : ICommandHandler<AssignOrderChai
             return occupy.Error!;
         }
 
+        await _chairs.RefreshDraftHoldAsync(order, startHold: false, cancellationToken);
         if (command.Input.GuestCount is { } guests && guests > 0)
         {
             order.UpdateDetails(guests, order.Notes);

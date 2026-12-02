@@ -154,6 +154,7 @@ internal sealed class MoveOrderHandler : ICommandHandler<MoveOrderCommand, Order
 
         order.MoveToTable(targetTable);
         targetTable.EnsureCanTakeChairOrder();
+        await _chairs.RefreshDraftHoldAsync(order, startHold: false, cancellationToken);
 
         if (oldTable is not null && oldTable.Id != targetTable.Id)
         {

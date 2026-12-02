@@ -17,7 +17,8 @@ using Microsoft.EntityFrameworkCore;
 namespace HotelPOS.Application.Features.Orders.Commands;
 
 // IdempotencyKey: the request's Idempotency-Key when it came through the API, stored on the order (see Order.IdempotencyKey).
-public sealed record CreateOrderCommand(CreateOrderRequest Input, Guid? IdempotencyKey = null)
+// SeatedParty: set by SeatParty only; the empty draft that seats a party does not time out like an abandoned cart (BD-02, FLR-012).
+public sealed record CreateOrderCommand(CreateOrderRequest Input, Guid? IdempotencyKey = null, bool SeatedParty = false)
     : ICommand<OrderDetailDto>, IHasInput<CreateOrderRequest>, IRequirePermission, IAuditedCommand
 {
     public string Permission => Permissions.OrdersCreate;
@@ -275,6 +276,12 @@ internal sealed class CreateOrderHandler : ICommandHandler<CreateOrderCommand, O
                 }
             }
         }
+
+        if (table != null)
+        {
+            await _chairs.RefreshDraftHoldAsync(order, startHold: !command.SeatedParty, cancellationToken);
+        }
+
         // A dish may be tagged to one of this group's own chairs, never to another group's or another table's (FLR-020).
         var wrongChair = ChairLifecycle.ItemChairError(order.Items.Select(i => i.ChairId), itemChairScope);
         if (wrongChair is not null)

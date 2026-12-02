@@ -39,9 +39,11 @@ internal sealed class UpdateOrderHandler : ICommandHandler<UpdateOrderCommand, O
     private readonly OrderSteps _orders;
     private readonly OrderEvents _events;
     private readonly TableEvents _tableEvents;
+    private readonly ChairLifecycle _chairs;
 
-    public UpdateOrderHandler(IAppDbContext db, IAuditTrail audit, IAfterCommit afterCommit, OrderSteps orders, OrderEvents events, TableEvents tableEvents, TableOccupancyService occupancy)
+    public UpdateOrderHandler(IAppDbContext db, IAuditTrail audit, IAfterCommit afterCommit, OrderSteps orders, OrderEvents events, TableEvents tableEvents, TableOccupancyService occupancy, ChairLifecycle chairs)
     {
+        _chairs = chairs;
         _occupancy = occupancy;
         _db = db;
         _audit = audit;
@@ -81,6 +83,7 @@ internal sealed class UpdateOrderHandler : ICommandHandler<UpdateOrderCommand, O
 
         var oldValues = new { order.GuestCount, order.Notes };
         order.UpdateDetails(request.GuestCount, request.Notes);
+        await _chairs.RefreshDraftHoldAsync(order, startHold: false, cancellationToken);
         var table = order.Table;
         if (table is not null)
         {

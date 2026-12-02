@@ -147,6 +147,84 @@ internal sealed class ChairLifecycle
         return selected;
     }
 
+    // BD-02: an unsent draft holds its chairs for Floor.DraftHoldMinutes after its last change. Call after every change to a draft
+    // (create, items, details, chairs) and when it is sent. A sent order holds its chairs for good (the hold is cleared).
+    // startHold: begin a hold on a draft that has none yet (an empty draft that locks chairs, the Android "lock" flow). Without it a
+    // draft only holds once it has dishes or already holds, so a party seated by SeatParty (not ordered yet) is never "abandoned".
+    public async Task RefreshDraftHoldAsync(Order order, bool startHold, CancellationToken cancellationToken)
+    {
+        var links = order.OrderChairs.Where(oc => oc.IsActive).ToList();
+        if (links.Count == 0)
+        {
+            return;
+        }
+
+        if (order.Status != OrderStatus.Draft)
+        {
+            links.ForEach(l => l.SetHold(null));
+            return;
+        }
+
+        if (!startHold && order.ActiveItems.Count() == 0 && links.All(l => l.HoldExpiresAtUtc is null))
+        {
+            return;
+        }
+
+        var minutes = Math.Clamp(await _db.IntSettingAsync(SettingKeys.FloorDraftHoldMinutes, 20, cancellationToken), 1, 1440);
+        var until = _clock.UtcNow.AddMinutes(minutes);
+        links.ForEach(l => l.SetHold(until));
+    }
+
+    // A draft whose hold ran out (it kept its dishes but gave its chairs up) is sent: it takes chairs again, the ones it had if they
+    // are still free, else the lowest free ones, or is refused naming the clash. It also gets a bill letter again.
+    public async Task<Result<List<Chair>>> ReacquireChairsAsync(Order order, Table table, string? waiterName, CancellationToken cancellationToken)
+    {
+        // Only a draft that gave chairs up through the hold expiry takes them again; a draft that never had chairs is left as it is.
+        if (order.OrderChairs.Any(oc => oc.IsActive) || !order.OrderChairs.Any(oc => oc.ReleaseReason == ChairReleaseReason.Expired))
+        {
+            return new List<Chair>();
+        }
+
+        var tableChairs = await _db.Chairs.Where(c => c.TableId == table.Id).OrderBy(c => c.Number).ToListAsync(cancellationToken);
+        var lastRelease = order.OrderChairs.Where(oc => oc.ReleaseReason == ChairReleaseReason.Expired).Select(oc => oc.ReleasedAtUtc).DefaultIfEmpty().Max();
+        var previous = order.OrderChairs
+            .Where(oc => oc.ReleaseReason == ChairReleaseReason.Expired && oc.ReleasedAtUtc == lastRelease)
+            .Select(oc => oc.ChairId)
+            .ToList();
+        var ids = previous.Count > 0 && previous.All(id => tableChairs.Any(c => c.Id == id && c.IsActive && c.Status == ChairStatus.Free))
+            ? previous
+            : null;
+        if (ids is null)
+        {
+            var free = tableChairs.Where(c => c.IsActive && c.Status == ChairStatus.Free).OrderBy(c => c.Number).Select(c => c.Id).ToList();
+            var needed = Math.Max(previous.Count, 1);
+            if (free.Count < needed)
+            {
+                return AppErrors.NotEnoughChairs(table.Code, free.Count, needed);
+            }
+
+            ids = free.Take(needed).ToList();
+        }
+
+        var occupied = await ResolveAndOccupyAsync(order, table, ids, Array.Empty<int>(), waiterName, cancellationToken);
+        if (occupied.IsFailure)
+        {
+            return occupied;
+        }
+
+        if (order.BillLetter is null)
+        {
+            var used = await _db.Orders.AsNoTracking()
+                .Where(o => o.TableId == table.Id && o.Id != order.Id && o.BillLetter != null
+                    && o.Status != OrderStatus.Paid && o.Status != OrderStatus.Completed && o.Status != OrderStatus.Cancelled)
+                .Select(o => o.BillLetter)
+                .ToListAsync(cancellationToken);
+            order.SetBillLetter(BillLetterHelper.FirstAvailableLetter(table.Capacity, used));
+        }
+
+        return occupied;
+    }
+
     // A dine-in group that names no chairs gets the lowest-numbered free ones, one per guest (FLR-002). Chairs held by another
     // group, paid but still seated, reserved or being cleaned are not free. Fewer free chairs than guests is refused.
     // atLeastOne: a table that has companion tables merged into it seats the rest of the party there (Phase 5 gives them chairs).
@@ -353,6 +431,7 @@ internal sealed class ChairLifecycle
             order.UpdateDetails(Math.Max(1, order.GuestCount - released.Count), order.Notes);
         }
 
+        await RefreshDraftHoldAsync(order, startHold: false, cancellationToken);
         await RecomputeAndFreeCompanionsAsync(table, keepSeated: false, merges, cancellationToken);
         if (released.Count > 0)
         {

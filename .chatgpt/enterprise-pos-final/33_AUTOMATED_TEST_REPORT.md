@@ -148,3 +148,9 @@ Build `dotnet build HotelPOS.sln`: **0 errors**, 3 warnings (existing). Each pro
 
 Not run / not covered: Android device and desktop screenshots, performance, the Phase 37/38/39 backfills with real data, multi-terminal Wi-Fi, printers, installers, APK. The desktop chair picker is verified by view-model tests only, not by looking at the screen. NOT VERIFIED.
 Pre-existing flakes seen in this work (not caused by it): Client `Builder_ContinueOrder_PerItemDineInOrParcel_*` fails when run alone (also at 27575b7), passes in the full run; Api `Acceptance_ChairPartyFlow_*` waits for one SignalR signal then asserts two events (failed once, passed on re-runs).
+
+### Task 6 (FLR-012)
+| Tests | Red first because |
+|---|---|
+| `Floor.DraftHoldTests` 7 (Application) | `ExpireDraftHoldsCommand` did not exist (compile error); passed on the first run after the implementation |
+No existing test changed. Application Floor+Orders+Billing 165/165 and Api 270/270 after the change (`evidence/p04-task6-tests.txt`).

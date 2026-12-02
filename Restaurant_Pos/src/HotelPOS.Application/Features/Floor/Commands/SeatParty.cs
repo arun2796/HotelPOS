@@ -102,6 +102,7 @@ internal sealed class SeatPartyHandler : ICommandHandler<SeatPartyCommand, Order
                 return AppErrors.InvalidState(ex.Message);
             }
 
+
             if (input.ChairIds.Count == 0 && chairNumbers.Count == 0)
             {
                 chairNumbers = reservation.GetChairNumbers();
@@ -148,7 +149,7 @@ internal sealed class SeatPartyHandler : ICommandHandler<SeatPartyCommand, Order
             ChairNumbers = chairNumbers,
             ReservationId = input.ReservationId,
             Submit = false,
-        }), cancellationToken);
+        }, SeatedParty: true), cancellationToken);
         if (created.IsFailure)
         {
             return created.Error!;
