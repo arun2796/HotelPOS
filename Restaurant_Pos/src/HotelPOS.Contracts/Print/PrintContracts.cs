@@ -1,3 +1,5 @@
+using HotelPOS.Contracts.Enums;
+
 namespace HotelPOS.Contracts.Print;
 
 public enum PrintDocumentType
@@ -5,6 +7,9 @@ public enum PrintDocumentType
     Kot = 1,
     Invoice = 2,
     Receipt = 3,
+
+    // Phase 8 (PRN-005): the CANCEL / AMEND slip a station prints when a line already with the kitchen changes. DocumentId is the KitchenVoidTicket id.
+    KotAmendment = 4,
 }
 
 public enum PrinterKind
@@ -69,6 +74,18 @@ public sealed record KotLine
     public string? PortionUnit { get; init; }
 }
 
+// One line of a CANCEL / AMEND slip: what the kitchen must stop making or change.
+public sealed record KotAmendmentLine
+{
+    public AmendKind Kind { get; init; }
+    public string Name { get; init; } = string.Empty;
+    public int OldQuantity { get; init; }
+    public int NewQuantity { get; init; }
+    public string? OldNote { get; init; }
+    public string? NewNote { get; init; }
+    public string? Reason { get; init; }
+}
+
 public sealed record KitchenTicketDocument
 {
     // Phase 14: copy and template in force. CopyNumber 0 is a preview; 1 the original; later copies say DUPLICATE.
@@ -94,6 +111,14 @@ public sealed record KitchenTicketDocument
     public string? BillLetter { get; init; }
     public string? SeatingLabel { get; init; }
     public string? KotHeader { get; init; }
+
+    // Phase 8 (KIT-010): where the order is now when that differs from the table the ticket was created for ("now at T07").
+    public string? NowAtTableCode { get; init; }
+
+    // Phase 8 (PRN-005): set only on a KotAmendment slip. "CANCEL" or "AMEND"; the lines are in AmendmentLines, Items stays empty.
+    public string? SlipKind { get; init; }
+    public string? SlipNumber { get; init; }
+    public IReadOnlyList<KotAmendmentLine> AmendmentLines { get; init; } = Array.Empty<KotAmendmentLine>();
     public string WaiterName { get; init; } = string.Empty;
     public string StationCode { get; init; } = string.Empty;
     public string StationName { get; init; } = string.Empty;

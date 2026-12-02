@@ -135,6 +135,49 @@ public sealed class OrderItem : BaseEntity
         Cancel(userId, reason);
     }
 
+    // ORD-007: corrections to a line already with the kitchen. The caller (AmendOrderItemCommand) records the amendment.
+    public void ReduceQuantity(int newQuantity)
+    {
+        if (Status != OrderItemStatus.Sent)
+        {
+            throw new DomainException($"{ItemName} is not with the kitchen and cannot be amended here.", Contracts.Common.ErrorCodes.InvalidStateTransition);
+        }
+
+        if (newQuantity < 1 || newQuantity >= Quantity)
+        {
+            throw new DomainException("The new quantity must be at least 1 and less than the ordered quantity.");
+        }
+
+        Quantity = newQuantity;
+    }
+
+    public void ChangeNotes(string? notes)
+    {
+        if (Status != OrderItemStatus.Sent)
+        {
+            throw new DomainException($"{ItemName} is not with the kitchen and cannot be amended here.", Contracts.Common.ErrorCodes.InvalidStateTransition);
+        }
+
+        Notes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim();
+    }
+
+    // Removes options the guest no longer wants (the price of those options comes off the line). Returns the names removed.
+    public IReadOnlyList<string> RemoveModifiers(IReadOnlyCollection<int> modifierIds)
+    {
+        if (Status != OrderItemStatus.Sent)
+        {
+            throw new DomainException($"{ItemName} is not with the kitchen and cannot be amended here.", Contracts.Common.ErrorCodes.InvalidStateTransition);
+        }
+
+        var removed = _modifiers.Where(m => modifierIds.Contains(m.Id)).ToList();
+        foreach (var modifier in removed)
+        {
+            _modifiers.Remove(modifier);
+        }
+
+        return removed.Select(m => m.Name).ToList();
+    }
+
     internal void Cancel(int userId, string? reason)
     {
         if (Status == OrderItemStatus.Cancelled)

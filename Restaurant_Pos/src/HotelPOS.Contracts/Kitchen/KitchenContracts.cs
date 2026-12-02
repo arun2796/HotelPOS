@@ -22,6 +22,21 @@ public sealed record KitchenTicketDto
     public string? SeatCode { get; init; }
     public IReadOnlyList<int> ChairNumbers { get; init; } = Array.Empty<int>();
     public string? KotHeader { get; init; }
+
+    // Phase 8 (KT2, KIT-008, KIT-010). BillLetter: the bill the order belongs to ("A"). ChairsLabel / WaiterName / TableCode are the
+    // header the ticket was created with; NowAtTableCode is set only when the order has since moved to another table.
+    public string? BillLetter { get; init; }
+    public string? ChairsLabel { get; init; }
+    public string? NowAtTableCode { get; init; }
+
+    // Started to Ready, in seconds; null until the ticket is Ready.
+    public int? PrepSeconds { get; init; }
+
+    // New or Preparing for longer than Kitchen.DelayMinutes.
+    public bool IsDelayed { get; init; }
+
+    // How many amendments (CANCEL / AMEND slips) this ticket has had after it was sent.
+    public int AmendmentCount { get; init; }
     public KitchenOrderStatus Status { get; init; }
     public DateTime CreatedAtUtc { get; init; }
     public DateTime? AcceptedAtUtc { get; init; }
@@ -77,4 +92,53 @@ public sealed record CancelOrderItemRequest
 {
     public string? Reason { get; init; }
     public Billing.ManagerApprovalDto? Approval { get; init; }
+}
+
+// Phase 8. Counter handover of takeaway/delivery food (BD-05, KIT-004).
+public sealed record HandoverRequest
+{
+    public string? CollectedBy { get; init; }
+}
+
+// KIT-005: a recall needs a reason; a manager approval is added when the setting Kitchen.RecallNeedsApproval is on.
+public sealed record RecallRequest
+{
+    public string Reason { get; init; } = string.Empty;
+    public Billing.ManagerApprovalDto? Approval { get; init; }
+}
+
+// KIT-003: the waiter picks up the listed ready tickets of the order; null or empty keeps the old "every ready ticket".
+public sealed record ServeOrderRequest
+{
+    public IReadOnlyList<int>? TicketIds { get; init; }
+}
+
+// ORD-007 / KIT-006: change a line that is already with the kitchen. Cancel takes the whole line; QtyReduce takes NewQuantity
+// (smaller, at least 1); NoteFix takes NewNote; ModifierFix takes RemoveModifierIds (extra options cannot be added after the KOT, send a new item).
+public sealed record AmendItemRequest
+{
+    public AmendKind Kind { get; init; }
+    public int? NewQuantity { get; init; }
+    public string? NewNote { get; init; }
+    public IReadOnlyList<int>? RemoveModifierIds { get; init; }
+    public string? Reason { get; init; }
+    public Billing.ManagerApprovalDto? Approval { get; init; }
+}
+
+public sealed record KitchenAmendmentDto
+{
+    public int Id { get; init; }
+    public int VoidTicketId { get; init; }
+    public string SlipNumber { get; init; } = string.Empty;
+    public int KitchenOrderId { get; init; }
+    public int OrderItemId { get; init; }
+    public AmendKind Kind { get; init; }
+    public string ItemName { get; init; } = string.Empty;
+    public int OldQuantity { get; init; }
+    public int NewQuantity { get; init; }
+    public string? OldNote { get; init; }
+    public string? NewNote { get; init; }
+    public string? Reason { get; init; }
+    public bool WasteRecorded { get; init; }
+    public DateTime CreatedAtUtc { get; init; }
 }

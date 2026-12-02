@@ -53,6 +53,8 @@ public interface IAppDbContext
     DbSet<OrderBatchKey> OrderBatchKeys { get; }
     DbSet<OrderConsolidation> OrderConsolidations { get; }
     DbSet<KitchenOrder> KitchenOrders { get; }
+    DbSet<KitchenVoidTicket> KitchenVoidTickets { get; }
+    DbSet<KitchenOrderAmendment> KitchenOrderAmendments { get; }
     DbSet<KitchenOrderItem> KitchenOrderItems { get; }
     DbSet<Discount> Discounts { get; }
     DbSet<Bill> Bills { get; }

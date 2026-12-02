@@ -83,7 +83,7 @@ internal sealed class PrintLog
             Device = _currentUser.DeviceName,
         });
         Announce(entry);
-        return new ReservedCopy(PrintDocuments.WithCopy(built.Value, copy, entry.Id), entry);
+        return new ReservedCopy(PrintDocuments.WithCopy(built.Value, entry), entry);
     }
 
     // A copy reserved earlier (POST .../copies) rendered another way, e.g. a browser opening the KOT PDF for it: the
@@ -111,7 +111,7 @@ internal sealed class PrintLog
             return built.Error!;
         }
 
-        return new ReservedCopy(PrintDocuments.WithCopy(built.Value, entry.CopyNumber, entry.Id), entry);
+        return new ReservedCopy(PrintDocuments.WithCopy(built.Value, entry), entry);
     }
 
     public void Announce(PrintLogEntry entry)
