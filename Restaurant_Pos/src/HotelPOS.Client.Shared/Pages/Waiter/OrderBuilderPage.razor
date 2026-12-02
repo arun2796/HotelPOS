@@ -200,6 +200,31 @@ else
         {
             @RefusalBanner
         }
+        @* AO2: what is already on the order, per kitchen batch and read-only, apart from the new items below. *@
+        @if (ShowsExistingOrder && _activeOrder is { } existingOrder)
+        {
+            <div class="existing-order" data-testid="existing-items" style="margin-bottom: 12px;">
+                <div class="muted small" data-testid="order-header">@OrderWorkspace.Header(existingOrder)</div>
+                <div style="font-weight: 600; margin-top: 8px;">Already ordered</div>
+                @foreach (var batch in OrderWorkspace.Batches(existingOrder))
+                {
+                    <div class="existing-batch" data-testid="existing-batch" style="padding: 6px 0; border-bottom: 1px solid var(--border, #e5e7eb);">
+                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                            <b>@batch.Title</b>
+                            @if (batch.Status is { } batchStatus)
+                            {
+                                <StatusBadge Display="StatusPresentation.For(batchStatus)" />
+                            }
+                        </div>
+                        @foreach (var existingLine in batch.Lines)
+                        {
+                            <div class="existing-line muted small">@existingLine.Quantity × @(string.IsNullOrWhiteSpace(existingLine.DisplayName) ? existingLine.ItemName : existingLine.DisplayName)</div>
+                        }
+                    </div>
+                }
+            </div>
+            <div style="font-weight: 600;" data-testid="new-items-title">New items</div>
+        }
         @if (_cart.IsEmpty)
         {
             <EmptyState Small="true" Text="Nothing in the order yet." />
@@ -230,6 +255,17 @@ else
             </label>
         }
 
+        @if (ShowsExistingOrder && _activeOrder is { } totalsOrder)
+        {
+            <div class="workspace-totals small" data-testid="workspace-totals" style="margin: 8px 0;">
+                <div data-testid="existing-subtotal">Already ordered: <span class="num-tab">@OrderWorkspace.ExistingSubtotal(totalsOrder).ToString("N2")</span></div>
+                <div data-testid="new-subtotal">New items: <span class="num-tab">@_cart.ApproxTotal.ToString("N2")</span></div>
+                @if (!IsSupplemental)
+                {
+                    <div data-testid="combined-estimate"><b>Combined (estimate): <span class="num-tab">@OrderWorkspace.CombinedEstimate(totalsOrder, _cart.ApproxTotal).ToString("N2")</span></b></div>
+                }
+            </div>
+        }
         <div class="review-foot">
             <div class="cart-total-wrap">
                 <span class="muted small">@(IsAppend ? "New items total" : "Total")</span>
@@ -1433,6 +1469,9 @@ else
         && (order.WaiterId == Auth.User?.Id || Auth.Has(Permissions.BillingOperate));
 
     private bool OffersReviewAndResend => _refusalCode is ErrorCodes.ConcurrencyConflict or ErrorCodes.OrderLocked;
+
+    // AO2: adding to a sent order shows what it already has; a held order is edited as a whole, so it has no "already ordered" part.
+    private bool ShowsExistingOrder => IsAppend && !_editsHeldOrder;
 
     // Shown on the page, or at the top of the review sheet while it is open (never both).
     private RenderFragment RefusalBanner => @<div class="banner warning" data-testid="append-refusal" role="alert">

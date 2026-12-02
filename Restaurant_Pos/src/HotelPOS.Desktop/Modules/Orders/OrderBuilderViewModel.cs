@@ -510,7 +510,8 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
 
     // The order the items are added to, as the server last showed it (AO2).
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsSupplemental), nameof(SendText), nameof(SupplementalSendText))]
+    [NotifyPropertyChangedFor(nameof(IsSupplemental), nameof(SendText), nameof(SupplementalSendText), nameof(ExistingBatches), nameof(HasExistingItems), nameof(OrderHeader),
+        nameof(ExistingSubtotal), nameof(ExistingSubtotalText), nameof(CombinedEstimate), nameof(CombinedEstimateText), nameof(ShowCombinedEstimate))]
     private OrderDetailDto? _existingOrder;
 
     public bool HasAppendRefusal => AppendRefusal is not null;
@@ -527,6 +528,29 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
     public bool IsSupplemental => IsAppendMode && (OrderWorkspace.TakesSupplementalOrder(ExistingOrder) || _refusalCode == ErrorCodes.OrderPaid);
 
     public string SupplementalSendText => OrderWorkspace.SupplementalSendText(ExistingOrder);
+
+    // ---- AO2 (Phase 6 Task 6): the ordering workspace in append mode shows what is already ordered apart from the new items -------------
+    public IReadOnlyList<ExistingBatch> ExistingBatches => IsAppendMode ? OrderWorkspace.Batches(ExistingOrder) : Array.Empty<ExistingBatch>();
+
+    public bool HasExistingItems => ExistingBatches.Count > 0;
+
+    // Table or group, bill letter and chairs, order number, waiter.
+    public string OrderHeader => IsAppendMode ? OrderWorkspace.Header(ExistingOrder) : string.Empty;
+
+    public decimal ExistingSubtotal => OrderWorkspace.ExistingSubtotal(ExistingOrder);
+
+    public decimal NewSubtotal => ApproxTotal;
+
+    public decimal CombinedEstimate => OrderWorkspace.CombinedEstimate(ExistingOrder, NewSubtotal);
+
+    // A supplemental order is billed on its own: adding it to the paid order's total would mislead.
+    public bool ShowCombinedEstimate => IsAppendMode && !IsSupplemental;
+
+    public string ExistingSubtotalText => $"Already ordered: {_currency}{ExistingSubtotal.ToString("N2", CultureInfo.CurrentCulture)}";
+
+    public string NewSubtotalText => $"New items: {_currency}{NewSubtotal.ToString("N2", CultureInfo.CurrentCulture)}";
+
+    public string CombinedEstimateText => $"Combined (estimate): {_currency}{CombinedEstimate.ToString("N2", CultureInfo.CurrentCulture)}";
 
     private void ClearAppendRefusal()
     {
@@ -1430,6 +1454,10 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
 
         OnPropertyChanged(nameof(ItemCount));
         OnPropertyChanged(nameof(ApproxTotal));
+        OnPropertyChanged(nameof(NewSubtotal));
+        OnPropertyChanged(nameof(NewSubtotalText));
+        OnPropertyChanged(nameof(CombinedEstimate));
+        OnPropertyChanged(nameof(CombinedEstimateText));
         OnPropertyChanged(nameof(SummaryText));
         OnPropertyChanged(nameof(IsCartEmpty));
         RefreshSeatOwners();

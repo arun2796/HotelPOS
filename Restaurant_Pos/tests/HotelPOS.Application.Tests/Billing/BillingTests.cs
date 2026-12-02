@@ -761,6 +761,40 @@ public class BillingTests : DatabaseTestBase
         }
     }
 
+    // AO1 (Phase 6 Task 6): one visit, three batches. KOT #001 (Biryani x4, Naan x2), KOT #002 (Naan x2 only), KOT #003 (Biryani x2): the same order,
+    // only the new items reach the kitchen each time, earlier lines are unchanged, stock is taken for the new quantity only, and one bill covers it all.
+    [Fact]
+    public async Task ThreeAppends_ProduceKot001_002_003_AndOneOutstandingBill()
+    {
+        var s = await SetupAsync();
+        (await SendAsAdminAsync(new SetMenuItemStockCommand(s.Naan, new SetStockRequest { Mode = StockTrackingMode.Exact, Quantity = 100 }))).IsSuccess.Should().BeTrue();
+        async Task<int> NaanLeftAsync() => await QueryAsync(db => db.MenuItems.Where(m => m.Id == s.Naan).Select(m => m.StockRemaining ?? 0).SingleAsync());
+
+        var order = await SendAsync(s, s.Tables[0], Line(s.Biryani, 4), Line(s.Naan, 2));
+        (await NaanLeftAsync()).Should().Be(98);
+
+        AsWaiter(s);
+        var second = await SendAsync(new AppendOrderItemsCommand(order.Id, new AppendOrderItemsRequest { Items = new[] { Line(s.Naan, 2) } }, Guid.NewGuid()));
+        second.IsSuccess.Should().BeTrue(second.Error?.Message);
+        (await NaanLeftAsync()).Should().Be(96, "only the new quantity is taken");
+        var third = await SendAsync(new AppendOrderItemsCommand(order.Id, new AppendOrderItemsRequest { Items = new[] { Line(s.Biryani, 2) } }, Guid.NewGuid()));
+        third.IsSuccess.Should().BeTrue(third.Error?.Message);
+        (await NaanLeftAsync()).Should().Be(96, "a batch without naan takes no naan");
+
+        var detail = (await SendAsync(new GetOrderQuery(order.Id))).Value;
+        detail.Id.Should().Be(order.Id);
+        detail.Tickets.Select(t => t.BatchNumber).Should().Equal(1, 2, 3);
+        detail.Tickets.Select(t => t.TicketNumber).Should().OnlyHaveUniqueItems();
+        detail.Items.Where(i => i.BatchNumber == 1).Select(i => (i.MenuItemId, i.Quantity)).Should().BeEquivalentTo(new[] { (s.Biryani, 4), (s.Naan, 2) }, "the first batch is unchanged");
+        detail.Items.Where(i => i.BatchNumber == 2).Select(i => (i.MenuItemId, i.Quantity)).Should().Equal((s.Naan, 2));
+        detail.Items.Where(i => i.BatchNumber == 3).Select(i => (i.MenuItemId, i.Quantity)).Should().Equal((s.Biryani, 2));
+
+        var bill = await SendAsync(new RequestBillCommand(order.Id));
+        bill.IsSuccess.Should().BeTrue(bill.Error?.Message);
+        bill.Value.Subtotal.Should().Be(6 * 250m + 4 * 25m, "one bill for every batch of the visit");
+        (await SendAsync(new GetOrderQuery(order.Id))).Value.Bill!.Id.Should().Be(bill.Value.Id);
+    }
+
     private sealed record Setup(IReadOnlyList<int> Tables, int Biryani, int Naan, int Waiter, int WaiterTwo, int Cashier, int CashierTwo, int Manager, int Cook, int Admin);
 
     private async Task<Setup> SetupAsync(int tableCount = 1, bool allowBillBeforeReady = true)
