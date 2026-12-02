@@ -49,9 +49,9 @@ collapse to 6 distinct defects. Phase column = plan in 30.
 | FLR-006 | P1 | JoinTables groups never released at settle/cancel | 5 | Open |
 | FLR-009 | P1 | Equal-share order split rewrites real items (tax/report wrong) (+ STK-011) | 5 | Open |
 | FLR-014 | P2 | Concurrent merge/join can create a cycle | 5 | Fixed (5-T1: unique open membership per table + TableGroup rules) |
-| FLR-015 | P2 | Three overlapping merge workflows with divergent rules | 5 | Open |
+| FLR-015 | P2 | Three overlapping merge workflows with divergent rules | 5 | Fixed (5-T2: merge, join, unjoin, unmerge are adapters over JoinTablesToGroup/RemoveTableFromGroup; consolidation = Task 5) |
 | FLR-016 | P2 | MoveOrder leaves merged companions on an empty primary | 5 | Part-fixed (Phase 4 T5: a move frees the old table companions); merged-group move is Phase 5 |
-| FLR-021 | P2 | Join/merge ignores reservations on the companion | 5 | Open |
+| FLR-021 | P2 | Join/merge ignores reservations on the companion | 5 | Fixed (5-T2: TABLE_RESERVED_SOON, manager override) |
 | FLR-023 | P3 | Migration backfill risks (partly UNCONFIRMED) | 5 | Open |
 | DRF-001 | P1 | One draft slot per table + one shared takeaway + one shared delivery | 6 | Open |
 | DRF-003 | P1 | Android cannot resume/edit/send a server-held draft (= ORD-003) | 6 | Open |

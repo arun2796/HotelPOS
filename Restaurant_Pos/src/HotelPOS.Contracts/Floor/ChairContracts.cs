@@ -82,6 +82,19 @@ public sealed record OrderChairDto
     public DateTime? ReleasedAtUtc { get; init; }
 }
 
+// The joined tables of one party (Phase 5): the primary carries the shared order, every member keeps its own chairs and place on the map.
+public sealed record TableGroupDto
+{
+    public int Id { get; init; }
+    public int PrimaryTableId { get; init; }
+    public string PrimaryTableCode { get; init; } = string.Empty;
+    public int? PrimaryOrderId { get; init; }
+    public IReadOnlyList<int> TableIds { get; init; } = Array.Empty<int>();
+    public IReadOnlyList<string> TableCodes { get; init; } = Array.Empty<string>();
+    public bool IsActive { get; init; }
+    public DateTime OpenedAtUtc { get; init; }
+}
+
 public sealed record TableJoinDto
 {
     public int Id { get; init; }
@@ -165,6 +178,9 @@ public sealed record JoinTablesRequest
 {
     public int PrimaryTableId { get; init; }
     public IReadOnlyList<int> TableIds { get; init; } = Array.Empty<int>();
+
+    // A manager may join a table that has a booking starting soon.
+    public bool OverrideReservation { get; init; }
 }
 
 public sealed record UnjoinTablesRequest

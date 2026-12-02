@@ -29,11 +29,16 @@ internal sealed class TableMerges
             return;
         }
 
-        var freed = await _groups.CloseAsync(primary, cancellationToken);
-        foreach (var companion in freed)
+        var closed = await _groups.CloseAsync(primary, cancellationToken);
+        foreach (var companion in closed.Freed)
         {
             var table = companion;
             _afterCommit.Enqueue(() => _events.PublishStatusAsync(table));
+        }
+
+        if (closed.Snapshot is { } snapshot)
+        {
+            _afterCommit.Enqueue(() => _events.PublishGroupChangedAsync(snapshot, active: false));
         }
     }
 }

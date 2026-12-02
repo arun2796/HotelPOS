@@ -26,6 +26,14 @@ internal sealed class TableGroups
 
     public static AppError ToError(DomainException ex) => new(ex.Code, ex.Message);
 
+    // What the group looked like at one moment, for the event that tells the terminals (taken before a close empties it).
+    public static GroupSnapshot SnapshotOf(TableGroup group) => new(
+        group.Id,
+        group.PrimaryTableId,
+        group.PrimaryTable?.Code ?? string.Empty,
+        group.ActiveTableIds.OrderBy(id => id).ToList(),
+        group.ActiveMembers.Where(m => m.Table is not null).Select(m => m.Table!.Code).OrderBy(c => c, StringComparer.OrdinalIgnoreCase).ToList());
+
     // Tracked, with its members and their tables, so a change to the group reaches the table rows too.
     public Task<TableGroup?> FindByPrimaryAsync(int primaryTableId, CancellationToken cancellationToken) =>
         _db.TableGroups
@@ -60,6 +68,7 @@ internal sealed class TableGroups
         var now = _clock.UtcNow;
         var group = await FindByPrimaryAsync(primary.Id, cancellationToken);
         var isNew = group is null;
+        var before = group?.ActiveTableIds.Count ?? 0;
         try
         {
             var activeOrders = await _db.Orders
@@ -92,7 +101,11 @@ internal sealed class TableGroups
             _db.TableGroups.Add(group!);
         }
 
-        await SyncJoinRowAsync(primary, group!, now, cancellationToken);
+        if (isNew || group!.ActiveTableIds.Count != before)
+        {
+            await SyncJoinRowAsync(primary, group!, now, cancellationToken);
+        }
+
         return group!;
     }
 
@@ -103,13 +116,15 @@ internal sealed class TableGroups
 
     // The party left (or the extra tables are no longer needed): the group ends and each companion is its own table again (BD-03).
     // Returns the companions that were freed. Without a group row (data older than Phase 5) the legacy pointers are used.
-    public async Task<List<Table>> CloseAsync(Table primary, CancellationToken cancellationToken)
+    public async Task<ClosedGroup> CloseAsync(Table primary, CancellationToken cancellationToken)
     {
         var now = _clock.UtcNow;
         var freed = new List<Table>();
         var group = await FindByPrimaryAsync(primary.Id, cancellationToken);
+        GroupSnapshot? snapshot = null;
         if (group is not null)
         {
+            snapshot = SnapshotOf(group);
             freed.AddRange(group.ActiveMembers.Where(m => !m.IsPrimary && m.Table is not null).Select(m => m.Table!));
             group.Close(now);
         }
@@ -132,7 +147,7 @@ internal sealed class TableGroups
 
         var joins = await _db.TableJoins.Where(j => j.IsActive && j.PrimaryTableId == primary.Id).ToListAsync(cancellationToken);
         joins.ForEach(j => j.Unjoin(now));
-        return freed;
+        return new ClosedGroup(snapshot, freed);
     }
 
     // The old join row mirrors the group while older readers exist: one active row per primary listing all its tables.
@@ -147,3 +162,8 @@ internal sealed class TableGroups
         }
     }
 }
+
+internal sealed record GroupSnapshot(int GroupId, int PrimaryTableId, string PrimaryTableCode, IReadOnlyList<int> TableIds, IReadOnlyList<string> TableCodes);
+
+// What CloseAsync did: the group as it was (null for tables merged before groups existed) and the companion tables it freed.
+internal sealed record ClosedGroup(GroupSnapshot? Snapshot, List<Table> Freed);

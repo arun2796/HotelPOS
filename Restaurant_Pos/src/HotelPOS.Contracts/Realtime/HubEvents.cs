@@ -37,6 +37,7 @@ public static class HubEvents
     public const string FloorLayoutChanged = "FloorLayoutChanged";
     public const string ChairStatusChanged = "ChairStatusChanged";
     public const string TableJoined = "TableJoined";
+    public const string TableGroupChanged = "TableGroupChanged";
     public const string GroupDeparted = "GroupDeparted";
 }
 
