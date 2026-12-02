@@ -59,6 +59,12 @@ public sealed record WebDraft
     /// <summary>The Idempotency-Key of the pending send, kept so a retry after a reload reuses it.</summary>
     public Guid? PendingKey { get; init; }
 
+    /// <summary>The exact request body (JSON) of the unconfirmed send, stored before it leaves the phone so a retry sends the identical request (RT-001).</summary>
+    public string? PendingRequest { get; init; }
+
+    /// <summary>True when <see cref="PendingRequest"/> is an append to an existing order, false when it creates one.</summary>
+    public bool PendingIsAppend { get; init; }
+
     public DateTime SavedAtUtc { get; init; }
 }
 
@@ -95,6 +101,34 @@ public sealed class DraftStore
         _storage.SetAsync(Prefix + draft.TableId, JsonSerializer.Serialize(draft with { SavedAtUtc = DateTime.UtcNow }, PosJson.Options));
 
     public ValueTask RemoveAsync(int tableId) => _storage.RemoveAsync(Prefix + tableId);
+
+    // The guarded pair is what the order builder uses. A slot whose draft holds an unconfirmed send (a PendingKey) belongs
+    // to that send: another screen sharing the slot (the same table, or any takeaway) may neither overwrite nor delete
+    // it, or the key is lost and re-sending creates a second order (DRF-002). Returns false when the write was refused.
+    // replacesPendingKey: the caller's own key, just resolved (confirmed or definitively refused), which frees the slot.
+    public async ValueTask<bool> TrySaveAsync(WebDraft draft, Guid? replacesPendingKey = null)
+    {
+        var existing = await LoadAsync(draft.TableId);
+        if (existing?.PendingKey is { } held && held != draft.PendingKey && held != replacesPendingKey)
+        {
+            return false;
+        }
+
+        await SaveAsync(draft);
+        return true;
+    }
+
+    public async ValueTask<bool> TryRemoveAsync(int tableId, Guid? resolvedPendingKey = null)
+    {
+        var existing = await LoadAsync(tableId);
+        if (existing?.PendingKey is { } held && held != resolvedPendingKey)
+        {
+            return false;
+        }
+
+        await RemoveAsync(tableId);
+        return true;
+    }
 
     public async ValueTask<IReadOnlyList<int>> TablesWithDraftsAsync()
     {

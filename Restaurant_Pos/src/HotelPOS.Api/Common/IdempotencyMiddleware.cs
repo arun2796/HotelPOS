@@ -79,8 +79,11 @@ public sealed class IdempotencyMiddleware
         context.Response.Body = original;
         var body = buffer.ToArray();
 
-        // Server errors are not stored, so the client's retry with the same key is processed again.
-        if (context.Response.StatusCode < StatusCodes.Status500InternalServerError)
+        // Server errors are not stored, so the client's retry with the same key is processed again. Neither are 409s
+        // that describe the state at that moment (table taken, order locked, changed by another device): nothing was
+        // committed, and replaying them for 48 h would make a retry fail even after the state changed (ORD-002).
+        if (context.Response.StatusCode < StatusCodes.Status500InternalServerError
+            && !IsStateDependentConflict(context.Response.StatusCode, body))
         {
             await store.CompleteAsync(key, context.Response.StatusCode, Encoding.UTF8.GetString(body), CancellationToken.None);
         }
@@ -90,6 +93,23 @@ public sealed class IdempotencyMiddleware
         }
 
         await original.WriteAsync(body, context.RequestAborted);
+    }
+
+    private static readonly string[] StateDependentConflictCodes =
+    {
+        ErrorCodes.ConcurrencyConflict, ErrorCodes.TableNotAvailable, ErrorCodes.OrderLocked, ErrorCodes.BillClaimed,
+    };
+
+    // The error code is read from the envelope's text; the codes are fixed upper-case words, so a plain search is exact enough.
+    internal static bool IsStateDependentConflict(int statusCode, byte[] body)
+    {
+        if (statusCode != StatusCodes.Status409Conflict || body.Length == 0)
+        {
+            return false;
+        }
+
+        var text = Encoding.UTF8.GetString(body);
+        return StateDependentConflictCodes.Any(code => text.Contains($"\"{code}\"", StringComparison.Ordinal));
     }
 
     private static async Task<string> HashRequestAsync(HttpRequest request, string route)

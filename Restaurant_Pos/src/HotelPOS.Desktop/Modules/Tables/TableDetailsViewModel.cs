@@ -628,7 +628,7 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
             {
                 if (order.TableId is { } tid)
                 {
-                    _drafts.Delete(tid);
+                    _drafts.TryDelete(tid);
                 }
                 _notifications.Success($"Order #{order.OrderNumber} cancelled.");
                 await _refreshMap();

@@ -62,6 +62,14 @@ public interface ILocalDraftStore
     void Delete(int tableId);
 
     bool Exists(int tableId);
+
+    // The guarded pair the order builder uses: a slot whose draft holds an unconfirmed send (a PendingKey) belongs to that
+    // send. Another screen sharing the slot may neither overwrite nor delete it, or the key is lost and re-sending creates
+    // a second order (DRF-002). Both return false when refused; replacesPendingKey / resolvedPendingKey is the caller's own
+    // key, just confirmed or definitively refused, which frees the slot.
+    bool TrySave(LocalDraft draft, Guid? replacesPendingKey = null);
+
+    bool TryDelete(int tableId, Guid? resolvedPendingKey = null);
 }
 
 public sealed class LocalDraftStore : ILocalDraftStore
@@ -113,6 +121,28 @@ public sealed class LocalDraftStore : ILocalDraftStore
     }
 
     public bool Exists(int tableId) => File.Exists(PathFor(tableId));
+
+    public bool TrySave(LocalDraft draft, Guid? replacesPendingKey = null)
+    {
+        if (Load(draft.TableId)?.PendingKey is { } held && held != draft.PendingKey && held != replacesPendingKey)
+        {
+            return false;
+        }
+
+        Save(draft);
+        return true;
+    }
+
+    public bool TryDelete(int tableId, Guid? resolvedPendingKey = null)
+    {
+        if (Load(tableId)?.PendingKey is { } held && held != resolvedPendingKey)
+        {
+            return false;
+        }
+
+        Delete(tableId);
+        return true;
+    }
 
     private string PathFor(int tableId) => Path.Combine(_directory, $"table-{tableId}.json");
 }

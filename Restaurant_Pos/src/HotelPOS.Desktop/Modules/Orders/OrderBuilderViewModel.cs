@@ -106,6 +106,7 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
     private OrderBuilderContext _context = new(0, string.Empty, OrderBuilderMode.NewOrder, 1);
     private string _orderRowVersion = string.Empty;
     private Guid? _pendingKey;
+    private bool _slotBusyWarned;
     private string _currency = string.Empty;
     // Nothing is saved until the stored draft has been restored, or opening the page would overwrite it.
     private bool _restoring = true;
@@ -883,6 +884,7 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
         switch (outcome.Status)
         {
             case SendStatus.Succeeded:
+                var resolvedKey = _pendingKey;
                 _pendingKey = null;
                 if (submit)
                 {
@@ -890,7 +892,7 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
                 }
 
                 var draftKey = _context.TableId ?? (OrderType == OrderType.Delivery ? -2 : -1);
-                _drafts.Delete(draftKey);
+                _drafts.TryDelete(draftKey, resolvedKey);
                 var order = outcome.Data!;
                 _notifications.Success(submit
                     ? IsAppendMode ? $"Added items sent for order #{order.OrderNumber}." : $"Order #{order.OrderNumber} sent to the kitchen."
@@ -912,8 +914,9 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
                 return;
 
             case SendStatus.Rejected:
+                var spentKey = _pendingKey;
                 _pendingKey = null;
-                SaveLocalDraft();
+                SaveLocalDraft(spentKey);
                 ErrorMessage = DescribeRejection(outcome.LastResult);
                 if (_context.OrderId is not null)
                 {
@@ -1092,7 +1095,8 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
         }
     }
 
-    private void SaveLocalDraft()
+    // spentKey: this screen's own pending key, just refused definitively; it frees the slot for new work.
+    private void SaveLocalDraft(Guid? spentKey = null)
     {
         var draftKey = _context.TableId ?? (OrderType == OrderType.Delivery ? -2 : -1);
         if (_restoring || draftKey == 0)
@@ -1100,23 +1104,28 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
             return;
         }
 
-        if (Cart.Count == 0 && _pendingKey is null)
+        var saved = Cart.Count == 0 && _pendingKey is null
+            ? _drafts.TryDelete(draftKey, spentKey)
+            : _drafts.TrySave(
+                new LocalDraft
+                {
+                    TableId = draftKey,
+                    TableCode = _context.TableCode,
+                    Mode = _context.Mode,
+                    OrderId = _context.OrderId,
+                    OrderNumber = _context.OrderNumber,
+                    GuestCount = GuestCount,
+                    PendingKey = _pendingKey,
+                    Lines = Cart.Select(c => c.ToLine()).ToList(),
+                },
+                spentKey);
+        if (!saved && !_slotBusyWarned)
         {
-            _drafts.Delete(draftKey);
-            return;
+            // Another order that shares this draft slot (this table, or takeaway) is still waiting for confirmation and
+            // must keep its key: say so instead of silently losing either order.
+            _slotBusyWarned = true;
+            _notifications.Warning("Another order here is still waiting for confirmation, so these items are not saved on this terminal yet. Open that order and retry it first.");
         }
-
-        _drafts.Save(new LocalDraft
-        {
-            TableId = draftKey,
-            TableCode = _context.TableCode,
-            Mode = _context.Mode,
-            OrderId = _context.OrderId,
-            OrderNumber = _context.OrderNumber,
-            GuestCount = GuestCount,
-            PendingKey = _pendingKey,
-            Lines = Cart.Select(c => c.ToLine()).ToList(),
-        });
     }
 
     [RelayCommand]

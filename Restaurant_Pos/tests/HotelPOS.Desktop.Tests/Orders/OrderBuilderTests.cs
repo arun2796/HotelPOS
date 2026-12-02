@@ -198,6 +198,60 @@ public sealed partial class OrderBuilderViewModelTests : IDisposable
         await _navigation.DidNotReceiveWithAnyArgs().NavigateToAsync(default!, default);
     }
 
+    // DRF-002: opening another builder on the same slot (the table, or every takeaway) deleted an unconfirmed send's
+    // draft and its key; re-sending then created a second order.
+    [Fact]
+    public async Task UncertainSend_IsNotErasedByOpeningAnotherBuilderOnTheSameSlot()
+    {
+        var keys = new List<Guid>();
+        _orders.CreateAsync(Arg.Any<CreateOrderRequest>(), Arg.Do<Guid>(keys.Add), Arg.Any<CancellationToken>())
+            .Returns(ApiResult<OrderDetailDto>.ConnectionFailure("offline"));
+        _dialogs.ConfirmAsync(default!, default!, default!, default!, default).ReturnsForAnyArgs(false);
+        var first = await OpenAsync(new OrderSubmitter(Array.Empty<TimeSpan>(), NullLogger<OrderSubmitter>.Instance));
+        first.SelectedCategory = first.Categories[1];
+        first.AddItemCommand.Execute(first.Items[0]);
+        await first.SendCommand.ExecuteAsync(null);
+        var pending = _drafts.Load(5)!;
+        pending.PendingKey.Should().Be(keys[0]);
+        first.OnNavigatedFrom();
+
+        // A different scope on the same slot: items added to order #7 of the same table.
+        foreach (var id in new[] { 7, 8 })
+        {
+            _orders.GetAsync(id, Arg.Any<CancellationToken>()).Returns(ApiResult<OrderDetailDto>.Ok(new OrderDetailDto { Id = id, TableId = 5 }));
+        }
+
+        var second = await OpenAsync(context: new OrderBuilderContext(5, "T05", OrderBuilderMode.AppendItems, 4, OrderId: 7, OrderNumber: 1007));
+        second.SelectedCategory = second.Categories[1];
+        second.AddItemCommand.Execute(second.Items[0]);
+        second.OnNavigatedFrom();
+        var empty = await OpenAsync(context: new OrderBuilderContext(5, "T05", OrderBuilderMode.AppendItems, 4, OrderId: 8, OrderNumber: 1008));
+        empty.OnNavigatedFrom();
+
+        var kept = _drafts.Load(5)!;
+        kept.PendingKey.Should().Be(keys[0], "the unconfirmed send keeps its key");
+        kept.Lines.Should().BeEquivalentTo(pending.Lines);
+        kept.OrderId.Should().BeNull();
+    }
+
+    [Fact]
+    public void GuardedSaveAndDelete_NeverTouchASlotHoldingAnotherScreensPendingKey()
+    {
+        var (mine, other) = (Guid.NewGuid(), Guid.NewGuid());
+        _drafts.Save(new LocalDraft { TableId = -1, Mode = OrderBuilderMode.NewOrder, PendingKey = mine, GuestCount = 1 });
+
+        _drafts.TrySave(new LocalDraft { TableId = -1, Mode = OrderBuilderMode.AppendItems, OrderId = 3, GuestCount = 1 }).Should().BeFalse();
+        _drafts.TrySave(new LocalDraft { TableId = -1, PendingKey = other, GuestCount = 1 }).Should().BeFalse();
+        _drafts.TryDelete(-1).Should().BeFalse();
+        _drafts.TryDelete(-1, resolvedPendingKey: other).Should().BeFalse();
+        _drafts.Load(-1)!.PendingKey.Should().Be(mine);
+
+        _drafts.TrySave(new LocalDraft { TableId = -1, PendingKey = mine, GuestCount = 2 }).Should().BeTrue("the owner may update its own send");
+        _drafts.TrySave(new LocalDraft { TableId = -1, GuestCount = 2 }, replacesPendingKey: mine).Should().BeTrue("its own resolved key frees the slot");
+        _drafts.TryDelete(-1).Should().BeTrue();
+        _drafts.Load(-1).Should().BeNull();
+    }
+
     [Fact]
     public async Task ARejectedSend_KeepsTheItems_AndShowsWhy()
     {

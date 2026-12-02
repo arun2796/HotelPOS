@@ -109,6 +109,7 @@ AM---  PUT    api/modifier-groups/{id:int}/options/{optionId:int}
 AMWKC  GET    api/orders
 AMW-C  POST   api/orders
 AMWKC  GET    api/orders/active
+AMWKC  GET    api/orders/by-key/{key:guid}
 AMW-C  POST   api/orders/merge
 AMWKC  GET    api/orders/{id:int}
 AMW-C  PUT    api/orders/{id:int}

@@ -71,6 +71,10 @@ public sealed class WaiterApi
     public Task<ApiResult<OrderDetailDto>> GetOrderAsync(int orderId, CancellationToken ct = default) =>
         _api.GetAsync<OrderDetailDto>($"api/orders/{orderId}", ct);
 
+    // Did a send whose reply was lost succeed? The order created, or appended to, with that Idempotency-Key.
+    public Task<ApiResult<OrderDetailDto>> GetOrderByKeyAsync(Guid key, CancellationToken ct = default) =>
+        _api.GetAsync<OrderDetailDto>($"api/orders/by-key/{key}", ct);
+
     public Task<ApiResult<List<OrderSummaryDto>>> GetActiveOrdersAsync(CancellationToken ct = default) =>
         _api.GetAsync<List<OrderSummaryDto>>("api/orders/active", ct);
 

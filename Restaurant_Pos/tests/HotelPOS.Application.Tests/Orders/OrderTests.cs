@@ -201,6 +201,33 @@ public class OrderTests : DatabaseTestBase
         Realtime.Events.Should().NotContain(e => e.EventName == HubEvents.KitchenTicketCreated);
     }
 
+    // RT-001: "did my request succeed?" — the answer a client needs after a lost response.
+    [Fact]
+    public async Task LookupByKey_ReturnsTheOrderCreatedOrAppendedWithThatKey_AndNotFoundForAnUnknownKey()
+    {
+        var s = await SetupAsync();
+        await AsWaiterAsync(s.WaiterA);
+        var (createKey, appendKey) = (Guid.NewGuid(), Guid.NewGuid());
+        var created = await SendAsync(new CreateOrderCommand(
+            new CreateOrderRequest { TableId = s.TableId, GuestCount = 2, Items = new[] { Line(s.Naan, 1) }, Submit = true }, createKey));
+        created.IsSuccess.Should().BeTrue(created.Error?.Message);
+        (await SendAsync(new AppendOrderItemsCommand(created.Value.Id, new AppendOrderItemsRequest { Items = new[] { Line(s.Naan, 1) } }, appendKey))).IsSuccess.Should().BeTrue();
+
+        var byCreate = await SendAsync(new GetOrderByKeyQuery(createKey));
+        var byAppend = await SendAsync(new GetOrderByKeyQuery(appendKey));
+        var unknown = await SendAsync(new GetOrderByKeyQuery(Guid.NewGuid()));
+
+        byCreate.Value.Id.Should().Be(created.Value.Id);
+        byAppend.Value.Id.Should().Be(created.Value.Id);
+        byAppend.Value.Items.Should().HaveCount(2);
+        unknown.IsFailure.Should().BeTrue();
+        unknown.Error!.Code.Should().Be(ErrorCodes.NotFound);
+
+        await AsWaiterAsync(s.WaiterB);
+        var other = await SendAsync(new GetOrderByKeyQuery(createKey));
+        other.IsFailure.Should().BeTrue("another waiter's order is not handed out by key");
+    }
+
     [Fact]
     public async Task AppendKey_ReusedOnAnotherOrder_IsRefused_AndAppendsNothing()
     {

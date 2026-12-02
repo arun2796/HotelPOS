@@ -38,6 +38,12 @@ public sealed class OrdersController : ApiControllerBase
     public async Task<IActionResult> Active(CancellationToken cancellationToken) =>
         FromResult(await Sender.Send(new ListActiveOrdersQuery(), cancellationToken));
 
+    // The order created (or appended to) with this Idempotency-Key: how a client learns whether a send whose reply was lost succeeded.
+    [HttpGet("by-key/{key:guid}")]
+    [ProducesResponseType<ApiResponse<OrderDetailDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetByKey(Guid key, CancellationToken cancellationToken) =>
+        FromResult(await Sender.Send(new GetOrderByKeyQuery(key), cancellationToken));
+
     [HttpGet("{id:int}")]
     [ProducesResponseType<ApiResponse<OrderDetailDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Get(int id, CancellationToken cancellationToken) =>

@@ -39,6 +39,32 @@ public class DraftAndDeviceTests
         (await store.LoadAsync(5)).Should().BeNull();
     }
 
+    // DRF-002: a slot holding an unconfirmed send is that send's; another screen cannot overwrite or delete it.
+    [Fact]
+    public async Task GuardedSaveAndRemove_NeverTouchASlotHoldingAnotherScreensPendingKey()
+    {
+        var store = new DraftStore(new FakeBrowserStorage());
+        var (mine, other) = (Guid.NewGuid(), Guid.NewGuid());
+        var pending = new WebDraft { TableId = -1, PendingKey = mine, Lines = new[] { new WebDraftLine { MenuItemId = 1, Name = "Dosa", Quantity = 1 } } };
+        await store.SaveAsync(pending);
+
+        (await store.TrySaveAsync(new WebDraft { TableId = -1, PendingKey = null, Lines = new[] { new WebDraftLine { MenuItemId = 2, Name = "Tea", Quantity = 1 } } })).Should().BeFalse();
+        (await store.TrySaveAsync(new WebDraft { TableId = -1, PendingKey = other })).Should().BeFalse();
+        (await store.TryRemoveAsync(-1)).Should().BeFalse();
+        (await store.TryRemoveAsync(-1, resolvedPendingKey: other)).Should().BeFalse();
+
+        var kept = await store.LoadAsync(-1);
+        kept!.PendingKey.Should().Be(mine);
+        kept.Lines.Should().ContainSingle().Which.Name.Should().Be("Dosa");
+
+        // The owner may update its own slot, and frees it once its own key is resolved.
+        (await store.TrySaveAsync(pending with { Guests = 4 })).Should().BeTrue();
+        (await store.TrySaveAsync(new WebDraft { TableId = -1, PendingKey = null }, replacesPendingKey: mine)).Should().BeTrue();
+        (await store.LoadAsync(-1))!.PendingKey.Should().BeNull();
+        (await store.TryRemoveAsync(-1)).Should().BeTrue();
+        (await store.LoadAsync(-1)).Should().BeNull();
+    }
+
     [Fact]
     public async Task CorruptDraft_IsDropped_NotThrown()
     {

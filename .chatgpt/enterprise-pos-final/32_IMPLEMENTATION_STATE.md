@@ -4,8 +4,8 @@
 |---|---|
 | Branch | `feature/enterprise-restaurant-pos-final` (from `main` 6e770eb; not pushed) |
 | Last verified checkpoint | Phase 0–2 complete (audit + plans), 2026-12-02 |
-| Next action | Execute `plans/P02B_P0_CONTAINMENT.md` Task 6 (owner: one task at a time, confirm before the next) |
-| Code changes so far | 2B-T1 payment filters; T2 settle keeps live tickets; T3 OrderBatchKeys; T4 merge moves tickets; T5 `TableDto.HasSeveralGroups` + Android/desktop no default order on multi-group tables, desktop group list |
+| Next action | Phase 2B Task 7 (phase gate: full build + all five test projects, update 03/28/33/39) — owner: one task at a time |
+| Code changes so far | 2B T1–T6: payment filters; settle keeps live tickets; OrderBatchKeys; merge moves tickets; multi-group tables open no default order; unconfirmed sends: guarded draft slots (both clients), stored request replay + by-key lookup (Android), state-dependent 409s not replayed (API) |
 | Migrations added | Phase37_OrderBatchKeys (OrderBatchKeys table + backfill from Orders.LastAppendKey; KitchenOrders.MergedFromOrderId) — next: Phase38_KitchenPickupKind |
 | Last full test run | 1917 passed / 0 failed / 2 skipped @ 6e770eb (`evidence/phase0-test-summary.txt`) |
 | Blockers | none for 2B–6. Hardware gates (devices, thermal printer, clean VM, multi-terminal Wi-Fi) remain NOT VERIFIED. |
@@ -45,3 +45,18 @@
   `orders/{id}`); tables picker sheet routes multi-group tables to `tables/{id}`. (4) Desktop: group list in
   TableDetailsView, tile keeps BillLetters from the last map load only (realtime status events carry none).
   (5) Application-level `GetTable` test from the plan dropped (already covered by API tests above).
+- 2026-12-02 — 2B Task 6 done. Rulings: (1) 409s that describe state "at that moment" (CONCURRENCY_CONFLICT,
+  TABLE_NOT_AVAILABLE, ORDER_LOCKED, BILL_CLAIMED) are no longer stored by the idempotency middleware (the plan named only
+  CONCURRENCY_CONFLICT); other 4xx are still replayed. (2) Android replays the stored request JSON verbatim with the same
+  key instead of looking the key up first: the server is already idempotent for the same key (Orders.IdempotencyKey /
+  OrderBatchKeys), so lookup is only used for IDEMPOTENCY_KEY_REUSED and for a leftover key with no stored request (a hold
+  or an old draft). (3) While a send is unconfirmed the Android cart is locked (`Change` refuses) so the retry cannot
+  differ from the stored request; cost if wrong: waiter cannot edit until the send resolves. (4) A held draft's key
+  (RT-002) is still shared with Send — a leftover key is resolved by lookup and a found Draft order is reported as "already
+  held"; separate hold/send keys remain Phase 6. (5) Guarded stores: `TrySaveAsync/TryRemoveAsync` (Android) and
+  `TrySave/TryDelete` (desktop) refuse to touch a slot holding another screen's PendingKey; the plain Save/Remove stay for
+  explicit discards. When refused, the screen warns once and does not persist (cost: that screen's cart is not saved until
+  the other send resolves). (6) New endpoint `GET api/orders/by-key/{key}` is readable by every signed-in role like
+  `GET api/orders/{id}` and applies GetOrder's waiter-ownership rule; added to the reviewed authorization-matrix.txt.
+  (7) Desktop already cleared its key on rejections and replays an identical body (no bill letter/chairs on desktop), so
+  only the slot guard was needed there.

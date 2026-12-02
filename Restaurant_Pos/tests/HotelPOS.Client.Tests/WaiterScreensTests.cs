@@ -49,14 +49,26 @@ public sealed partial class WaiterScreensTests : TestContext
 
         public Func<HttpRequestMessage, Task<object?>>? RespondAsync { get; set; }
 
+        // A hand-made response (any status); returns null to fall through to Respond.
+        public Func<HttpRequestMessage, HttpResponseMessage?>? Raw { get; set; }
+
         public List<string> Calls { get; } = new();
 
         public List<string> Bodies { get; } = new();
+
+        // The Idempotency-Key header of each call, in step with Calls (empty when the call carried none).
+        public List<string> Keys { get; } = new();
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             Calls.Add($"{request.Method} {request.RequestUri!.PathAndQuery}");
             Bodies.Add(request.Content is null ? string.Empty : await request.Content.ReadAsStringAsync(cancellationToken));
+            Keys.Add(request.Headers.TryGetValues(PosHeaders.IdempotencyKey, out var keyValues) ? keyValues.First() : string.Empty);
+            if (Raw?.Invoke(request) is { } raw)
+            {
+                return raw;
+            }
+
             var payload = RespondAsync is not null ? await RespondAsync(request) : Respond(request);
             return payload is null
                 ? new HttpResponseMessage(HttpStatusCode.NotFound)
@@ -892,6 +904,139 @@ public sealed partial class WaiterScreensTests : TestContext
         var sent = JsonSerializer.Deserialize<AppendOrderItemsRequest>(handler.Bodies[idx], PosJson.Options)!;
         sent.Items.Select(i => (i.MenuItemId, i.OrderType)).Should().Equal((20, "dine_in"), (10, "parcel"));
         Services.GetRequiredService<NavigationManager>().Uri.Should().EndWith("tables/5");
+        await StopRealtimeAsync();
+    }
+
+    // ---- RT-001 / ORD-002 / DRF-002: an unconfirmed send is never rebuilt, never lost and never doubled ----------
+
+    private static string PendingDraftJson(Guid key, CreateOrderRequest request) => JsonSerializer.Serialize(new WebDraft
+    {
+        TableId = 5,
+        Guests = 2,
+        PendingKey = key,
+        PendingRequest = JsonSerializer.Serialize(request, PosJson.Options),
+        Lines = new[] { new WebDraftLine { MenuItemId = 20, Name = "Butter Naan", UnitPrice = 50m, Quantity = 2 } },
+    }, PosJson.Options);
+
+    private static HttpResponseMessage ConflictResponse(string code) => new(HttpStatusCode.Conflict)
+    {
+        Content = new StringContent($"{{\"success\":false,\"message\":\"changed\",\"errors\":[{{\"code\":\"{code}\",\"message\":\"changed\"}}]}}", System.Text.Encoding.UTF8, "application/json"),
+    };
+
+    [Fact]
+    public async Task Builder_RestoredAfterALostReply_ResendsTheStoredRequestWithTheSameKey_EvenThoughTheTableHasChanged()
+    {
+        var key = Guid.NewGuid();
+        var stored = new CreateOrderRequest
+        {
+            TableId = 5,
+            BillLetter = "A",
+            ChairNumbers = new[] { 1, 2 },
+            GuestCount = 2,
+            Items = new[] { new OrderItemInput { MenuItemId = 20, Quantity = 2 } },
+            Submit = true,
+        };
+        _storage.Items["hotelpos.draft.5"] = PendingDraftJson(key, stored);
+        var handler = new RouteHandler
+        {
+            Respond = r => (r.Method.Method, r.RequestUri!.AbsolutePath) switch
+            {
+                // Bill A and chairs 1-2 are taken now (by the very order whose reply was lost): a rebuilt request would differ.
+                ("GET", "/api/tables/5") => new TableDetailDto
+                {
+                    Table = new TableDto
+                    {
+                        Id = 5, Code = "T05", Status = TableStatus.Occupied, GuestCount = 2,
+                        BillLetters = new[] { new BillLetterDto { Letter = "A", State = BillLetterState.Mine, OrderId = 1, ChairNumbers = new[] { 1, 2 } } },
+                    },
+                },
+                ("GET", "/api/menu") => Menu,
+                ("POST", "/api/orders") => new OrderDetailDto { Id = 1, OrderNumber = 1005, TableId = 5, Status = OrderStatus.Submitted },
+                _ => null,
+            },
+        };
+        var page = await RenderBuilderAsync(handler);
+
+        await page.InvokeAsync(() => page.Find("[data-testid=cart-review]").Click());
+        await page.InvokeAsync(() => page.Find("[data-testid=send]").Click());
+
+        var index = handler.Calls.FindIndex(c => c == "POST /api/orders");
+        index.Should().BeGreaterOrEqualTo(0);
+        handler.Keys[index].Should().Be(key.ToString(), "the retry reuses the pending key");
+        var sent = JsonSerializer.Deserialize<CreateOrderRequest>(handler.Bodies[index], PosJson.Options)!;
+        sent.BillLetter.Should().Be("A", "the stored request is replayed, not rebuilt from the changed table");
+        sent.ChairNumbers.Should().Equal(1, 2);
+        _storage.Items.Keys.Should().NotContain(k => k.StartsWith("hotelpos.draft.", StringComparison.Ordinal), "the confirmed send frees the slot");
+        await StopRealtimeAsync();
+    }
+
+    [Fact]
+    public async Task Builder_AConflictOnSend_SpendsTheKey_SoTheNextSendIsANewOperation()
+    {
+        var posts = 0;
+        var handler = new RouteHandler
+        {
+            Raw = r => r.Method.Method == "POST" && r.RequestUri!.AbsolutePath == "/api/orders/1/items" && ++posts == 1
+                ? ConflictResponse(ErrorCodes.ConcurrencyConflict)
+                : null,
+            Respond = r => (r.Method.Method, r.RequestUri!.AbsolutePath) switch
+            {
+                ("GET", "/api/menu") => Menu,
+                ("GET", "/api/tables/5") => Table5(TableStatus.Preparing, 1),
+                ("GET", "/api/orders/1") => Detail(OrderStatus.Preparing, true),
+                ("POST", "/api/orders/1/items") => Detail(OrderStatus.Preparing, true),
+                _ => null,
+            },
+        };
+        var page = await RenderBuilderAsync(handler, orderId: 1);
+        await page.InvokeAsync(() => page.FindAll("button.chip-btn").Single(c => c.TextContent == "Breads").Click());
+        await page.InvokeAsync(() => page.Find("button.item-card").Click());
+        await page.InvokeAsync(() => page.Find("[data-testid=options-confirm]").Click());
+        await page.InvokeAsync(() => page.Find("[data-testid=cart-review]").Click());
+
+        await page.InvokeAsync(() => page.Find("[data-testid=send]").Click());
+        JsonSerializer.Deserialize<WebDraft>(_storage.Items["hotelpos.draft.5"], PosJson.Options)!.PendingKey
+            .Should().BeNull("a rolled-back send spent its key; keeping it would make a changed retry look like a reused key");
+        await page.InvokeAsync(() => page.Find("[data-testid=send]").Click());
+
+        var sends = handler.Calls.Select((c, i) => (c, i)).Where(x => x.c == "POST /api/orders/1/items").Select(x => handler.Keys[x.i]).ToList();
+        sends.Should().HaveCount(2);
+        sends[1].Should().NotBe(sends[0], "the second attempt is a new operation");
+        await StopRealtimeAsync();
+    }
+
+    [Fact]
+    public async Task Builder_OnASlotHoldingAnotherUnconfirmedSend_NeverOverwritesIt()
+    {
+        var key = Guid.NewGuid();
+        var stored = new CreateOrderRequest
+        {
+            TableId = 5,
+            BillLetter = "A",
+            GuestCount = 2,
+            Items = new[] { new OrderItemInput { MenuItemId = 20, Quantity = 2 } },
+            Submit = true,
+        };
+        var seeded = PendingDraftJson(key, stored);
+        _storage.Items["hotelpos.draft.5"] = seeded;
+        var handler = new RouteHandler
+        {
+            Respond = r => (r.Method.Method, r.RequestUri!.AbsolutePath) switch
+            {
+                ("GET", "/api/menu") => Menu,
+                ("GET", "/api/tables/5") => Table5(TableStatus.Preparing, 1),
+                ("GET", "/api/orders/1") => Detail(OrderStatus.Preparing, true),
+                _ => null,
+            },
+        };
+
+        // A different scope on the same slot: adding items to order #1 while the table's own send is still unconfirmed.
+        var page = await RenderBuilderAsync(handler, orderId: 1);
+        await page.InvokeAsync(() => page.FindAll("button.chip-btn").Single(c => c.TextContent == "Breads").Click());
+        await page.InvokeAsync(() => page.Find("button.item-card").Click());
+        await page.InvokeAsync(() => page.Find("[data-testid=options-confirm]").Click());
+
+        _storage.Items["hotelpos.draft.5"].Should().Be(seeded, "the unconfirmed send keeps its draft and its key");
         await StopRealtimeAsync();
     }
 
