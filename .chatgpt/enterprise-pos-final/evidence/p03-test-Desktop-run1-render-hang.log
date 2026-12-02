@@ -1,0 +1,81 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  HotelPOS.Contracts -> C:\a-personal\Project\HotelPOS\Restaurant_Pos\src\HotelPOS.Contracts\bin\Debug\net10.0\HotelPOS.Contracts.dll
+  HotelPOS.Desktop -> C:\a-personal\Project\HotelPOS\Restaurant_Pos\src\HotelPOS.Desktop\bin\Debug\net10.0-windows\HotelPOS.Desktop.dll
+  HotelPOS.Desktop.Tests -> C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\bin\Debug\net10.0-windows\HotelPOS.Desktop.Tests.dll
+Test run for C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\bin\Debug\net10.0-windows\HotelPOS.Desktop.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:02.84]     HotelPOS.Desktop.Tests.Rendering.LiveFlowScreenshots.CashierAndAdminFlow_AgainstTheRunningApi [SKIP]
+  Skipped HotelPOS.Desktop.Tests.Rendering.LiveFlowScreenshots.CashierAndAdminFlow_AgainstTheRunningApi [1 ms]
+[xUnit.net 00:00:02.96]     HotelPOS.Desktop.Tests.EndToEnd.ConnectionResilienceTests.ServerOutage_ClientReportsIt_ReconnectsAutomatically_AndResyncs [SKIP]
+  Skipped HotelPOS.Desktop.Tests.EndToEnd.ConnectionResilienceTests.ServerOutage_ClientReportsIt_ReconnectsAutomatically_AndResyncs [1 ms]
+[xUnit.net 00:03:03.27]     HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(width: 1280, height: 720, dpi: 144) [FAIL]
+  Failed HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(width: 1280, height: 720, dpi: 144) [3 m]
+  Error Message:
+   System.TimeoutException : Rendering timed out after 180s while executing 'startup' (phase 'init', active 179997ms). Completed 0 pass(es); slowest: [].
+  Stack Trace:
+     at HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.WpfUiThread.Run(Func`1 body, RenderDiagnostics diagnostics) in C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\Rendering\ScreenRenderingTests.cs:line 984
+   at HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.RunOnUiThread(Func`1 body, RenderDiagnostics diagnostics) in C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\Rendering\ScreenRenderingTests.cs:line 995
+   at HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(Int32 width, Int32 height, Double dpi) in C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\Rendering\ScreenRenderingTests.cs:line 614
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeDirectByRefWithFewArgs(Object obj, Span`1 copyOfArgs, BindingFlags invokeAttr)
+[xUnit.net 00:06:03.27]     HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(width: 1024, height: 768, dpi: 96) [FAIL]
+  Failed HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(width: 1024, height: 768, dpi: 96) [3 m]
+  Error Message:
+   System.TimeoutException : Rendering timed out after 180s while executing 'startup' (phase 'init', active 180000ms). Completed 0 pass(es); slowest: [].
+  Stack Trace:
+     at HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.WpfUiThread.Run(Func`1 body, RenderDiagnostics diagnostics) in C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\Rendering\ScreenRenderingTests.cs:line 984
+   at HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.RunOnUiThread(Func`1 body, RenderDiagnostics diagnostics) in C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\Rendering\ScreenRenderingTests.cs:line 995
+   at HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(Int32 width, Int32 height, Double dpi) in C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\Rendering\ScreenRenderingTests.cs:line 614
+   at InvokeStub_ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithFewArgs(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+[xUnit.net 00:09:03.27]     HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(width: 2560, height: 1440, dpi: 96) [FAIL]
+  Failed HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(width: 2560, height: 1440, dpi: 96) [3 m]
+  Error Message:
+   System.TimeoutException : Rendering timed out after 180s while executing 'startup' (phase 'init', active 180001ms). Completed 0 pass(es); slowest: [].
+  Stack Trace:
+     at HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.WpfUiThread.Run(Func`1 body, RenderDiagnostics diagnostics) in C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\Rendering\ScreenRenderingTests.cs:line 984
+   at HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.RunOnUiThread(Func`1 body, RenderDiagnostics diagnostics) in C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\Rendering\ScreenRenderingTests.cs:line 995
+   at HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(Int32 width, Int32 height, Double dpi) in C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\Rendering\ScreenRenderingTests.cs:line 614
+   at InvokeStub_ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithFewArgs(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+[xUnit.net 00:12:03.28]     HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(width: 3840, height: 2160, dpi: 96) [FAIL]
+  Failed HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(width: 3840, height: 2160, dpi: 96) [3 m]
+  Error Message:
+   System.TimeoutException : Rendering timed out after 180s while executing 'startup' (phase 'init', active 180006ms). Completed 0 pass(es); slowest: [].
+  Stack Trace:
+     at HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.WpfUiThread.Run(Func`1 body, RenderDiagnostics diagnostics) in C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\Rendering\ScreenRenderingTests.cs:line 984
+   at HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.RunOnUiThread(Func`1 body, RenderDiagnostics diagnostics) in C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\Rendering\ScreenRenderingTests.cs:line 995
+   at HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(Int32 width, Int32 height, Double dpi) in C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\Rendering\ScreenRenderingTests.cs:line 614
+   at InvokeStub_ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithFewArgs(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+[xUnit.net 00:15:03.29]     HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(width: 1536, height: 864, dpi: 120) [FAIL]
+  Failed HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(width: 1536, height: 864, dpi: 120) [3 m]
+  Error Message:
+   System.TimeoutException : Rendering timed out after 180s while executing 'startup' (phase 'init', active 180010ms). Completed 0 pass(es); slowest: [].
+  Stack Trace:
+     at HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.WpfUiThread.Run(Func`1 body, RenderDiagnostics diagnostics) in C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\Rendering\ScreenRenderingTests.cs:line 984
+   at HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.RunOnUiThread(Func`1 body, RenderDiagnostics diagnostics) in C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\Rendering\ScreenRenderingTests.cs:line 995
+   at HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(Int32 width, Int32 height, Double dpi) in C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\Rendering\ScreenRenderingTests.cs:line 614
+   at InvokeStub_ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithFewArgs(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+[xUnit.net 00:18:03.30]     HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(width: 1093, height: 614, dpi: 120) [FAIL]
+  Failed HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(width: 1093, height: 614, dpi: 120) [3 m]
+  Error Message:
+   System.TimeoutException : Rendering timed out after 180s while executing 'startup' (phase 'init', active 180011ms). Completed 0 pass(es); slowest: [].
+  Stack Trace:
+     at HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.WpfUiThread.Run(Func`1 body, RenderDiagnostics diagnostics) in C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\Rendering\ScreenRenderingTests.cs:line 984
+   at HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.RunOnUiThread(Func`1 body, RenderDiagnostics diagnostics) in C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\Rendering\ScreenRenderingTests.cs:line 995
+   at HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(Int32 width, Int32 height, Double dpi) in C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\Rendering\ScreenRenderingTests.cs:line 614
+   at InvokeStub_ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithFewArgs(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+[xUnit.net 00:21:03.30]     HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(width: 1707, height: 960, dpi: 144) [FAIL]
+  Failed HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(width: 1707, height: 960, dpi: 144) [2 m 59 s]
+  Error Message:
+   System.TimeoutException : Rendering timed out after 180s while executing 'startup' (phase 'init', active 179999ms). Completed 0 pass(es); slowest: [].
+  Stack Trace:
+     at HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.WpfUiThread.Run(Func`1 body, RenderDiagnostics diagnostics) in C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\Rendering\ScreenRenderingTests.cs:line 984
+   at HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.RunOnUiThread(Func`1 body, RenderDiagnostics diagnostics) in C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\Rendering\ScreenRenderingTests.cs:line 995
+   at HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(Int32 width, Int32 height, Double dpi) in C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\Rendering\ScreenRenderingTests.cs:line 614
+   at InvokeStub_ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithFewArgs(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)

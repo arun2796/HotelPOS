@@ -1,0 +1,10 @@
+Phase 3 gate - 2026-12-02 - branch feature/enterprise-restaurant-pos-final (HEAD at f7ac25b + docs)
+Build (dotnet build HotelPOS.sln): 0 errors, 7 warnings (5 pre-existing + 2 EF1002 in two new tests, fixed afterwards by ExecuteSqlInterpolatedAsync) - evidence/p03-build.log
+Domain      638 passed, 0 failed, 0 skipped  (2B gate 456)  - p03-test-Domain.log
+Application 378 passed, 0 failed, 0 skipped  (2B gate 369)  - p03-test-Application.log (the two EF1002 fixes re-run alone: 2/2 passed)
+Api         270 passed, 0 failed, 0 skipped  (2B gate 270)  - p03-test-Api.log
+Client      306 passed, 0 failed, 0 skipped  (2B gate 302)  - p03-test-Client.log
+Desktop     548 passed, 0 failed, 2 skipped  (2B gate 546 + 2) - p03-test-Desktop.log (clean re-run)
+Total       2140 passed, 0 failed, 2 skipped (2B gate 1943)
+Desktop run 1 inside the gate script: 7 x KeyScreens_RenderAtSupportedResolutionsAndDpi... timed out at 3 min in phase 'init' with 0 passes (testhost idle, CPU 2 s in 21 min);
+stopped by the implementer and re-run alone: 548/548 + 2 skipped. Kept as p03-test-Desktop-run1-render-hang.log. Cause not identified (WPF render host, not a code failure; same code passed at 3 m 35 s earlier and 3 m 42 s after).

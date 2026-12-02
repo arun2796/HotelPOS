@@ -37,3 +37,32 @@ No event added or removed. Merge now also publishes `KitchenTicketUpdated` for e
 
 ### Rollback notes
 `Phase37_OrderBatchKeys` Down drops `OrderBatchKeys` and `KitchenOrders.MergedFromOrderId`; the application then falls back to `Orders.LastAppendKey` (single-key idempotency, the old behaviour).
+
+## Phase 3 — State machines and transition matrix (commits 37ec154 … f7ac25b)
+
+### Database
+| Migration | Change | Backfill | Used by |
+|---|---|---|---|
+| `20261202073854_Phase38_KitchenPickupKind` | New nullable `KitchenOrders.PickupKind integer` with `CK_KitchenOrders_PickupKind` (NULL or 1-4). | `UPDATE "KitchenOrders" SET "PickupKind" = 1 (WaiterPickup) when the completing user has role Waiter or Manager, else 3 (SettledHandover), `WHERE "Status" = 5`. Ran on an empty table in tests; **verify with data on a copy of a real DB in Phase 21.** | KIT-004 |
+
+Rolled back by `Down` (drops the check and the column); nothing else reads the column yet except the new `pickedByMe` filter.
+
+### API and contracts
+| Item | Change |
+|---|---|
+| `KitchenTicketDto.PickupKind` | **New** nullable enum (`WaiterPickup=1`, `CounterHandover=2`, `SettledHandover=3`, `ManagerOverride=4`; append only). Null until the ticket is Completed. Old clients ignore it. |
+| `GET api/kitchen/orders/completed` | New optional query `pickedByMe=true`: only Completed tickets of the day that this user picked up as a waiter (`PickupKind = WaiterPickup`, `CompletedBy` = caller). Route, policy (`kitchen.view`) and roles unchanged, so the authorization matrix is unchanged. |
+| `POST api/kitchen/orders/{id}/accept` | Behaviour: now moves New straight to **Preparing** (stamps AcceptedAt/By and StartedAt) and answers the ticket as it is when repeated. `POST .../start` does the same for old clients. The ticket status `Accepted` is never produced any more; a row persisted as Accepted can still be started, marked Ready or cancelled (`Accepted -> Ready` is new). |
+| `POST api/kitchen/orders/{id}/complete`, `/pickup`, `POST api/orders/{id}/serve` | Behaviour: the ticket records `PickupKind = WaiterPickup`. Payment closing a Ready ticket records `SettledHandover`. |
+| Kitchen report "prep time" | Now measures accept -> ready (Accept starts cooking). |
+
+### Behaviour changes (no schema)
+- **Table status (FLR-013):** a table's `Status`, `GuestCount` and `CurrentOrderId` are derived from **all** active groups (orders not Paid/Completed/Cancelled) by one writer, `TableOccupancy.Apply`: most urgent wins (Ready > Billing > Preparing > Ordering > Occupied), guests = sum of groups, `CurrentOrderId` = oldest active group (kept for clients), no group and no chair in use = Available, OutOfService and merged companions untouched. Old `Table.FollowOrder/FollowKitchen/AttachOrder/AttachChairOrder/DetachOrder/SetGuestCount` are removed.
+- **Pickup button (KIT-009):** both clients show Confirm pickup only to Waiter/Manager sessions (what the server accepts); the legacy Accepted ticket shows as Preparing; the desktop Start button is gone.
+- `StatusPresentation.For(KitchenOrderStatus.Accepted)` now reads "Preparing".
+
+### Realtime events
+No event added or removed. `TableStatusChanged` now carries the derived status and guest count.
+
+### Rollback notes
+`Phase38_KitchenPickupKind` Down removes the column and constraint; no code path depends on it for correctness. Reverting the table-derivation commit restores the pointer-order writers.

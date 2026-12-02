@@ -3,11 +3,11 @@
 | Field | Value |
 |---|---|
 | Branch | `feature/enterprise-restaurant-pos-final` (from `main` 6e770eb; not pushed) |
-| Last verified checkpoint | Phase 2B gate passed 2026-12-02 (commit ba39ea3 + docs): build OK, 1943 tests passed / 0 failed / 2 skipped |
-| Next action | `plans/P03_STATE_MACHINES.md` Task 6 (phase gate: build solution, five test projects, evidence, 28/33/39/07 docs) |
-| Code changes so far | 2B T1–T6: payment filters; settle keeps live tickets; OrderBatchKeys; merge moves tickets; multi-group tables open no default order; unconfirmed sends: guarded draft slots (both clients), stored request replay + by-key lookup (Android), state-dependent 409s not replayed (API) |
-| Migrations added | Phase37_OrderBatchKeys (OrderBatchKeys table + backfill from Orders.LastAppendKey; KitchenOrders.MergedFromOrderId) — next: Phase38_KitchenPickupKind |
-| Last full test run | 1943 passed / 0 failed / 2 skipped @ ba39ea3 (`evidence/p2b-summary.txt`) |
+| Last verified checkpoint | Phase 3 gate passed 2026-12-02: build OK, 2140 tests passed / 0 failed / 2 skipped (evidence/p03-summary.txt) |
+| Next action | `plans/P04_TABLE_CHAIR.md` Task 1 (owner: one task at a time, confirm before the next) |
+| Code changes so far | 2B T1–T6: payment filters; settle keeps live tickets; OrderBatchKeys; merge moves tickets; multi-group tables open no default order; unconfirmed sends: guarded draft slots (both clients), stored request replay + by-key lookup (Android), state-dependent 409s not replayed (API); Phase 3: transition matrix 07 pinned; Accept = Preparing; PickupKind + migration 38; TableOccupancy single writer; clients: no Start, Accepted shown as Preparing, pickup only Waiter/Manager |
+| Migrations added | Phase37_OrderBatchKeys; Phase38_KitchenPickupKind (KitchenOrders.PickupKind) — next free: 39 |
+| Last full test run | 2140 passed / 0 failed / 2 skipped @ Phase 3 gate (`evidence/p03-summary.txt`) |
 | Blockers | none for 2B–6. Hardware gates (devices, thermal printer, clean VM, multi-terminal Wi-Fi) remain NOT VERIFIED. |
 | Owner questions pending | BD-10/11/15 (CA confirmation), BD-17 (Android cashier scope), installer/APK builds (Phase 21), JWT key rotation (SEC-010) |
 
@@ -120,3 +120,7 @@
   read-only test lost its assertions on `ShowStart`/`StartCommand` because both members were removed (the button is gone; a reflection assertion
   in the new test pins that). (3) Existing "Waiter confirm pickup" desktop test unchanged: default `canConfirmPickup` = `canTakeOrders`.
   (4) Android has no separate source tree for these screens (shared Razor), so there is nothing else to change; not verified on a device.
+- 2026-12-02 — Phase 3 Task 6 (gate) done. Phase 3 complete: build 0 errors; Domain 638, Application 378, Api 270, Client 306, Desktop 548 (+2 skipped) = 2140 passed, 0 failed
+  (2B gate 1943, +197); evidence/p03-*. Issues: FLR-013 and KIT-009 Fixed, KIT-004 part-fixed (handover command is Phase 8). Open from Phase 3: Phase 37/38 backfills
+  not exercised with data (Phase 21); desktop gate run 1 hit a WPF render-host hang (7 render rows, re-run clean); extra queries per table-changing command (measure in Phase 16);
+  split-order children are not recomputed on split; no device check of the Android kitchen board.

@@ -1,6 +1,6 @@
 # 07 State Transition Matrix
 
-Read from the code on 2026-12-02 (branch `feature/enterprise-restaurant-pos-final`, after Phase 2B). Persisted enum ints are
+Read from the code on 2026-12-02 (branch `feature/enterprise-restaurant-pos-final`); kitchen-ticket and table sections updated at the Phase 3 gate. Persisted enum ints are
 never renumbered; only appended. **Pinned by tests**: the Order and Kitchen-ticket tables below are enumerated pair by pair in
 `tests/HotelPOS.Domain.Tests/StateMachines/TransitionMatrixTests.cs`. A code change without a change here (and in that file)
 fails the build. The other machines are documented from the code but not yet pinned pair by pair (see "Pinning" at the end).
@@ -115,6 +115,8 @@ Derivation rule (Phase 3): most urgent across active groups, Ready > Billing > P
 occupied/awaiting-bill chair -> Available; OutOfService is preserved; GuestCount = sum of active groups; `CurrentOrderId` = oldest active
 group (compat field that clients read).
 
+Group -> table status (`GroupState.TableStatus`): Draft -> Ordering; any ticket Ready while the order is in the kitchen band (not Served), or order Ready -> Ready; BillRequested/Billed -> Billing; Submitted/Accepted/Preparing -> Preparing; Served -> Occupied. Paid, Completed and Cancelled orders are not groups. Pinned by `TableOccupancyTests` (Domain, 16 cases) and `Floor.TableOccupancyTests` (Application, 6 end-to-end).
+
 ## 7. Reservation (`ReservationStatus` 1-5) and waitlist
 
 Booked=1, Seated=2, Cancelled=3, NoShow=4, AutoReleased=5. Every transition starts from Booked only.
@@ -137,7 +139,8 @@ Waitlist entry (flag `IsWaiting`, not an enum): waiting -> seated (`Seat`, assig
 |---|---|---|
 | Order | `TransitionMatrixTests.OrderTransitions_MatchTheDocumentedMatrix` (121 pairs) | pinned |
 | Kitchen ticket | `TransitionMatrixTests.KitchenTransitions_MatchTheDocumentedMatrix` (36 pairs) | pinned |
-| Bill, Payment, CashShift, Chair, Table, Reservation, Waitlist | existing behaviour tests in `Billing/BillTests`, `Cash/CashShiftTests`, `Floor/*` | documented from code; per-pair pinning deferred |
+| Table (order-derived part) | `TableOccupancyTests` (Domain), `Floor.TableOccupancyTests` (Application) | pinned by example |
+| Bill, Payment, CashShift, Chair, Reservation, Waitlist | existing behaviour tests in `Billing/BillTests`, `Cash/CashShiftTests`, `Floor/*` | documented from code; per-pair pinning deferred |
 
 ## Discrepancies found while documenting
 

@@ -90,7 +90,7 @@ public class SettleKitchenTests : CashTestBase
         AsCashierA(v);
         (await SendAsync(new AddPaymentCommand(settled.Id, Card(settled, settled.GrandTotal), Guid.NewGuid()))).IsSuccess.Should().BeTrue();
         // The worst case for the filter: the very same manager settled that bill.
-        await QueryAsync(db => db.Database.ExecuteSqlRawAsync($"""UPDATE "KitchenOrders" SET "CompletedBy" = {v.Manager} WHERE "Id" = {settledTicket}"""));
+        await QueryAsync(db => db.Database.ExecuteSqlInterpolatedAsync($"""UPDATE "KitchenOrders" SET "CompletedBy" = {v.Manager} WHERE "Id" = {settledTicket}"""));
 
         AsManager(v);
         var all = (await SendAsync(new ListCompletedKitchenTicketsQuery(null))).Value.Tickets;

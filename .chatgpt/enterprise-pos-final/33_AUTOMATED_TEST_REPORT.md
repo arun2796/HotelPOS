@@ -54,3 +54,41 @@ limit and shares the PC with whatever else is running; not caused by the 2B chan
 ### Not run / not covered
 Android device and desktop screenshots, performance, load, real printers, multi-terminal Wi-Fi, installer, APK, clean-VM
 install, backup/restore, the Phase 37 backfill with real data: all NOT VERIFIED (see 37).
+
+## Phase 3 gate — 2026-12-02 (state machines; commits 37ec154, b7f7dcb, da5f70f, 6a090a6, f7ac25b)
+Build `dotnet build HotelPOS.sln`: **0 errors**, 7 warnings (5 existing; 2 EF1002 from two new tests, fixed straight after).
+
+| Project | Passed | Failed | Skipped | vs 2B gate | Duration |
+|---|---|---|---|---|---|
+| Domain | 638 | 0 | 0 | +182 | 5 s |
+| Application | 378 | 0 | 0 | +9 | 7 m 23 s |
+| Api | 270 | 0 | 0 | 0 | 2 m 14 s |
+| Client | 306 | 0 | 0 | +4 | 2 m 2 s |
+| Desktop | 548 | 0 | 2 | +2 | 3 m 42 s (clean re-run) |
+| **Total** | **2140** | **0** | **2** | **+197** | |
+
+Logs: `evidence/p03-build.log`, `p03-test-*.log`, `p03-summary.txt`.
+
+### Tests added
+| Issue | Tests (project) | Red first because |
+|---|---|---|
+| G5 / matrix | `TransitionMatrixTests` order 121 pairs, kitchen 36 pairs, enum guard (Domain) | passes by design against the code at the time (documentation task) |
+| KT1 / KIT-009 | `Accept_MovesANewTicketDirectlyToPreparing_AndStampsStartedAt`, `LegacyAcceptedTicket_CanBeMarkedReady`, `LegacyAcceptedTicket_AcceptOrStartMovesItToPreparing_*` (Domain); `Accept_StartsPreparingAtOnce_*`, `LegacyAcceptedTicket_CanBeMarkedReady_AndStillDrivesTheOrder` (Application) | Accept moved to Accepted; Accepted could not go Ready |
+| KIT-004 | `Complete_RecordsWaiterPickup`, `Complete_CanRecordAManagerOverride`, `HandOver_RecordsCounterHandover_OnlyFromReady`, `CloseOnSettle_RecordsSettledHandover`, `ATicketThatWasNeverCompleted_HasNoPickupKind` (Domain); `PickedHistoryForWaiter_ExcludesSettledHandovers` (Application) | no PickupKind / pickedByMe (compile error) |
+| FLR-013 | `TableOccupancyTests` 16 cases (Domain; one mutation of the urgency order made 1 fail); `Floor.TableOccupancyTests` 6 (Application) | 4 of 6 failed on the old writers: B's submit hid A's Ready (Preparing shown), B's submit hid A's Billing, B's Ready ticket hidden while A cooked, guest count 4 instead of 3 after a non-pointer group paid |
+| KIT-009 clients | `LegacyAcceptedTicket_SitsInPreparing_WithMarkReadyOnly_AndNoStartButton`, row Accepted->Preparing in `ColumnsAndActions_*`, `Details_ConfirmPickup_IsOfferedOnlyToWaitersAndManagers` x3 (Client); `KitchenBoard_HasNoStartButton_AndShowsAcceptedInPreparing`, `TableDetails_ConfirmPickup_IsNotOfferedToARoleTheServerRejects` (Desktop) | Accepted in New column with a Start action; cashier shown Confirm pickup |
+
+### Existing tests changed (premise or removed member; assertion intent kept)
+- Domain `Transitions_FollowTheTicketStateMachine` data: New->Accepted false, Accepted->Ready true (the spec removed one, the plan added the other).
+- Domain `CloseOnSettle_LeavesNewAcceptedAndPreparingTicketsOpen(Accepted)`: builds a legacy Accepted row by reflection (Accept now cooks).
+- Domain `Table_ShowsReady_WhileAnyTicketIsReady_AndOccupiedOnceServed`, `Table_FollowsTheOrder_AndCancellingRestoresWhatWasThereBefore`: same assertions through `TableOccupancy.Apply` / `EnsureCanTakeNewOrder` (the old writers were deleted).
+- Application `Workflow_RecordsTimestamps_*` (StartedAt = accept time), `Cancellations_AndKitchenAverages_*` (no separate Start; prep average 23 instead of 20, total 25 and accept 2 unchanged).
+- Api `StaffClientFlowTests`: ticket is Preparing after `/accept`.
+- Client `KitchenBoardTests.Board()`: T05 is a New ticket (was Accepted in the New column), `EachStatus_OffersItsOwnBigButtons` expects `accept` for it.
+- Desktop `AdminSession_IsReadOnlyMonitoring_*` and `KitchenSession_AcceptMovesToStart_*`: three assertions on `ShowStart` / `StartCommand` removed with the members (a reflection assertion in the new test pins their absence).
+
+### Flakiness seen
+Desktop run 1 of the gate script: 7 `KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors` rows timed out at the 3-minute limit in phase `init` with 0 passes (testhost idle). The run was stopped and Desktop re-run alone: 548 passed, 2 skipped. Cause not identified.
+
+### Not run / not covered
+Android device and desktop screenshots, performance, printers, multi-terminal Wi-Fi, installers, APK, clean VM, and the Phase 37 and 38 backfills with real data: NOT VERIFIED.

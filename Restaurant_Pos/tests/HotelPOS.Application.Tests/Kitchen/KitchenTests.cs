@@ -72,7 +72,7 @@ public class KitchenTests : DatabaseTestBase
         var s = await SetupAsync();
         var order = await SendAsync(s, Line(s.Biryani, 1));
         var ticketId = await TicketIdAsync(order.Id, "MAIN");
-        await QueryAsync(db => db.Database.ExecuteSqlRawAsync($"""UPDATE "KitchenOrders" SET "Status" = 2 WHERE "Id" = {ticketId}"""));
+        await QueryAsync(db => db.Database.ExecuteSqlInterpolatedAsync($"""UPDATE "KitchenOrders" SET "Status" = 2 WHERE "Id" = {ticketId}"""));
         AsKitchen(s);
 
         var ready = await SendAsync(new MarkKitchenTicketReadyCommand(ticketId));
