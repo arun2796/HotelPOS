@@ -107,6 +107,9 @@ public static class AuditActions
     public const string KitchenTicketReady = "KitchenTicket.Ready";
     public const string KitchenTicketCompleted = "KitchenTicket.Completed";
     public const string KitchenTicketRecalled = "KitchenTicket.Recalled";
+    public const string KitchenTicketHandedOver = "KitchenTicket.HandedOver";
+    public const string KitchenTicketUncollected = "KitchenTicket.Uncollected";
+    public const string OrderItemAmended = "Order.ItemAmended";
 
     public const string BillRequested = "Bill.Requested";
     public const string BillClaimed = "Bill.Claimed";

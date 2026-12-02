@@ -103,6 +103,9 @@ public sealed record HandoverRequest
 // KIT-005: a recall needs a reason; a manager approval is added when the setting Kitchen.RecallNeedsApproval is on.
 public sealed record RecallRequest
 {
+    // Used when a pre-Phase-8 client posts a recall without a body.
+    public const string LegacyReason = "Recalled from the kitchen screen (no reason entered)";
+
     public string Reason { get; init; } = string.Empty;
     public Billing.ManagerApprovalDto? Approval { get; init; }
 }
