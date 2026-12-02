@@ -7,7 +7,6 @@ using HotelPOS.Application.Common.Results;
 using HotelPOS.Contracts.Enums;
 using HotelPOS.Contracts.Floor;
 using HotelPOS.Contracts.Security;
-using HotelPOS.Domain.Common;
 using HotelPOS.Domain.Floor;
 using Microsoft.EntityFrameworkCore;
 
@@ -34,16 +33,16 @@ internal sealed class JoinTablesHandler : ICommandHandler<JoinTablesCommand, Tab
     private readonly IAppDbContext _db;
     private readonly IAuditTrail _audit;
     private readonly IAfterCommit _afterCommit;
-    private readonly IClock _clock;
     private readonly TableEvents _events;
+    private readonly TableGroups _groups;
 
-    public JoinTablesHandler(IAppDbContext db, IAuditTrail audit, IAfterCommit afterCommit, IClock clock, TableEvents events)
+    public JoinTablesHandler(IAppDbContext db, IAuditTrail audit, IAfterCommit afterCommit, TableEvents events, TableGroups groups)
     {
         _db = db;
         _audit = audit;
         _afterCommit = afterCommit;
-        _clock = clock;
         _events = events;
+        _groups = groups;
     }
 
     public async Task<Result<TableJoinDto>> Handle(JoinTablesCommand command, CancellationToken cancellationToken)
@@ -77,35 +76,21 @@ internal sealed class JoinTablesHandler : ICommandHandler<JoinTablesCommand, Tab
             return AppErrors.NotFound("Table", missingId);
         }
 
-        var now = _clock.UtcNow;
-        try
+        var joined = await _groups.JoinAsync(primary, companions, overrideReservation: false, cancellationToken);
+        if (joined.IsFailure)
         {
-            foreach (var companion in companions)
-            {
-                primary.Join(companion, now);
-            }
-        }
-        catch (DomainException ex)
-        {
-            return AppErrors.BusinessRule(ex.Message);
+            return joined.Error!;
         }
 
-        var existingJoin = await _db.TableJoins
-            .FirstOrDefaultAsync(j => j.IsActive && j.PrimaryTableId == primary.Id, cancellationToken);
-        var allIds = new[] { primary.Id }.Concat(primary.MergedTables.Select(m => m.Id)).Distinct().OrderBy(id => id).ToList();
-        var allCodes = new[] { primary.Code }.Concat(primary.MergedTables.Select(m => m.Code)).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(c => c, StringComparer.OrdinalIgnoreCase).ToList();
-
-        if (existingJoin is not null)
-        {
-            existingJoin.Unjoin(now);
-        }
-
-        var join = new TableJoin(primary.Id, primary.CurrentOrderId, allIds, now);
-        _db.TableJoins.Add(join);
+        var group = joined.Value;
         _audit.Add(AuditActions.TablesJoined, nameof(TableJoin), primary.Id.ToString(CultureInfo.InvariantCulture),
             newValues: new { Primary = primary.Code, Companions = companions.Select(c => c.Code).ToList() });
 
         await _db.SaveChangesAsync(cancellationToken);
+
+        var allIds = group.ActiveTableIds.OrderBy(id => id).ToList();
+        var allCodes = group.ActiveMembers.Select(m => m.Table!.Code).OrderBy(c => c, StringComparer.OrdinalIgnoreCase).ToList();
+        var join = await _db.TableJoins.AsNoTracking().OrderByDescending(j => j.Id).FirstAsync(j => j.IsActive && j.PrimaryTableId == primary.Id, cancellationToken);
 
         _afterCommit.Enqueue(async () =>
         {
@@ -150,16 +135,16 @@ internal sealed class UnjoinTablesHandler : ICommandHandler<UnjoinTablesCommand,
     private readonly IAppDbContext _db;
     private readonly IAuditTrail _audit;
     private readonly IAfterCommit _afterCommit;
-    private readonly IClock _clock;
     private readonly TableEvents _events;
+    private readonly TableGroups _groups;
 
-    public UnjoinTablesHandler(IAppDbContext db, IAuditTrail audit, IAfterCommit afterCommit, IClock clock, TableEvents events)
+    public UnjoinTablesHandler(IAppDbContext db, IAuditTrail audit, IAfterCommit afterCommit, TableEvents events, TableGroups groups)
     {
         _db = db;
         _audit = audit;
         _afterCommit = afterCommit;
-        _clock = clock;
         _events = events;
+        _groups = groups;
     }
 
     public async Task<Result<TableDto>> Handle(UnjoinTablesCommand command, CancellationToken cancellationToken)
@@ -174,9 +159,10 @@ internal sealed class UnjoinTablesHandler : ICommandHandler<UnjoinTablesCommand,
             return AppErrors.NotFound("Table", command.Input.PrimaryTableId);
         }
 
+        // The group ends by itself when its party leaves (BD-03), so asking to unjoin a table that is no longer joined is not an error.
         if (primary.MergedTables.Count == 0)
         {
-            return AppErrors.BusinessRule($"Table {primary.Code} does not have any joined tables.");
+            return TableMapping.ToDto(primary, primary.Section?.Name ?? string.Empty);
         }
 
         var involvedIds = new[] { primary.Id }.Concat(primary.MergedTables.Select(m => m.Id)).ToList();
@@ -197,19 +183,7 @@ internal sealed class UnjoinTablesHandler : ICommandHandler<UnjoinTablesCommand,
 
         var companions = primary.MergedTables.ToList();
         var companionCodes = companions.Select(c => c.Code).ToList();
-        foreach (var companion in companions)
-        {
-            companion.Unmerge();
-        }
-
-        var now = _clock.UtcNow;
-        var activeJoins = await _db.TableJoins
-            .Where(j => j.IsActive && j.PrimaryTableId == primary.Id)
-            .ToListAsync(cancellationToken);
-        foreach (var join in activeJoins)
-        {
-            join.Unjoin(now);
-        }
+        await _groups.CloseAsync(primary, cancellationToken);
 
         _audit.Add(AuditActions.TablesUnjoined, nameof(TableJoin), primary.Id.ToString(CultureInfo.InvariantCulture),
             newValues: new { Primary = primary.Code, Unjoined = companionCodes });

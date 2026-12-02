@@ -41,6 +41,8 @@ public sealed class AppDbContext : DbContext, IAppDbContext
     public DbSet<Table> Tables => Set<Table>();
     public DbSet<Chair> Chairs => Set<Chair>();
     public DbSet<TableJoin> TableJoins => Set<TableJoin>();
+    public DbSet<TableGroup> TableGroups => Set<TableGroup>();
+    public DbSet<TableGroupMember> TableGroupMembers => Set<TableGroupMember>();
     public DbSet<WaitlistEntry> WaitlistEntries => Set<WaitlistEntry>();
     public DbSet<Reservation> Reservations => Set<Reservation>();
     public DbSet<ReservationChair> ReservationChairs => Set<ReservationChair>();

@@ -21,6 +21,12 @@ public static class ErrorCodes
     public const string ChairConflict = "CHAIR_CONFLICT";
     // A dine-in group asked for more guests than the table has free chairs (nothing was created).
     public const string NotEnoughChairs = "NOT_ENOUGH_CHAIRS";
+    // Joined tables (Phase 5): the table the caller wants to add has guests, chairs in use or another group of its own.
+    public const string TableHasOtherGuests = "TABLE_HAS_OTHER_GUESTS";
+    // A table of the group already has an order of its own besides the group's one; the way out is "Combine orders".
+    public const string TableGroupHasSeparateOrder = "TABLE_GROUP_HAS_SEPARATE_ORDER";
+    // The table to join has a booking starting soon; a manager may override.
+    public const string TableReservedSoon = "TABLE_RESERVED_SOON";
     public const string OrderLocked = "ORDER_LOCKED";
     public const string BillClaimed = "BILL_CLAIMED";
     public const string IdempotencyKeyReused = "IDEMPOTENCY_KEY_REUSED";

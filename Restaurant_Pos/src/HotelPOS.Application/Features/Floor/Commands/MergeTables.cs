@@ -6,6 +6,8 @@ using HotelPOS.Application.Common.Results;
 using HotelPOS.Contracts.Floor;
 using HotelPOS.Contracts.Security;
 using Microsoft.EntityFrameworkCore;
+using HotelPOS.Contracts.Common;
+using HotelPOS.Contracts.Enums;
 using HotelPOS.Domain.Common;
 using HotelPOS.Domain.Floor;
 
@@ -31,17 +33,17 @@ internal sealed class MergeTablesHandler : ICommandHandler<MergeTablesCommand, T
 {
     private readonly IAuditTrail _audit;
     private readonly IAfterCommit _afterCommit;
-    private readonly IClock _clock;
     private readonly FloorTables _tables;
     private readonly TableEvents _events;
+    private readonly TableGroups _groups;
 
-    public MergeTablesHandler(IAuditTrail audit, IAfterCommit afterCommit, IClock clock, FloorTables tables, TableEvents events)
+    public MergeTablesHandler(IAuditTrail audit, IAfterCommit afterCommit, FloorTables tables, TableEvents events, TableGroups groups)
     {
         _audit = audit;
         _afterCommit = afterCommit;
-        _clock = clock;
         _tables = tables;
         _events = events;
+        _groups = groups;
     }
 
     public async Task<Result<TableDto>> Handle(MergeTablesCommand command, CancellationToken cancellationToken)
@@ -58,13 +60,22 @@ internal sealed class MergeTablesHandler : ICommandHandler<MergeTablesCommand, T
             return AppErrors.NotFound("Table", command.Input.CompanionTableId);
         }
 
-        try
+        // "Merge" (the button on a seated table) is the join command with two extra manners of its own: the party must already sit,
+        // and asking again for a table that is already joined is an error, not a quiet repeat.
+        if (primary.Status is TableStatus.Available or TableStatus.OutOfService or TableStatus.Billing)
         {
-            primary.Merge(companion, _clock.UtcNow);
+            return AppErrors.BusinessRule($"Table {primary.Code} must have seated guests (and no bill requested) before another table is merged into it.");
         }
-        catch (DomainException ex)
+
+        if (companion.IsMerged)
         {
-            return AppErrors.BusinessRule(ex.Message);
+            return new AppError(ErrorCodes.TableHasOtherGuests, $"Table {companion.Code} is already joined to a table, so it cannot be merged again.");
+        }
+
+        var joined = await _groups.JoinAsync(primary, new[] { companion }, overrideReservation: false, cancellationToken);
+        if (joined.IsFailure)
+        {
+            return joined.Error!;
         }
 
         _audit.Add(AuditActions.TableMerged, nameof(Table), primary.Id.ToString(),
@@ -93,8 +104,13 @@ internal sealed class UnmergeTableHandler : ICommandHandler<UnmergeTableCommand,
     private readonly FloorTables _tables;
     private readonly TableEvents _events;
 
-    public UnmergeTableHandler(IAppDbContext db, IAuditTrail audit, IAfterCommit afterCommit, FloorTables tables, TableEvents events)
+    private readonly TableGroups _groups;
+    private readonly IClock _clock;
+
+    public UnmergeTableHandler(IAppDbContext db, IAuditTrail audit, IAfterCommit afterCommit, FloorTables tables, TableEvents events, TableGroups groups, IClock clock)
     {
+        _groups = groups;
+        _clock = clock;
         _db = db;
         _audit = audit;
         _afterCommit = afterCommit;
@@ -137,7 +153,34 @@ internal sealed class UnmergeTableHandler : ICommandHandler<UnmergeTableCommand,
         }
 
         var primaryCode = companion.MergedInto?.Code ?? string.Empty;
-        companion.Unmerge();
+        var group = await _groups.FindByPrimaryAsync(primaryId, cancellationToken);
+        if (group is not null)
+        {
+            // MT8: guests still seated on the companion must be moved or released first.
+            try
+            {
+                group.Remove(companion, companion.HasOccupiedChairs, _clock.UtcNow);
+            }
+            catch (DomainException ex)
+            {
+                return TableGroups.ToError(ex);
+            }
+
+            if (group.ActiveMembers.Count() == 1)
+            {
+                group.Close(_clock.UtcNow);
+            }
+
+            if (primary is not null)
+            {
+                await _groups.SyncJoinRowAsync(primary, group, _clock.UtcNow, cancellationToken);
+            }
+        }
+        else
+        {
+            companion.Unmerge();
+        }
+
         _audit.Add(AuditActions.TableUnmerged, nameof(Table), companion.Id.ToString(),
             newValues: new { Primary = primaryCode, Companion = companion.Code });
         var result = await _tables.SaveAsync(companion, companion.Section!.Name, publish: true, cancellationToken);

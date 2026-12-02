@@ -34,6 +34,8 @@ public interface IAppDbContext
     DbSet<Table> Tables { get; }
     DbSet<Chair> Chairs { get; }
     DbSet<TableJoin> TableJoins { get; }
+    DbSet<TableGroup> TableGroups { get; }
+    DbSet<TableGroupMember> TableGroupMembers { get; }
     DbSet<WaitlistEntry> WaitlistEntries { get; }
     DbSet<Reservation> Reservations { get; }
     DbSet<ReservationChair> ReservationChairs { get; }

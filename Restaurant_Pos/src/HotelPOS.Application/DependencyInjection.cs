@@ -65,6 +65,7 @@ public static class DependencyInjection
         services.AddScoped<TableEvents>();
         services.AddScoped<TableOccupancyService>();
         services.AddScoped<TableMerges>();
+        services.AddScoped<TableGroups>();
         services.AddScoped<OrderStock>();
         services.AddScoped<ReservationEvents>();
         services.AddScoped<ChairReservationSync>();

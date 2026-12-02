@@ -55,6 +55,10 @@ public sealed class Order : BaseEntity, IHasRowVersion
     public OrderType OrderType { get; private set; } = OrderType.DineIn;
     public int? TableId { get; private set; }
     public Table? Table { get; private set; }
+
+    // The joined-tables group this order is the shared order of (Phase 5); null for an order on a single table.
+    public int? TableGroupId { get; private set; }
+    public TableGroup? TableGroup { get; private set; }
     public string? BillLetter { get; private set; }
     public int WaiterId { get; private set; }
     public int GuestCount { get; private set; }
@@ -104,6 +108,15 @@ public sealed class Order : BaseEntity, IHasRowVersion
 
     public IReadOnlyCollection<OrderItem> Items => _items;
     public IReadOnlyCollection<OrderChair> OrderChairs => _orderChairs;
+
+    public void AttachToGroup(TableGroup group)
+    {
+        TableGroup = group;
+        if (group.Id != 0)
+        {
+            TableGroupId = group.Id;
+        }
+    }
 
     public void MoveToTable(Table targetTable)
     {

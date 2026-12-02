@@ -1722,6 +1722,109 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("HotelPOS.Domain.Floor.TableGroup", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("ClosedAtUtc")
+                        .HasColumnType("timestamp(3) with time zone");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp(3) with time zone");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("OpenedAtUtc")
+                        .HasColumnType("timestamp(3) with time zone");
+
+                    b.Property<int?>("PrimaryOrderId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("PrimaryTableId")
+                        .HasColumnType("integer");
+
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp(3) with time zone");
+
+                    b.Property<int?>("UpdatedBy")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PrimaryOrderId");
+
+                    b.HasIndex("PrimaryTableId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_TableGroups_PrimaryTableId_Active")
+                        .HasFilter("\"Status\" = 1");
+
+                    b.ToTable("TableGroups", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_TableGroups_Status", "\"Status\" IN (1, 2)");
+                        });
+                });
+
+            modelBuilder.Entity("HotelPOS.Domain.Floor.TableGroupMember", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp(3) with time zone");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsPrimary")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime>("JoinedAtUtc")
+                        .HasColumnType("timestamp(3) with time zone");
+
+                    b.Property<DateTime?>("LeftAtUtc")
+                        .HasColumnType("timestamp(3) with time zone");
+
+                    b.Property<int>("TableGroupId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TableId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp(3) with time zone");
+
+                    b.Property<int?>("UpdatedBy")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TableGroupId");
+
+                    b.HasIndex("TableId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_TableGroupMembers_TableId_Active")
+                        .HasFilter("\"LeftAtUtc\" IS NULL");
+
+                    b.ToTable("TableGroupMembers", (string)null);
+                });
+
             modelBuilder.Entity("HotelPOS.Domain.Floor.TableJoin", b =>
                 {
                     b.Property<int>("Id")
@@ -2874,6 +2977,9 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("SubmittedAt")
                         .HasColumnType("timestamp(3) with time zone");
 
+                    b.Property<int?>("TableGroupId")
+                        .HasColumnType("integer");
+
                     b.Property<int?>("TableId")
                         .HasColumnType("integer");
 
@@ -2898,6 +3004,8 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                     b.HasIndex("OrderType");
 
                     b.HasIndex("Status");
+
+                    b.HasIndex("TableGroupId");
 
                     b.HasIndex("TableId")
                         .HasDatabaseName("IX_Orders_TableId_Active")
@@ -3487,6 +3595,43 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                     b.Navigation("Section");
                 });
 
+            modelBuilder.Entity("HotelPOS.Domain.Floor.TableGroup", b =>
+                {
+                    b.HasOne("HotelPOS.Domain.Orders.Order", "PrimaryOrder")
+                        .WithMany()
+                        .HasForeignKey("PrimaryOrderId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("HotelPOS.Domain.Floor.Table", "PrimaryTable")
+                        .WithMany()
+                        .HasForeignKey("PrimaryTableId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("PrimaryOrder");
+
+                    b.Navigation("PrimaryTable");
+                });
+
+            modelBuilder.Entity("HotelPOS.Domain.Floor.TableGroupMember", b =>
+                {
+                    b.HasOne("HotelPOS.Domain.Floor.TableGroup", "Group")
+                        .WithMany("Members")
+                        .HasForeignKey("TableGroupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("HotelPOS.Domain.Floor.Table", "Table")
+                        .WithMany()
+                        .HasForeignKey("TableId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Group");
+
+                    b.Navigation("Table");
+                });
+
             modelBuilder.Entity("HotelPOS.Domain.Gst.PeriodClose", b =>
                 {
                     b.HasOne("HotelPOS.Domain.Identity.User", null)
@@ -3682,6 +3827,11 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("HotelPOS.Domain.Orders.Order", b =>
                 {
+                    b.HasOne("HotelPOS.Domain.Floor.TableGroup", "TableGroup")
+                        .WithMany()
+                        .HasForeignKey("TableGroupId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("HotelPOS.Domain.Floor.Table", "Table")
                         .WithMany()
                         .HasForeignKey("TableId")
@@ -3694,6 +3844,8 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Table");
+
+                    b.Navigation("TableGroup");
                 });
 
             modelBuilder.Entity("HotelPOS.Domain.Orders.OrderBatchKey", b =>
@@ -3788,6 +3940,11 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                     b.Navigation("Chairs");
 
                     b.Navigation("MergedTables");
+                });
+
+            modelBuilder.Entity("HotelPOS.Domain.Floor.TableGroup", b =>
+                {
+                    b.Navigation("Members");
                 });
 
             modelBuilder.Entity("HotelPOS.Domain.Identity.Role", b =>

@@ -98,67 +98,20 @@ public sealed class Table : BaseEntity, IHasRowVersion
 
     public bool IsMerged => MergedIntoTableId is not null;
 
-    // This table (the primary) takes the companion into its party. The companion shows Occupied but cannot be
-    // opened, released or ordered on until the primary is done with.
-    public void Merge(Table companion, DateTime nowUtc)
+    // Only TableGroup.Join calls this: the companion becomes a locked part of the primary party. It shows Occupied but takes no
+    // order of its own; its chairs are used by the primary order (Phase 5).
+    internal void EnterGroup(Table primary, DateTime nowUtc)
     {
-        if (companion.Id == Id)
+        MergedIntoTableId = primary.Id;
+        MergedInto = primary;
+        if (!primary.MergedTables.Contains(this))
         {
-            throw new DomainException("A table cannot be merged with itself.");
+            primary.MergedTables.Add(this);
         }
 
-        if (!IsActive || IsMerged || Status is TableStatus.Available or TableStatus.OutOfService or TableStatus.Billing)
-        {
-            throw new DomainException($"Table {Code} must have seated guests (and no bill requested) before another table is merged into it.", ErrorCodes.InvalidStateTransition);
-        }
-
-        if (!companion.IsActive || companion.IsMerged || companion.MergedTables.Count > 0
-            || companion.Status != TableStatus.Available || companion.CurrentOrderId is not null)
-        {
-            throw new DomainException($"Table {companion.Code} is not free, so it cannot be merged.", ErrorCodes.TableNotAvailable);
-        }
-
-        companion.MergedIntoTableId = Id;
-        companion.MergedInto = this;
-        if (!MergedTables.Contains(companion))
-        {
-            MergedTables.Add(companion);
-        }
-
-        companion.Status = TableStatus.Occupied;
-        companion.GuestCount = GuestCount;
-        companion.OccupiedAt = nowUtc;
-    }
-
-    /// <summary>Joins a free table onto a primary table (available or occupied) under a shared TableJoin group.</summary>
-    public void Join(Table companion, DateTime nowUtc)
-    {
-        if (companion.Id == Id)
-        {
-            throw new DomainException("A table cannot be joined with itself.");
-        }
-
-        if (!IsActive || IsMerged || Status is TableStatus.OutOfService or TableStatus.Billing)
-        {
-            throw new DomainException($"Table {Code} is not eligible to lead a table join ({Status}).", ErrorCodes.InvalidStateTransition);
-        }
-
-        if (!companion.IsActive || companion.IsMerged || companion.MergedTables.Count > 0
-            || companion.Status != TableStatus.Available || companion.CurrentOrderId is not null || companion.HasOccupiedChairs)
-        {
-            throw new DomainException($"Table {companion.Code} is not free, so it cannot be joined.", ErrorCodes.TableNotAvailable);
-        }
-
-        companion.MergedIntoTableId = Id;
-        companion.MergedInto = this;
-        if (!MergedTables.Contains(companion))
-        {
-            MergedTables.Add(companion);
-        }
-
-        companion.Status = TableStatus.Occupied;
-        companion.GuestCount = GuestCount ?? 1;
-        companion.OccupiedAt = nowUtc;
+        Status = TableStatus.Occupied;
+        GuestCount = primary.GuestCount ?? 1;
+        OccupiedAt = nowUtc;
     }
 
     // Back to a free table. Used when the party leaves, or when the merge was a mistake.

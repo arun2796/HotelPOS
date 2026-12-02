@@ -46,7 +46,14 @@ Tick only with evidence (commit id + test name or evidence file). `[~]` = in pro
 - [x] T10 Phase gate - build 0 errors; Domain 661, Application 441, Api 270, Client 319, Desktop 562 (+2 skipped) = 2253 passed, 0 failed (evidence/p04-*); 03, 07, 08 (S-SEAT-01..14), 09, 28, 32, 33, 39 updated. Phase 4 complete; resume at Phase 5 (plans/P05_MERGED_TABLES.md)
 
 ## Phase 5 — Merged tables (`plans/P05_MERGED_TABLES.md`)
-- [ ] T1 TableGroup · [ ] T2 rule set + legacy routes · [ ] T3 cross-table chairs/one order · [ ] T4 serving location + release · [ ] T5 consolidation preview · [ ] T6 map + no double count · [ ] T7 no equal-share order split · [ ] T8 gate
+- [x] T1 TableGroup aggregate + persistence (FLR-014 fixed, FLR-015 base, FLR-023 part) - Domain TableGroupTests (19: Open_..., Join_RefusesOutOfServiceBillingAndForeignOccupied x6, Open_RefusesAPrimaryThatCannotLeadAParty x3, Join_RefusesAPrimaryOfAnotherGroup_NoCycleCanForm, Remove_RefusedWhileChairsActive_AndFreesTheTableOtherwise, Close_..., ...; RED = compile errors, TableGroup did not exist); Application TableGroupPersistenceTests (4: ConcurrentJoinOfTheSameTableIntoTwoGroups_OneWins_TheOtherIsStopped, TheDatabaseRefusesASecondOpenMembership_..., AGroupKeepsItsSharedOrder_AndTheOrderPointsBack, Backfill_TurnsOldMergesIntoGroups_AndListsWhatItCannotResolve -> evidence/p05-backfill-unresolved.txt); migration Phase41_TableGroups (evidence/p05-task1-tests.txt)
+- [ ] T2 rule set + legacy routes
+- [ ] T3 cross-table chairs / one order
+- [ ] T4 serving location + group-wide release
+- [ ] T5 consolidation preview
+- [ ] T6 map + unmerge + no double count
+- [ ] T7 no equal-share order split
+- [ ] T8 gate
 
 ## Phase 6 — Orders/drafts (`plans/P06_ORDERS_DRAFTS.md`)
 - [ ] T1 draft identity · [ ] T2 stale drafts · [ ] T3 pending sends · [ ] T4 append rules/withdraw/supplemental · [ ] T5 held orders · [ ] T6 workspace existing vs new · [ ] T7 concurrency · [ ] T8 gate

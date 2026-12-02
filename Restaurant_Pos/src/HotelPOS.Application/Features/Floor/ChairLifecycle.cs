@@ -543,14 +543,8 @@ internal sealed class ChairLifecycle
     {
         // The order is already Paid, Cancelled or moved in memory, so the groups left on the table decide what it shows (FLR-013).
         await _occupancy.RecomputeAsync(table, cancellationToken, keepSeated);
-        if (table.Status == TableStatus.Available)
-        {
-            var hasActiveJoin = await _db.TableJoins.AnyAsync(j => j.IsActive && j.PrimaryTableId == table.Id, cancellationToken);
-            if (!hasActiveJoin)
-            {
-                await merges.ReleaseCompanionsAsync(table, cancellationToken);
-            }
-        }
+        // BD-03 / FLR-006: the group ends when its party is gone, joined by the old join command or not.
+        await merges.ReleaseCompanionsAsync(table, cancellationToken);
     }
 }
 

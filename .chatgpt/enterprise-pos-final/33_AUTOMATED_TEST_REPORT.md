@@ -189,3 +189,13 @@ Build `dotnet build HotelPOS.sln`: **0 errors**, 5 warnings (test projects and a
 
 No hang. Domain `Floor.ChairHistoryDomainTests` (3) was written after the code, not red first. Not run / not covered: Android device and desktop screenshots, performance, backfills with real data (Phase 37-40), multi-terminal Wi-Fi, printers, installers, APK. NOT VERIFIED.
 Both earlier flaky tests passed in this run (made deterministic, see Task 9).
+
+## Phase 5 (merged tables and cross-table orders, in progress, 2026-12-02)
+
+### Tests added
+| Task / issue | Tests (project) | Red first because |
+|---|---|---|
+| T1 FLR-014/015 base | `Floor.TableGroupTests` 19 cases (Domain): open, join, quiet repeat, refusals by table state (6), primary that cannot lead (3), primary of another group, member of another group, reservation override, closed group, remove with/without chairs, close frees companions; `Floor.TableGroupPersistenceTests` 4 (Application): concurrent join of one table into two groups (one wins), unique open membership at SQL level, group keeps its shared order, backfill of old merges incl. unresolved list | Domain: compile errors (TableGroup, error codes did not exist). Application file: project did not compile before; no separate RED run (see evidence/p05-task1-tests.txt) |
+
+### Existing tests changed in Phase 5 (assertion follows the intended new behaviour; list for review)
+- none so far (Task 1).

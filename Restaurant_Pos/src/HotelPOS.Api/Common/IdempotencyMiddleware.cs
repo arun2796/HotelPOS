@@ -98,6 +98,7 @@ public sealed class IdempotencyMiddleware
     private static readonly string[] StateDependentConflictCodes =
     {
         ErrorCodes.ConcurrencyConflict, ErrorCodes.TableNotAvailable, ErrorCodes.ChairConflict, ErrorCodes.NotEnoughChairs, ErrorCodes.OrderLocked, ErrorCodes.BillClaimed,
+        ErrorCodes.TableHasOtherGuests, ErrorCodes.TableGroupHasSeparateOrder, ErrorCodes.TableReservedSoon,
     };
 
     // The error code is read from the envelope's text; the codes are fixed upper-case words, so a plain search is exact enough.
