@@ -40,6 +40,7 @@ internal static class MenuMapping
         PreparationStationId = item.PreparationStationId,
         StationName = item.PreparationStation?.Name ?? string.Empty,
         IsAvailable = item.IsAvailable,
+        ManuallyUnavailable = item.ManuallyUnavailable,
         IsActive = item.IsActive,
         ImageUrl = item.ImagePath is null ? null : MenuImageRoutes.UrlFor(item.ImagePath),
         PackagingCharge = item.PackagingCharge,

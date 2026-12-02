@@ -14,6 +14,7 @@ using HotelPOS.Domain.Orders;
 using HotelPOS.Domain.Printing;
 using HotelPOS.Infrastructure.Persistence.Configurations;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace HotelPOS.Infrastructure.Persistence;
@@ -87,6 +88,38 @@ public sealed class AppDbContext : DbContext, IAppDbContext
     // writing the table row and one failing on its row version. Take it before the table or its chairs are first read.
     public async Task LockTableAsync(int tableId, CancellationToken cancellationToken = default) =>
         await Database.SqlQuery<int>($"SELECT \"Id\" AS \"Value\" FROM \"Tables\" WHERE \"Id\" = {tableId} FOR UPDATE").ToListAsync(cancellationToken);
+
+    public async Task<StockTake?> TakeStockAsync(int menuItemId, int quantity, CancellationToken cancellationToken = default)
+    {
+        var connection = Database.GetDbConnection();
+        if (connection.State != System.Data.ConnectionState.Open)
+        {
+            await Database.OpenConnectionAsync(cancellationToken);
+        }
+
+        await using var command = connection.CreateCommand();
+        command.Transaction = Database.CurrentTransaction?.GetDbTransaction();
+        command.CommandText = """
+            WITH old AS (SELECT "Id", "StockRemaining" AS "Prev" FROM "MenuItems" WHERE "Id" = @id FOR UPDATE)
+            UPDATE "MenuItems" AS m
+            SET "StockRemaining" = GREATEST(0, old."Prev" - @q),
+                "IsAvailable" = old."Prev" - @q > 0
+            FROM old
+            WHERE m."Id" = old."Id" AND m."IsAvailable" AND old."Prev" IS NOT NULL
+              AND ((m."StockMode" = 1 AND old."Prev" >= @q) OR m."StockMode" = 2)
+            RETURNING old."Prev", m."StockRemaining"
+            """;
+        foreach (var (name, value) in new[] { ("id", menuItemId), ("q", quantity) })
+        {
+            var parameter = command.CreateParameter();
+            parameter.ParameterName = name;
+            parameter.Value = value;
+            command.Parameters.Add(parameter);
+        }
+
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        return await reader.ReadAsync(cancellationToken) ? new StockTake(reader.GetInt32(0), reader.GetInt32(1)) : null;
+    }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

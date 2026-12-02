@@ -43,14 +43,15 @@ internal sealed class SetMenuItemAvailabilityHandler : ICommandHandler<SetMenuIt
             return AppErrors.BusinessRule($"{item.Name} has no stock left. Set a new stock count to put it back on.");
         }
 
-        if (item.IsAvailable == isAvailable)
+        if (item.IsAvailable == isAvailable && item.ManuallyUnavailable == !isAvailable)
         {
             return await _items.GetAsync(command.Id, cancellationToken);
         }
 
+        var (wasAvailable, wasManual) = (item.IsAvailable, item.ManuallyUnavailable);
         item.SetAvailability(isAvailable);
         _audit.Add(AuditActions.MenuItemAvailabilityChanged, nameof(MenuItem), item.Id.ToString(),
-            new { IsAvailable = !isAvailable }, new { IsAvailable = isAvailable });
+            new { IsAvailable = wasAvailable, ManuallyUnavailable = wasManual }, new { IsAvailable = isAvailable, ManuallyUnavailable = !isAvailable });
         return await _items.SaveAsync(command.Id, cancellationToken);
     }
 }

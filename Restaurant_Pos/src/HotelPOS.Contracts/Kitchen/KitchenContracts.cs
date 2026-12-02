@@ -77,4 +77,8 @@ public sealed record CancelOrderItemRequest
 {
     public string? Reason { get; init; }
     public Billing.ManagerApprovalDto? Approval { get; init; }
+
+    // STK-002: what happens to the portions. Null = by kitchen progress (not started: back on the count; started: written off).
+    // Restock only applies to a dish the kitchen had not started.
+    public Enums.StockDisposition? Disposition { get; init; }
 }

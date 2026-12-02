@@ -118,14 +118,19 @@ internal sealed class CancelOrderHandler : ICommandHandler<CancelOrderCommand, O
 
         var table = order.Table;
         var tableCode = OrderChannels.TableLabel(order.OrderType, order.OrderNumber, table?.Code);
-        var openTickets = (await _kitchen.LoadTicketsAsync(order.Id, cancellationToken)).Where(t => t.IsOpen).ToList();
+        var allTickets = await _kitchen.LoadTicketsAsync(order.Id, cancellationToken);
+        var openTickets = allTickets.Where(t => t.IsOpen).ToList();
+        var started = allTickets.SelectMany(t => t.Items.Select(i => (i.OrderItemId, t.Status)))
+            .ToDictionary(x => x.OrderItemId, x => x.Status != KitchenOrderStatus.New);
         foreach (var ticket in openTickets)
         {
             ticket.Cancel(_clock.UtcNow);
         }
 
-        // Portions of dishes already with the kitchen go back on the stock count.
-        await _stock.RestoreAsync(order.Items.Where(i => i.Status == OrderItemStatus.Sent), cancellationToken, order.Id);
+        // STK-001: only dishes the kitchen had not started go back on the stock count; started ones are written off (BD-21).
+        await _stock.DisposeCancelledAsync(
+            order.Items.Where(i => i.Status == OrderItemStatus.Sent).Select(i => (i, started.GetValueOrDefault(i.Id))),
+            request.Disposition, request.Reason, order.Id, cancellationToken);
 
         order.Cancel(_orders.UserId, request.Reason, _clock.UtcNow);
         await _chairs.ReleaseOrderChairsAsync(order, table, order.OpenedOnOccupiedTable, _merges, cancellationToken);

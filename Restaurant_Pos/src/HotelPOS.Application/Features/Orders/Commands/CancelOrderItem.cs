@@ -128,7 +128,10 @@ internal sealed class CancelOrderItemHandler : ICommandHandler<CancelOrderItemCo
         }
 
         var now = _clock.UtcNow;
-        await _stock.RestoreAsync(new[] { item }, cancellationToken, order.Id);
+        // STK-002: a dish whose ticket is Preparing is never put back on the count (BD-21): it is written off.
+        await _stock.DisposeCancelledAsync(
+            new[] { (item, ticket.Status != KitchenOrderStatus.New) },
+            request.Disposition, request.Reason, order.Id, cancellationToken);
         item.CancelSent(_orders.UserId, request.Reason);
         ticket.CancelItem(itemId, now);
         _db.Entry(order).State = EntityState.Modified;

@@ -9,4 +9,7 @@ public enum StockMovementType
     OrderRelease = 4,
     Waste = 5,
     Adjustment = 6,
+
+    // A dish was cancelled while the kitchen was preparing or had already cooked it: the count is NOT restored (BD-21, STK-001/002).
+    PreparedCancelled = 7,
 }

@@ -91,7 +91,7 @@ internal sealed class GetStockOverviewHandler : IQueryHandler<GetStockOverviewQu
                 Reserved = reserved.GetValueOrDefault(i.Id),
                 Sold = -Sum(i.Id, StockMovementType.OrderReservation, StockMovementType.OrderRelease),
                 Refilled = Sum(i.Id, StockMovementType.Refill),
-                Wasted = -Sum(i.Id, StockMovementType.Waste),
+                Wasted = -Sum(i.Id, StockMovementType.Waste, StockMovementType.PreparedCancelled),
                 Available = i.StockRemaining ?? 0,
                 ReorderLevel = i.ReorderLevel,
                 Status = StockStatusRules.For(i.StockMode, i.StockRemaining, i.IsAvailable, i.ReorderLevel),

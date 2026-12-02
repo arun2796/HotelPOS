@@ -86,4 +86,11 @@ public interface IAppDbContext
 
     // SELECT ... FOR UPDATE on the table row, held until the command's transaction ends. Seating commands call it first.
     Task LockTableAsync(int tableId, CancellationToken cancellationToken = default);
+
+    // STK-009: reserves portions of a counted dish with ONE statement (lock the row, check, update, RETURNING the count before and
+    // after). Exact items need enough left, Approximate ones stop at zero. Null when the dish is off, not counted or short.
+    Task<StockTake?> TakeStockAsync(int menuItemId, int quantity, CancellationToken cancellationToken = default);
 }
+
+// The count of a dish before and after a reservation (see IAppDbContext.TakeStockAsync).
+public sealed record StockTake(int Previous, int Remaining);

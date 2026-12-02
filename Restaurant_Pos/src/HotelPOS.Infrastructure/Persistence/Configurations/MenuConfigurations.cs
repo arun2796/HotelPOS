@@ -71,6 +71,7 @@ internal sealed class MenuItemConfiguration : IEntityTypeConfiguration<MenuItem>
         builder.Property(i => i.Code).HasMaxLength(MenuLimits.CodeMaxLength);
         builder.Property(i => i.Description).HasMaxLength(MenuLimits.DescriptionMaxLength);
         builder.Property(i => i.ImagePath).HasMaxLength(200);
+        builder.Property(i => i.ManuallyUnavailable).HasDefaultValue(false);
         builder.Property(i => i.HsnSac).HasMaxLength(GstLimits.HsnMaxLength);
         builder.Property(i => i.RowVersion).IsRowVersion();
 
@@ -108,6 +109,7 @@ internal sealed class MenuItemPortionConfiguration : IEntityTypeConfiguration<Me
         builder.Property(p => p.Name).HasMaxLength(MenuLimits.PortionNameMaxLength).IsRequired();
         builder.Property(p => p.Unit).HasMaxLength(10);
         builder.Property(p => p.Quantity).HasPrecision(18, 3);
+        builder.Property(p => p.StockUnitsPerPortion).HasPrecision(9, 3).HasDefaultValue(1m);
         builder.HasIndex(p => p.MenuItemId);
     }
 }
@@ -126,7 +128,7 @@ internal sealed class StockMovementConfiguration : IEntityTypeConfiguration<Stoc
 {
     public void Configure(EntityTypeBuilder<StockMovement> builder)
     {
-        builder.ToTable("StockMovements", t => t.HasCheckConstraint("CK_StockMovements_Type", "\"Type\" BETWEEN 1 AND 6"));
+        builder.ToTable("StockMovements", t => t.HasCheckConstraint("CK_StockMovements_Type", "\"Type\" BETWEEN 1 AND 7"));
         builder.Property(m => m.Remarks).HasMaxLength(StockLimits.ReasonMaxLength);
         builder.HasOne<MenuItem>().WithMany().HasForeignKey(m => m.MenuItemId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(m => m.Order).WithMany().HasForeignKey(m => m.OrderId).OnDelete(DeleteBehavior.SetNull);

@@ -30,6 +30,10 @@ public sealed class MenuItemPortion : BaseEntity
     public bool IsActive { get; private set; }
     public int SortOrder { get; private set; }
 
+    // BD-19: stock counts consumed by one sale of this portion. Always 1 today; nothing reads it and there is no UI until
+    // the owner asks (DEC-1), so existing counts are never reinterpreted.
+    public decimal StockUnitsPerPortion { get; private set; } = 1m;
+
     internal void Apply(PortionSpec spec)
     {
         var name = MenuGuard.Name(spec.Name, "Portion name");

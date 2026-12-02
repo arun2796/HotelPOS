@@ -137,6 +137,8 @@ public sealed record MenuItemDto
     public int PreparationStationId { get; init; }
     public string StationName { get; init; } = string.Empty;
     public bool IsAvailable { get; init; }
+    // STK-004: switched off by hand, independent of the count. IsAvailable is the effective state.
+    public bool ManuallyUnavailable { get; init; }
     public bool IsActive { get; init; }
 
     public string? ImageUrl { get; init; }
@@ -268,6 +270,7 @@ public sealed record MenuEntryDto
     public decimal TaxRatePercent { get; init; }
     public int StationId { get; init; }
     public bool IsAvailable { get; init; }
+    public bool ManuallyUnavailable { get; init; }
     public decimal PackagingCharge { get; init; }
     public StockTrackingMode StockMode { get; init; }
     public int? StockRemaining { get; init; }

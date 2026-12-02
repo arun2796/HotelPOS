@@ -130,6 +130,9 @@ public sealed record CancelOrderRequest
 {
     public string? Reason { get; init; }
     public Billing.ManagerApprovalDto? Approval { get; init; }
+
+    // STK-001: null = by kitchen progress per dish; Restock never puts back dishes the kitchen has started; Waste writes all off.
+    public Enums.StockDisposition? Disposition { get; init; }
 }
 
 public sealed record OrderQuery : PagedQuery

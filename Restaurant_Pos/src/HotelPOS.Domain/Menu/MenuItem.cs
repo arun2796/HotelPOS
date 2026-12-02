@@ -155,7 +155,20 @@ public sealed class MenuItem : BaseEntity, IHasRowVersion
         Price = money;
     }
 
-    public void SetAvailability(bool isAvailable) => IsAvailable = isAvailable;
+    // The supervisor's "sold out" switch (STK-004, BD-20): independent of the stock count. A refill, a correction or a
+    // reload never switches a dish back on that was switched off by hand; only this call (or the kitchen's toggle) does.
+    public bool ManuallyUnavailable { get; private set; }
+
+    public void SetAvailability(bool isAvailable)
+    {
+        ManuallyUnavailable = !isAvailable;
+        RefreshAvailability();
+    }
+
+    // IsAvailable stays the stored projection that every client and SQL update reads:
+    // on = not switched off by hand and (not counted, or something left).
+    public void RefreshAvailability() =>
+        IsAvailable = !ManuallyUnavailable && (!IsStockTracked || (StockRemaining ?? 0) > 0);
 
     // Kitchen stock quota. StockRemaining is null while the item is not tracked.
     public StockTrackingMode StockMode { get; private set; }
@@ -189,6 +202,8 @@ public sealed class MenuItem : BaseEntity, IHasRowVersion
     {
         if (mode == StockTrackingMode.None)
         {
+            // Turning the count off does not reopen a dish that sold out by count (DEC-2): it becomes a manual switch.
+            if (!IsAvailable) { ManuallyUnavailable = true; }
             StockMode = StockTrackingMode.None;
             StockOpening = null;
             StockRemaining = null;
@@ -203,15 +218,16 @@ public sealed class MenuItem : BaseEntity, IHasRowVersion
         StockMode = mode;
         StockOpening = quantity;
         StockRemaining = quantity;
-        IsAvailable = quantity > 0;
+        RefreshAvailability();
     }
 
-    public void RestoreStockState(StockTrackingMode mode, int? opening, int? remaining, bool isAvailable)
+    public void RestoreStockState(StockTrackingMode mode, int? opening, int? remaining, bool isAvailable, bool? manuallyUnavailable = null)
     {
         StockMode = mode;
         StockOpening = opening;
         StockRemaining = remaining;
         IsAvailable = isAvailable;
+        ManuallyUnavailable = manuallyUnavailable ?? !isAvailable && !(mode != StockTrackingMode.None && (remaining ?? 0) <= 0);
     }
 
     // Adds to what is left (a second vessel is loaded) without restarting the opening count.
@@ -229,7 +245,7 @@ public sealed class MenuItem : BaseEntity, IHasRowVersion
 
         StockRemaining += quantity;
         StockOpening = Math.Max(StockOpening ?? 0, StockRemaining ?? 0);
-        IsAvailable = true;
+        RefreshAvailability();
     }
 
     // Returns false when an Exact item cannot cover the quantity. An Approximate item never refuses: its count is a
@@ -248,10 +264,7 @@ public sealed class MenuItem : BaseEntity, IHasRowVersion
         }
 
         StockRemaining = Math.Max(0, left - quantity);
-        if (StockRemaining == 0)
-        {
-            IsAvailable = false;
-        }
+        RefreshAvailability();
 
         return true;
     }
@@ -268,7 +281,7 @@ public sealed class MenuItem : BaseEntity, IHasRowVersion
         StockRemaining = (StockRemaining ?? 0) + quantity;
         if (wasOut && StockRemaining > 0)
         {
-            IsAvailable = true;
+            RefreshAvailability();
         }
     }
 

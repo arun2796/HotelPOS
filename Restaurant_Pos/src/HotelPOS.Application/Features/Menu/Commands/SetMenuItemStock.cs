@@ -56,6 +56,7 @@ internal sealed class SetMenuItemStockHandler : ICommandHandler<SetMenuItemStock
 
         var before = new { item.StockMode, item.StockOpening, item.StockRemaining, item.IsAvailable };
         var previous = item.StockRemaining ?? 0;
+        var wasTracked = item.IsStockTracked;
         var adding = request.Add && request.Mode != StockTrackingMode.None;
         try
         {
@@ -79,6 +80,11 @@ internal sealed class SetMenuItemStockHandler : ICommandHandler<SetMenuItemStock
             var now = item.StockRemaining ?? 0;
             _db.StockMovements.Add(new StockMovement(item.Id, adding ? StockMovementType.Refill : StockMovementType.Opening, previous, now - previous, now, null,
                 adding ? "Refill" : "Opening stock set"));
+        }
+        else if (wasTracked)
+        {
+            // STK-008: turning the count off is a ledger row too, so the history still adds up.
+            _db.StockMovements.Add(new StockMovement(item.Id, StockMovementType.Adjustment, previous, -previous, 0, null, "Tracking turned off"));
         }
 
         _audit.Add(AuditActions.MenuItemStockChanged, nameof(MenuItem), item.Id.ToString(), before,
