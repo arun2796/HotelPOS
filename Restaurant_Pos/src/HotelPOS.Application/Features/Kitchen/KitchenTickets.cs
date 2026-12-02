@@ -179,6 +179,7 @@ internal sealed class KitchenTickets
         StartedAtUtc = ticket.StartedAt,
         ReadyAtUtc = ticket.ReadyAt,
         CompletedAtUtc = ticket.CompletedAt,
+        PickupKind = ticket.PickupKind,
         CancelledAtUtc = ticket.CancelledAt,
         Items = ticket.Items.OrderBy(i => i.Id).Select(i => new KitchenTicketItemDto
         {

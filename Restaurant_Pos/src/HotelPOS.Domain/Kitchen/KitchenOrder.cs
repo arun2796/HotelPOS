@@ -64,6 +64,9 @@ public sealed class KitchenOrder : BaseEntity, IHasRowVersion
     public DateTime? ReadyAt { get; private set; }
     public DateTime? CompletedAt { get; private set; }
     public int? CompletedBy { get; private set; }
+
+    // How the ticket left the pass; null until it is Completed (and for rows completed before KIT-004 until the backfill ran).
+    public PickupKind? PickupKind { get; private set; }
     public DateTime? CancelledAt { get; private set; }
     public uint RowVersion { get; set; }
 
@@ -105,12 +108,17 @@ public sealed class KitchenOrder : BaseEntity, IHasRowVersion
         ReadyAt = null;
     }
 
-    public void Complete(int userId, DateTime nowUtc)
+    public void Complete(int userId, DateTime nowUtc, PickupKind kind = Contracts.Enums.PickupKind.WaiterPickup)
     {
         MoveTo(KitchenOrderStatus.Completed);
         CompletedAt = nowUtc;
         CompletedBy = userId;
+        PickupKind = kind;
     }
+
+    // A takeaway or delivery order is handed over at the counter by the cashier or manager, not carried by a waiter (BD-05).
+    // The command that calls this arrives in Phase 8.
+    public void HandOver(int userId, DateTime nowUtc) => Complete(userId, nowUtc, Contracts.Enums.PickupKind.CounterHandover);
 
     // A merge moves the ticket, still live and with the number it was printed with, to the order that absorbed its
     // order. The batch moves with its items so ticket and items keep agreeing (KIT-001).
@@ -135,6 +143,7 @@ public sealed class KitchenOrder : BaseEntity, IHasRowVersion
         Status = KitchenOrderStatus.Completed;
         CompletedAt = nowUtc;
         CompletedBy = userId;
+        PickupKind = Contracts.Enums.PickupKind.SettledHandover;
     }
 
     public void Cancel(DateTime nowUtc)

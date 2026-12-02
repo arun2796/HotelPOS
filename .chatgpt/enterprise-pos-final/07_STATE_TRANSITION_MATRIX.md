@@ -44,8 +44,9 @@ Persisted: New=1, Accepted=2, Preparing=3, Ready=4, Completed=5, Cancelled=6. `C
 | Accepted (legacy rows only) | Ready | `MarkReady` | `POST .../ready` | kitchen.operate | ReadyAt; same as from Preparing. Nothing moves *to* Accepted any more |
 | Preparing | Ready | `MarkReady` | `POST .../ready` | kitchen.operate | ReadyAt; `OrderReady` to waiter/cashier/manager; table Ready |
 | Ready | Preparing | `Recall` | `POST .../recall` | kitchen.operate | ReadyAt cleared (no reason/approval today, Phase 8) |
-| Ready | Completed | `Complete` | `POST .../complete`, `.../pickup`; bulk `POST orders/{id}/serve` | complete/pickup: W, M. serve: orders.create | CompletedAt/By; order derived (all tickets done -> Served) |
-| Ready | Completed | `CloseOnSettle` (not through the state machine check) | bill settled | cashier settling | only Ready tickets close; New/Accepted/Preparing stay open (BD-04). Phase 3 Task 3 records this as `SettledHandover` |
+| Ready | Completed | `Complete` (kind `WaiterPickup`; `ManagerOverride` is the Phase 8 manager path) | `POST .../complete`, `.../pickup`; bulk `POST orders/{id}/serve` (recorded as WaiterPickup until Phase 8 splits it) | complete/pickup: W, M. serve: orders.create | CompletedAt/By, `PickupKind`; order derived (all tickets done -> Served) |
+| Ready | Completed | `HandOver` (kind `CounterHandover`) | none yet (command in Phase 8, BD-05) | cashier or manager | same stamps |
+| Ready | Completed | `CloseOnSettle` (not through the state machine check) | bill settled | cashier settling | only Ready tickets close; New/Accepted/Preparing stay open (BD-04). Kind `SettledHandover` (never counted as a waiter pickup) |
 | New / Accepted / Preparing / Ready | Cancelled | `Cancel`, `CancelItem` (last item) | cancel order / cancel item / merge (cancelled source tickets only) | orders.create (+approval rules) | items marked cancelled, stock per BD-21 |
 
 Not allowed (pinned): Completed and Cancelled are terminal; nothing moves to New or Accepted; Preparing -> Completed; New -> Ready/Completed; Accepted ->

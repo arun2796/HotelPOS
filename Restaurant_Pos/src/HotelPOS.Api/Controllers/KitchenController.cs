@@ -25,8 +25,8 @@ public sealed class KitchenController : ApiControllerBase
     [HttpGet("completed")]
     [Authorize(Policy = Permissions.KitchenView)]
     [ProducesResponseType<ApiResponse<KitchenTicketListDto>>(StatusCodes.Status200OK)]
-    public async Task<IActionResult> Completed([FromQuery] DateOnly? date, CancellationToken cancellationToken) =>
-        FromResult(await Sender.Send(new ListCompletedKitchenTicketsQuery(date), cancellationToken));
+    public async Task<IActionResult> Completed([FromQuery] DateOnly? date, [FromQuery] bool pickedByMe, CancellationToken cancellationToken) =>
+        FromResult(await Sender.Send(new ListCompletedKitchenTicketsQuery(date, pickedByMe), cancellationToken));
 
     [HttpGet("{ticketId:int}")]
     [Authorize(Roles = Runners)]

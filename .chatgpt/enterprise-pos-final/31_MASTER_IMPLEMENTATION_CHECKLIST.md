@@ -28,7 +28,7 @@ Tick only with evidence (commit id + test name or evidence file). `[~]` = in pro
 ## Phase 3 — State machines (`plans/P03_STATE_MACHINES.md`)
 - [x] T1 07 matrix pinned by tests — commit 37ec154; TransitionMatrixTests (121 order + 36 kitchen pairs + 1 enum guard), TransitionMatrix filter 158/158 passed (Domain 456 -> 614 cases)
 - [x] T2 Accept = Preparing — Domain Accept_MovesANewTicketDirectlyToPreparing_AndStampsStartedAt, LegacyAcceptedTicket_CanBeMarkedReady (+AcceptOrStart), matrix rows New->Accepted removed and Accepted->Ready added; Application Accept_StartsPreparingAtOnce_*, LegacyAcceptedTicket_CanBeMarkedReady_AndStillDrivesTheOrder; Domain 617/617, Application Kitchen+Billing+Cash+Reports 86/86 (after 1 test premise fix), Api 270/270. KIT-009 server part (client part Task 5)
-- [ ] T3 PickupKind
+- [x] T3 PickupKind (KIT-004) — Domain Complete_RecordsWaiterPickup, Complete_CanRecordAManagerOverride, HandOver_RecordsCounterHandover_OnlyFromReady, CloseOnSettle_RecordsSettledHandover, ATicketThatWasNeverCompleted_HasNoPickupKind; Application PickedHistoryForWaiter_ExcludesSettledHandovers; migration Phase38_KitchenPickupKind
 - [ ] T4 TableOccupancy single writer
 - [ ] T5 Kitchen UI
 - [ ] T6 gate

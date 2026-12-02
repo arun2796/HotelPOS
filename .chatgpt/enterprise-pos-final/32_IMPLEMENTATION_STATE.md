@@ -4,7 +4,7 @@
 |---|---|
 | Branch | `feature/enterprise-restaurant-pos-final` (from `main` 6e770eb; not pushed) |
 | Last verified checkpoint | Phase 2B gate passed 2026-12-02 (commit ba39ea3 + docs): build OK, 1943 tests passed / 0 failed / 2 skipped |
-| Next action | `plans/P03_STATE_MACHINES.md` Task 3 (PickupKind, KIT-004) |
+| Next action | `plans/P03_STATE_MACHINES.md` Task 4 (TableOccupancy single writer, FLR-013) — a WIP `TableOccupancy.cs` + `Table.cs` edit is in `git stash` (stash@{0}); pop it after the Task 3 commit |
 | Code changes so far | 2B T1–T6: payment filters; settle keeps live tickets; OrderBatchKeys; merge moves tickets; multi-group tables open no default order; unconfirmed sends: guarded draft slots (both clients), stored request replay + by-key lookup (Android), state-dependent 409s not replayed (API) |
 | Migrations added | Phase37_OrderBatchKeys (OrderBatchKeys table + backfill from Orders.LastAppendKey; KitchenOrders.MergedFromOrderId) — next: Phase38_KitchenPickupKind |
 | Last full test run | 1943 passed / 0 failed / 2 skipped @ ba39ea3 (`evidence/p2b-summary.txt`) |
@@ -83,3 +83,13 @@
   Application `Workflow_RecordsTimestamps_*` StartedAt = accept time (the later /start is a no-op); Application
   `Cancellations_AndKitchenAverages_*` Accept no longer followed by a separate Start, prep average 23 instead of 20 (accept->ready; total 25
   and accept 2 unchanged); Api `StaffClientFlowTests` ticket is Preparing after /accept. Report "prep time" now measures accept -> ready.
+- 2026-12-02 — Phase 3 Task 3 done. `PickupKind` enum (1 WaiterPickup, 2 CounterHandover, 3 SettledHandover, 4 ManagerOverride), nullable
+  `KitchenOrder.PickupKind`, `Complete(..., kind = WaiterPickup)`, `HandOver` (Ready -> Completed, CounterHandover; command is Phase 8),
+  `CloseOnSettle` records SettledHandover; DTO `KitchenTicketDto.PickupKind`; migration `Phase38_KitchenPickupKind` with the plan's backfill.
+  Rulings: (1) column is `integer NULL` with a CHECK (NULL or 1-4), not smallint — every enum in this schema is stored as integer, one
+  convention. (2) The plan's "waiter Picked-by-me query" did not exist (the Waiter role has no `kitchen.view`), so `GET api/kitchen/orders/completed`
+  gained an optional `pickedByMe=true`: Completed tickets of the day with `PickupKind = WaiterPickup` and `CompletedBy` = the caller. Route
+  and policy unchanged, so the authorization matrix is unchanged; nobody calls it yet (the waiter history screen is Phase 7/8 and needs a
+  permission decision in Phase 12). (3) Bulk `ServeOrder` still records WaiterPickup whoever calls it (cashier included) — splitting that is Phase 8
+  (BD-05). (4) KIT-004 marked part-fixed: HandoverCommand and the takeaway counter flow are Phase 8. Backfill SQL ran on an empty table only
+  (syntax verified by MigrateAsync); verify on a copy of real data in Phase 21.

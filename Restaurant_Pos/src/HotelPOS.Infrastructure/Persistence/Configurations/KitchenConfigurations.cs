@@ -10,7 +10,12 @@ internal sealed class KitchenOrderConfiguration : IEntityTypeConfiguration<Kitch
 {
     public void Configure(EntityTypeBuilder<KitchenOrder> builder)
     {
-        builder.ToTable("KitchenOrders", t => t.HasCheckConstraint("CK_KitchenOrders_Status", ConfigurationHelpers.EnumCheck<KitchenOrderStatus>("Status")));
+        builder.ToTable("KitchenOrders", t =>
+        {
+            t.HasCheckConstraint("CK_KitchenOrders_Status", ConfigurationHelpers.EnumCheck<KitchenOrderStatus>("Status"));
+            // Null until the ticket is Completed (and for rows completed before the backfill); append-only enum values.
+            t.HasCheckConstraint("CK_KitchenOrders_PickupKind", "\"PickupKind\" IS NULL OR " + ConfigurationHelpers.EnumCheck<PickupKind>("PickupKind"));
+        });
         builder.Property(k => k.TicketNumber).HasMaxLength(40).IsRequired();
         builder.Property(k => k.SeatCode).HasMaxLength(16);
         builder.HasIndex(k => k.TicketNumber).IsUnique();

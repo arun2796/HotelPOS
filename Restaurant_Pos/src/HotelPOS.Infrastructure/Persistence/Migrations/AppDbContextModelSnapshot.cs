@@ -2140,6 +2140,9 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                     b.Property<int>("OrderId")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("PickupKind")
+                        .HasColumnType("integer");
+
                     b.Property<int>("PreparationStationId")
                         .HasColumnType("integer");
 
@@ -2184,6 +2187,8 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
 
                     b.ToTable("KitchenOrders", null, t =>
                         {
+                            t.HasCheckConstraint("CK_KitchenOrders_PickupKind", "\"PickupKind\" IS NULL OR \"PickupKind\" IN (1, 2, 3, 4)");
+
                             t.HasCheckConstraint("CK_KitchenOrders_Status", "\"Status\" IN (1, 2, 3, 4, 5, 6)");
                         });
                 });

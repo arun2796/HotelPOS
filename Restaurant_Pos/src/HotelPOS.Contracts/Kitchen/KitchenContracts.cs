@@ -28,6 +28,7 @@ public sealed record KitchenTicketDto
     public DateTime? StartedAtUtc { get; init; }
     public DateTime? ReadyAtUtc { get; init; }
     public DateTime? CompletedAtUtc { get; init; }
+    public PickupKind? PickupKind { get; init; }
     public DateTime? CancelledAtUtc { get; init; }
     public IReadOnlyList<KitchenTicketItemDto> Items { get; init; } = Array.Empty<KitchenTicketItemDto>();
     public string RowVersion { get; init; } = string.Empty;

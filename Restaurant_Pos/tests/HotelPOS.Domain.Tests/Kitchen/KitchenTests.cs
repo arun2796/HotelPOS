@@ -144,6 +144,68 @@ public class KitchenTicketTests
         order.Status.Should().Be(OrderStatus.Paid);
     }
 
+    // KIT-004: Completed used to mean "picked", "served in bulk" and "closed by payment" alike; the kind tells them apart.
+    [Fact]
+    public void Complete_RecordsWaiterPickup()
+    {
+        var ticket = NewTicket(out _);
+        ticket.Start(5, Now);
+        ticket.MarkReady(Now.AddMinutes(9));
+
+        ticket.Complete(6, Now.AddMinutes(10));
+
+        ticket.PickupKind.Should().Be(PickupKind.WaiterPickup);
+        ticket.CompletedBy.Should().Be(6);
+    }
+
+    [Fact]
+    public void Complete_CanRecordAManagerOverride()
+    {
+        var ticket = NewTicket(out _);
+        ticket.Start(5, Now);
+        ticket.MarkReady(Now.AddMinutes(9));
+
+        ticket.Complete(2, Now.AddMinutes(10), PickupKind.ManagerOverride);
+
+        ticket.PickupKind.Should().Be(PickupKind.ManagerOverride);
+    }
+
+    [Fact]
+    public void HandOver_RecordsCounterHandover_OnlyFromReady()
+    {
+        var ticket = NewTicket(out _);
+        ticket.Start(5, Now);
+        ticket.Invoking(t => t.HandOver(7, Now)).Should().Throw<DomainException>();
+        ticket.MarkReady(Now.AddMinutes(9));
+
+        ticket.HandOver(7, Now.AddMinutes(10));
+
+        ticket.Status.Should().Be(KitchenOrderStatus.Completed);
+        ticket.PickupKind.Should().Be(PickupKind.CounterHandover);
+        ticket.CompletedBy.Should().Be(7);
+    }
+
+    [Fact]
+    public void CloseOnSettle_RecordsSettledHandover()
+    {
+        var ticket = NewTicket(out _);
+        ticket.Start(5, Now);
+        ticket.MarkReady(Now.AddMinutes(9));
+
+        ticket.CloseOnSettle(9, Now.AddMinutes(30));
+
+        ticket.PickupKind.Should().Be(PickupKind.SettledHandover);
+    }
+
+    [Fact]
+    public void ATicketThatWasNeverCompleted_HasNoPickupKind()
+    {
+        var ticket = NewTicket(out _);
+        ticket.Start(5, Now);
+
+        ticket.PickupKind.Should().BeNull();
+    }
+
     [Fact]
     public void CloseOnSettle_ClosesAReadyTicketAsHandedOver()
     {

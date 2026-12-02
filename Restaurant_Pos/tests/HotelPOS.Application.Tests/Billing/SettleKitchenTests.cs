@@ -73,6 +73,37 @@ public class SettleKitchenTests : CashTestBase
             .Should().OnlyContain(s => s == KitchenOrderStatus.Completed);
     }
 
+    // KIT-004: a ticket the cashier's payment closed is not something a waiter picked up, even when the same person did both.
+    [Fact]
+    public async Task PickedHistoryForWaiter_ExcludesSettledHandovers()
+    {
+        var v = await VenueAsync();
+        var picked = await BillAsync(v, v.Tables[0], quantity: 1);
+        var settled = await BillAsync(v, v.Tables[1], quantity: 1);
+        await CompleteKitchenAsync(v, picked.OrderId);
+        await CompleteKitchenAsync(v, settled.OrderId);
+        var pickedTicket = (await SendAsync(new GetOrderQuery(picked.OrderId))).Value.Tickets.Single().Id;
+        var settledTicket = (await SendAsync(new GetOrderQuery(settled.OrderId))).Value.Tickets.Single().Id;
+
+        AsManager(v);
+        (await SendAsync(new CompleteKitchenTicketCommand(pickedTicket))).IsSuccess.Should().BeTrue();
+        AsCashierA(v);
+        (await SendAsync(new AddPaymentCommand(settled.Id, Card(settled, settled.GrandTotal), Guid.NewGuid()))).IsSuccess.Should().BeTrue();
+        // The worst case for the filter: the very same manager settled that bill.
+        await QueryAsync(db => db.Database.ExecuteSqlRawAsync($"""UPDATE "KitchenOrders" SET "CompletedBy" = {v.Manager} WHERE "Id" = {settledTicket}"""));
+
+        AsManager(v);
+        var all = (await SendAsync(new ListCompletedKitchenTicketsQuery(null))).Value.Tickets;
+        var mine = (await SendAsync(new ListCompletedKitchenTicketsQuery(null, PickedByMe: true))).Value.Tickets;
+
+        all.Select(t => (t.Id, t.PickupKind)).Should().BeEquivalentTo(new (int, PickupKind?)[]
+        {
+            (pickedTicket, PickupKind.WaiterPickup),
+            (settledTicket, PickupKind.SettledHandover),
+        });
+        mine.Select(t => t.Id).Should().Equal(pickedTicket);
+    }
+
     private Task<OrderStatus> OrderStatusAsync(int orderId) =>
         QueryAsync(db => db.Orders.Where(o => o.Id == orderId).Select(o => o.Status).SingleAsync());
 }
