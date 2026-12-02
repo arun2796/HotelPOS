@@ -90,6 +90,20 @@ public class ReportTests : DatabaseTestBase
         rows.Value[0].Tax.Should().Be(30m);
     }
 
+    // RPT-001: refunding a payment in full must not make it vanish from the payments report.
+    [Fact]
+    public async Task PaymentsReport_AfterAFullRefund_ShowsTheSaleTheRefundAndZeroNet()
+    {
+        var s = await SetupAsync();
+        var bill = await SettledBillAsync(s, s.Tables[0], Line(s.Biryani, 2));
+        await RefundAsync(s, bill, bill.GrandTotal);
+
+        var payments = await SendAsAdminAsync(new GetPaymentsReportQuery(new ReportQuery()));
+
+        payments.Value.Select(p => (p.Method, p.Payments, p.Amount, p.Refunds, p.RefundAmount, p.Net)).Should().Equal(
+            ("Cash", 1, 525m, 1, 525m, 0m));
+    }
+
     [Fact]
     public async Task HourlySales_ZeroFillsAll24Hours_AndReconcilesWithDailySales()
     {

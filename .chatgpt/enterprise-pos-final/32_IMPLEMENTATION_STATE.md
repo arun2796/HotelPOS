@@ -4,8 +4,8 @@
 |---|---|
 | Branch | `feature/enterprise-restaurant-pos-final` (from `main` 6e770eb; not pushed) |
 | Last verified checkpoint | Phase 0–2 complete (audit + plans), 2026-12-02 |
-| Next action | Execute `plans/P02B_P0_CONTAINMENT.md` Task 1 |
-| Code changes so far | none (docs only) |
+| Next action | Execute `plans/P02B_P0_CONTAINMENT.md` Task 2 (owner asked: one task at a time, confirm before the next) |
+| Code changes so far | 2B-T1: payment filters `Status != Voided` in ShiftSteps.cs (2 sites) and ReportQueries.cs (payments report) |
 | Migrations added | none (next: Phase37_OrderBatchKeys) |
 | Last full test run | 1917 passed / 0 failed / 2 skipped @ 6e770eb (`evidence/phase0-test-summary.txt`) |
 | Blockers | none for 2B–6. Hardware gates (devices, thermal printer, clean VM, multi-terminal Wi-Fi) remain NOT VERIFIED. |
@@ -14,3 +14,6 @@
 ## Log
 - 2026-12-02 — Phase 0 baseline (build + tests green). Phase 1 audits by 5 parallel read-only reviewers; planner
   re-verified each P0 in source. Wrote 00, 03, 04, 30, 31, 32, 38, 39 and plans 2B/3/4/5/6.
+- 2026-12-02 — 2B Task 1 done. Ruling: plan's `PaymentCounting.CountsTowardMoney` helper dropped (EF cannot translate a
+  static method in a LINQ filter); filters use `Status != Voided` inline with comments — cost if wrong: none (same
+  behaviour). Execution mode: owner asked to finish one task and ask before continuing, so no continuous run.

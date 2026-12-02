@@ -204,8 +204,9 @@ public sealed class ReportQueries : IReportQueries
                    COALESCE(SUM(p."Amount"), 0) AS "Net"
             FROM "Payments" p
             JOIN "PaymentMethods" pm ON pm."Id" = p."PaymentMethodId"
+              -- Refunded originals stay in: their negative refund rows would otherwise be subtracted from nothing (RPT-001).
             WHERE p."PaidAt" >= {window.FromUtc} AND p."PaidAt" < {window.ToUtc}
-              AND p."Status" = {(int)HotelPOS.Contracts.Enums.PaymentRecordStatus.Completed}
+              AND p."Status" <> {(int)HotelPOS.Contracts.Enums.PaymentRecordStatus.Voided}
             GROUP BY pm."Name", pm."SortOrder"
             ORDER BY pm."SortOrder", pm."Name"
             """).ToListAsync(cancellationToken);

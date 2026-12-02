@@ -90,8 +90,9 @@ internal sealed class ShiftSteps
 
     public async Task<CashBreakdown> BreakdownAsync(CashShift shift, CancellationToken cancellationToken)
     {
+        // "Refunded" payments were still taken (their refund rows are negative); only a voided one never counted (SHF-001).
         var payments = await _db.Payments.AsNoTracking()
-            .Where(p => p.CashShiftId == shift.Id && p.Status == PaymentRecordStatus.Completed)
+            .Where(p => p.CashShiftId == shift.Id && p.Status != PaymentRecordStatus.Voided)
             .Select(p => p.Amount)
             .ToListAsync(cancellationToken);
         return ExpectedCash.Of(shift.FloatAmount, payments, shift.Movements);
@@ -286,8 +287,9 @@ internal sealed class ShiftSteps
         var maxUntil = shifts.Max(s => s.ClosedAt ?? now);
 
         var methods = await _db.PaymentMethods.AsNoTracking().ToDictionaryAsync(m => m.Id, cancellationToken);
+        // Same rule as BreakdownAsync: every payment except a voided one, so a fully refunded sale keeps its refund row balanced.
         var payments = await _db.Payments.AsNoTracking()
-            .Where(p => p.Status == PaymentRecordStatus.Completed
+            .Where(p => p.Status != PaymentRecordStatus.Voided
                 && (shiftIds.Contains(p.CashShiftId ?? 0)
                     || (p.CashShiftId == null && p.DeviceId != null && deviceIds.Contains(p.DeviceId.Value) && p.PaidAt >= minOpened && p.PaidAt <= maxUntil)))
             .Select(p => new { p.CashShiftId, p.DeviceId, p.PaidAt, p.PaymentMethodId, p.Amount })

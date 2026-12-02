@@ -19,8 +19,8 @@ collapse to 6 distinct defects. Phase column = plan in 30.
 | DRF-002 | P0 | Another builder on the same slot destroys an uncertain send's draft + key | 2B | Open |
 | KIT-001 | P0 | Merge orders cancels in-flight tickets while items stay billable (= FLR-007, ORD-005) | 2B | Open |
 | BIL-001 | P0 | Settling a bill force-completes unprepared tickets (= KIT-002) | 2B | Open |
-| SHF-001 | P0 | Fully refunded payment drops out while its refund still subtracts (= RPT-001, PAY report) | 2B | Open |
-| RPT-001 | P0 | Payments report/day-end wrong after a full refund → SHF-001 | 2B | Open |
+| SHF-001 | P0 | Fully refunded payment drops out while its refund still subtracts (= RPT-001, PAY report) | 2B | Fixed (2B-T1) |
+| RPT-001 | P0 | Payments report/day-end wrong after a full refund → SHF-001 | 2B | Fixed (2B-T1) |
 | RT-001 | P1 | Android lost-response send duplicated after reopening the builder | 2B | Open |
 | ORD-002 | P1 | Android keeps key after 409; server replays stored 409 forever | 2B | Open |
 | ORD-004 | P1 | Merge accepts Draft orders → double deduction / unbilled KOT (= STK-003) | 2B | Open |

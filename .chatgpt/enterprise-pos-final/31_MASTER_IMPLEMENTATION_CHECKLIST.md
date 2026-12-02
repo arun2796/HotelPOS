@@ -17,7 +17,7 @@ Tick only with evidence (commit id + test name or evidence file). `[~]` = in pro
 - [ ] 08 scenario matrix — skeleton exists; filled per phase, completed in Phase 19
 
 ## Phase 2B — P0 containment (`plans/P02B_P0_CONTAINMENT.md`)
-- [ ] T1 Full refunds counted once (SHF-001, RPT-001)
+- [x] T1 Full refunds counted once (SHF-001, RPT-001) — tests ExpectedCash_AfterAFullCashRefund_StillMatchesTheDrawer, PaymentsReport_AfterAFullRefund_ShowsTheSaleTheRefundAndZeroNet; Cash+Reports classes 53/53
 - [ ] T2 Payment never completes unprepared tickets (BIL-001, KIT-002)
 - [ ] T3 Durable per-append keys (ORD-001)
 - [ ] T4 Merge keeps kitchen state, refuses drafts (KIT-001, ORD-004/005, STK-003)

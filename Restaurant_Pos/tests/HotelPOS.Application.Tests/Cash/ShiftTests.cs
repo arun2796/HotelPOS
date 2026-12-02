@@ -145,6 +145,40 @@ public class ShiftTests : CashTestBase
         (await SendAsync(new GetCurrentShiftQuery())).Value!.ExpectedCash.Should().Be(2475m);
     }
 
+    // SHF-001: a payment refunded in full is flipped to Refunded; it must still count as a sale, otherwise its refund
+    // row is subtracted from a sale that was never added (drawer 2425, report said 1900).
+    [Fact]
+    public async Task ExpectedCash_AfterAFullCashRefund_StillMatchesTheDrawer()
+    {
+        var v = await VenueAsync(3);
+        var kept = await BillAsync(v, v.Tables[0]);
+        var refunded = await BillAsync(v, v.Tables[1]);
+        var onCard = await BillAsync(v, v.Tables[2]);
+        var shift = await OpenShiftAsync(CounterA, v.CashierA, "cashierA", Roles.Cashier, await NotesAsync(500m, 4));
+        AsCashierA(v);
+
+        (await SendAsync(new AddPaymentCommand(kept.Id, Cash(kept, 525m), Guid.NewGuid()))).IsSuccess.Should().BeTrue();
+        var paid = (await SendAsync(new AddPaymentCommand(refunded.Id, Cash(refunded, 525m), Guid.NewGuid()))).Value;
+        (await SendAsync(new AddPaymentCommand(onCard.Id, Card(onCard, 525m), Guid.NewGuid()))).IsSuccess.Should().BeTrue();
+        AsManager(v, CounterA);
+        var refund = await SendAsync(new RefundPaymentCommand(refunded.Id, new RefundRequest
+        {
+            PaymentId = paid.Payments.Single().Id, Amount = 525m, Reason = "Wrong order", RowVersion = paid.RowVersion,
+        }, Guid.NewGuid()));
+        refund.IsSuccess.Should().BeTrue(refund.Error?.Message);
+        AsCashierA(v);
+        await SendAsync(new AddCashMovementCommand(shift.Id, new AddCashMovementRequest { Type = CashMovementType.PayIn, Amount = 200m, Reason = "Change from bank" }));
+        await SendAsync(new AddCashMovementCommand(shift.Id, new AddCashMovementRequest { Type = CashMovementType.PayOut, Amount = 300m, Reason = "Vegetables" }));
+
+        var x = (await SendAsync(new GetShiftReportQuery(shift.Id))).Value;
+        x.CashSales.Should().Be(1050m, "the fully refunded payment was still taken into the drawer");
+        x.CashRefunds.Should().Be(525m);
+        x.ExpectedCash.Should().Be(2000m + 1050m - 525m + 200m - 300m);
+        x.Payments.Should().Contain(r => r.Method == "Cash" && r.Amount == 1050m && r.RefundAmount == 525m && r.Net == 525m);
+        x.Payments.Should().Contain(r => r.Method == "Card" && r.Amount == 525m && r.Net == 525m, "card money is shown but never enters the drawer");
+        (await SendAsync(new GetCurrentShiftQuery())).Value!.ExpectedCash.Should().Be(2425m);
+    }
+
     [Fact]
     public async Task ACashRefundWithoutAShift_IsShiftRequired()
     {
