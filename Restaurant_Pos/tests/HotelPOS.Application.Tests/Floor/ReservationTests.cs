@@ -135,7 +135,7 @@ public class ReservationTests : DatabaseTestBase
             TableId = table.Id,
             CustomerName = "New Name",
             CustomerPhone = "9876543210",
-            PartySize = 5,
+            PartySize = 4,
             StartTimeUtc = start,
             EndTimeUtc = start.AddHours(2),
             Notes = "Added more guests",
@@ -144,7 +144,7 @@ public class ReservationTests : DatabaseTestBase
 
         updated.IsSuccess.Should().BeTrue(updated.Error?.Message);
         updated.Value.CustomerName.Should().Be("New Name");
-        updated.Value.PartySize.Should().Be(5);
+        updated.Value.PartySize.Should().Be(4);
         updated.Value.RowVersion.Should().NotBe(res.RowVersion);
     }
 

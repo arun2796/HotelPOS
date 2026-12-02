@@ -71,7 +71,9 @@ public sealed class ChairReservationSync
         }
     }
 
-    public async Task ReleaseReservedChairsAsync(int tableId, IReadOnlyCollection<int> chairNumbers, string tableCode, CancellationToken ct)
+    // excludeReservationId: the booking that is ending or moving. A chair that another Booked reservation holds right now (its start is within
+    // the "soon" window) stays Reserved: releasing by table used to free the other booking's chairs too (FLR-018).
+    public async Task ReleaseReservedChairsAsync(int tableId, IReadOnlyCollection<int> chairNumbers, string tableCode, CancellationToken ct, int? excludeReservationId = null)
     {
         var chairs = await _db.Chairs
             .Where(c => c.TableId == tableId && c.Status == ChairStatus.Reserved)
@@ -83,6 +85,21 @@ public sealed class ChairReservationSync
         }
 
         var targets = chairNumbers.Count > 0 ? chairs.Where(c => chairNumbers.Contains(c.Number)).ToList() : chairs;
+        if (excludeReservationId is { } endingId)
+        {
+            var now = _clock.UtcNow;
+            var soon = now.AddMinutes(ReservationLimits.ReservedSoonWindowMinutes);
+            var heldByOthers = await _db.ReservationChairs.AsNoTracking()
+                .Where(rc => rc.Chair!.TableId == tableId
+                    && rc.ReservationId != endingId
+                    && rc.Status == ReservationStatus.Booked
+                    && rc.StartTimeUtc <= soon
+                    && rc.EndTimeUtc > now)
+                .Select(rc => rc.ChairId)
+                .ToListAsync(ct);
+            targets = targets.Where(c => !heldByOthers.Contains(c.Id)).ToList();
+        }
+
         var changed = new List<Chair>();
         foreach (var chair in targets)
         {
@@ -123,6 +140,7 @@ public sealed class ChairReservationSync
         foreach (var reservation in overdue)
         {
             reservation.AutoRelease(now);
+            await ReservationChairRows.FollowStatusAsync(_db, reservation, ct);
             var nums = reservation.GetChairNumbers();
             var releasedChairs = new List<Chair>();
             if (reservation.Table is { } table)

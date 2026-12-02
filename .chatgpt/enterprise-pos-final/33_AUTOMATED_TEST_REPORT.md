@@ -154,3 +154,9 @@ Pre-existing flakes seen in this work (not caused by it): Client `Builder_Contin
 |---|---|
 | `Floor.DraftHoldTests` 7 (Application) | `ExpireDraftHoldsCommand` did not exist (compile error); passed on the first run after the implementation |
 No existing test changed. Application Floor+Orders+Billing 165/165 and Api 270/270 after the change (`evidence/p04-task6-tests.txt`).
+
+### Task 7 (FLR-018)
+| Tests | Red first because |
+|---|---|
+| `Floor.ReservationIntegrityTests` 7 (Application) | `ReservationChair`/`ReservationChairs` did not exist (compile errors); all 7 passed on the first run after the implementation and migration |
+Existing test changed: `ReservationTests.UpdateReservation_WithValidFields_UpdatesAndPublishes` party size 5 -> 4 (its table has 4 seats; the new capacity rule refuses 5), expected value changed with it.

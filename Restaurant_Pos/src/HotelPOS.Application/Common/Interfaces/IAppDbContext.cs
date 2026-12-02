@@ -36,6 +36,7 @@ public interface IAppDbContext
     DbSet<TableJoin> TableJoins { get; }
     DbSet<WaitlistEntry> WaitlistEntries { get; }
     DbSet<Reservation> Reservations { get; }
+    DbSet<ReservationChair> ReservationChairs { get; }
     DbSet<Category> Categories { get; }
     DbSet<Tax> Taxes { get; }
     DbSet<ModifierGroup> ModifierGroups { get; }

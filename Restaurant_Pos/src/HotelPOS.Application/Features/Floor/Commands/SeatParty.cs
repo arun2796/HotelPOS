@@ -102,6 +102,7 @@ internal sealed class SeatPartyHandler : ICommandHandler<SeatPartyCommand, Order
                 return AppErrors.InvalidState(ex.Message);
             }
 
+            await ReservationChairRows.FollowStatusAsync(_db, reservation, cancellationToken);
 
             if (input.ChairIds.Count == 0 && chairNumbers.Count == 0)
             {

@@ -39,7 +39,7 @@ collapse to 6 distinct defects. Phase column = plan in 30.
 | FLR-011 | P2 | No command to release/change individual chairs | 4 | Fixed on the server (Phase 4 T5); Android button not built |
 | FLR-012 | P2 | Abandoned drafts hold chairs and bill letters forever | 4 | Fixed (Phase 4 T6) |
 | FLR-017 | P2 | Server lets a new group take Reserved/Cleaning chairs | 4 | Fixed (Phase 4 T4) |
-| FLR-018 | P2 | Reservation integrity: chair holds, seating, capacity, overlap race | 4 | Open |
+| FLR-018 | P2 | Reservation integrity: chair holds, seating, capacity, overlap race | 4 | Part-fixed (Phase 4 T7: ReservationChairs + exclusion constraint, capacity check, named clash, release by reservation; the hold job that reserves chairs when the window opens and multi-table bookings are not built) |
 | FLR-019 | P2 | Waitlist "seat" is bookkeeping only | 4 | Fixed (Phase 4 T4) |
 | FLR-020 | P2 | OrderItem.ChairId never validated | 4 | Fixed (Phase 4 T4) |
 | FLR-022 | P3 | DB chair-conflict message does not name the chair | 4 | Fixed (Phase 4 T3) |

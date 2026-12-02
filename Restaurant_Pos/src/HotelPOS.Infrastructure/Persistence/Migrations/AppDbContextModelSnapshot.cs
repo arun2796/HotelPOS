@@ -1532,6 +1532,54 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("HotelPOS.Domain.Floor.ReservationChair", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ChairId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp(3) with time zone");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("EndTimeUtc")
+                        .HasColumnType("timestamp(3) with time zone");
+
+                    b.Property<int>("ReservationId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("StartTimeUtc")
+                        .HasColumnType("timestamp(3) with time zone");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp(3) with time zone");
+
+                    b.Property<int?>("UpdatedBy")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChairId");
+
+                    b.HasIndex("ReservationId", "ChairId")
+                        .IsUnique();
+
+                    b.ToTable("ReservationChairs", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ReservationChairs_Status", "\"Status\" IN (1, 2, 3, 4, 5)");
+                        });
+                });
+
             modelBuilder.Entity("HotelPOS.Domain.Floor.Section", b =>
                 {
                     b.Property<int>("Id")
@@ -3393,6 +3441,25 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Table");
+                });
+
+            modelBuilder.Entity("HotelPOS.Domain.Floor.ReservationChair", b =>
+                {
+                    b.HasOne("HotelPOS.Domain.Floor.Chair", "Chair")
+                        .WithMany()
+                        .HasForeignKey("ChairId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("HotelPOS.Domain.Floor.Reservation", "Reservation")
+                        .WithMany()
+                        .HasForeignKey("ReservationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Chair");
+
+                    b.Navigation("Reservation");
                 });
 
             modelBuilder.Entity("HotelPOS.Domain.Floor.Table", b =>

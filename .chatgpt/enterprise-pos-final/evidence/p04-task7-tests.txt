@@ -1,0 +1,10 @@
+Phase 4 Task 7 (2026-12-02). Commands run from Restaurant_Pos with HOTELPOS_TEST_POSTGRES set.
+dotnet test tests/HotelPOS.Application.Tests --filter "FullyQualifiedName~ReservationIntegrityTests"
+  RED : compile errors (ReservationChair / IAppDbContext.ReservationChairs did not exist)
+  GREEN: Passed!  - Failed: 0, Passed: 7, Skipped: 0, Total: 7
+dotnet test tests/HotelPOS.Application.Tests --no-build --filter "FullyQualifiedName~Floor"   (before the one test edit)
+  Failed!  - Failed: 1, Passed: 96, Total: 97   (ReservationTests.UpdateReservation_WithValidFields_UpdatesAndPublishes: party 5 on a table of 4 seats - intended rule; test changed to party 4)
+dotnet test tests/HotelPOS.Application.Tests --filter "FullyQualifiedName~Reservation"
+  Passed!  - Failed: 0, Passed: 18, Skipped: 0, Total: 18
+dotnet test tests/HotelPOS.Api.Tests
+  Passed!  - Failed: 0, Passed: 270, Skipped: 0, Total: 270, Duration: 2 m 54 s

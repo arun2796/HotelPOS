@@ -106,7 +106,8 @@ internal sealed class SeatReservationHandler : ICommandHandler<SeatReservationCo
         }
 
         // Seating the party releases the reservation hold on chairs and takes the table.
-        await _chairSync.ReleaseReservedChairsAsync(reservation.TableId, reservation.GetChairNumbers(), reservation.Table.Code, cancellationToken);
+        await _chairSync.ReleaseReservedChairsAsync(reservation.TableId, reservation.GetChairNumbers(), reservation.Table.Code, cancellationToken, reservation.Id);
+        await ReservationChairRows.FollowStatusAsync(_db, reservation, cancellationToken);
         reservation.Seat(_clock.UtcNow);
         if (reservation.GetChairNumbers().Count == 0 || reservation.Table.Status == TableStatus.Available)
         {

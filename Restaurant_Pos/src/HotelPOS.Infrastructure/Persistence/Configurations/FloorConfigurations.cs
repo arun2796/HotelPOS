@@ -125,3 +125,25 @@ internal sealed class ReservationConfiguration : IEntityTypeConfiguration<Reserv
     }
 }
 
+
+internal sealed class ReservationChairConfiguration : IEntityTypeConfiguration<ReservationChair>
+{
+    public void Configure(EntityTypeBuilder<ReservationChair> builder)
+    {
+        builder.ToTable("ReservationChairs", t => t.HasCheckConstraint("CK_ReservationChairs_Status", ConfigurationHelpers.EnumCheck<ReservationStatus>("Status")));
+
+        // The no-overlap rule itself is the exclusion constraint EX_ReservationChairs_ChairId_Window (btree_gist), written in migration
+        // Phase40_ReservationChairs: one chair, one Booked reservation at a time.
+        builder.HasIndex(rc => new { rc.ReservationId, rc.ChairId }).IsUnique();
+        builder.HasIndex(rc => rc.ChairId);
+
+        builder.HasOne(rc => rc.Reservation)
+            .WithMany()
+            .HasForeignKey(rc => rc.ReservationId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne(rc => rc.Chair)
+            .WithMany()
+            .HasForeignKey(rc => rc.ChairId)
+            .OnDelete(DeleteBehavior.Cascade);
+    }
+}

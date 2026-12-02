@@ -93,6 +93,16 @@ internal sealed class CreateReservationHandler : ICommandHandler<CreateReservati
             }
         }
 
+        if (ReservationChairRows.CapacityError(table, input.PartySize, input.ChairNumbers) is { } tooBig)
+        {
+            return tooBig;
+        }
+
+        if (await ReservationChairRows.ClashAsync(_db, table, input.ChairNumbers, input.StartTimeUtc, input.EndTimeUtc, null, cancellationToken) is { } clash)
+        {
+            return clash;
+        }
+
         if (await ReservationOverlap.HasOverlapAsync(_db, table.Id, input.StartTimeUtc, input.EndTimeUtc, input.ChairNumbers, ct: cancellationToken))
         {
             return AppErrors.Duplicate($"Table {table.Code} is already booked during this time slot.");
@@ -111,7 +121,19 @@ internal sealed class CreateReservationHandler : ICommandHandler<CreateReservati
 
         _db.Reservations.Add(reservation);
         await _chairSync.ReserveChairsIfActiveWindowAsync(table, reservation, cancellationToken);
-        await _db.SaveChangesAsync(cancellationToken);
+        await ReservationChairRows.SyncAsync(_db, reservation, table, cancellationToken);
+        try
+        {
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex) when (ReservationChairRows.IsExclusionViolation(ex))
+        {
+            // Two bookings of the same chair raced: the other one committed first.
+            _db.ChangeTracker.Clear();
+            return await ReservationChairRows.ClashAsync(_db, table, input.ChairNumbers, input.StartTimeUtc, input.EndTimeUtc, null, cancellationToken)
+                ?? AppErrors.Duplicate($"Table {table.Code} is already booked during this time slot.");
+        }
+
 
         _audit.Add(AuditActions.ReservationCreated, nameof(Reservation), reservation.Id.ToString(), null,
             new { Table = table.Code, reservation.CustomerName, reservation.CustomerPhone, reservation.PartySize, reservation.StartTimeUtc, reservation.EndTimeUtc, reservation.ChairNumbersCsv });
