@@ -47,7 +47,7 @@ internal sealed class ChairLifecycle
         await _db.LockTableAsync(table.Id, cancellationToken);
 
         var tableChairs = await _db.Chairs
-            .Where(c => c.TableId == table.Id)
+            .Where(c => c.TableId == table.Id && c.IsActive)
             .OrderBy(c => c.Number)
             .ToListAsync(cancellationToken);
 

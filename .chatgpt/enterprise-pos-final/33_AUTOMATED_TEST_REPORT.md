@@ -160,3 +160,10 @@ No existing test changed. Application Floor+Orders+Billing 165/165 and Api 270/2
 |---|---|
 | `Floor.ReservationIntegrityTests` 7 (Application) | `ReservationChair`/`ReservationChairs` did not exist (compile errors); all 7 passed on the first run after the implementation and migration |
 Existing test changed: `ReservationTests.UpdateReservation_WithValidFields_UpdatesAndPublishes` party size 5 -> 4 (its table has 4 seats; the new capacity rule refuses 5), expected value changed with it.
+
+### Task 8 (FLR-024, FLR-025)
+| Tests | Red first because |
+|---|---|
+| `Floor.ChairHistoryTests` 4 (Application) | `ReducingCapacity_KeepsAllocationHistory` failed (chairs 3 and 4 were deleted and their links with them) and `TableStatusEvent_HasNoOrderIdentity` failed (the event carried the order id/number) before the change; the other two guard the refusals |
+| `TableMapViewModelTests` +2 (Desktop) | written before the tile change; see evidence |
+No existing test changed in this task.

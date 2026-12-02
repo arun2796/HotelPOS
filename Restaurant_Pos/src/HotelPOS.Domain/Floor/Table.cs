@@ -57,7 +57,7 @@ public sealed class Table : BaseEntity, IHasRowVersion
     public void SyncChairs(int count)
     {
         var existing = Chairs.OrderBy(c => c.Number).ToList();
-        if (existing.Count == count)
+        if (existing.Count(c => c.IsActive) == count)
         {
             return;
         }
@@ -67,15 +67,23 @@ public sealed class Table : BaseEntity, IHasRowVersion
             throw new DomainException($"Cannot change chair count on table {Code} while a chair is occupied.", ErrorCodes.InvalidStateTransition);
         }
 
-        if (existing.Count > count)
+        // The active seats are always 1..count. Seats above it are switched off, not deleted (allocation history, FLR-024);
+        // growing again switches the same seats back on before it adds new ones.
+        foreach (var chair in existing.Where(c => c.IsActive && c.Number > count))
         {
-            Chairs.RemoveAll(c => c.Number > count);
+            chair.Deactivate();
         }
-        else
+
+        for (var n = 1; n <= count; n++)
         {
-            for (var n = existing.Count + 1; n <= count; n++)
+            var chair = existing.FirstOrDefault(c => c.Number == n);
+            if (chair is null)
             {
                 Chairs.Add(new Chair(Id, n));
+            }
+            else if (!chair.IsActive)
+            {
+                chair.Reactivate();
             }
         }
     }

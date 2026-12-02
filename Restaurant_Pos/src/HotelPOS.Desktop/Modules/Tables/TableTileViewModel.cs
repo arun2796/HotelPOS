@@ -218,6 +218,19 @@ public sealed partial class TableTileViewModel : ObservableObject
         }
     }
 
+    // Seated according to the last event but no order known yet: the map reads the table to learn the groups.
+    public bool NeedsIdentity => CurrentOrderId is null && BillLetters.Count == 0
+        && Status is not (TableStatus.Available or TableStatus.Cleaning or TableStatus.OutOfService or TableStatus.Occupied) && !IsMerged;
+
+    // Takes the order identity and groups from a table read, leaving status and guests to the events.
+    public void ApplyIdentity(TableDto table)
+    {
+        CurrentOrderId = table.CurrentOrderId;
+        CurrentOrderNumber = table.CurrentOrderNumber;
+        BillLetters = table.BillLetters;
+        CurrentOrderTotal = table.CurrentOrderTotal;
+    }
+
     public bool Apply(TableStatusChangedEvent change)
     {
         if (change.OccurredAtUtc < StateTimestampUtc)
@@ -228,11 +241,14 @@ public sealed partial class TableTileViewModel : ObservableObject
         Status = change.Status;
         GuestCount = change.GuestCount;
         OccupiedAtUtc = change.OccupiedAtUtc;
-        CurrentOrderId = change.OrderId;
-        CurrentOrderNumber = change.OrderNumber;
-        if (change.OrderId is null)
+        // The public table event no longer says which order sits here (FLR-025): keep what the last map or table query said, and drop it
+        // when nobody is seated any more. A table that just got seated asks the server for its (masked) groups: see NeedsIdentity.
+        if (change.Status is TableStatus.Available or TableStatus.Cleaning or TableStatus.OutOfService)
         {
+            CurrentOrderId = null;
+            CurrentOrderNumber = null;
             CurrentOrderTotal = null;
+            BillLetters = Array.Empty<BillLetterDto>();
         }
 
         MergedIntoTableId = change.MergedIntoTableId;

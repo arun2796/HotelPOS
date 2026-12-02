@@ -127,7 +127,7 @@ internal sealed class GetTableMapHandler : IQueryHandler<GetTableMapQuery, Table
                         var upcoming = upcomingByTable.GetValueOrDefault(t.Id);
                         var tableOrders = ordersByTable.GetValueOrDefault(t.Id, Array.Empty<ActiveTableOrderInfo>());
                         var billLetters = BillLetterHelper.BuildBillLetters(t.Capacity, tableOrders, chairNumbersByOrderId, viewerId, isPrivileged);
-                        var chairDtos = t.Chairs.OrderBy(c => c.Number).Select(c =>
+                        var chairDtos = t.Chairs.Where(c => c.IsActive).OrderBy(c => c.Number).Select(c =>
                         {
                             var hasOrder = activeChairLinks.TryGetValue(c.Id, out var holder);
                             var dto = new ChairDto

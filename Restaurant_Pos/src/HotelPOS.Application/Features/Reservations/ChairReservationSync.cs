@@ -51,7 +51,7 @@ public sealed class ChairReservationSync
             return;
         }
 
-        var chairs = await _db.Chairs.Where(c => c.TableId == table.Id).OrderBy(c => c.Number).ToListAsync(ct);
+        var chairs = await _db.Chairs.Where(c => c.TableId == table.Id && c.IsActive).OrderBy(c => c.Number).ToListAsync(ct);
         var nums = reservation.GetChairNumbers();
         var targets = nums.Count > 0 ? chairs.Where(c => nums.Contains(c.Number)).ToList() : chairs;
 

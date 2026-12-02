@@ -476,9 +476,31 @@ public sealed partial class TableMapViewModel : ViewModelBase, INavigationAware,
             tile.UpdateElapsed(ServerNowUtc);
             UpdateSummary();
             Details.OnTableChanged();
+            if (tile.NeedsIdentity)
+            {
+                _ = LoadIdentityAsync(tile);
+            }
         }
 
         RefreshActiveSecondaryViews();
+    }
+
+    // The table event carries no order identity (FLR-025): read the table once to learn its groups, then let the details follow.
+    private async Task LoadIdentityAsync(TableTileViewModel tile)
+    {
+        try
+        {
+            var result = await _floorApi.GetTableAsync(tile.Id);
+            if (result is { Success: true, Data: { } detail } && tile.NeedsIdentity)
+            {
+                tile.ApplyIdentity(detail.Table);
+                Details.OnTableChanged();
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // The next map refresh fills it in.
+        }
     }
 
     private void OnOrderChanged(int orderId)

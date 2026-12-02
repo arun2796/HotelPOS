@@ -111,7 +111,7 @@ internal sealed class OrderChairConfiguration : IEntityTypeConfiguration<OrderCh
         builder.HasOne(oc => oc.Chair)
             .WithMany()
             .HasForeignKey(oc => oc.ChairId)
-            .OnDelete(DeleteBehavior.Cascade);
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }
 

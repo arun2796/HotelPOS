@@ -18,6 +18,7 @@ public sealed class TableEvents
     }
 
     // Call after the commit. Not tied to the request: a client that hung up must not stop others from being notified.
+    // orderNumber is accepted for the callers that have it; it is deliberately not broadcast.
     public Task PublishStatusAsync(Table table, int? orderNumber = null) =>
         _realtime.PublishAsync(HubEvents.TableStatusChanged, new TableStatusChangedEvent
         {
@@ -29,8 +30,10 @@ public sealed class TableEvents
             Status = table.Status,
             GuestCount = table.GuestCount,
             OccupiedAtUtc = table.OccupiedAt,
-            OrderId = table.CurrentOrderId,
-            OrderNumber = table.CurrentOrderId is null ? null : orderNumber ?? table.CurrentOrder?.OrderNumber,
+            // This event goes to every terminal and every role: it says what the table looks like, never which order or bill sits there (FLR-025).
+            // Who is seated comes from the table query, which masks other waiters' groups. OrderId/OrderNumber stay null for older clients.
+            OrderId = null,
+            OrderNumber = null,
             MergedIntoTableId = table.MergedIntoTableId,
             MergedIntoTableCode = table.MergedInto?.Code,
             MergedTableCodes = table.MergedTables.Select(t => t.Code).OrderBy(c => c, StringComparer.OrdinalIgnoreCase).ToList(),

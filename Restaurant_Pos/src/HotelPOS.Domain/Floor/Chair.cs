@@ -121,4 +121,18 @@ public sealed class Chair : BaseEntity, IHasRowVersion
     }
 
     public void Release() => Status = ChairStatus.Free;
+
+    // The table lost this seat (capacity reduced): it stays in the database so allocations that ever pointed at it keep their history (FLR-024).
+    public void Deactivate()
+    {
+        if (IsInUse)
+        {
+            throw new DomainException($"Chair {Number} is in use ({Status}) and cannot be removed from the table.", ErrorCodes.InvalidStateTransition);
+        }
+
+        Status = ChairStatus.Free;
+        IsActive = false;
+    }
+
+    public void Reactivate() => IsActive = true;
 }

@@ -122,7 +122,7 @@ internal sealed class GetTableHandler : IQueryHandler<GetTableQuery, TableDetail
 
         var billLetters = BillLetterHelper.BuildBillLetters(table.Capacity, activeOrderInfos, chairNumbersByOrderId, viewerId, isPrivileged);
 
-        var chairDtos = table.Chairs.OrderBy(c => c.Number).Select(c =>
+        var chairDtos = table.Chairs.Where(c => c.IsActive).OrderBy(c => c.Number).Select(c =>
         {
             var hasOrder = chairByChairId.TryGetValue(c.Id, out var holder);
             var dto = new ChairDto

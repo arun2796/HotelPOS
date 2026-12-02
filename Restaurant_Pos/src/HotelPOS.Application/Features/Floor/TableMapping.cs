@@ -44,7 +44,7 @@ internal static class TableMapping
         Height = table.Height,
         Shape = table.Shape,
         Rotation = table.Rotation,
-        Chairs = chairs ?? table.Chairs.OrderBy(c => c.Number).Select(c => new ChairDto
+        Chairs = chairs ?? table.Chairs.Where(c => c.IsActive).OrderBy(c => c.Number).Select(c => new ChairDto
         {
             Id = c.Id,
             TableId = c.TableId,
