@@ -246,9 +246,11 @@ public sealed class ReportQueries : IReportQueries
             SELECT pm."Name" AS "Method",
                    COUNT(*) FILTER (WHERE p."RefundOfPaymentId" IS NULL)::int AS "Payments",
                    COALESCE(SUM(p."Amount") FILTER (WHERE p."RefundOfPaymentId" IS NULL), 0) AS "Amount",
-                   COUNT(*) FILTER (WHERE p."RefundOfPaymentId" IS NOT NULL)::int AS "Refunds",
-                   COALESCE(-SUM(p."Amount") FILTER (WHERE p."RefundOfPaymentId" IS NOT NULL), 0) AS "RefundAmount",
-                   COALESCE(SUM(p."Amount"), 0) AS "Net"
+                   COUNT(*) FILTER (WHERE p."RefundOfPaymentId" IS NOT NULL AND NOT p."IsReversal")::int AS "Refunds",
+                   COALESCE(-SUM(p."Amount") FILTER (WHERE p."RefundOfPaymentId" IS NOT NULL AND NOT p."IsReversal"), 0) AS "RefundAmount",
+                   COALESCE(SUM(p."Amount"), 0) AS "Net",
+                   COUNT(*) FILTER (WHERE p."IsReversal")::int AS "Reversals",
+                   COALESCE(-SUM(p."Amount") FILTER (WHERE p."IsReversal"), 0) AS "ReversalAmount"
             FROM "Payments" p
             JOIN "PaymentMethods" pm ON pm."Id" = p."PaymentMethodId"
               -- Refunded originals stay in: their negative refund rows would otherwise be subtracted from nothing (RPT-001).

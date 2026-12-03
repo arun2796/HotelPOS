@@ -200,6 +200,11 @@ public sealed record PaymentSummaryRowDto
     public int Refunds { get; init; }
     public decimal RefundAmount { get; init; }
     public decimal Net { get; init; }
+
+    // Phase 18: payments taken back before the invoice was settled (Payments.IsReversal). They are not refunds of a sale, so they have their
+    // own columns; Net still counts every non-voided row, so Net = Amount - RefundAmount - ReversalAmount.
+    public int Reversals { get; init; }
+    public decimal ReversalAmount { get; init; }
 }
 
 public sealed record CancelledOrderRowDto
