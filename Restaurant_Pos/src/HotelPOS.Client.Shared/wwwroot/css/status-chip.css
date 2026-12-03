@@ -1,0 +1,25 @@
+/* StatusChip (Phase 13, UX9 / UIX-012): the quiet status tag of app.css (.status-badge) coloured by one of the twelve semantic states.
+   The chip sets the same three variables the badge reads (--tc text, --tb soft fill, --ts accent), from tokens.css, so light and dark follow the
+   theme and no colour is written here. Fill = soft (default) or solid (Ready). Icon + label are always rendered by StatusChip.razor. */
+.status-badge.status-chip { --chip-pad-x: var(--sp-2); gap: var(--sp-2); padding-inline: var(--chip-pad-x); border-radius: var(--radius-chip); }
+.status-badge.status-chip > svg { flex: none; }
+.status-badge.status-chip.st-available { --tc: var(--st-available-text); --tb: var(--st-available-soft); --ts: var(--st-available); }
+.status-badge.status-chip.st-occupied { --tc: var(--st-occupied-text); --tb: var(--st-occupied-soft); --ts: var(--st-occupied); }
+.status-badge.status-chip.st-reserved { --tc: var(--st-reserved-text); --tb: var(--st-reserved-soft); --ts: var(--st-reserved); }
+.status-badge.status-chip.st-preparing { --tc: var(--st-preparing-text); --tb: var(--st-preparing-soft); --ts: var(--st-preparing); }
+.status-badge.status-chip.st-ready { --tc: var(--st-ready-text); --tb: var(--st-ready-soft); --ts: var(--st-ready); }
+.status-badge.status-chip.st-payment-pending { --tc: var(--st-payment-pending-text); --tb: var(--st-payment-pending-soft); --ts: var(--st-payment-pending); }
+.status-badge.status-chip.st-partially-paid { --tc: var(--st-partially-paid-text); --tb: var(--st-partially-paid-soft); --ts: var(--st-partially-paid); }
+.status-badge.status-chip.st-completed { --tc: var(--st-completed-text); --tb: var(--st-completed-soft); --ts: var(--st-completed); }
+.status-badge.status-chip.st-cleaning { --tc: var(--st-cleaning-text); --tb: var(--st-cleaning-soft); --ts: var(--st-cleaning); }
+.status-badge.status-chip.st-out { --tc: var(--st-out-text); --tb: var(--st-out-soft); --ts: var(--st-out); }
+.status-badge.status-chip.st-offline { --tc: var(--st-offline-text); --tb: var(--st-offline-soft); --ts: var(--st-offline); }
+.status-badge.status-chip.st-error { --tc: var(--st-error-text); --tb: var(--st-error-soft); --ts: var(--st-error); }
+
+/* A solid chip keeps white text on the accent (Ready); the dark theme keeps the same accent so the contrast holds. */
+.status-badge.status-chip.solid { color: var(--on-primary); }
+
+/* Windows high-contrast / forced colours: keep the outline so the chip stays a chip. */
+@media (forced-colors: active) {
+  .status-badge.status-chip { border: 1px solid CanvasText; }
+}

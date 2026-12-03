@@ -1,0 +1,49 @@
+@* Phase 13 (UX9, UIX-012): the status chip every client uses. It shows a status as icon + label and colours it with one of the twelve
+   semantic states (tokens.css --st-<slug>, -soft, -text), so a state looks the same on the floor map, the kitchen board and the order list
+   and is never colour-only. Give it ANY of: Status (a domain enum value: table, chair, order, ticket, payment, bill, reservation, ...),
+   a StatusDisplay from StatusPresentation (the state is looked up from it), or a StatusState on its own. A status with no semantic
+   state (Draft, Cancelled, ...) keeps its tone colours. It renders the same markup as StatusBadge plus the state class, so StatusBadge is now a thin
+   wrapper around it and every existing badge picks the state colours up without a page edit. *@
+
+<span class="status-badge status-chip @ToneClass @FillClass @StateClass" data-testid="status-badge" data-state="@StateSlug"><Icon Name="@_shown.Icon" Size="14" /><span>@_shown.Label</span></span>
+
+@code {
+    /// <summary>A domain status enum value (TableStatus, ChairStatus, OrderStatus, KitchenOrderStatus, PaymentStatus, ...). Wins over Display.</summary>
+    [Parameter] public object? Status { get; set; }
+
+    /// <summary>Ready-made words, tone, icon and fill (StatusPresentation.For(...)). The state is found from it unless State is set.</summary>
+    [Parameter] public StatusDisplay Display { get; set; }
+
+    /// <summary>Forces the semantic state. With no Status and no Display it also supplies the default label and icon.</summary>
+    [Parameter] public StatusState? State { get; set; }
+
+    private StatusDisplay _shown;
+    private StatusState? _state;
+
+    private string ToneClass => _shown.Tone.ToString().ToLowerInvariant();
+
+    private string FillClass => _shown.Fill == StatusFill.Solid ? "solid" : "soft";
+
+    private string? StateSlug => _state is { } s ? StatusStates.Slug(s) : null;
+
+    private string? StateClass => StateSlug is { } slug ? $"st-{slug}" : null;
+
+    protected override void OnParametersSet()
+    {
+        if (StatusStates.Resolve(Status) is { } resolved)
+        {
+            _shown = resolved.Display;
+            _state = State ?? resolved.State;
+        }
+        else if (Display.Label is null && State is { } only)
+        {
+            _shown = StatusStates.Display(only);
+            _state = only;
+        }
+        else
+        {
+            _shown = Display;
+            _state = State ?? StatusStates.Of(Display);
+        }
+    }
+}
