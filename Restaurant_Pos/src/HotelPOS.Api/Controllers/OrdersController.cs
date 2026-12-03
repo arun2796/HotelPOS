@@ -91,11 +91,24 @@ public sealed class OrdersController : ApiControllerBase
     public async Task<IActionResult> CreateSupplemental(int id, AppendOrderItemsRequest request, CancellationToken cancellationToken) =>
         FromResult(await Sender.Send(new CreateSupplementalOrderCommand(id, request, RequestIdempotencyKey), cancellationToken), StatusCodes.Status201Created, "Items sent to the kitchen on a supplemental order.");
 
+    // KIT-003: optional body { ticketIds }; no body keeps "every ready ticket". Waiter (owner) or Manager only (PickupPolicy).
     [HttpPost("{id:int}/serve")]
     [Authorize(Policy = Permissions.OrdersCreate)]
+    [Authorize(Roles = Roles.Manager + "," + Roles.Waiter)]
     [ProducesResponseType<ApiResponse<OrderDetailDto>>(StatusCodes.Status200OK)]
-    public async Task<IActionResult> Serve(int id, CancellationToken cancellationToken) =>
-        FromResult(await Sender.Send(new ServeOrderCommand(id), cancellationToken), message: "Served.");
+    public async Task<IActionResult> Serve(
+        int id,
+        [FromBody(EmptyBodyBehavior = Microsoft.AspNetCore.Mvc.ModelBinding.EmptyBodyBehavior.Allow)] ServeOrderRequest? input,
+        CancellationToken cancellationToken) =>
+        FromResult(await Sender.Send(new ServeOrderCommand(id, input), cancellationToken), message: "Served.");
+
+    // ORD-006 / ORD-007 / KIT-006: cancel, reduce, re-note or drop options on a line already with the kitchen; prints a
+    // CANCEL / AMEND slip at the station (PRN-005).
+    [HttpPost("{id:int}/items/{itemId:int}/amend")]
+    [Authorize(Policy = Permissions.OrdersCreate)]
+    [ProducesResponseType<ApiResponse<OrderDetailDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> AmendItem(int id, int itemId, AmendItemRequest request, CancellationToken cancellationToken) =>
+        FromResult(await Sender.Send(new AmendOrderItemCommand(id, itemId, request), cancellationToken), message: "Kitchen told.");
 
     [HttpPost("{id:int}/items/{itemId:int}/cancel")]
     [Authorize(Policy = Permissions.OrdersCreate)]

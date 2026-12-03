@@ -20,3 +20,19 @@ internal sealed class GetKitchenTicketDocumentHandler : IQueryHandler<GetKitchen
     public Task<Result<KitchenTicketDocument>> Handle(GetKitchenTicketDocumentQuery request, CancellationToken cancellationToken) =>
         _documents.KotAsync(request.TicketId, null, cancellationToken);
 }
+
+// PRN-005: the CANCEL / AMEND slip of a void ticket (a KitchenTicketDocument with SlipKind and AmendmentLines). A preview.
+public sealed record GetKotAmendmentDocumentQuery(int VoidTicketId) : IQuery<KitchenTicketDocument>;
+
+internal sealed class GetKotAmendmentDocumentHandler : IQueryHandler<GetKotAmendmentDocumentQuery, KitchenTicketDocument>
+{
+    private readonly PrintDocuments _documents;
+
+    public GetKotAmendmentDocumentHandler(PrintDocuments documents)
+    {
+        _documents = documents;
+    }
+
+    public Task<Result<KitchenTicketDocument>> Handle(GetKotAmendmentDocumentQuery request, CancellationToken cancellationToken) =>
+        _documents.AmendmentSlipAsync(request.VoidTicketId, cancellationToken);
+}

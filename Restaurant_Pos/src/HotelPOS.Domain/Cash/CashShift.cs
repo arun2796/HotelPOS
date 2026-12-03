@@ -60,6 +60,12 @@ public sealed class CashShift : BaseEntity, IHasRowVersion
     public decimal? CardVariance { get; private set; }
     public uint RowVersion { get; set; }
 
+    // The Z report as it was when the shift closed (SHF-004); null while open and on shifts closed before Phase 10.
+    public string? ClosingSnapshotJson { get; private set; }
+
+    // How many times this shift has been closed and reopened; the next revision number is this plus one.
+    public int ReopenCount { get; private set; }
+
     public IReadOnlyCollection<CashShiftCount> Counts => _counts;
     public IReadOnlyCollection<CashMovement> Movements => _movements;
 
@@ -88,6 +94,8 @@ public sealed class CashShift : BaseEntity, IHasRowVersion
         Count(counted, expected, varianceReason, approvedBy, closedBy, nowUtc);
         Status = CashShiftStatus.HandedOver;
     }
+
+    public void SetClosingSnapshot(string snapshotJson) => ClosingSnapshotJson = snapshotJson;
 
     public void LinkSuccessor(int shiftId)
     {
@@ -130,6 +138,8 @@ public sealed class CashShift : BaseEntity, IHasRowVersion
         }
 
         Status = CashShiftStatus.Open;
+        ReopenCount++;
+        ClosingSnapshotJson = null;
         ClosedAt = null;
         ClosedBy = null;
         ExpectedCash = null;

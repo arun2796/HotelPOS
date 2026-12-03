@@ -14,6 +14,10 @@ public static class HubEvents
     public const string OrderCancelled = "OrderCancelled";
     public const string KitchenTicketCreated = "KitchenTicketCreated";
     public const string KitchenTicketUpdated = "KitchenTicketUpdated";
+    public const string KitchenTicketRecalled = "KitchenTicketRecalled";
+    public const string KitchenTicketAmended = "KitchenTicketAmended";
+    public const string KitchenTicketHandedOver = "KitchenTicketHandedOver";
+    public const string KitchenTicketUncollected = "KitchenTicketUncollected";
     public const string OrderAccepted = "OrderAccepted";
     public const string OrderPreparing = "OrderPreparing";
     public const string OrderReady = "OrderReady";

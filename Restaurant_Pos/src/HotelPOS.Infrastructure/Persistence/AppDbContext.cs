@@ -61,6 +61,8 @@ public sealed class AppDbContext : DbContext, IAppDbContext
     public DbSet<OrderBatchKey> OrderBatchKeys => Set<OrderBatchKey>();
     public DbSet<OrderConsolidation> OrderConsolidations => Set<OrderConsolidation>();
     public DbSet<KitchenOrder> KitchenOrders => Set<KitchenOrder>();
+    public DbSet<KitchenVoidTicket> KitchenVoidTickets => Set<KitchenVoidTicket>();
+    public DbSet<KitchenOrderAmendment> KitchenOrderAmendments => Set<KitchenOrderAmendment>();
     public DbSet<KitchenOrderItem> KitchenOrderItems => Set<KitchenOrderItem>();
     public DbSet<Discount> Discounts => Set<Discount>();
     public DbSet<Bill> Bills => Set<Bill>();
@@ -73,6 +75,9 @@ public sealed class AppDbContext : DbContext, IAppDbContext
     public DbSet<CashShift> CashShifts => Set<CashShift>();
     public DbSet<CashShiftCount> CashShiftCounts => Set<CashShiftCount>();
     public DbSet<CashMovement> CashMovements => Set<CashMovement>();
+    public DbSet<CashShiftRevision> CashShiftRevisions => Set<CashShiftRevision>();
+    public DbSet<CashAdjustment> CashAdjustments => Set<CashAdjustment>();
+    public DbSet<CashShiftMethodCount> CashShiftMethodCounts => Set<CashShiftMethodCount>();
     public DbSet<NonTillCollection> NonTillCollections => Set<NonTillCollection>();
     public DbSet<BusinessDayClose> BusinessDayCloses => Set<BusinessDayClose>();
     public DbSet<PeriodClose> PeriodCloses => Set<PeriodClose>();

@@ -24,6 +24,8 @@ public static class NotificationPreferenceDefaults
             NotificationKind.TicketCreated => Has(Roles.Kitchen),
             NotificationKind.BillRequested => Has(Roles.Cashier),
             NotificationKind.PrintFailed => true,
+            NotificationKind.TicketRecalled or NotificationKind.TicketUncollected => Has(Roles.Waiter),
+            NotificationKind.TicketAmended => Has(Roles.Kitchen),
             _ => false,
         };
         return new NotificationPreference(Toast: true, Sound: sound);
@@ -47,6 +49,9 @@ public static class NotificationPreferenceDefaults
         NotificationKind.DayEndWarning => "Day end is due",
         NotificationKind.PrintFailed => "Print failed",
         NotificationKind.PaymentFailed => "Payment failed",
+        NotificationKind.TicketRecalled => "Ticket recalled by the kitchen",
+        NotificationKind.TicketUncollected => "Ready food not collected",
+        NotificationKind.TicketAmended => "Kitchen CANCEL / AMEND slip",
         _ => kind.ToString(),
     };
 }

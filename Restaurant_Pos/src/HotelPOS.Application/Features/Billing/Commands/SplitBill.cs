@@ -32,7 +32,10 @@ public sealed class SplitBillRequestValidator : AbstractValidator<SplitBillReque
         RuleFor(x => x.Parts).NotEmpty().WithMessage("Choose what moves to the new bill.");
         RuleFor(x => x.Parts.Count).LessThan(BillParts.MaxParts);
         RuleForEach(x => x.Parts).ChildRules(part =>
-            part.RuleFor(p => p.BillItemIds).NotEmpty().WithMessage("Each new bill needs at least one line."));
+        {
+            part.RuleFor(p => p).Must(p => p.BillItemIds.Count > 0 || p.Lines.Count > 0).WithMessage("Each new bill needs at least one line.");
+            part.RuleForEach(p => p.Lines).ChildRules(line => line.RuleFor(l => l.Quantity).GreaterThan(0));
+        });
     }
 }
 
@@ -80,7 +83,8 @@ internal sealed class SplitBillHandler : ICommandHandler<SplitBillCommand, BillD
                 var created = new List<Bill>();
                 foreach (var part in request.Parts)
                 {
-                    var sibling = bill.SplitOff(part.BillItemIds, ++next, roundOff);
+                    var chosen = part.BillItemIds.Select(id => (id, (int?)null)).Concat(part.Lines.Select(l => (l.BillItemId, (int?)l.Quantity))).ToList();
+                    var sibling = bill.SplitOff(chosen, ++next, roundOff);
                     sibling.LabelPart(baseCode, sibling.SplitIndex);
                     sibling.StampSeatingLabel(order.OrderType, table?.Code, order.BillLetter, activeChairs);
                     _db.Bills.Add(sibling);
@@ -100,6 +104,7 @@ internal sealed class SplitBillHandler : ICommandHandler<SplitBillCommand, BillD
                     order.OrderNumber,
                     Parts = created.Select(c => new { Part = BillParts.Letter(c.SplitIndex), Lines = c.Items.Count, c.GrandTotal }).ToList(),
                     Remaining = bill.GrandTotal,
+                    OriginalGrandTotal = bill.SplitOriginalGrandTotal,
                 });
                 foreach (var sibling in created)
                 {

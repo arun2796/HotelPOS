@@ -143,6 +143,7 @@ internal sealed class BillWorkflow
             bill.StampSeatingLabel(order.OrderType, scope.Table?.Code ?? bill.TableCode, order.BillLetter, chairs);
         }
         bill.Finalize(await _invoices.NextAsync(now, cancellationToken), _bills.UserId, now);
+        bill.StampSeller(await SellerSnapshots.CaptureAsync(_db, cancellationToken));
         await GstSettings.StampAsync(_db, bill, cancellationToken);
         // The first part to be finalized bills the order; the other parts of a split bill find it already billed.
         if (order.Status == OrderStatus.BillRequested)

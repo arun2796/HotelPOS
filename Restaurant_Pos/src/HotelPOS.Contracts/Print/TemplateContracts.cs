@@ -154,6 +154,10 @@ public sealed record ReserveCopyRequest
 {
     public PrintOutput Output { get; init; } = PrintOutput.Printer;
     public string? PrinterName { get; init; }
+
+    // PRN-001: set by a terminal's automatic KOT printing. The server answers 409 when another terminal already holds or has printed an
+    // automatic copy of the ticket, so two kitchen PCs never both print it. Manual prints leave it false.
+    public bool AutoPrint { get; init; }
 }
 
 public sealed record CompletePrintRequest
@@ -191,4 +195,15 @@ public static class PrintCopies
 {
     // Copy 1 is the original; every later copy says DUPLICATE. 0 is a preview (no copy reserved).
     public static string? LabelFor(int copyNumber) => copyNumber > 1 ? TemplateLimits.DuplicateLabel : null;
+}
+
+// PRN-001: a ticket (or CANCEL / AMEND slip) of the station that has no printed copy yet. GET api/print/kot/pending.
+public sealed record PendingKotDto
+{
+    public PrintDocumentType DocumentType { get; init; }
+    public int DocumentId { get; init; }
+    public int TicketId { get; init; }
+    public string Number { get; init; } = string.Empty;
+    public int StationId { get; init; }
+    public DateTime CreatedAtUtc { get; init; }
 }

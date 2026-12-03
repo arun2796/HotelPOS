@@ -88,13 +88,17 @@ internal sealed class ApplyBillDiscountHandler : ICommandHandler<ApplyBillDiscou
                         return AppErrors.Validation("discountId", "That discount is not available.");
                     }
 
-                    (type, value, needsApproval) = (predefined.Type, predefined.Value, predefined.RequiresApproval);
+                    // A predefined discount obeys the cashier cap too (BD-13, BIL-005): above it, a manager approves even when the preset does not ask.
+                    (type, value) = (predefined.Type, predefined.Value);
+                    var presetLimit = await _db.DecimalSettingAsync(SettingKeys.MaxCashierDiscountPercent, 10m, cancellationToken);
+                    needsApproval = predefined.RequiresApproval
+                        || BillCalculator.DiscountPercentOf(new BillDiscountInput(type, value), scope.Bill.Subtotal - scope.Bill.ItemDiscountAmount) > presetLimit;
                 }
                 else
                 {
                     (type, value) = (request.Type!.Value, request.Value!.Value);
                     var limit = await _db.DecimalSettingAsync(SettingKeys.MaxCashierDiscountPercent, 10m, cancellationToken);
-                    needsApproval = BillCalculator.DiscountPercentOf(new BillDiscountInput(type, value), scope.Bill.Subtotal) > limit;
+                    needsApproval = BillCalculator.DiscountPercentOf(new BillDiscountInput(type, value), scope.Bill.Subtotal - scope.Bill.ItemDiscountAmount) > limit;
                 }
 
                 if (needsApproval)

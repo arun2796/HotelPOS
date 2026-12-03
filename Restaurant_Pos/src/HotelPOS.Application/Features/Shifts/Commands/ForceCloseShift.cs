@@ -80,6 +80,7 @@ internal sealed class ForceCloseShiftHandler : ICommandHandler<ForceCloseShiftCo
         {
             shift.ForceClose(counts.Value, expected, request.Reason, _shifts.UserId, _clock.UtcNow);
             shift.RecordNonCashReconciliation(request.UpiReconciledAmount, netUpi, request.CardReconciledAmount, netCard);
+            await _shifts.FinishCountAsync(shift, request.MethodReconciliations, shift.Variance ?? 0m, request.Reason, _shifts.UserId, cancellationToken);
             await _db.SaveChangesAsync(cancellationToken);
         }
         catch (DomainException ex)

@@ -11,6 +11,7 @@ using HotelPOS.Contracts.Orders;
 using HotelPOS.Contracts.Print;
 using HotelPOS.Contracts.Security;
 using HotelPOS.Domain.Billing;
+using HotelPOS.Domain.Printing;
 using Microsoft.EntityFrameworkCore;
 
 namespace HotelPOS.Application.Features.Print;
@@ -52,15 +53,17 @@ internal sealed class PrintDocuments
     {
         PrintDocumentType.Kot => Box(await KotAsync(id, null, cancellationToken)),
         PrintDocumentType.Invoice => Box(await InvoiceAsync(id, null, cancellationToken)),
+        PrintDocumentType.KotAmendment => Box(await AmendmentSlipAsync(id, cancellationToken)),
         _ => Box(await ReceiptAsync(id, null, cancellationToken)),
     };
 
-    // The copy fields of a reserved copy, on any of the three documents.
-    public static object WithCopy(object document, int copyNumber, long logId) => document switch
+    // The copy fields of a reserved copy, on any of the printed documents. The label comes from the log entry (PRN-002: only a
+    // printed original makes later copies DUPLICATEs).
+    public static object WithCopy(object document, PrintLogEntry entry) => document switch
     {
-        KitchenTicketDocument kot => kot with { CopyNumber = copyNumber, CopyLabel = PrintCopies.LabelFor(copyNumber), PrintLogId = logId },
-        InvoiceDocument invoice => invoice with { CopyNumber = copyNumber, CopyLabel = PrintCopies.LabelFor(copyNumber), PrintLogId = logId },
-        ReceiptDocument receipt => receipt with { CopyNumber = copyNumber, CopyLabel = PrintCopies.LabelFor(copyNumber), PrintLogId = logId },
+        KitchenTicketDocument kot => kot with { CopyNumber = entry.CopyNumber, CopyLabel = entry.CopyLabel, PrintLogId = entry.Id },
+        InvoiceDocument invoice => invoice with { CopyNumber = entry.CopyNumber, CopyLabel = entry.CopyLabel, PrintLogId = entry.Id },
+        ReceiptDocument receipt => receipt with { CopyNumber = entry.CopyNumber, CopyLabel = entry.CopyLabel, PrintLogId = entry.Id },
         _ => document,
     };
 
@@ -122,12 +125,20 @@ internal sealed class PrintDocuments
         var template = await TemplateAsync(PrintDocumentType.Kot, layout, cancellationToken);
         var showPrices = template.Layout.KotShowPrices
             ?? string.Equals(settings.GetValueOrDefault(SettingKeys.KotShowPrices), "true", StringComparison.OrdinalIgnoreCase);
-        var tableCode = order.Table?.Code ?? OrderChannels.TableLabel(order.OrderType, order.OrderNumber, null);
-        var waiterName = await _sources.UserNameAsync(order.WaiterId, cancellationToken);
+        // KIT-010: the header the ticket was created with; rows from before Phase 8 fall back to the live table, chairs and waiter.
+        var liveTableCode = order.Table?.Code ?? OrderChannels.TableLabel(order.OrderType, order.OrderNumber, null);
+        var tableCode = string.IsNullOrWhiteSpace(ticket.TableLabelAtCreate) ? liveTableCode : ticket.TableLabelAtCreate;
+        var waiterName = string.IsNullOrWhiteSpace(ticket.WaiterNameAtCreate) ? await _sources.UserNameAsync(order.WaiterId, cancellationToken) : ticket.WaiterNameAtCreate;
+        if (ticket.ChairsLabelAtCreate is not null)
+        {
+            chairNumbers = HotelPOS.Contracts.Floor.SeatingLabel.ParseChairsCsv(ticket.ChairsLabelAtCreate).ToList();
+        }
+
         var seating = HotelPOS.Contracts.Floor.SeatingLabel.FromOrder(order.OrderType, tableCode, order.BillLetter, chairNumbers);
 
         return new KitchenTicketDocument
         {
+            NowAtTableCode = string.Equals(tableCode, liveTableCode, StringComparison.OrdinalIgnoreCase) ? null : liveTableCode,
             Template = template.Layout,
             TemplateVersion = template.Version,
             TicketId = ticket.Id,
@@ -167,6 +178,43 @@ internal sealed class PrintDocuments
                 PortionName = i.OrderItem?.PortionName,
                 PortionQuantity = i.OrderItem?.PortionQuantity,
                 PortionUnit = i.OrderItem?.PortionUnit,
+            }).ToList(),
+        };
+    }
+
+    // PRN-005: the CANCEL / AMEND slip of one void ticket. It is a KitchenTicketDocument without Items; the header is the original
+    // ticket's (KIT-010) so the station matches the slip to the paper it already holds.
+    public async Task<Result<KitchenTicketDocument>> AmendmentSlipAsync(int voidTicketId, CancellationToken cancellationToken)
+    {
+        var slip = await _db.KitchenVoidTickets.AsNoTracking()
+            .Include(v => v.Amendments)
+            .FirstOrDefaultAsync(v => v.Id == voidTicketId, cancellationToken);
+        if (slip is null)
+        {
+            return AppErrors.NotFound("Cancellation slip", voidTicketId);
+        }
+
+        var original = await KotCoreAsync(slip.KitchenOrderId, null, cancellationToken);
+        if (original.IsFailure)
+        {
+            return original.Error!;
+        }
+
+        return original.Value with
+        {
+            SlipKind = slip.IsCancel ? "CANCEL" : "AMEND",
+            SlipNumber = slip.SlipNumber,
+            Items = Array.Empty<KotLine>(),
+            CreatedAtUtc = slip.CreatedAt,
+            AmendmentLines = slip.Amendments.OrderBy(a => a.Id).Select(a => new KotAmendmentLine
+            {
+                Kind = a.Kind,
+                Name = a.ItemName,
+                OldQuantity = a.OldQuantity,
+                NewQuantity = a.NewQuantity,
+                OldNote = a.OldNote,
+                NewNote = a.NewNote,
+                Reason = a.Reason,
             }).ToList(),
         };
     }
@@ -233,6 +281,12 @@ internal sealed class PrintDocuments
             : 1;
         var items = bill.Items.OrderBy(i => i.Id).ToList();
 
+        // Seller block and supply type as issued (BIL-007, BIL-006); an older bill without a snapshot reads the live settings.
+        var seller = SellerSnapshots.Read(bill.SellerSnapshotJson);
+        var sellerGstin = seller is not null ? seller.Gstin : PrintSources.Blank(settings.GetValueOrDefault(SettingKeys.Gstin));
+        var interState = HotelPOS.Domain.Gst.GstSupply.IsInterState(
+            seller is not null ? seller.StateCode : Contracts.Gst.Gstin.StateCode(sellerGstin), bill.PlaceOfSupply);
+
         var document = new InvoiceDocument
         {
             BillId = bill.Id,
@@ -240,10 +294,10 @@ internal sealed class PrintDocuments
             InvoiceNumber = bill.InvoiceNumber,
             IssuedAtUtc = bill.FinalizedAt ?? bill.CreatedAt,
             PrintedAtUtc = _clock.UtcNow,
-            RestaurantName = settings.GetValueOrDefault(SettingKeys.RestaurantName) ?? string.Empty,
-            Address = PrintSources.Blank(settings.GetValueOrDefault(SettingKeys.Address)),
-            Phone = PrintSources.Blank(settings.GetValueOrDefault(SettingKeys.Phone)),
-            Gstin = PrintSources.Blank(settings.GetValueOrDefault(SettingKeys.Gstin)),
+            RestaurantName = (seller is not null ? seller.Name : settings.GetValueOrDefault(SettingKeys.RestaurantName)) ?? string.Empty,
+            Address = seller is not null ? PrintSources.Blank(seller.Address) : PrintSources.Blank(settings.GetValueOrDefault(SettingKeys.Address)),
+            Phone = seller is not null ? PrintSources.Blank(seller.Phone) : PrintSources.Blank(settings.GetValueOrDefault(SettingKeys.Phone)),
+            Gstin = sellerGstin,
             CurrencySymbol = settings.GetValueOrDefault(SettingKeys.CurrencySymbol) ?? string.Empty,
             TableCode = bill.TableCode,
             BillLetter = billLetter,
@@ -264,17 +318,18 @@ internal sealed class PrintDocuments
                 PortionName = i.PortionName,
                 PortionQuantity = i.PortionQuantity,
                 PortionUnit = i.PortionUnit,
+                HsnSac = i.HsnSac,
                 LineSubtotal = i.LineSubtotal,
                 TaxRatePercent = i.TaxRatePercent,
                 DiscountAmount = i.DiscountShare,
                 TaxAmount = i.TaxAmount,
             }).ToList(),
             Subtotal = bill.Subtotal,
-            DiscountLabel = bill.DiscountAmount > 0 ? DiscountLabel(bill, discountName) : null,
-            DiscountAmount = bill.DiscountAmount,
+            DiscountLabel = bill.DiscountAmount > 0 ? DiscountLabel(bill, discountName) : bill.ItemDiscountAmount > 0 ? "Item discount" : null,
+            DiscountAmount = bill.DiscountAmount + bill.ItemDiscountAmount,
             TaxableAmount = bill.TaxableAmount,
-            TaxRows = TaxRows(items, bill, template.Layout.GstBreakup, settings.GetValueOrDefault(SettingKeys.TaxSplitDisplay)),
-            TaxRates = TaxRates(items),
+            TaxRows = TaxRows(items, bill, template.Layout.GstBreakup, settings.GetValueOrDefault(SettingKeys.TaxSplitDisplay), interState),
+            TaxRates = interState ? Array.Empty<TaxRateRow>() : TaxRates(items),
             TaxAmount = bill.TaxAmount,
             RoundOff = bill.RoundOff,
             GrandTotal = bill.GrandTotal,
@@ -334,7 +389,7 @@ internal sealed class PrintDocuments
             PaymentId = payment.Id,
             BillId = bill.Id,
             InvoiceNumber = bill.InvoiceNumber,
-            RestaurantName = settings.GetValueOrDefault(SettingKeys.RestaurantName) ?? string.Empty,
+            RestaurantName = (SellerSnapshots.Read(bill.SellerSnapshotJson)?.Name ?? settings.GetValueOrDefault(SettingKeys.RestaurantName)) ?? string.Empty,
             CurrencySymbol = settings.GetValueOrDefault(SettingKeys.CurrencySymbol) ?? string.Empty,
             TableCode = bill.TableCode,
             BillLetter = billLetter,
@@ -532,7 +587,7 @@ internal sealed class PrintDocuments
     private byte[]? Logo(TemplateLayout layout, IReadOnlyDictionary<string, string> settings) =>
         layout.ShowLogo ? _logos.Read(PrintSources.Blank(settings.GetValueOrDefault(SettingKeys.LogoFile))) : null;
 
-    private static IReadOnlyList<TaxRow> TaxRows(IReadOnlyList<BillItem> items, Bill bill, GstBreakupStyle style, string? splitSetting)
+    private static IReadOnlyList<TaxRow> TaxRows(IReadOnlyList<BillItem> items, Bill bill, GstBreakupStyle style, string? splitSetting, bool interState)
     {
         if (style == GstBreakupStyle.SingleLine)
         {
@@ -542,7 +597,7 @@ internal sealed class PrintDocuments
         }
 
         var mode = style is GstBreakupStyle.SplitRows or GstBreakupStyle.RateTable ? "CGST_SGST" : splitSetting;
-        return BillTaxBreakup.For(items, mode)
+        return BillTaxBreakup.For(items, mode, interState)
             .Select(t => new TaxRow { Label = t.Label, RatePercent = t.RatePercent, TaxableAmount = t.TaxableAmount, TaxAmount = t.TaxAmount })
             .ToList();
     }

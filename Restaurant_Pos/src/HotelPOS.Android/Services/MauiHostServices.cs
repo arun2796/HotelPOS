@@ -142,6 +142,7 @@ public sealed class MauiAlertSignal : IAlertSignal
         // Kitchen: a new ticket must cut through the noise; a delay nags.
         NotificationKind.TicketCreated => (new[] { (global::Android.Media.Tone.PropBeep, 180), (global::Android.Media.Tone.PropBeep2, 180), (global::Android.Media.Tone.PropAck, 320) }, 600),
         NotificationKind.TicketDelayed => (new[] { (global::Android.Media.Tone.CdmaAlertCallGuard, 900), (global::Android.Media.Tone.CdmaAlertCallGuard, 900) }, 1200),
+        NotificationKind.TicketRecalled or NotificationKind.TicketUncollected or NotificationKind.TicketAmended => (new[] { (global::Android.Media.Tone.PropBeep2, 220), (global::Android.Media.Tone.PropBeep2, 220) }, 450),
         // Waiter: food ready = two bright beeps; a bill or payment = one acknowledgement.
         NotificationKind.OrderReady => (new[] { (global::Android.Media.Tone.PropBeep2, 220), (global::Android.Media.Tone.PropBeep2, 220) }, 450),
         NotificationKind.OrderAccepted or NotificationKind.OrderPreparing => (new[] { (global::Android.Media.Tone.PropBeep, 160) }, 150),

@@ -145,6 +145,9 @@ public sealed record MenuItemDto
 
     public string? HsnSac { get; init; }
 
+    // BIL-009: false = no kitchen ticket for this item (counter sale).
+    public bool RequiresPreparation { get; init; } = true;
+
     public decimal PackagingCharge { get; init; }
     public StockTrackingMode StockMode { get; init; }
     public int? StockOpening { get; init; }
@@ -215,6 +218,7 @@ public sealed record CreateMenuItemRequest
     public bool IsAvailable { get; init; } = true;
     public IReadOnlyList<int> ModifierGroupIds { get; init; } = Array.Empty<int>();
     public string? HsnSac { get; init; }
+    public bool RequiresPreparation { get; init; } = true;
     public decimal PackagingCharge { get; init; }
 
     // Null makes one "Regular" portion at Price (an older client). Otherwise exactly these portions; Price is then ignored.
@@ -235,6 +239,8 @@ public sealed record UpdateMenuItemRequest
     public bool IsActive { get; init; } = true;
     public IReadOnlyList<int> ModifierGroupIds { get; init; } = Array.Empty<int>();
     public string? HsnSac { get; init; }
+    // Null keeps the stored value (an older client that does not know the flag).
+    public bool? RequiresPreparation { get; init; }
     public decimal PackagingCharge { get; init; }
 
     // Null leaves the portions as they are; an older client that only changes Price changes the default portion's price.

@@ -7,6 +7,7 @@ using HotelPOS.Contracts.Enums;
 using HotelPOS.Contracts.Security;
 using HotelPOS.Domain.Billing;
 using HotelPOS.Domain.Floor;
+using HotelPOS.Domain.Gst;
 using HotelPOS.Domain.Orders;
 using Microsoft.EntityFrameworkCore;
 
@@ -148,6 +149,11 @@ internal sealed class BillSteps
                 || s.Key == SettingKeys.Gstin
                 || s.Key == SettingKeys.CurrencySymbol)
             .ToDictionaryAsync(s => s.Key, s => s.Value, cancellationToken);
+        // The seller as it was when the invoice was issued (BIL-007); live values only for a bill without a snapshot.
+        var seller = SellerSnapshots.Read(bill.SellerSnapshotJson);
+        var sellerState = seller is not null ? seller.StateCode : Contracts.Gst.Gstin.StateCode(restaurantSettings.GetValueOrDefault(SettingKeys.Gstin));
+        var interState = GstSupply.IsInterState(sellerState, bill.PlaceOfSupply);
+        var zone = HotelPOS.Domain.Common.BusinessTimeZone.Resolve(await _db.SettingAsync(SettingKeys.BusinessTimeZoneId, cancellationToken));
         var parcelCharges = BillCalculator.Money(bill.Items.Sum(i => i.PackagingCharge * i.Quantity));
         var foodSubtotal = Math.Max(0m, bill.Subtotal - parcelCharges);
         var siblingIds = await _db.Bills.AsNoTracking()
@@ -197,15 +203,21 @@ internal sealed class BillSteps
                 IsParcel = i.IsParcel,
                 PackagingCharge = i.PackagingCharge,
                 ModifiersSummary = i.ModifiersSummary,
+                HsnSac = i.HsnSac,
+                ItemDiscountAmount = i.ItemDiscountAmount,
+                ItemDiscountReason = i.ItemDiscountReason,
             }).ToList(),
             Subtotal = bill.Subtotal,
             ParcelCharges = parcelCharges,
             FoodSubtotal = foodSubtotal,
-            BusinessDay = DateOnly.FromDateTime(bill.CreatedAt.ToLocalTime()),
-            RestaurantName = restaurantSettings.GetValueOrDefault(SettingKeys.RestaurantName),
-            RestaurantAddress = restaurantSettings.GetValueOrDefault(SettingKeys.Address),
-            RestaurantPhone = restaurantSettings.GetValueOrDefault(SettingKeys.Phone),
-            RestaurantGstin = restaurantSettings.GetValueOrDefault(SettingKeys.Gstin),
+            BusinessDay = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(bill.CreatedAt, DateTimeKind.Utc), zone)),
+            RestaurantName = seller is not null ? seller.Name : restaurantSettings.GetValueOrDefault(SettingKeys.RestaurantName),
+            RestaurantAddress = seller is not null ? seller.Address : restaurantSettings.GetValueOrDefault(SettingKeys.Address),
+            RestaurantPhone = seller is not null ? seller.Phone : restaurantSettings.GetValueOrDefault(SettingKeys.Phone),
+            RestaurantGstin = seller is not null ? seller.Gstin : restaurantSettings.GetValueOrDefault(SettingKeys.Gstin),
+            ItemDiscountAmount = bill.ItemDiscountAmount,
+            IsInterState = interState,
+            SplitOriginalGrandTotal = bill.SplitOriginalGrandTotal,
             CurrencySymbol = restaurantSettings.GetValueOrDefault(SettingKeys.CurrencySymbol) ?? "₹",
             DiscountId = bill.DiscountId,
             DiscountName = discountName,
@@ -216,7 +228,7 @@ internal sealed class BillSteps
             DiscountApprovedBy = Name(bill.DiscountApprovedBy),
             TaxableAmount = bill.TaxableAmount,
             TaxAmount = bill.TaxAmount,
-            TaxBreakup = BillTaxBreakup.For(bill.Items, split),
+            TaxBreakup = BillTaxBreakup.For(bill.Items, split, interState),
             RoundOff = bill.RoundOff,
             GrandTotal = bill.GrandTotal,
             PaidAmount = bill.PaidAmount,
@@ -238,6 +250,9 @@ internal sealed class BillSteps
                 RefundOfPaymentId = p.RefundOfPaymentId,
                 RefundReason = p.RefundReason,
                 RefundableAmount = bill.Status == BillStatus.Settled ? bill.RefundableAmount(p) : 0m,
+                ReceiptPrintStatus = p.ReceiptPrintStatus,
+                IsReversal = p.IsReversal,
+                CanReverse = bill.CanReverse(p),
             }).ToList(),
             CustomerName = bill.CustomerName,
             CustomerPhone = bill.CustomerPhone,

@@ -87,6 +87,15 @@ public static class SettingKeys
     public const string CashVarianceApprovalLimit = "CashVarianceApprovalLimit";
     public const string CashPayOutApprovalLimit = "CashPayOutApprovalLimit";
     public const string CashBlindCount = "CashBlindCount";
+
+    // Phase 10 (BD-06, BD-07, BD-11, BD-24): per-cashier drawer, shift for every payment method, invoice period, business time zone.
+    public const string CashSharedDrawer = "Cash.SharedDrawer";
+    public const string CashRequireShiftForNonCash = "Cash.RequireShiftForNonCash";
+
+    // UTC instant (ISO 8601) from which payments carry their shift id; older rows keep the device-and-time-window match. Empty = no cut-over yet.
+    public const string CashAttributionCutoverUtc = "Cash.AttributionCutoverUtc";
+    public const string BillingInvoiceResetPeriod = "Billing.InvoiceResetPeriod";
+    public const string BusinessTimeZoneId = "Business.TimeZoneId";
     public const string ShowChairColumnOnBill = "ShowChairColumnOnBill";
 
     // Phase 4 (BD-01, BD-02): when chairs are released, how long a paid group may keep sitting, whether a cleaning step is
@@ -95,4 +104,12 @@ public static class SettingKeys
     public const string FloorPaidSeatedReleaseMinutes = "Floor.PaidSeatedReleaseMinutes";
     public const string FloorCleaningRequired = "Floor.CleaningRequired";
     public const string FloorDraftHoldMinutes = "Floor.DraftHoldMinutes";
+
+    // Phase 8 (KT3, KT4, KIT-005, KIT-008): a New/Preparing ticket older than DelayMinutes is flagged delayed; a Ready ticket nobody
+    // collected for PickupReminderMinutes re-pings the waiter and managers; takeaway/delivery food may be handed over at the counter;
+    // a recall may need a manager.
+    public const string KitchenDelayMinutes = "Kitchen.DelayMinutes";
+    public const string KitchenPickupReminderMinutes = "Kitchen.PickupReminderMinutes";
+    public const string KitchenAllowCounterHandover = "Kitchen.AllowCounterHandover";
+    public const string KitchenRecallNeedsApproval = "Kitchen.RecallNeedsApproval";
 }

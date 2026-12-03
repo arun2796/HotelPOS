@@ -59,8 +59,24 @@ public sealed class KitchenController : ApiControllerBase
     public async Task<IActionResult> Pickup(int ticketId, CancellationToken cancellationToken) =>
         FromResult(await Sender.Send(new CompleteKitchenTicketCommand(ticketId), cancellationToken));
 
+    // KIT-005: the reason travels in the body. A body-less call from a pre-Phase-8 client still works and is audited with
+    // LegacyRecallReason (ruling in evidence/p8-notes.md).
     [HttpPost("{ticketId:int}/recall")]
-    [Authorize(Policy = Permissions.KitchenOperate)]
-    public async Task<IActionResult> Recall(int ticketId, CancellationToken cancellationToken) =>
-        FromResult(await Sender.Send(new RecallKitchenTicketCommand(ticketId), cancellationToken));
+    [Authorize(Policy = Permissions.KitchenRecall)]
+    public async Task<IActionResult> Recall(
+        int ticketId,
+        [FromBody(EmptyBodyBehavior = Microsoft.AspNetCore.Mvc.ModelBinding.EmptyBodyBehavior.Allow)] RecallRequest? input,
+        CancellationToken cancellationToken) =>
+        FromResult(await Sender.Send(
+            new RecallKitchenTicketCommand(ticketId, input ?? new RecallRequest { Reason = RecallRequest.LegacyReason }),
+            cancellationToken));
+
+    // KIT-004 / BD-05: takeaway or delivery food handed to the customer or rider at the counter.
+    [HttpPost("{ticketId:int}/handover")]
+    [Authorize(Policy = Permissions.KitchenHandover)]
+    public async Task<IActionResult> Handover(
+        int ticketId,
+        [FromBody(EmptyBodyBehavior = Microsoft.AspNetCore.Mvc.ModelBinding.EmptyBodyBehavior.Allow)] HandoverRequest? input,
+        CancellationToken cancellationToken) =>
+        FromResult(await Sender.Send(new HandoverKitchenTicketCommand(ticketId, input ?? new HandoverRequest()), cancellationToken));
 }

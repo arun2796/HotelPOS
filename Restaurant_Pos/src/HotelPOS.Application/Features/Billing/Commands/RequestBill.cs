@@ -107,6 +107,10 @@ internal sealed class RequestBillHandler : ICommandHandler<RequestBillCommand, B
         try
         {
             order.RequestBill(now, await _db.BoolSettingAsync(SettingKeys.AllowBillBeforeReady, false, cancellationToken));
+            // HSN/SAC is frozen on the bill line now (BIL-007, RPT-006): the menu code, else the restaurant default SAC.
+            var menuIds = order.ActiveItems.Select(i => i.MenuItemId).Distinct().ToList();
+            var hsnByMenuItem = await _db.MenuItems.AsNoTracking().Where(m => menuIds.Contains(m.Id)).ToDictionaryAsync(m => m.Id, m => m.HsnSac, cancellationToken);
+            var defaultSac = (await _db.SettingAsync(SettingKeys.DefaultSacCode, cancellationToken))?.Trim();
             var lines = order.ActiveItems
                 .OrderBy(i => i.BatchNumber).ThenBy(i => i.Id)
                 .Select(i => new BillLineInput(
@@ -123,7 +127,8 @@ internal sealed class RequestBillHandler : ICommandHandler<RequestBillCommand, B
                     i.PortionUnit,
                     i.IsParcel,
                     i.PackagingCharge,
-                    i.Modifiers.Count == 0 ? null : string.Join(", ", i.Modifiers.Select(m => m.Name))))
+                    i.Modifiers.Count == 0 ? null : string.Join(", ", i.Modifiers.Select(m => m.Name)),
+                    hsnByMenuItem.GetValueOrDefault(i.MenuItemId) ?? (string.IsNullOrEmpty(defaultSac) ? null : defaultSac)))
                 .ToList();
             bill = new Bill(order, tableCode, lines, await _bills.RoundOffAsync(cancellationToken), requestKey, command.SplitBySeat);
             var activeChairs = await _db.OrderChairs.AsNoTracking()

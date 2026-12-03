@@ -87,6 +87,7 @@ public sealed partial class BillDetailViewModel : ViewModelBase, INavigationAwar
     private readonly IOrdersApi? _orders;
     private readonly INotificationRouter? _router;
     private readonly IMenuCache? _menuCache;
+    private readonly ReceiptPrintReporter? _receipts;
     // The bill lines carry only the modifier amount; the chosen options and the note come from the order (keyed by
     // order item id), reloaded when the bill points at a different order. Pictures are joined by menu item id.
     private int _orderItemsOf;
@@ -114,8 +115,10 @@ public sealed partial class BillDetailViewModel : ViewModelBase, INavigationAwar
         ICustomersApi? customers = null,
         IOrdersApi? orders = null,
         INotificationRouter? router = null,
-        IMenuCache? menuCache = null)
+        IMenuCache? menuCache = null,
+        ReceiptPrintReporter? receipts = null)
     {
+        _receipts = receipts;
         _customers = customers;
         _orders = orders;
         _router = router;
@@ -248,6 +251,7 @@ public sealed partial class BillDetailViewModel : ViewModelBase, INavigationAwar
     // only when the balance changes (a discount, another counter), so typed amounts and a pending retry survive refreshes.
     partial void OnBillChanged(BillDetailDto? value)
     {
+        OnPropertyChanged(nameof(ReceiptNotPrinted));
         if (!IsBusy)
         {
             SyncPayment();
@@ -652,6 +656,11 @@ public sealed partial class BillDetailViewModel : ViewModelBase, INavigationAwar
     public async Task OnNavigatedToAsync(object? parameter)
     {
         _billId = parameter is int id ? id : 0;
+        if (_receipts is not null)
+        {
+            _receipts.Reported += OnReceiptReported;
+        }
+
         _subscriptions.Add(_realtime.Subscribe<BillUpdatedEvent>(HubEvents.BillUpdated, e => OnBillEvent(e.BillId)));
         _subscriptions.Add(_realtime.Subscribe<PaymentCompletedEvent>(HubEvents.PaymentCompleted, e => OnBillEvent(e.BillId)));
 
@@ -669,6 +678,11 @@ public sealed partial class BillDetailViewModel : ViewModelBase, INavigationAwar
 
     public void Dispose()
     {
+        if (_receipts is not null)
+        {
+            _receipts.Reported -= OnReceiptReported;
+        }
+
         foreach (var subscription in _subscriptions)
         {
             subscription.Dispose();
@@ -918,6 +932,27 @@ public sealed partial class BillDetailViewModel : ViewModelBase, INavigationAwar
 
     public bool IsPaid => Bill?.Status == BillStatus.Settled;
 
+    // PAY-004: the newest payment was taken but its receipt did not come out ("Payment successful - receipt not printed").
+    // The flag is the server's; reprinting changes only that flag, never the invoice or the payment.
+    public bool ReceiptNotPrinted => LastReceiptPayment is { ReceiptPrintStatus: ReceiptPrintStatus.Failed };
+
+    private PaymentDto? LastReceiptPayment => Bill?.Payments.Where(p => p.RefundOfPaymentId is null).MaxBy(p => p.Id);
+
+    private void OnReceiptReported(int paymentId, ReceiptPrintStatus status)
+    {
+        if (Bill is { } bill && bill.Payments.Any(p => p.Id == paymentId))
+        {
+            _ = RefreshAsync();
+        }
+    }
+
+    // Prints the receipt of the newest payment again; a Printed outcome from the queue clears the banner.
+    [RelayCommand]
+    private Task ReprintFailedReceiptAsync() =>
+        LastReceiptPayment is { } payment
+            ? _printer.PrintAsync(PrintDocumentType.Receipt, payment.Id)
+            : Task.CompletedTask;
+
     [RelayCommand]
     private void PayWith(PaymentMethodDto? method)
     {
@@ -1031,7 +1066,9 @@ public sealed partial class BillDetailViewModel : ViewModelBase, INavigationAwar
                         ? "Could not confirm the payment. Check the connection and press CONFIRM again; it will not be taken twice."
                         : stillRunning
                             ? "The server is still processing this payment. Wait a moment and press CONFIRM again; it will not be taken twice."
-                            : ApiFailures.Describe(result);
+                            : result.HasError(ErrorCodes.ConcurrencyConflict)
+                                ? "Bill changed - review the new total, then confirm the payment again."
+                                : ApiFailures.Describe(result);
                     if (result.HasError(ErrorCodes.ShiftRequired) && _cashDrawer is not null)
                     {
                         _ = _cashDrawer.OfferOpenShiftAsync();
@@ -1260,7 +1297,7 @@ public sealed partial class BillDetailViewModel : ViewModelBase, INavigationAwar
         }
 
         ErrorMessage = result.HasError(ErrorCodes.ConcurrencyConflict)
-            ? "This bill was changed on another counter. The latest version is shown."
+            ? "Bill changed - review the new total. The latest version is shown."
             : ApiFailures.Describe(result);
     }
 

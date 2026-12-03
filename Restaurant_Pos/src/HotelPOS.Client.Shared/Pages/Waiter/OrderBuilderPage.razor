@@ -118,6 +118,10 @@ else
         {
             <button id="chip-favourites" class="chip-btn @(ChipOn(FavouritesStore.CategoryId) ? "on" : null)" aria-pressed="@(ChipOn(FavouritesStore.CategoryId) ? "true" : "false")" @onclick="() => SelectCategory(FavouritesStore.CategoryId)">@FavouritesStore.CategoryName</button>
         }
+        @if (FavouritesStore.Frequent(_menu, _frequentIds).Count > 0)
+        {
+            <button id="chip-frequent" class="chip-btn @(ChipOn(FavouritesStore.FrequentCategoryId) ? "on" : null)" aria-pressed="@(ChipOn(FavouritesStore.FrequentCategoryId) ? "true" : "false")" @onclick="() => SelectCategory(FavouritesStore.FrequentCategoryId)">@FavouritesStore.FrequentCategoryName</button>
+        }
         @foreach (var category in _menu.Categories.OrderBy(c => c.SortOrder))
         {
             var c = category;
@@ -472,6 +476,8 @@ else
     private OptionsRequest? _options;
     private readonly List<IDisposable> _subscriptions = new();
 
+    // Server list of the floor's most ordered dishes (last 7 days); empty when the call fails.
+    private IReadOnlyList<int> _frequentIds = Array.Empty<int>();
     private string SearchText { get; set; } = string.Empty;
 
     private int? _resolvedOrderId;
@@ -493,6 +499,8 @@ else
     private IEnumerable<MenuEntryDto> VisibleItems() =>
         IsSearching
             ? FavouritesStore.Search(_menu!, SearchText)
+            : _categoryId == FavouritesStore.FrequentCategoryId
+                ? FavouritesStore.Frequent(_menu!, _frequentIds)
             : _categoryId == FavouritesStore.CategoryId
                 ? Favourites.Items(_menu!)
                 : _menu!.Items.Where(i => i.CategoryId == _categoryId).OrderBy(i => i.SortOrder);
@@ -599,6 +607,11 @@ else
         Realtime.Reconnected += RefreshTableContextAsync;
 
         await Favourites.LoadAsync();
+        if (await Api.GetFrequentItemsAsync() is { Success: true, Data: { } frequent })
+        {
+            _frequentIds = frequent.Select(f => f.MenuItemId).ToList();
+        }
+
         if (Draft is { } wanted)
         {
             _localId = wanted;
@@ -795,7 +808,8 @@ else
             }
             _error = null;
             var hasFavourites = Favourites.Items(menu).Count > 0;
-            var known = menu.Categories.Any(c => c.Id == _categoryId) || (_categoryId == FavouritesStore.CategoryId && hasFavourites);
+            var known = menu.Categories.Any(c => c.Id == _categoryId) || (_categoryId == FavouritesStore.CategoryId && hasFavourites)
+                || (_categoryId == FavouritesStore.FrequentCategoryId && _frequentIds.Count > 0);
             if (_categoryId == 0 || !known)
             {
                 _categoryId = hasFavourites

@@ -46,10 +46,14 @@ internal sealed class PrintLog
         _realtime = realtime;
     }
 
+    // A reserved copy whose terminal has not answered within this window is treated as lost (PRN-001/002).
+    public static readonly TimeSpan InFlightWindow = TimeSpan.FromMinutes(2);
+
     public static string EntityType(PrintDocumentType type) => type switch
     {
         PrintDocumentType.Invoice => "Bill",
         PrintDocumentType.Receipt => "Payment",
+        PrintDocumentType.KotAmendment => "KitchenVoidTicket",
         _ => "KitchenTicket",
     };
 
@@ -59,7 +63,8 @@ internal sealed class PrintLog
         PrintOutput output,
         string? printerName,
         Guid? idempotencyKey,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool autoPrint = false)
     {
         // The document is built first, so a missing bill or another waiter's invoice never takes a copy number.
         var built = await _documents.BuildAsync(type, documentId, cancellationToken);
@@ -68,8 +73,25 @@ internal sealed class PrintLog
             return built.Error!;
         }
 
+        var now = _clock.UtcNow;
+        var inFlightSince = now - InFlightWindow;
+        var copies = _db.PrintLogs.AsNoTracking().Where(p => p.DocumentType == type && p.DocumentId == documentId);
+
+        // PRN-001: automatic KOT printing claims the document. Another terminal's automatic copy that printed, or is still in
+        // flight, wins; this terminal answers 409 and does not print.
+        if (autoPrint && await copies.AnyAsync(p => p.IsAutoPrint
+                && (p.Result == PrintResult.Printed || (p.Result == PrintResult.Reserved && p.CreatedAt >= inFlightSince)), cancellationToken))
+        {
+            return AppErrors.Duplicate("Another terminal has already printed this ticket automatically.");
+        }
+
+        // PRN-002: the original is the first copy with no printed (or in-flight) copy before it, so a failed first send does not
+        // make the copy that really reaches the kitchen a DUPLICATE.
+        var isOriginal = !await copies.AnyAsync(p => p.Result == PrintResult.Printed
+            || (p.Result == PrintResult.Reserved && p.CreatedAt >= inFlightSince), cancellationToken);
+
         var copy = await _allocator.NextCopyNumberAsync(type, documentId, cancellationToken);
-        var entry = new PrintLogEntry(type, documentId, copy, output, printerName, _currentUser.DeviceId, _currentUser.UserId, _clock.UtcNow, idempotencyKey);
+        var entry = new PrintLogEntry(type, documentId, copy, output, printerName, _currentUser.DeviceId, _currentUser.UserId, now, idempotencyKey, isOriginal, autoPrint);
         _db.PrintLogs.Add(entry);
         await _db.SaveChangesAsync(cancellationToken);
 
@@ -83,7 +105,7 @@ internal sealed class PrintLog
             Device = _currentUser.DeviceName,
         });
         Announce(entry);
-        return new ReservedCopy(PrintDocuments.WithCopy(built.Value, copy, entry.Id), entry);
+        return new ReservedCopy(PrintDocuments.WithCopy(built.Value, entry), entry);
     }
 
     // A copy reserved earlier (POST .../copies) rendered another way, e.g. a browser opening the KOT PDF for it: the
@@ -111,7 +133,7 @@ internal sealed class PrintLog
             return built.Error!;
         }
 
-        return new ReservedCopy(PrintDocuments.WithCopy(built.Value, entry.CopyNumber, entry.Id), entry);
+        return new ReservedCopy(PrintDocuments.WithCopy(built.Value, entry), entry);
     }
 
     public void Announce(PrintLogEntry entry)
@@ -162,6 +184,8 @@ internal sealed class PrintLog
                 .Join(_db.Bills.AsNoTracking(), p => p.BillId, b => b.Id, (p, b) => b.InvoiceNumber).FirstOrDefaultAsync(cancellationToken),
             PrintDocumentType.Kot => await _db.KitchenOrders.AsNoTracking().Where(k => k.Id == documentId)
                 .Select(k => k.TicketNumber).FirstOrDefaultAsync(cancellationToken),
+            PrintDocumentType.KotAmendment => await _db.KitchenVoidTickets.AsNoTracking().Where(v => v.Id == documentId)
+                .Select(v => v.SlipNumber).FirstOrDefaultAsync(cancellationToken),
             _ => null,
         };
 

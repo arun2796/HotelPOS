@@ -168,7 +168,7 @@ internal sealed class GstDataLoader
                join bi in _db.BillItems.AsNoTracking() on b.Id equals bi.BillId
                join oi in _db.OrderItems.AsNoTracking() on bi.OrderItemId equals oi.Id
                join mi in _db.MenuItems.AsNoTracking() on oi.MenuItemId equals mi.Id
-               select new ItemRow(b.Id, bi.TaxRatePercent, bi.LineSubtotal, bi.DiscountShare, bi.TaxAmount, bi.Quantity, mi.HsnSac))
+               select new ItemRow(b.Id, bi.TaxRatePercent, bi.LineSubtotal, bi.DiscountShare, bi.TaxAmount, bi.Quantity, bi.HsnSac ?? mi.HsnSac))
             .ToListAsync(cancellationToken);
 
     private static GstInvoice Build(BillRow bill, List<ItemRow> items, GstSettings settings, BusinessDayCalculator calendar, List<GstValidationRowDto> issues)
@@ -216,7 +216,7 @@ internal sealed class GstDataLoader
     private async Task<List<GstNote>> BuildNotesAsync(ReportWindow window, GstSettings settings, BusinessDayCalculator calendar, CancellationToken cancellationToken)
     {
         var refunds = await _db.Payments.AsNoTracking()
-            .Where(p => p.RefundOfPaymentId != null && p.PaidAt >= window.FromUtc && p.PaidAt < window.ToUtc)
+            .Where(p => p.RefundOfPaymentId != null && !p.IsReversal && p.PaidAt >= window.FromUtc && p.PaidAt < window.ToUtc)
             .OrderBy(p => p.PaidAt).ThenBy(p => p.Id)
             .Select(p => new { p.Id, p.BillId, p.Amount, p.PaidAt })
             .ToListAsync(cancellationToken);
@@ -225,7 +225,7 @@ internal sealed class GstDataLoader
             return new List<GstNote>();
         }
 
-        var allRefundIds = await _db.Payments.AsNoTracking().Where(p => p.RefundOfPaymentId != null).OrderBy(p => p.Id).Select(p => p.Id).ToListAsync(cancellationToken);
+        var allRefundIds = await _db.Payments.AsNoTracking().Where(p => p.RefundOfPaymentId != null && !p.IsReversal).OrderBy(p => p.Id).Select(p => p.Id).ToListAsync(cancellationToken);
         var noteNumber = allRefundIds.Select((id, index) => (id, number: index + 1)).ToDictionary(x => x.id, x => x.number);
         var billIds = refunds.Select(r => r.BillId).Distinct().ToList();
         var bills = _db.Bills.AsNoTracking().Where(b => billIds.Contains(b.Id));

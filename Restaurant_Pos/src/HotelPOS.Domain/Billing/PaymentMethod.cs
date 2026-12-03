@@ -1,4 +1,5 @@
 using HotelPOS.Contracts.Billing;
+using HotelPOS.Contracts.Enums;
 using HotelPOS.Domain.Common;
 
 namespace HotelPOS.Domain.Billing;
@@ -23,8 +24,13 @@ public sealed class PaymentMethod : BaseEntity
     public int SortOrder { get; private set; }
     public bool IsActive { get; private set; }
 
+    // Manual (cashier checks the phone or terminal) until a gateway exists (PAY-003).
+    public PaymentVerification Verification { get; private set; }
+
     // Only cash can be over-tendered; the difference is handed back as change.
     public bool IsCash => Code == PaymentMethodCodes.Cash;
+
+    public void SetVerification(PaymentVerification verification) => Verification = verification;
 
     public void Update(string name, string code, bool requiresReference, int sortOrder)
     {

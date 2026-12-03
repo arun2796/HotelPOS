@@ -97,6 +97,11 @@ internal sealed class UpdateMenuItemHandler : ICommandHandler<UpdateMenuItemComm
 
         item.SetModifierGroups(request.ModifierGroupIds);
         item.SetHsnSac(request.HsnSac);
+        if (request.RequiresPreparation is { } requiresPreparation)
+        {
+            item.SetRequiresPreparation(requiresPreparation);
+        }
+
         item.SetPackagingCharge(request.PackagingCharge);
         if (request.IsActive)
         {

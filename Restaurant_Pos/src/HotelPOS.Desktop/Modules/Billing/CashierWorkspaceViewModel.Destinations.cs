@@ -1,0 +1,389 @@
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using HotelPOS.Contracts.Billing;
+using HotelPOS.Contracts.Enums;
+using HotelPOS.Contracts.Orders;
+using HotelPOS.Contracts.Security;
+using HotelPOS.Desktop.Modules.Common;
+using HotelPOS.Desktop.Modules.Orders;
+using HotelPOS.Desktop.Services.Api;
+using HotelPOS.Desktop.Services.Auth;
+using HotelPOS.Desktop.Services.Navigation;
+using HotelPOS.Desktop.Services.Orders;
+using HotelPOS.Desktop.Services.Ui;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace HotelPOS.Desktop.Modules.Billing;
+
+public enum WorkspaceRowKind
+{
+    ActiveOrder,
+    HeldOrder,
+    Pickup,
+}
+
+/// <summary>One row of the Active orders, Held or Hand over list of the cashier workspace (BIL-011).</summary>
+public sealed class WorkspaceRowViewModel
+{
+    public WorkspaceRowViewModel(WorkspaceRowKind kind, string title, string subtitle, string detail, string badge, string actionLabel, bool canAct)
+    {
+        Kind = kind;
+        Title = title;
+        Subtitle = subtitle;
+        Detail = detail;
+        Badge = badge;
+        ActionLabel = actionLabel;
+        CanAct = canAct;
+    }
+
+    public WorkspaceRowKind Kind { get; }
+
+    public string Title { get; }
+
+    public string Subtitle { get; }
+
+    public string Detail { get; }
+
+    public string Badge { get; }
+
+    public string ActionLabel { get; }
+
+    public bool CanAct { get; }
+
+    public bool HasBadge => Badge.Length > 0;
+
+    public OrderSummaryDto? Order { get; init; }
+
+    public CounterTicketDto? Ticket { get; init; }
+}
+
+/// <summary>
+/// Phase 9 (BIL-009..012, PAY-004): the cashier workspace's extra destinations. Active orders (sent, no bill yet), Held orders (drafts kept
+/// on the server), Hand over (takeaway/delivery food that is Ready, Phase 8 handover command), a way to start a new order, and combining
+/// unpaid bills. Everything here calls existing commands or the read-only api/cashier/workspace query; no money rule lives here.
+/// </summary>
+public sealed partial class CashierWorkspaceViewModel
+{
+    private readonly HashSet<int> _marked = new();
+    private CashierWorkspaceDto? _extras;
+
+    public ObservableCollection<WorkspaceRowViewModel> Rows { get; } = new();
+
+    public bool IsRowFilter => Filter is QueueFilter.Active or QueueFilter.Held or QueueFilter.Pickups;
+
+    public bool ShowBillList => !IsRowFilter;
+
+    public bool ShowSort => !IsRowFilter && !IsPaidFilter;
+
+    public int MarkedCount => _marked.Count;
+
+    /// <summary>Two or more waiting bills are ticked: they can be combined into one.</summary>
+    public bool CanCombine => _marked.Count >= 2;
+
+    public string CombineText => $"Combine {_marked.Count} bills";
+
+    public bool CanOpenShift => Session?.User?.Roles.Contains(Roles.Cashier) == true;
+
+    private IAuthSession? Session => _services.GetService<IAuthSession>();
+
+    private bool CanTakePayment => Session?.User?.Roles.Any(r => r is Roles.Cashier or Roles.Manager or Roles.Admin) ?? true;
+
+    private bool CanHandover => Session?.User is not { } user || user.Permissions.Contains(Permissions.KitchenHandover);
+
+    // ---- destinations: new order, tables, closed bills and refunds, shift ----
+
+    [RelayCommand]
+    private Task NewTakeawayAsync() => _navigation.NavigateToAsync(ModuleRegistry.Takeaway);
+
+    [RelayCommand]
+    private Task OpenTablesAsync() => _navigation.NavigateToAsync(ModuleRegistry.Tables);
+
+    [RelayCommand]
+    private Task OpenClosedBillsAsync() => _navigation.NavigateToAsync(ModuleRegistry.ClosedBills);
+
+    [RelayCommand]
+    private Task OpenShiftAsync() => _navigation.NavigateToAsync(ModuleRegistry.CashierHome);
+
+    // ---- active / held / hand over lists ----
+
+    private async Task LoadExtrasAsync()
+    {
+        var api = _services.GetService<ICashierWorkspaceApi>();
+        if (api is null)
+        {
+            return;
+        }
+
+        var result = await api.GetAsync();
+        if (result.Success && result.Data is not null)
+        {
+            _extras = result.Data;
+        }
+        else if (IsRowFilter)
+        {
+            ErrorMessage = result.IsConnectionFailure ? "Connection unavailable." : result.Message;
+        }
+    }
+
+    private void RebuildRows()
+    {
+        var extras = _extras;
+        var rows = new List<WorkspaceRowViewModel>();
+        if (extras is not null)
+        {
+            var now = DateTime.UtcNow;
+            switch (Filter)
+            {
+                case QueueFilter.Active:
+                    rows.AddRange(extras.ActiveOrders.Where(MatchesOrder).Select(o => OrderRow(WorkspaceRowKind.ActiveOrder, o, now)));
+                    break;
+                case QueueFilter.Held:
+                    rows.AddRange(extras.HeldOrders.Where(MatchesOrder).Select(o => OrderRow(WorkspaceRowKind.HeldOrder, o, now)));
+                    break;
+                case QueueFilter.Pickups:
+                    rows.AddRange(extras.CounterTickets.Where(MatchesTicket).Select(t => PickupRow(t, now)));
+                    break;
+            }
+        }
+
+        Rows.Clear();
+        foreach (var row in rows)
+        {
+            Rows.Add(row);
+        }
+
+        UpdateExtraCounts();
+    }
+
+    private void UpdateExtraCounts()
+    {
+        Chips[5].Count = _extras?.ActiveOrders.Count;
+        Chips[6].Count = _extras?.HeldOrders.Count;
+        Chips[7].Count = _extras?.CounterTickets.Count;
+    }
+
+    private bool MatchesOrder(OrderSummaryDto order)
+    {
+        if (ChannelFilter is { } channel && order.OrderType != channel)
+        {
+            return false;
+        }
+
+        var search = SearchText.Trim().TrimStart('#');
+        return search.Length == 0
+            || order.OrderNumber.ToString(System.Globalization.CultureInfo.InvariantCulture).Contains(search, StringComparison.OrdinalIgnoreCase)
+            || order.TableCode.Contains(search, StringComparison.OrdinalIgnoreCase)
+            || order.WaiterName.Contains(search, StringComparison.OrdinalIgnoreCase)
+            || (order.CustomerName?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false);
+    }
+
+    private bool MatchesTicket(CounterTicketDto ticket)
+    {
+        if (ChannelFilter is { } channel && ticket.OrderType != channel)
+        {
+            return false;
+        }
+
+        var search = SearchText.Trim().TrimStart('#');
+        return search.Length == 0
+            || ticket.OrderNumber.ToString(System.Globalization.CultureInfo.InvariantCulture).Contains(search, StringComparison.OrdinalIgnoreCase)
+            || ticket.TicketNumber.Contains(search, StringComparison.OrdinalIgnoreCase)
+            || (ticket.CustomerName?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false)
+            || (ticket.CustomerPhone?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false);
+    }
+
+    private static string ChannelName(OrderType type) => type switch
+    {
+        OrderType.Takeaway => "Takeaway",
+        OrderType.Delivery => "Delivery",
+        _ => "Dine-in",
+    };
+
+    private static WorkspaceRowViewModel OrderRow(WorkspaceRowKind kind, OrderSummaryDto order, DateTime now)
+    {
+        var place = order.TableId is null ? ChannelName(order.OrderType) : order.SeatingLabel ?? order.TableCode;
+        var who = string.IsNullOrWhiteSpace(order.CustomerName) ? order.WaiterName : $"{order.CustomerName} · {order.WaiterName}";
+        var since = order.SubmittedAtUtc ?? order.CreatedAtUtc;
+        var items = order.ItemCount == 1 ? "1 item" : $"{order.ItemCount} items";
+        return new WorkspaceRowViewModel(
+            kind,
+            $"{place} · #{order.OrderNumber}",
+            $"{who} · {items}",
+            $"{Money.Format(order.ApproxTotal)} · {ActiveOrderQueries.Elapsed(since, now)}",
+            kind == WorkspaceRowKind.HeldOrder ? "Held" : order.Status.ToString(),
+            kind == WorkspaceRowKind.HeldOrder ? "Resume" : order.TableId is null ? "Bill" : "Open",
+            canAct: true)
+        {
+            Order = order,
+        };
+    }
+
+    private WorkspaceRowViewModel PickupRow(CounterTicketDto ticket, DateTime now)
+    {
+        var customer = string.IsNullOrWhiteSpace(ticket.CustomerName) ? string.Empty : $"{ticket.CustomerName} · ";
+        var ready = ticket.ReadyAtUtc is { } at ? $"ready {ActiveOrderQueries.Elapsed(at, now)}" : "ready";
+        return new WorkspaceRowViewModel(
+            WorkspaceRowKind.Pickup,
+            $"{ticket.TicketNumber} · {ChannelName(ticket.OrderType)} · #{ticket.OrderNumber}",
+            ticket.ItemSummary,
+            $"{customer}{ready}",
+            ticket.IsPaid ? "Paid" : "Payment pending",
+            "Hand over",
+            canAct: CanHandover)
+        {
+            Ticket = ticket,
+        };
+    }
+
+    [RelayCommand]
+    private async Task RunRowActionAsync(WorkspaceRowViewModel? row)
+    {
+        if (row is null || !row.CanAct)
+        {
+            return;
+        }
+
+        switch (row.Kind)
+        {
+            case WorkspaceRowKind.HeldOrder when row.Order is { } held:
+                await _navigation.NavigateToPageAsync<OrderBuilderViewModel>(new OrderBuilderContext(
+                    held.TableId,
+                    held.TableCode,
+                    OrderBuilderMode.EditDraft,
+                    held.GuestCount,
+                    held.Id,
+                    held.OrderNumber,
+                    held.OrderType));
+                break;
+            case WorkspaceRowKind.ActiveOrder when row.Order is { TableId: { } tableId }:
+                await _navigation.NavigateToAsync(ModuleRegistry.Tables, tableId);
+                break;
+            case WorkspaceRowKind.ActiveOrder when row.Order is { } order:
+                // Takeaway or delivery: the next step is its bill (requested first when it has not been yet).
+                var orders = _services.GetService<IOrdersApi>();
+                if (orders is not null)
+                {
+                    ErrorMessage = await TablelessOrders.OpenAsync(order, _navigation, orders, _billingApi, CanTakePayment);
+                }
+
+                break;
+            case WorkspaceRowKind.Pickup when row.Ticket is { } ticket:
+                await HandOverAsync(ticket);
+                break;
+        }
+    }
+
+    // KIT-004 / BD-05: the Phase 8 counter handover command (kitchen.handover). The server decides whether the ticket may leave.
+    private async Task HandOverAsync(CounterTicketDto ticket)
+    {
+        var kitchen = _services.GetService<IKitchenApi>();
+        var dialogs = _services.GetService<IDialogService>();
+        if (kitchen is null || dialogs is null)
+        {
+            return;
+        }
+
+        var unpaid = ticket.IsPaid ? string.Empty : " Its bill is not paid yet.";
+        var who = await dialogs.PromptAsync("Hand over", $"Hand over {ticket.TicketNumber} at the counter.{unpaid} Collected by (optional):", "Hand over");
+        if (who is null)
+        {
+            return;
+        }
+
+        var result = await kitchen.HandoverAsync(ticket.TicketId, string.IsNullOrWhiteSpace(who) ? null : who.Trim());
+        if (!result.Success)
+        {
+            _notifications.Error(ApiFailures.Describe(result), result.CorrelationId);
+        }
+        else
+        {
+            _notifications.Success($"{ticket.TicketNumber} handed over.");
+        }
+
+        await RefreshAsync();
+    }
+
+    // ---- BIL-012: combine unpaid bills ----
+
+    private void WireMark(BillQueueItemViewModel item)
+    {
+        if (item.CanMark && _marked.Contains(item.Id))
+        {
+            item.IsMarked = true;
+        }
+
+        item.PropertyChanged += OnMarkChanged;
+    }
+
+    private void OnMarkChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(BillQueueItemViewModel.IsMarked) || sender is not BillQueueItemViewModel item)
+        {
+            return;
+        }
+
+        if (item.IsMarked)
+        {
+            _marked.Add(item.Id);
+        }
+        else
+        {
+            _marked.Remove(item.Id);
+        }
+
+        NotifyMarks();
+    }
+
+    private void PruneMarks()
+    {
+        _marked.RemoveWhere(id => !_pending.Any(b => b.Id == id && b.CanMark));
+        NotifyMarks();
+    }
+
+    private void NotifyMarks()
+    {
+        OnPropertyChanged(nameof(MarkedCount));
+        OnPropertyChanged(nameof(CanCombine));
+        OnPropertyChanged(nameof(CombineText));
+    }
+
+    [RelayCommand]
+    private async Task CombineAsync()
+    {
+        var ids = _pending.Where(b => b.IsMarked && b.CanMark).OrderBy(b => b.Bill.RequestedAtUtc).Select(b => b.Id).ToList();
+        if (ids.Count < 2)
+        {
+            return;
+        }
+
+        var dialogs = _services.GetService<IDialogService>();
+        if (dialogs is not null && !await dialogs.ConfirmAsync(
+                "Combine bills",
+                $"Combine {ids.Count} waiting bills into one? Each bill is taken back, the orders are merged and one new bill is requested for the total.",
+                "Combine"))
+        {
+            return;
+        }
+
+        // Nothing stays open (and claimed) while the bills are taken back.
+        await SelectAsync(null);
+        var result = await _billingApi.CombineAsync(ids);
+        if (!result.Success)
+        {
+            _notifications.Error(ApiFailures.Describe(result), result.CorrelationId);
+            await RefreshAsync();
+            return;
+        }
+
+        _marked.Clear();
+        NotifyMarks();
+        _notifications.Success("Bills combined.");
+        await RefreshAsync();
+        if (result.Data is { } combined)
+        {
+            await SelectAsync(_pending.FirstOrDefault(b => b.Id == combined.Id), combined.Id);
+        }
+    }
+}

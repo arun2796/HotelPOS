@@ -73,6 +73,7 @@ internal sealed class MenuItemConfiguration : IEntityTypeConfiguration<MenuItem>
         builder.Property(i => i.ImagePath).HasMaxLength(200);
         builder.Property(i => i.ManuallyUnavailable).HasDefaultValue(false);
         builder.Property(i => i.HsnSac).HasMaxLength(GstLimits.HsnMaxLength);
+        builder.Property(i => i.RequiresPreparation).HasDefaultValue(true);
         builder.Property(i => i.RowVersion).IsRowVersion();
 
         builder.HasIndex(i => new { i.CategoryId, i.Name }).IsUnique();

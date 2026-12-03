@@ -89,10 +89,19 @@ public sealed class DbSeeder
         new Setting(SettingKeys.CashVarianceApprovalLimit, "100", SettingDataType.Decimal, "A shift whose counted cash differs from the expected cash by more than this needs a manager's approval to close.", true),
         new Setting(SettingKeys.CashPayOutApprovalLimit, "1000", SettingDataType.Decimal, "Pay-outs and till vouchers above this amount need a manager's approval.", true),
         new Setting(SettingKeys.CashBlindCount, "false", SettingDataType.Bool, "Cashiers count the drawer before they see the expected cash (blind count).", true),
+        new Setting(SettingKeys.CashSharedDrawer, "false", SettingDataType.Bool, "One drawer shared by whoever is signed in on the terminal. Off (default): cash and every other payment belong to the shift of the cashier who took it.", true),
+        new Setting(SettingKeys.CashRequireShiftForNonCash, "true", SettingDataType.Bool, "UPI, card and other payments also need an open shift of the cashier taking them (a manager may record one without a shift, audited).", true),
+        new Setting(SettingKeys.CashAttributionCutoverUtc, string.Empty, SettingDataType.String, "System: payments recorded after this UTC instant carry their shift id; earlier non-cash payments are matched to a shift by terminal and time.", false),
+        new Setting(SettingKeys.BillingInvoiceResetPeriod, "Calendar", SettingDataType.String, "When the invoice counter restarts under the Yearly policy: Calendar (January) or FinancialYear (April). Confirm with the accountant.", true),
+        new Setting(SettingKeys.BusinessTimeZoneId, "Asia/Kolkata", SettingDataType.String, "Time zone of the business day and of invoice numbers (IANA or Windows id). Empty or unknown falls back to the server's zone.", true),
         new Setting(SettingKeys.FloorReleaseChairsOn, "Departure", SettingDataType.String, "When a group's chairs are released: Departure (after the guests leave, default) or Payment (as soon as the bill is paid).", true),
         new Setting(SettingKeys.FloorPaidSeatedReleaseMinutes, "15", SettingDataType.Int, "Minutes after payment when a group still marked as seated is released automatically (Departure mode).", true),
         new Setting(SettingKeys.FloorCleaningRequired, "false", SettingDataType.Bool, "Chairs go to Cleaning after the guests leave and stay blocked until someone marks them clean.", true),
         new Setting(SettingKeys.FloorDraftHoldMinutes, "20", SettingDataType.Int, "Minutes an unsent order may hold its chairs and bill letter before they are released.", true),
+        new Setting(SettingKeys.KitchenDelayMinutes, "15", SettingDataType.Int, "A kitchen ticket still New or Preparing after this many minutes is flagged delayed.", true),
+        new Setting(SettingKeys.KitchenPickupReminderMinutes, "5", SettingDataType.Int, "Ready food nobody has collected after this many minutes re-pings the waiter and the managers (0 = off).", true),
+        new Setting(SettingKeys.KitchenAllowCounterHandover, "true", SettingDataType.Bool, "A cashier or manager may hand over ready takeaway or delivery food at the counter.", true),
+        new Setting(SettingKeys.KitchenRecallNeedsApproval, "false", SettingDataType.Bool, "Recalling a Ready ticket to the stove needs a manager approval (a reason is always required).", true),
     };
 
     // Current Indian notes and coins; an admin can add, relabel or deactivate them in Billing setup.
@@ -172,7 +181,7 @@ public sealed class DbSeeder
         {
             if (role.Name == Roles.Admin)
             {
-                var stale = role.Permissions.Where(p => p.Permission == Permissions.KitchenOperate).ToList();
+                var stale = role.Permissions.Where(p => Permissions.NotForAdmin.Contains(p.Permission)).ToList();
                 if (stale.Count > 0)
                 {
                     _db.RolePermissions.RemoveRange(stale);
@@ -187,11 +196,31 @@ public sealed class DbSeeder
             }
         }
 
+        // Phase 8: kitchen.handover / kitchen.recall are new. A database that has never seen one of them (no role holds it) gets the
+        // defaults once; after that an admin's removals stand (the grant never repeats while any role still holds the permission).
+        foreach (var permission in new[] { Permissions.KitchenHandover, Permissions.KitchenRecall })
+        {
+            if (await _db.RolePermissions.AnyAsync(rp => rp.Permission == permission, cancellationToken))
+            {
+                continue;
+            }
+
+            var holders = RoleNames.Where(r => RolePermissionMap.For(new[] { r }).Contains(permission)).ToList();
+            var targets = await _db.Roles.Where(r => holders.Contains(r.Name)).Select(r => r.Id).ToListAsync(cancellationToken);
+            foreach (var roleId in targets)
+            {
+                _db.RolePermissions.Add(new RolePermission(roleId, permission));
+                updated = true;
+            }
+        }
+
         if (updated)
         {
             await _db.SaveChangesAsync(cancellationToken);
         }
     }
+
+    private static readonly string[] RoleNames = { Roles.Admin, Roles.Manager, Roles.Waiter, Roles.Kitchen, Roles.Cashier };
 
     private async Task SeedAdminAsync(SeedOptions options, CancellationToken cancellationToken)
     {
@@ -223,7 +252,10 @@ public sealed class DbSeeder
         var existing = await _db.Settings.Select(s => s.Key).ToListAsync(cancellationToken);
         foreach (var setting in DefaultSettings().Where(s => !existing.Contains(s.Key)))
         {
-            _db.Settings.Add(setting);
+            // The first start with Phase 10 fixes the cut-over: payments from now on carry their shift id (BD-06/07, SHF-003).
+            _db.Settings.Add(setting.Key == SettingKeys.CashAttributionCutoverUtc
+                ? new Setting(setting.Key, DateTime.UtcNow.ToString("O", System.Globalization.CultureInfo.InvariantCulture), setting.DataType, setting.Description, setting.IsPublic)
+                : setting);
         }
 
         await _db.SaveChangesAsync(cancellationToken);

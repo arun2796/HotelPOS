@@ -1141,7 +1141,8 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
                 _drafts.TryDelete(CurrentDraftKey, resolvedKey);
                 var order = outcome.Data!;
                 _notifications.Success(submit
-                    ? order.ParentOrderId is not null ? $"Order #{order.OrderNumber} ({OrderWorkspace.SupplementalLabel(ExistingOrder)}) sent to the kitchen."
+                    ? order.Status == OrderStatus.Served && !IsAppendMode ? $"Order #{order.OrderNumber} recorded - nothing needs the kitchen, so it is ready to bill."
+                    : order.ParentOrderId is not null ? $"Order #{order.OrderNumber} ({OrderWorkspace.SupplementalLabel(ExistingOrder)}) sent to the kitchen."
                     : IsAppendMode ? $"Added items sent for order #{order.OrderNumber}." : $"Order #{order.OrderNumber} sent to the kitchen."
                     : $"Draft saved as order #{order.OrderNumber}.");
                 if (submit && BillOnSend)
@@ -1608,7 +1609,9 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
             source = menu.Items
                 .Where(i => i.Name.Contains(query, StringComparison.OrdinalIgnoreCase)
                     || (i.Code?.Contains(query, StringComparison.OrdinalIgnoreCase) ?? false))
-                .OrderBy(i => i.SortOrder);
+                // Short code first (Phase 7 WT3): exact code, then code prefix, then menu order.
+                .OrderBy(i => string.Equals(i.Code, query, StringComparison.OrdinalIgnoreCase) ? 0 : (i.Code?.StartsWith(query, StringComparison.OrdinalIgnoreCase) ?? false) ? 1 : 2)
+                .ThenBy(i => i.SortOrder);
         }
         else if (SelectedCategory is null)
         {

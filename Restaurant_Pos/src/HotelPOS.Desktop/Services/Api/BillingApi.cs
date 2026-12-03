@@ -1,6 +1,7 @@
 using System.Globalization;
 using HotelPOS.Contracts.Auth;
 using HotelPOS.Contracts.Billing;
+using HotelPOS.Contracts.Enums;
 
 namespace HotelPOS.Desktop.Services.Api;
 
@@ -36,6 +37,12 @@ public interface IBillingApi
     Task<ApiResult<BillDetailDto>> VoidAsync(int id, VoidBillRequest request, CancellationToken cancellationToken = default);
 
     Task<ApiResult<BillDetailDto>> RefundAsync(int id, RefundRequest request, Guid idempotencyKey, CancellationToken cancellationToken = default);
+
+    // PAY-004: how the receipt of a payment ended (Printed or Failed).
+    Task<ApiResult<BillDetailDto>> RecordReceiptPrintAsync(int paymentId, ReceiptPrintStatus status, CancellationToken cancellationToken = default);
+
+    // BIL-012: one bill for several orders that have an unpaid bill; the first id is the target.
+    Task<ApiResult<BillDetailDto>> CombineAsync(IReadOnlyList<int> billIds, CancellationToken cancellationToken = default);
 
     Task<ApiResult<List<DiscountDto>>> GetDiscountsAsync(bool includeInactive, CancellationToken cancellationToken = default);
 
@@ -112,6 +119,12 @@ public sealed class BillingApi : IBillingApi
 
     public Task<ApiResult<BillDetailDto>> RefundAsync(int id, RefundRequest request, Guid idempotencyKey, CancellationToken cancellationToken = default) =>
         _api.PostAsync<BillDetailDto>($"api/billing/{id}/refunds", request, cancellationToken, new ApiRequestOptions { IdempotencyKey = idempotencyKey });
+
+    public Task<ApiResult<BillDetailDto>> RecordReceiptPrintAsync(int paymentId, ReceiptPrintStatus status, CancellationToken cancellationToken = default) =>
+        _api.PostAsync<BillDetailDto>($"api/billing/payments/{paymentId}/receipt-print", new RecordReceiptPrintRequest { Status = status }, cancellationToken);
+
+    public Task<ApiResult<BillDetailDto>> CombineAsync(IReadOnlyList<int> billIds, CancellationToken cancellationToken = default) =>
+        _api.PostAsync<BillDetailDto>("api/billing/combine", new CombineBillsRequest { BillIds = billIds }, cancellationToken);
 
     public Task<ApiResult<List<DiscountDto>>> GetDiscountsAsync(bool includeInactive, CancellationToken cancellationToken = default) =>
         _api.GetAsync<List<DiscountDto>>($"api/discounts?includeInactive={(includeInactive ? "true" : "false")}", cancellationToken);

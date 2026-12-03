@@ -11,6 +11,7 @@ internal static class SettingRules
     private static readonly string[] ResetPolicies = { "Never", "Yearly", "Monthly" };
     private static readonly string[] TaxSplits = { "SINGLE", "CGST_SGST" };
     private static readonly string[] ReleaseModes = { "Departure", "Payment" };
+    private static readonly string[] InvoicePeriods = { "Calendar", "FinancialYear" };
 
     public static string? Check(string key, string value)
     {
@@ -36,6 +37,9 @@ internal static class SettingRules
             SettingKeys.FloorReleaseChairsOn => ReleaseModes.Contains(v, StringComparer.OrdinalIgnoreCase) ? null : "Choose Departure or Payment.",
             SettingKeys.FloorPaidSeatedReleaseMinutes => Range(v, 1, 1440, "Minutes before a paid group is released"),
             SettingKeys.FloorDraftHoldMinutes => Range(v, 1, 1440, "Minutes an unsent order holds its chairs"),
+            SettingKeys.BillingInvoiceResetPeriod => InvoicePeriods.Contains(v, StringComparer.OrdinalIgnoreCase) ? null : "Choose Calendar or FinancialYear.",
+            SettingKeys.BusinessTimeZoneId => v.Length > 0 && !HotelPOS.Domain.Common.BusinessTimeZone.TryFind(v, out _) ? "That time zone is not known on this server." : null,
+            SettingKeys.CashAttributionCutoverUtc => v.Length > 0 && !DateTime.TryParse(v, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out _) ? "Enter a UTC date and time (ISO 8601)." : null,
             SettingKeys.ReceiptFooter => v.Length > 300 ? "The receipt footer can have at most 300 characters." : null,
             _ => null,
         };

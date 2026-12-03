@@ -121,9 +121,17 @@ internal sealed class OrderStock
 
 
     // Dishes that were with the kitchen and were cancelled: the portions go back.
-    public async Task RestoreAsync(IEnumerable<OrderItem> items, CancellationToken cancellationToken, int? orderId = null, string? remarks = null)
+    public Task RestoreAsync(IEnumerable<OrderItem> items, CancellationToken cancellationToken, int? orderId = null, string? remarks = null) =>
+        RestoreQuantitiesAsync(Quantities(items), cancellationToken, orderId, remarks);
+
+    // ORD-007: part of a line goes back (Idli x4 reduced to x3 before the kitchen started: one portion returns).
+    public Task RestorePartAsync(OrderItem item, int quantity, CancellationToken cancellationToken, int? orderId = null, string? remarks = null) =>
+        item.IsShareLine || quantity <= 0
+            ? Task.CompletedTask
+            : RestoreQuantitiesAsync(new Dictionary<int, int> { [item.MenuItemId] = quantity }, cancellationToken, orderId, remarks);
+
+    private async Task RestoreQuantitiesAsync(Dictionary<int, int> wanted, CancellationToken cancellationToken, int? orderId, string? remarks)
     {
-        var wanted = Quantities(items);
         var changed = false;
         foreach (var (id, quantity) in wanted)
         {

@@ -107,6 +107,9 @@ public static class AuditActions
     public const string KitchenTicketReady = "KitchenTicket.Ready";
     public const string KitchenTicketCompleted = "KitchenTicket.Completed";
     public const string KitchenTicketRecalled = "KitchenTicket.Recalled";
+    public const string KitchenTicketHandedOver = "KitchenTicket.HandedOver";
+    public const string KitchenTicketUncollected = "KitchenTicket.Uncollected";
+    public const string OrderItemAmended = "Order.ItemAmended";
 
     public const string BillRequested = "Bill.Requested";
     public const string BillClaimed = "Bill.Claimed";
@@ -122,6 +125,8 @@ public static class AuditActions
     public const string BillVoided = "Bill.Voided";
     public const string PaymentReceived = "Payment.Received";
     public const string PaymentRefunded = "Payment.Refunded";
+    public const string PaymentReversed = "Payment.Reversed";
+    public const string BillItemDiscounted = "Bill.ItemDiscounted";
     public const string ApprovalRejected = "Approval.Rejected";
 
     public const string PrintReprint = "Print.Reprint";

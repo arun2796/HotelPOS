@@ -309,6 +309,7 @@
             <TextBox Text="{Binding SortOrder, UpdateSourceTrigger=PropertyChanged}" MaxLength="4" Margin="0,0,0,12" />
 
             <CheckBox Content="Available (untick when sold out)" IsChecked="{Binding IsAvailable}" Margin="0,0,0,6" />
+            <CheckBox Content="Needs the kitchen (untick for bottled water, packed items)" IsChecked="{Binding RequiresPreparation}" Margin="0,0,0,6" />
             <CheckBox Content="Active (on the menu)" IsChecked="{Binding IsActive}" Margin="0,0,0,14"
                       Visibility="{Binding IsNew, Converter={StaticResource InverseBoolToVisibility}}" />
 
