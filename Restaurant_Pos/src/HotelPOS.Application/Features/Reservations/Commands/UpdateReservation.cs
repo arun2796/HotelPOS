@@ -164,6 +164,12 @@ internal sealed class UpdateReservationHandler : ICommandHandler<UpdateReservati
                 ? AppErrors.NotFound("Reservation", id)
                 : AppErrors.Concurrency("reservation", ReservationMapping.ToDto(reservation, table.Code, table.Section?.Name ?? string.Empty));
         }
+        catch (Exception ex) when (ReservationChairRows.IsDeadlock(ex))
+        {
+            // Lost a booking race as a database deadlock: answered like a lost race (see CreateReservation).
+            _db.ChangeTracker.Clear();
+            return AppErrors.Duplicate($"Table {table.Code} is already booked during this time slot.");
+        }
 
         _audit.Add(AuditActions.ReservationUpdated, nameof(Reservation), reservation.Id.ToString(), oldValues,
             new { reservation.TableId, reservation.CustomerName, reservation.CustomerPhone, reservation.PartySize, reservation.StartTimeUtc, reservation.EndTimeUtc, reservation.Notes });

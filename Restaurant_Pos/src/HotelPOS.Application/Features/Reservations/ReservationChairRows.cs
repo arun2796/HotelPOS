@@ -17,6 +17,23 @@ internal static class ReservationChairRows
     public static bool IsExclusionViolation(DbUpdateException ex) =>
         ex.InnerException?.Message.Contains(ExclusionConstraint, StringComparison.OrdinalIgnoreCase) == true;
 
+    // Two bookings of the same chair racing can also lose as a PostgreSQL deadlock (40P01, "deadlock detected") instead of an exclusion
+    // violation; the database has already rolled the loser back, and the caller treats it exactly like a lost booking race. Found by the
+    // Phase 19 full-suite run (ReservationIntegrityTests.ConcurrentBookingsSameChair_OneWins). Matched by message: the Application project
+    // has no Npgsql reference, and the wrapper type depends on whether retries are enabled.
+    public static bool IsDeadlock(Exception ex)
+    {
+        for (var e = ex; e is not null; e = e.InnerException)
+        {
+            if (e.Message.Contains("deadlock detected", StringComparison.OrdinalIgnoreCase) || e.Message.Contains("40P01", StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     // The party must fit what it asks for: the chairs picked, or (no chairs picked) the whole table.
     public static AppError? CapacityError(Table table, int partySize, IReadOnlyCollection<int> chairNumbers)
     {

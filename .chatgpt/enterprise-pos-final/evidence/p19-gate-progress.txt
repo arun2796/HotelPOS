@@ -1,0 +1,6 @@
+Domain done: Passed!  - Failed:     0, Passed:   812, Skipped:     0, Total:   812, Duration: 7 s - HotelPOS.Domain.Tests.dll (net10.0)
+Application done: Failed!  - Failed:     1, Passed:   561, Skipped:     0, Total:   562, Duration: 13 m 44 s - HotelPOS.Application.Tests.dll (net10.0)
+Api done: Passed!  - Failed:     0, Passed:   316, Skipped:     0, Total:   316, Duration: 2 m 18 s - HotelPOS.Api.Tests.dll (net10.0)
+Client done: Passed!  - Failed:     0, Passed:   480, Skipped:     0, Total:   480, Duration: 4 m 49 s - HotelPOS.Client.Tests.dll (net10.0)
+Desktop done: Passed!  - Failed:     0, Passed:   709, Skipped:     2, Total:   711, Duration: 4 m 2 s - HotelPOS.Desktop.Tests.dll (net10.0)
+ALLDONE
