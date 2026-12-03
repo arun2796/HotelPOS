@@ -153,7 +153,6 @@ else
     private int? _busyTicket;
     private TimeSpan _clockOffset;
     private readonly List<IDisposable> _subscriptions = new();
-    private CancellationTokenSource? _debounce;
     private System.Threading.Timer? _clock;
     private string? _search;
     private bool _delayedOnly;
@@ -330,11 +329,13 @@ else
         _lateBaselined = true;
     }
 
+    // Phase 17 (RT-004): single-flight reload with a trailing run, 250 ms coalescing (RefreshCoordinator).
+    private RefreshCoordinator? _liveRefresh;
+
     private void ScheduleRefresh()
     {
-        _debounce?.Cancel();
-        var cts = _debounce = new CancellationTokenSource();
-        _ = Task.Delay(250, cts.Token).ContinueWith(t => { if (!t.IsCanceled) { _ = InvokeAsync(RefreshAsync); } }, TaskScheduler.Default);
+        _liveRefresh ??= new RefreshCoordinator(() => InvokeAsync(RefreshAsync));
+        _ = _liveRefresh.Request();
     }
 
     private async Task ActAsync((KitchenTicketDto Ticket, string Action) request)
@@ -426,7 +427,7 @@ else
     public void Dispose()
     {
         Realtime.Reconnected -= RefreshAsync;
-        _debounce?.Cancel();
+        _liveRefresh?.Dispose();
         _clock?.Dispose();
         foreach (var subscription in _subscriptions)
         {

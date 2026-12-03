@@ -602,20 +602,20 @@ else
         _subscriptions.Add(Realtime.Subscribe<StockChangedEvent>(HubEvents.StockChanged, change =>
         {
             if (!Api.ApplyStock(change)) { Api.InvalidateMenu(); }
-            _ = InvokeAsync(LoadAsync);
+            _ = RequestLive(menu: true);
         }));
         _subscriptions.Add(Realtime.Subscribe<MenuChangedEvent>(HubEvents.MenuChanged, changed =>
         {
             if (Api.CachedMenuVersion == changed.MenuVersion) { return; }
             Api.InvalidateMenu();
-            _ = InvokeAsync(LoadAsync);
+            _ = RequestLive(menu: true);
         }));
         foreach (var ev in new[] { HubEvents.ChairStatusChanged, HubEvents.OrderUpdated, HubEvents.TableJoined, HubEvents.TableGroupChanged, HubEvents.ReservationChanged })
         {
-            _subscriptions.Add(Realtime.Subscribe<System.Text.Json.JsonElement>(ev, payload => { _ = InvokeAsync(RefreshTableContextAsync); }));
+            _subscriptions.Add(Realtime.Subscribe<System.Text.Json.JsonElement>(ev, payload => { _ = RequestLive(menu: false); }));
         }
 
-        Realtime.Reconnected += RefreshTableContextAsync;
+        Realtime.Reconnected += OnResyncAsync;
 
         await Favourites.LoadAsync();
         if (await Api.GetFrequentItemsAsync() is { Success: true, Data: { } frequent })
@@ -738,6 +738,40 @@ else
     }
 
     private Task RefreshTableContextAsync() => RefreshTableContextAsync(applyQueryChairs: false);
+
+    // Phase 17 (RT-004/RT-007): events and reconnects share one coalesced, single-flight reload (no overlapping loads,
+    // no repeated chair toasts); a reconnect also re-reads the menu and stock. The cart is never touched.
+    private RefreshCoordinator? _liveRefresh;
+    private volatile bool _liveMenu;
+
+    private Task RequestLive(bool menu)
+    {
+        if (menu)
+        {
+            _liveMenu = true;
+        }
+
+        _liveRefresh ??= new RefreshCoordinator(() => InvokeAsync(RunLiveAsync));
+        return _liveRefresh.Request();
+    }
+
+    private async Task RunLiveAsync()
+    {
+        var menu = _liveMenu;
+        _liveMenu = false;
+        if (menu)
+        {
+            await LoadAsync();
+        }
+
+        await RefreshTableContextAsync();
+    }
+
+    private Task OnResyncAsync()
+    {
+        Api.InvalidateMenu();
+        return RequestLive(menu: true);
+    }
 
     private async Task RefreshTableContextAsync(bool applyQueryChairs)
     {
@@ -1709,7 +1743,8 @@ else
 
     public void Dispose()
     {
-        Realtime.Reconnected -= RefreshTableContextAsync;
+        Realtime.Reconnected -= OnResyncAsync;
+        _liveRefresh?.Dispose();
         foreach (var sub in _subscriptions)
         {
             sub.Dispose();

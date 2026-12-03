@@ -331,7 +331,6 @@ else
     private string? _error;
     private bool _pick;
     private readonly List<IDisposable> _subscriptions = new();
-    private CancellationTokenSource? _debounce;
 
     private List<HotelPOS.Contracts.Floor.MyTableDto> MyTablesList =>
         _myTablesOverview?.Tables.ToList() ?? BuildFallbackTables();
@@ -492,11 +491,13 @@ else
     }
 
     // Several events arrive for one change; one refresh a quarter second later is enough.
+    // Phase 17 (RT-004): single-flight reload with a trailing run, 250 ms coalescing (RefreshCoordinator).
+    private RefreshCoordinator? _liveRefresh;
+
     private void ScheduleRefresh()
     {
-        _debounce?.Cancel();
-        var cts = _debounce = new CancellationTokenSource();
-        _ = Task.Delay(250, cts.Token).ContinueWith(t => { if (!t.IsCanceled) { _ = InvokeAsync(RefreshAsync); } }, TaskScheduler.Default);
+        _liveRefresh ??= new RefreshCoordinator(() => InvokeAsync(RefreshAsync));
+        _ = _liveRefresh.Request();
     }
 
     private void OnNotificationsChanged() => _ = InvokeAsync(StateHasChanged);
@@ -516,7 +517,7 @@ else
     {
         Notifications.Changed -= OnNotificationsChanged;
         Realtime.Reconnected -= RefreshAsync;
-        _debounce?.Cancel();
+        _liveRefresh?.Dispose();
         foreach (var subscription in _subscriptions)
         {
             subscription.Dispose();

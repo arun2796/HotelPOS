@@ -231,8 +231,8 @@ else
     private TimeSpan _clockOffset;
     private HashSet<int> _draftTables = new();
     private readonly List<IDisposable> _subscriptions = new();
-    private CancellationTokenSource? _debounce;
     private Timer? _tick;
+    private int _safetyTicks;
 
     private IEnumerable<TableMapSectionDto> Sections => (_map?.Sections ?? Array.Empty<TableMapSectionDto>()).Where(s => s.IsActive).OrderBy(s => s.SortOrder);
     private IEnumerable<TableMapSectionDto> VisibleSections => Sections.Where(s => _sectionId is null || s.Id == _sectionId);
@@ -277,7 +277,14 @@ else
         _mode = await Layouts.GetViewModeAsync() ?? (await IsNarrowAsync() ? FloorLayoutApi.ListMode : FloorLayoutApi.MapMode);
 
         Realtime.Reconnected += RefreshAsync;
-        _tick = new Timer(_ => _ = InvokeAsync(StateHasChanged), null, TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30));
+        // RT-003/RT-005: besides the elapsed-time repaint, a safety reload every 60 s while the hub is up and every 15 s
+        // while it is down (HTTP may still answer), to repair what a lost event left behind.
+        _tick = new Timer(_ =>
+        {
+            _ = InvokeAsync(StateHasChanged);
+            _safetyTicks++;
+            if (Realtime.Status != WebConnectionStatus.Connected || _safetyTicks % 4 == 0) { ScheduleRefresh(); }
+        }, null, TimeSpan.FromSeconds(15), TimeSpan.FromSeconds(15));
         await RefreshAsync();
     }
 
@@ -396,11 +403,13 @@ else
     }
 
     // Several events arrive for one change; one refresh a quarter second later is enough.
+    // Phase 17 (RT-004): single-flight reload with a trailing run, 250 ms coalescing (RefreshCoordinator).
+    private RefreshCoordinator? _liveRefresh;
+
     private void ScheduleRefresh()
     {
-        _debounce?.Cancel();
-        var cts = _debounce = new CancellationTokenSource();
-        _ = Task.Delay(250, cts.Token).ContinueWith(t => { if (!t.IsCanceled) { _ = InvokeAsync(RefreshAsync); } }, TaskScheduler.Default);
+        _liveRefresh ??= new RefreshCoordinator(() => InvokeAsync(RefreshAsync));
+        _ = _liveRefresh.Request();
     }
 
     private void Open(TableDto table) => Navigation.NavigateTo($"tables/{table.Id}");
@@ -419,7 +428,7 @@ else
     public void Dispose()
     {
         Realtime.Reconnected -= RefreshAsync;
-        _debounce?.Cancel();
+        _liveRefresh?.Dispose();
         _tick?.Dispose();
         foreach (var subscription in _subscriptions)
         {
