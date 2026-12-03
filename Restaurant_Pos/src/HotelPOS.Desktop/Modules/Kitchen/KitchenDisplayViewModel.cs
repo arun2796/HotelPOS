@@ -1053,8 +1053,8 @@ public sealed partial class KitchenDisplayViewModel : ViewModelBase, INavigation
             {
                 TickCards();
 
-                // A full reload every minute repairs anything a lost event left behind.
-                if (++ticks % 4 == 0)
+                // A full reload every minute repairs anything a lost event left behind; every 15 s while the hub is down (Phase 17 RC2).
+                if (++ticks % 4 == 0 || _realtime.Status != HotelPOS.Desktop.Services.Realtime.ConnectionStatus.Connected)
                 {
                     await RefreshAsync();
                 }

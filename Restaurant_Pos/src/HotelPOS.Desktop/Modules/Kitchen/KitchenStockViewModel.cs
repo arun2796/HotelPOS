@@ -48,7 +48,7 @@ public sealed class StockRowViewModel
 /// what is left and its status, and (with the reports permission) the day's stock movements by type. It follows the live
 /// MenuChanged event and reloads everything after a reconnect, so every screen shows the same numbers.
 /// </summary>
-public sealed partial class KitchenStockViewModel : ViewModelBase, INavigationAware, IRefreshable, IDisposable
+public sealed partial class KitchenStockViewModel : ViewModelBase, INavigationAware, HotelPOS.Desktop.Services.Navigation.ISafetyPolled, IDisposable
 {
     public const string AllFilter = "All";
     public const string LowFilter = "Low stock";

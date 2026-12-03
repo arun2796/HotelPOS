@@ -668,6 +668,42 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
         _menuCache.Changed += OnMenuChanged;
         await LoadSeatsAsync();
         await RestoreAsync();
+        await AutoCheckPendingKeyAsync();
+    }
+
+    // Phase 17 (RC2, Desktop twin of the Android check): a draft restored with an unconfirmed send asks the server once what became of its key.
+    // A FOUND order finishes the send (cart and draft cleared, nothing is sent again). Not found or offline changes nothing: the first request
+    // may still be committing, so the key is never auto-cleared (the "Check status" button and the verbatim replay remain).
+    private async Task AutoCheckPendingKeyAsync()
+    {
+        if (_pendingKey is not { } key)
+        {
+            return;
+        }
+
+        var known = await _ordersApi.GetByKeyAsync(key);
+        if (!known.Success || known.Data is not { } order)
+        {
+            return;
+        }
+
+        _pendingKey = null;
+        _pendingRequest = null;
+        _pendingKind = PendingSendKind.Send;
+        _lastError = null;
+        _drafts.TryDelete(CurrentDraftKey, key);
+        Cart.Clear();
+        _notifications.Success(order.Status == OrderStatus.Draft
+            ? $"Order #{order.OrderNumber} was saved as a held order. Nothing is left to send."
+            : $"Order #{order.OrderNumber} had already reached the kitchen. Nothing is left to send.");
+        if (_context.TableId.HasValue && OrderType == OrderType.DineIn)
+        {
+            await _navigation.NavigateToAsync(ModuleRegistry.Tables, _context.TableId.Value);
+        }
+        else
+        {
+            await _navigation.NavigateToAsync(ModuleRegistry.Orders);
+        }
     }
 
     // The seats come from the floor map: this table's own plus those of the tables merged into it.
