@@ -1,0 +1,20 @@
+# SEC-012: keep NuGet packages and workflow actions current so the vulnerability scan (scripts/ci/vulnerability-scan.sh) has little to report.
+# Versions are centrally pinned in Restaurant_Pos/Directory.Packages.props; updates arrive as pull requests, never merged automatically.
+version: 2
+updates:
+  - package-ecosystem: "nuget"
+    directory: "/Restaurant_Pos"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    groups:
+      microsoft-extensions:
+        patterns: ["Microsoft.*", "System.*"]
+      testing:
+        patterns: ["xunit*", "FluentAssertions*", "bunit*", "Moq*", "coverlet*", "Testcontainers*"]
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 3
