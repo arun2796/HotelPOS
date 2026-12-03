@@ -373,14 +373,31 @@ public sealed class Bill : BaseEntity, IHasRowVersion
 
     public void Finalize(string invoiceNumber, int userId, DateTime nowUtc)
     {
+        FinalizeWithoutNumber(userId, nowUtc);
+        InvoiceNumber = invoiceNumber;
+    }
+
+    // Moves the bill to Finalized (and Settled when it is free) without an invoice number yet. The caller must call
+    // AssignInvoiceNumber before the bill is saved, so the gap-free counter row is locked for the shortest time (PERF-001).
+    public void FinalizeWithoutNumber(int userId, DateTime nowUtc)
+    {
         EnsureOpen("finalized");
         Status = BillStatus.Finalized;
-        InvoiceNumber = invoiceNumber;
         FinalizedAt = nowUtc;
         if (GrandTotal == 0)
         {
             Settle(userId, nowUtc);
         }
+    }
+
+    public void AssignInvoiceNumber(string invoiceNumber)
+    {
+        if (Status is not (BillStatus.Finalized or BillStatus.Settled) || InvoiceNumber is not null)
+        {
+            throw new DomainException("An invoice number can only be given once, to a finalized bill.", ErrorCodes.InvalidStateTransition);
+        }
+
+        InvoiceNumber = invoiceNumber;
     }
 
     public Payment AddPayment(
