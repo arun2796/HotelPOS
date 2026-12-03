@@ -104,7 +104,7 @@ public class GstReportTests : GstTestBase
         var v = await GstVenueAsync();
         var b2b = await SettleAsync(v, v.Tables[0], 2, new UpdateCustomerRequest { Gstin = BuyerGstin });
         var walkIn = await SettleAsync(v, v.Tables[1], 2);
-        AsManager(v);
+        AsManagerOnCounterA(v);
         var half = await SendAsync(new RefundPaymentCommand(b2b.Id,
             new RefundRequest { PaymentId = b2b.Payments.Single().Id, Amount = 262.50m, Reason = "One dish returned", RowVersion = b2b.RowVersion }, Guid.NewGuid()));
         half.IsSuccess.Should().BeTrue(half.Error?.Message);
@@ -130,10 +130,12 @@ public class GstReportTests : GstTestBase
         var v = await GstVenueAsync();
         await SettleAsync(v, v.Tables[0], 2);
         await QueryAsync(db => db.Database.ExecuteSqlInterpolatedAsync($"UPDATE \"MenuItems\" SET \"HsnSac\" = '210690' WHERE \"Id\" = {v.Biryani}"));
+        await SettleAsync(v, v.Tables[1], 3);
 
         var hsn = (await SendAsync(new GetHsnSummaryQuery(October))).Value;
 
-        hsn.Select(h => (h.HsnSac, h.Quantity)).Should().Equal(("210690", 2));
+        // Phase 10 (BIL-007): the HSN is frozen when the bill is requested - the first bill keeps the default SAC although the menu changed later.
+        hsn.Select(h => (h.HsnSac, h.Quantity)).Should().BeEquivalentTo(new[] { ("996331", 2), ("210690", 3) });
     }
 
     [Fact]
@@ -143,7 +145,7 @@ public class GstReportTests : GstTestBase
         var b2b = await SettleAsync(v, v.Tables[0], 2, new UpdateCustomerRequest { Gstin = BuyerGstin });
         await SettleAsync(v, v.Tables[1], 1);
         await SettleAsync(v, v.Tables[2], 1, new UpdateCustomerRequest { PlaceOfSupply = "27" });
-        AsManager(v);
+        AsManagerOnCounterA(v);
         (await SendAsync(new RefundPaymentCommand(b2b.Id,
             new RefundRequest { PaymentId = b2b.Payments.Single().Id, Amount = 105m, Reason = "Return", RowVersion = b2b.RowVersion }, Guid.NewGuid()))).IsSuccess.Should().BeTrue();
 

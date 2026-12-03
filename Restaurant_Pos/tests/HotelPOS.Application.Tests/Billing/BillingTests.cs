@@ -52,7 +52,7 @@ public class BillingTests : DatabaseTestBase
         (await OrderStatusAsync(order.Id)).Should().Be(OrderStatus.BillRequested);
         (await TableStatusAsync(s.Tables[0])).Should().Be(TableStatus.Billing);
         var requested = Realtime.Events.Single(e => e.EventName == HubEvents.BillRequested);
-        requested.Audience.Roles.Should().Contain(Roles.Cashier);
+        requested.Audience.Permissions.Should().Contain(Permissions.BillingOperate); // Phase 12 (SEC-003): audiences are permissions
         ((BillRequestedEvent)requested.Payload).GrandTotal.Should().Be(630m);
 
         var append = await SendAsync(new AppendOrderItemsCommand(order.Id, new AppendOrderItemsRequest { Items = new[] { Line(s.Naan, 1) } }));
@@ -156,16 +156,19 @@ public class BillingTests : DatabaseTestBase
         var bill = await BillAsync(s, s.Tables[0]);
         CurrentUser.SignIn(s.Admin, "admin", Roles.Admin);
         var staff = await SendAsync(new CreateDiscountCommand(new SaveDiscountRequest { Name = "Staff", Type = DiscountType.Percentage, Value = 50m, RequiresApproval = true }));
-        var loyalty = await SendAsync(new CreateDiscountCommand(new SaveDiscountRequest { Name = "Loyalty", Type = DiscountType.FixedAmount, Value = 100m }));
+        var loyalty = await SendAsync(new CreateDiscountCommand(new SaveDiscountRequest { Name = "Loyalty", Type = DiscountType.FixedAmount, Value = 60m })); // Phase 10 (BIL-005): 60 is under the 10 % cashier cap of 630
+        var bigLoyalty = await SendAsync(new CreateDiscountCommand(new SaveDiscountRequest { Name = "Big loyalty", Type = DiscountType.FixedAmount, Value = 100m }));
         AsCashier(s, CounterOne);
 
         var needsApproval = await SendAsync(new ApplyBillDiscountCommand(bill.Id, new ApplyDiscountRequest { DiscountId = staff.Value.Id, RowVersion = bill.RowVersion }));
         var applied = await SendAsync(new ApplyBillDiscountCommand(bill.Id, new ApplyDiscountRequest { DiscountId = loyalty.Value.Id, RowVersion = bill.RowVersion }));
         var cleared = await SendAsync(new ClearBillDiscountCommand(bill.Id, applied.Value.RowVersion));
+        var aboveCap = await SendAsync(new ApplyBillDiscountCommand(bill.Id, new ApplyDiscountRequest { DiscountId = bigLoyalty.Value.Id, RowVersion = cleared.Value.RowVersion }));
 
         needsApproval.Error!.Code.Should().Be(ErrorCodes.ApprovalRequired);
         applied.Value.DiscountName.Should().Be("Loyalty");
-        applied.Value.DiscountAmount.Should().Be(100m);
+        applied.Value.DiscountAmount.Should().Be(60m);
+        aboveCap.Error!.Code.Should().Be(ErrorCodes.ApprovalRequired, "a preset above the cashier cap needs a manager like a typed discount");
         cleared.Value.DiscountAmount.Should().Be(0m);
         cleared.Value.GrandTotal.Should().Be(630m);
     }
@@ -217,7 +220,7 @@ public class BillingTests : DatabaseTestBase
         (await TableStatusAsync(s.Tables[0])).Should().Be(TableStatus.Available);
         (await QueryAsync(db => db.KitchenOrders.Where(k => k.OrderId == order.Id).Select(k => k.Status).ToListAsync()))
             .Should().OnlyContain(st => st == KitchenOrderStatus.Completed);
-        Realtime.Events.Single(e => e.EventName == HubEvents.PaymentCompleted).Audience.Roles.Should().Contain(Roles.Waiter);
+        Realtime.Events.Single(e => e.EventName == HubEvents.PaymentCompleted).Audience.Permissions.Should().Contain(Permissions.OrdersCreate); // Phase 12 (SEC-003)
         Realtime.Events.Should().Contain(e => e.EventName == HubEvents.TableStatusChanged);
         (await AuditCountAsync("Payment.Received")).Should().Be(2);
         (await AuditCountAsync("Bill.Settled")).Should().Be(1);
@@ -348,7 +351,10 @@ public class BillingTests : DatabaseTestBase
         AsCashier(s, CounterOne);
         var finalized = (await SendAsync(new FinalizeBillCommand(bill.Id, new BillActionRequest { RowVersion = bill.RowVersion }))).Value;
 
-        var withoutApproval = await SendAsync(new ReopenBillCommand(bill.Id, new ReopenBillRequest { RowVersion = finalized.RowVersion }));
+        // Phase 10 (BIL-003): reopening a Finalized bill needs a reason before anything else.
+        var withoutReason = await SendAsync(new ReopenBillCommand(bill.Id, new ReopenBillRequest { RowVersion = finalized.RowVersion }));
+        withoutReason.Error!.Code.Should().Be(ErrorCodes.ValidationError);
+        var withoutApproval = await SendAsync(new ReopenBillCommand(bill.Id, new ReopenBillRequest { RowVersion = finalized.RowVersion, Reason = "Dessert added" }));
         var reopened = await SendAsync(new ReopenBillCommand(bill.Id, new ReopenBillRequest
         {
             RowVersion = finalized.RowVersion,
@@ -416,8 +422,9 @@ public class BillingTests : DatabaseTestBase
         rejected.Error!.Code.Should().Be(ErrorCodes.ApprovalInvalid);
         (await SendAsync(new GetBillQuery(bill.Id))).Value.Status.Should().Be(BillStatus.Finalized);
         (await AuditCountAsync(Common.AuditActions.ApprovalRejected)).Should().Be(1);
-        (await AuditCountAsync(Common.AuditActions.LoginFailed)).Should().Be(1);
-        (await QueryAsync(db => db.Users.Where(u => u.Id == s.Manager).Select(u => u.FailedLoginCount).SingleAsync())).Should().Be(1);
+        // Phase 12 (SEC-006): a wrong approval password is counted towards the approval pause only, never the approver's login.
+        (await AuditCountAsync(Common.AuditActions.LoginFailed)).Should().Be(0);
+        (await QueryAsync(db => db.Users.Where(u => u.Id == s.Manager).Select(u => u.FailedLoginCount).SingleAsync())).Should().Be(0);
     }
 
     [Fact]

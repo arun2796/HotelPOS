@@ -98,7 +98,7 @@ public class DayEndTests : CashTestBase, IDisposable
         result.Value.PackFiles.Should().Contain(xlsxName).And.Contain(pdfName);
         using (var workbook = new ClosedXML.Excel.XLWorkbook(Path.Combine(result.Value.PackFolder!, xlsxName)))
         {
-            workbook.Worksheets.Select(w => w.Name).Should().Equal("Daily sales", "Payments", "Item sales", "Category sales", "Taxes", "Discounts", "Cancellations", "Waiters", "Kitchen", "Shifts", "Non-till collections");
+            workbook.Worksheets.Select(w => w.Name).Should().Equal("Daily sales", "Payments", "Item sales", "Category sales", "Taxes", "Discounts", "Cancellations", "Waiters", "Kitchen", "Shifts", "Non-till collections", "Cash shortages and excesses", "Outstanding bills and invoices"); // Phase 18: adjustments and outstanding sheets
             var shiftHeaders = HotelPOS.Contracts.Reports.ReportSchema.Describe<DayEndShiftRowDto>().Select(c => c.Header).ToList();
             var shifts = workbook.Worksheet("Shifts");
             shifts.RowsUsed().First(r => r.Cell(1).GetString() == shiftHeaders[0]).CellsUsed().Select(c => c.GetString()).Should().Equal(shiftHeaders);
@@ -188,6 +188,7 @@ public class DayEndTests : CashTestBase, IDisposable
         (await AuditCountAsync(AuditActions.DayEndReopened)).Should().Be(1);
 
         AsCashierB(v);
+        await OpenShiftAsync(CounterB, v.CashierB, "cashierB", Roles.Cashier); // Phase 10: a payment needs the cashier's shift (the day is open again)
         var late = await SendAsync(new AddPaymentCommand(pending.Id, Card(pending, pending.GrandTotal), Guid.NewGuid()));
         late.IsSuccess.Should().BeTrue(late.Error?.Message);
         AsManager(v);
@@ -198,7 +199,7 @@ public class DayEndTests : CashTestBase, IDisposable
     }
 
     [Fact]
-    public async Task RefundingABillOfAClosedDay_IsRefusedTheNextDayToo_ButNewBillsAreFine()
+    public async Task RefundingABillOfAClosedDay_IsAllowedTheNextDay_AndPostsToTheRefundDay_AndNewBillsAreFine()
     {
         var v = await VenueAsync();
         var paid = await SettledDayAsync(v);
@@ -216,8 +217,9 @@ public class DayEndTests : CashTestBase, IDisposable
         AsCashierA(v);
         var pay = await SendAsync(new AddPaymentCommand(bill.Id, Cash(bill, bill.GrandTotal), Guid.NewGuid()));
 
-        refund.Error!.Code.Should().Be(ErrorCodes.DayClosed);
-        refund.Error.Message.Should().Contain("07-10-2026");
+        // Phase 10 (BD-08, SHF-005): a refund takes the day it is paid out on, so the closed day stays untouched and the refund is allowed.
+        refund.IsSuccess.Should().BeTrue(refund.Error?.Message);
+        (await QueryAsync(db => db.Payments.Where(p => p.Amount < 0).Select(p => p.PaidAt).SingleAsync())).Should().Be(Clock.UtcNow);
         pay.IsSuccess.Should().BeTrue(pay.Error?.Message);
         AsManager(v);
         (await SendAsync(new GetDayEndPrecheckQuery(null))).Value.BusinessDay.Should().Be(Today.AddDays(1));

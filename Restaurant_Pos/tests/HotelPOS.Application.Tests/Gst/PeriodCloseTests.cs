@@ -10,6 +10,7 @@ using HotelPOS.Contracts.Billing;
 using HotelPOS.Contracts.Cash;
 using HotelPOS.Contracts.Common;
 using HotelPOS.Contracts.Enums;
+using HotelPOS.Application.Features.Gst.Queries;
 using HotelPOS.Contracts.Gst;
 using HotelPOS.Contracts.Realtime;
 using HotelPOS.Contracts.Security;
@@ -88,13 +89,14 @@ public class PeriodCloseTests : GstTestBase, IDisposable
         again.Error!.Code.Should().Be(ErrorCodes.PeriodClosed);
         (await AuditCountAsync(AuditActions.PeriodClosed)).Should().Be(1);
 
-        // The closed month rejects a refund of its bill with PERIOD_CLOSED (before the day lock's DAY_CLOSED).
-        AsManager(v);
+        // Phase 10 (BD-08): a refund belongs to the day it is paid out on, so a closed month does not refuse a refund of its bill; the money
+        // goes out (and the credit note is dated) in the month that is still open, and the closed month's GSTR-1 is not rewritten.
+        AsManagerOnCounterA(v);
         var refund = await SendAsync(new RefundPaymentCommand(bill.Id,
             new RefundRequest { PaymentId = bill.Payments.Single().Id, Amount = 100m, Reason = "Late return", RowVersion = bill.RowVersion }, Guid.NewGuid()));
-        refund.Error!.Code.Should().Be(ErrorCodes.PeriodClosed);
-        refund.Error.Message.Should().Contain("October 2026");
-        (await QueryAsync(db => db.Payments.CountAsync(p => p.RefundOfPaymentId != null))).Should().Be(0);
+        refund.IsSuccess.Should().BeTrue(refund.Error?.Message);
+        (await QueryAsync(db => db.Payments.CountAsync(p => p.RefundOfPaymentId != null))).Should().Be(1);
+        (await SendAsync(new GetGstr1Query(October))).Value.CreditNotes.Should().BeEmpty("the October return does not change after the month is closed");
     }
 
     [Fact]
@@ -151,14 +153,12 @@ public class PeriodCloseTests : GstTestBase, IDisposable
         twice.Error!.Code.Should().Be(ErrorCodes.InvalidStateTransition);
         (await AuditCountAsync(AuditActions.PeriodReopened)).Should().Be(1);
 
-        // Only the Day End lock is left: reopen the day and the correction goes through.
-        AsManager(v);
+        // Phase 10 (BD-08): the refund is dated today, so it needs neither the period nor the old day to be open.
+        AsManagerOnCounterA(v);
         var refund = await SendAsync(new RefundPaymentCommand(bill.Id,
             new RefundRequest { PaymentId = bill.Payments.Single().Id, Amount = 100m, Reason = "Late return", RowVersion = bill.RowVersion }, Guid.NewGuid()));
-        refund.Error!.Code.Should().Be(ErrorCodes.DayClosed);
+        refund.IsSuccess.Should().BeTrue(refund.Error?.Message);
         (await SendAsync(new ReopenDayCommand(TradeDay, new ReopenDayRequest { Reason = "Late return" }))).IsSuccess.Should().BeTrue();
-        (await SendAsync(new RefundPaymentCommand(bill.Id,
-            new RefundRequest { PaymentId = bill.Payments.Single().Id, Amount = 100m, Reason = "Late return", RowVersion = bill.RowVersion }, Guid.NewGuid()))).IsSuccess.Should().BeTrue();
 
         // Closing again needs the day closed again.
         AsAdmin(v);

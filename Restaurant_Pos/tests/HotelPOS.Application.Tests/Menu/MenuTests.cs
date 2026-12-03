@@ -121,7 +121,8 @@ public class MenuTests : DatabaseTestBase
 
         // Category, station, tax, modifier group + option, item: six writes during setup, one toggle.
         after.Version.Should().Be(before.Version + 7);
-        var published = Realtime.Events.Should().ContainSingle().Subject;
+        // Phase 11: a sold-out toggle also publishes StockChanged; MenuChanged still goes out exactly once.
+        var published = Realtime.Events.Where(e => e.EventName == HubEvents.MenuChanged).Should().ContainSingle().Subject;
         published.EventName.Should().Be(HubEvents.MenuChanged);
         published.Payload.Should().BeOfType<MenuChangedEvent>().Which.MenuVersion.Should().Be(after.Version);
     }

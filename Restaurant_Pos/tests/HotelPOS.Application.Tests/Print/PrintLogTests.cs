@@ -36,7 +36,7 @@ public class PrintLogTests : PrintScenario
         audit.Should().HaveCount(2);
         audit[1].NewValues.Should().Contain("DUPLICATE").And.Contain("BILLING-01");
         Realtime.Events.Where(e => e.EventName == HubEvents.DocumentPrinted).Should().HaveCount(2)
-            .And.OnlyContain(e => e.Audience.Roles.Contains(Roles.Manager));
+            .And.OnlyContain(e => e.Audience.Permissions.Contains(Permissions.AuditView)); // Phase 12 (SEC-003): audiences are permissions
     }
 
     [Fact]
@@ -69,12 +69,16 @@ public class PrintLogTests : PrintScenario
         failed.Value.Result.Should().Be(PrintResult.Failed);
         failed.Value.Error.Should().Contain("did not answer");
         retry.CopyNumber.Should().Be(2);
-        retry.CopyLabel.Should().Be("DUPLICATE");
+        retry.CopyLabel.Should().BeNull("PRN-002 (Phase 8): a failed first send never turns the real first copy into a DUPLICATE");
         printed.Value.Result.Should().Be(PrintResult.Printed);
         again.Error!.Code.Should().Be(ErrorCodes.InvalidStateTransition);
 
         var history = (await SendAsync(new GetPrintHistoryQuery(PrintDocumentType.Invoice, s.BillId))).Value;
         history.Select(h => (h.CopyNumber, h.Result, h.UserName)).Should().Equal((1, PrintResult.Failed, "cashier1"), (2, PrintResult.Printed, "cashier1"));
+
+        // The retry was the real original, so the next copy after it is the first DUPLICATE.
+        var third = (InvoiceDocument)(await SendAsync(Reserve(s.BillId))).Value;
+        (third.CopyNumber, third.CopyLabel).Should().Be((3, "DUPLICATE"));
     }
 
     [Fact]
@@ -94,7 +98,7 @@ public class PrintLogTests : PrintScenario
         await SendAsync(new CompletePrintCommand(second.PrintLogId!.Value, new CompletePrintRequest { Succeeded = false, Error = "Paper out." }));
         var failed = Realtime.Events.Single(e => e.EventName == HubEvents.PrintFailed);
         failed.Audience.DeviceIds.Should().Equal(device);
-        failed.Audience.Roles.Should().BeEquivalentTo(new[] { Roles.Admin, Roles.Manager });
+        failed.Audience.Permissions.Should().Equal(Permissions.AuditView); // Phase 12 (SEC-003): audiences are permissions
         var payload = (PrintFailedEvent)failed.Payload;
         (payload.DocumentType, payload.DocumentId, payload.CopyNumber, payload.Error, payload.DeviceName)
             .Should().Be((PrintDocumentType.Invoice, s.BillId, 2, "Paper out.", "BILLING-01"));
@@ -161,7 +165,7 @@ public class PrintLogTests : PrintScenario
         var text = Text(first.Value.Content);
         text.Should().Contain("KITCHEN TICKET").And.Contain("T01").And.Contain("Chicken Biryani").And.Contain("Butter Naan").And.NotContain("DUPLICATE");
         Pages(first.Value.Content).Single().Width.Should().BeApproximately(80 / 25.4 * 72, 1, "an 80 mm roll unless asked");
-        Text(again.Value.Content).Should().Contain("DUPLICATE");
+        Text(again.Value.Content).Should().Contain("REPRINT - NOT A NEW ORDER").And.NotContain("DUPLICATE"); // Phase 18 (PRN-002): kitchen documents never say DUPLICATE
         Pages(again.Value.Content).Single().Width.Should().BeApproximately(420, 1);
         (await QueryAsync(db => db.PrintLogs.Where(p => p.DocumentType == PrintDocumentType.Kot).Select(p => p.Output).ToListAsync()))
             .Should().HaveCount(2).And.OnlyContain(o => o == PrintOutput.Pdf);
@@ -184,7 +188,7 @@ public class PrintLogTests : PrintScenario
 
         pdf.IsSuccess.Should().BeTrue(pdf.Error?.Message);
         pdf.Value.FileName.Should().EndWith("-copy2.pdf");
-        Text(pdf.Value.Content).Should().Contain("DUPLICATE");
+        Text(pdf.Value.Content).Should().Contain("REPRINT - NOT A NEW ORDER").And.NotContain("DUPLICATE"); // Phase 18 (PRN-002)
         done.Value.Result.Should().Be(PrintResult.Printed);
         reserved.CopyNumber.Should().Be(1);
         (await QueryAsync(db => db.PrintLogs.CountAsync(p => p.DocumentType == PrintDocumentType.Kot))).Should().Be(2, "the PDF for a reserved copy takes no copy of its own");
