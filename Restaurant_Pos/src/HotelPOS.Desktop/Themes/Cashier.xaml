@@ -171,10 +171,24 @@
   <!-- ============================ Shared rows ============================ -->
   <DataTemplate x:Key="Cashier.AmountRow" DataType="{x:Type billing:AmountRow}">
     <Grid Margin="0,3,0,0">
-      <TextBlock Text="{Binding Label}" Style="{StaticResource Text.Body}" Foreground="{DynamicResource Brush.TextSecondary}"
-                 TextTrimming="CharacterEllipsis" Margin="0,0,100,0" />
-      <TextBlock Text="{Binding Amount}" Style="{StaticResource Text.Numeric}" />
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <TextBlock x:Name="Label" Text="{Binding Label}" Style="{StaticResource Text.Body}" Foreground="{DynamicResource Brush.TextSecondary}"
+                 TextTrimming="CharacterEllipsis" ToolTip="{Binding Label}" />
+      <Button Grid.Column="1" Content="Reverse" Style="{StaticResource Button.Link}" Margin="8,0" VerticalAlignment="Center"
+              Command="{Binding ReverseCommand}"
+              CommandParameter="{Binding}" Visibility="{Binding CanReverse, Converter={StaticResource BoolToVisibility}}" />
+      <TextBlock x:Name="Amount" Grid.Column="2" Text="{Binding Amount}" Style="{StaticResource Text.Numeric}" />
     </Grid>
+    <DataTemplate.Triggers>
+      <DataTrigger Binding="{Binding IsReversal}" Value="True">
+        <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource Brush.Warning}" />
+        <Setter TargetName="Label" Property="FontStyle" Value="Italic" />
+      </DataTrigger>
+    </DataTemplate.Triggers>
   </DataTemplate>
 
   <!-- ============================ Centre: the bill ============================ -->
@@ -250,8 +264,16 @@
               <ItemsControl.ItemTemplate>
                 <DataTemplate DataType="{x:Type billing:BillLineRow}">
                   <Border BorderBrush="{DynamicResource Brush.BorderSubtle}" BorderThickness="0,0,0,1">
-                    <controls:OrderLine Quantity="{Binding QuantityValue}" ItemName="{Binding Name}" Modifiers="{Binding Modifiers}" Note="{Binding Note}"
+                    <StackPanel>
+                      <controls:OrderLine Quantity="{Binding QuantityValue}" ItemName="{Binding Name}" Modifiers="{Binding Modifiers}" Note="{Binding Note}"
                                         PriceText="{Binding Total}" Image="{Binding ImageFile, Converter={StaticResource ImageFile}}" ImageSize="48" />
+                    <DockPanel Margin="60,0,0,6">
+                      <Button DockPanel.Dock="Right" Content="Line discount" Style="{StaticResource Button.Link}" Command="{Binding DiscountCommand}" CommandParameter="{Binding}"
+                              Visibility="{Binding CanDiscount, Converter={StaticResource BoolToVisibility}}" />
+                      <TextBlock Text="{Binding DiscountText}" Style="{StaticResource Text.Caption}" VerticalAlignment="Center"
+                                 Visibility="{Binding HasDiscountText, Converter={StaticResource BoolToVisibility}}" />
+                    </DockPanel>
+                    </StackPanel>
                   </Border>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>

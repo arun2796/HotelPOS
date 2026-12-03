@@ -287,7 +287,19 @@ public sealed partial class ShiftBarViewModel : ObservableObject, ICashDrawer, I
         }
 
         var sheet = new DenominationSheetViewModel(denominations, shift.ExpectedCash, blind: shift.ExpectedCash is null);
-        return new ShiftCountPanelViewModel(mode, sheet, $"{shift.DeviceName} · {shift.CashierName}", SubmitCountAsync, () => Panel = null, cashiers);
+        var panel = new ShiftCountPanelViewModel(mode, sheet, $"{shift.DeviceName} · {shift.CashierName}", SubmitCountAsync, () => Panel = null, cashiers);
+
+        // Phase 10 (PAY-005, SHF-008): the other non-cash methods to reconcile and the bills still in hand, from the live X report.
+        if (mode is ShiftCountMode.Close or ShiftCountMode.HandOver)
+        {
+            var report = await _cashApi.GetReportAsync(shift.Id);
+            if (report is { Success: true, Data: { } data })
+            {
+                panel.SetReport(data);
+            }
+        }
+
+        return panel;
     }
 
     private async Task<List<DenominationDto>?> DenominationsAsync()
@@ -338,6 +350,7 @@ public sealed partial class ShiftBarViewModel : ObservableObject, ICashDrawer, I
                     Counts = panel.Sheet.ToCounts(),
                     VarianceReason = reason,
                     NextCashierUserId = panel.SelectedCashier!.UserId,
+                    MethodReconciliations = panel.MethodReconciliations,
                     Approval = approval,
                     RowVersion = shift.RowVersion,
                 }));
@@ -360,6 +373,7 @@ public sealed partial class ShiftBarViewModel : ObservableObject, ICashDrawer, I
                 Approval = approval,
                 UpiReconciledAmount = panel.UpiReconciledAmount,
                 CardReconciledAmount = panel.CardReconciledAmount,
+                MethodReconciliations = panel.MethodReconciliations,
                 RowVersion = shift.RowVersion,
             }));
         if (CountFailed(panel, closed))
