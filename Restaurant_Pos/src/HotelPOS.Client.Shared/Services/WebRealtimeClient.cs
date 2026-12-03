@@ -29,6 +29,7 @@ public sealed class WebRealtimeClient : IAsyncDisposable
 {
     private readonly IClientHost _host;
     private readonly WebAuthState _auth;
+    private readonly ISecureTokenStore? _tokens;
     private readonly object _gate = new();
     private readonly Dictionary<string, List<Subscriber>> _subscribers = new(StringComparer.Ordinal);
     private readonly HashSet<string> _bound = new(StringComparer.Ordinal);
@@ -39,10 +40,13 @@ public sealed class WebRealtimeClient : IAsyncDisposable
     private bool _needsResync;
     private readonly SequenceGapDetector _gaps = new();
 
-    public WebRealtimeClient(IClientHost host, WebAuthState auth)
+    /// <param name="tokens">The device's secure store. When it holds this terminal's enrolled id and secret they go on the hub handshake
+    /// (SEC-001, the same X-Device-Id / X-Device-Secret headers the desktop sends); a host without a store (tests) sends neither.</param>
+    public WebRealtimeClient(IClientHost host, WebAuthState auth, ISecureTokenStore? tokens = null)
     {
         _host = host;
         _auth = auth;
+        _tokens = tokens;
     }
 
     public WebConnectionStatus Status { get; private set; } = WebConnectionStatus.Disconnected;
@@ -51,6 +55,23 @@ public sealed class WebRealtimeClient : IAsyncDisposable
 
     /// <summary>Raised after an outage ends; pages reload their data from the API in response.</summary>
     public event Func<Task>? Reconnected;
+
+    private async Task<(Guid? DeviceId, string? Secret)> ReadDeviceCredentialAsync()
+    {
+        if (_tokens is null)
+        {
+            return (null, null);
+        }
+
+        try
+        {
+            return await _tokens.GetDeviceCredentialAsync();
+        }
+        catch (Exception)
+        {
+            return (null, null); // an unreadable store must not keep the live view down; the hub then falls back to the token's device claim
+        }
+    }
 
     public async Task StartAsync()
     {
@@ -70,8 +91,22 @@ public sealed class WebRealtimeClient : IAsyncDisposable
             hubUrl = withStation.Uri;
         }
 
+        var (deviceId, deviceSecret) = await ReadDeviceCredentialAsync();
         var connection = new HubConnectionBuilder()
-            .WithUrl(hubUrl, options => options.AccessTokenProvider = async () => await _auth.GetAccessTokenAsync())
+            .WithUrl(hubUrl, options =>
+            {
+                options.AccessTokenProvider = async () => await _auth.GetAccessTokenAsync();
+                if (deviceId is { } id)
+                {
+                    options.Headers[PosHeaders.DeviceId] = id.ToString();
+                }
+
+                // SEC-001: the hub refuses a handshake whose secret does not match the one this terminal was enrolled with.
+                if (!string.IsNullOrEmpty(deviceSecret))
+                {
+                    options.Headers[PosHeaders.DeviceSecret] = deviceSecret;
+                }
+            })
             .WithAutomaticReconnect(new ForeverRetryPolicy())
             .AddJsonProtocol(options => PosJson.Apply(options.PayloadSerializerOptions))
             .Build();
