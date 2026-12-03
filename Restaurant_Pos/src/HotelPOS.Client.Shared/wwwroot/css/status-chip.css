@@ -23,3 +23,9 @@
 @media (forced-colors: active) {
   .status-badge.status-chip { border: 1px solid CanvasText; }
 }
+
+/* Compact: the icon alone, words kept for assistive technology (chair nodes, floor-map tiles). */
+.status-badge.status-chip.compact { padding: 2px; background: transparent; border-color: transparent; }
+.status-badge.status-chip.compact::before { display: none; }
+.status-badge.status-chip.compact > svg { display: inline; }
+.status-badge.status-chip.compact > span { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }

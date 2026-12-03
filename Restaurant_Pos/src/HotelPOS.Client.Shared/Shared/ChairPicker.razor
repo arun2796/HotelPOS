@@ -286,13 +286,10 @@
             {
                 <span class="chair-status-label"><Icon Name="lock" Size="11" /> @ChairDto.StatusLabel(c.Status)</span>
             }
-            else if (ChairDto.StatusIcon(c.Status) is { } statusIcon)
-            {
-                <span class="chair-status-label"><Icon Name="@statusIcon" Size="11" /> @ChairDto.StatusLabel(c.Status)</span>
-            }
             else
             {
-                <span class="chair-status-label">@ChairDto.StatusLabel(c.Status)</span>
+                @* Phase 13: the same status chip as every other screen (semantic state colour, icon + words). *@
+                <span class="chair-status-label"><StatusChip Status="c.Status" /></span>
             }
             @if (!string.IsNullOrWhiteSpace(c.BillLetter))
             {

@@ -55,12 +55,12 @@ h3 { font-size: var(--fs-16); }
 .conn { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-12); font-weight: 500; color: var(--text-2); padding: 3px 8px;
   border-radius: 6px; background: var(--surface); border: 1px solid var(--border); white-space: nowrap; }
 .conn::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--text-3); }
-.conn.ok { color: var(--success-text); border-color: var(--success); }
-.conn.ok::before { background: var(--success); }
-.conn.wait { color: var(--warning-text); border-color: var(--warning); }
-.conn.wait::before { background: var(--warning); }
-.conn.off { color: var(--danger-text); border-color: var(--danger); }
-.conn.off::before { background: var(--danger); }
+.conn.ok { color: var(--st-available-text); border-color: var(--st-available); }
+.conn.ok::before { background: var(--st-available); }
+.conn.wait { color: var(--st-preparing-text); border-color: var(--st-preparing); }
+.conn.wait::before { background: var(--st-preparing); }
+.conn.off { color: var(--st-offline-text); border-color: var(--st-offline); }
+.conn.off::before { background: var(--st-offline); }
 
 /* Cards, chips, buttons, inputs */
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); padding: 12px; }
@@ -450,7 +450,7 @@ svg.ic { flex: none; vertical-align: middle; }
      wait/off keep their text. */
   .topbar .conn.ok { gap: 0; padding: 8px 4px; border-color: transparent; background: transparent; }
   .topbar .conn.ok .conn-text { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
-  .topbar .conn.ok::before { width: 9px; height: 9px; box-shadow: 0 0 0 3px var(--success-soft); }
+  .topbar .conn.ok::before { width: 9px; height: 9px; box-shadow: 0 0 0 3px var(--st-available-soft); }
 }
 /* Waiter phones: the theme switch lives in the More sheet, so the bar keeps room for "Good evening, <name>". */
 @media (max-width: 479px) { .shell.waiter .topbar .theme-toggle { display: none; } }
