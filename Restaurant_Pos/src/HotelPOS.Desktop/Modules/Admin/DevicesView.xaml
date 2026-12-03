@@ -18,20 +18,12 @@
       <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
 
-    <Grid Margin="0,0,0,16">
-      <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="*" />
-        <ColumnDefinition Width="Auto" />
-      </Grid.ColumnDefinitions>
-      <StackPanel>
-        <TextBlock Text="Terminal &amp; Device Management" Style="{StaticResource Text.Title}" FontSize="20" />
-        <TextBlock Text="View connected terminals, track online status, rename, and manage terminal authorizations."
-                   Style="{StaticResource Text.Caption}" FontSize="13" Margin="0,4,0,0" />
-      </StackPanel>
-      <Button Grid.Column="1" Command="{Binding RefreshCommand}" ToolTip="Reload from server">
+    <controls:PageHeader ShowTitle="False" Margin="0,0,0,16"
+                         Description="View connected terminals, track online status, rename, and manage terminal authorizations.">
+      <Button Command="{Binding RefreshCommand}" ToolTip="Reload from server" AutomationProperties.Name="Reload from server">
         <TextBlock Text="&#xE72C;" Style="{StaticResource Text.Icon}" />
       </Button>
-    </Grid>
+    </controls:PageHeader>
 
     <Border Grid.Row="1" Style="{StaticResource Banner.Error}" Margin="0,0,0,12"
             Visibility="{Binding ErrorMessage, Converter={StaticResource StringToVisibility}}">
