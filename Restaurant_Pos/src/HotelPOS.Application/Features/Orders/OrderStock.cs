@@ -50,7 +50,7 @@ internal sealed class OrderStock
     // the command's transaction rolls back the dishes that did go through.
     public async Task<AppError?> ReserveAsync(IEnumerable<OrderItem> items, CancellationToken cancellationToken, int? orderId = null)
     {
-        var wanted = Quantities(items);
+        var wanted = await QuantitiesAsync(items, cancellationToken);
         if (wanted.Count == 0)
         {
             return null;
@@ -126,14 +126,22 @@ internal sealed class OrderStock
 
 
     // Dishes that were with the kitchen and were cancelled: the portions go back.
-    public Task RestoreAsync(IEnumerable<OrderItem> items, CancellationToken cancellationToken, int? orderId = null, string? remarks = null) =>
-        RestoreQuantitiesAsync(Quantities(items), cancellationToken, orderId, remarks);
+    public async Task RestoreAsync(IEnumerable<OrderItem> items, CancellationToken cancellationToken, int? orderId = null, string? remarks = null)
+    {
+        await RestoreQuantitiesAsync(await QuantitiesAsync(items, cancellationToken), cancellationToken, orderId, remarks);
+    }
 
     // ORD-007: part of a line goes back (Idli x4 reduced to x3 before the kitchen started: one portion returns).
-    public Task RestorePartAsync(OrderItem item, int quantity, CancellationToken cancellationToken, int? orderId = null, string? remarks = null) =>
-        item.IsShareLine || quantity <= 0
-            ? Task.CompletedTask
-            : RestoreQuantitiesAsync(new Dictionary<int, int> { [item.MenuItemId] = quantity }, cancellationToken, orderId, remarks);
+    public async Task RestorePartAsync(OrderItem item, int quantity, CancellationToken cancellationToken, int? orderId = null, string? remarks = null)
+    {
+        if (item.IsShareLine || quantity <= 0)
+        {
+            return;
+        }
+
+        var units = await QuantitiesAsync(new[] { item }, cancellationToken, quantity);
+        await RestoreQuantitiesAsync(units, cancellationToken, orderId, remarks);
+    }
 
     private async Task RestoreQuantitiesAsync(Dictionary<int, int> wanted, CancellationToken cancellationToken, int? orderId, string? remarks)
     {
@@ -299,8 +307,18 @@ internal sealed class OrderStock
         }, RealtimeAudience.All, CancellationToken.None));
     }
 
-    private static Dictionary<int, int> Quantities(IEnumerable<OrderItem> items) =>
-        items.Where(i => i.Status != OrderItemStatus.Cancelled && !i.IsShareLine)
-            .GroupBy(i => i.MenuItemId)
-            .ToDictionary(g => g.Key, g => g.Sum(i => i.Quantity));
+    // Stock counts a set of lines takes (BD-19): quantity x StockUnitsPerPortion of the line's portion (1 when it has none), summed per
+    // dish and rounded UP to a whole count, so a half-portion never oversells. `overrideQuantity` replaces the single line's quantity
+    // (a partial cancel). Counts are whole numbers, so many halves are exact only per request (ruling: ceil per dish per request).
+    private async Task<Dictionary<int, int>> QuantitiesAsync(IEnumerable<OrderItem> items, CancellationToken cancellationToken, int? overrideQuantity = null)
+    {
+        var lines = items.Where(i => i.Status != OrderItemStatus.Cancelled && !i.IsShareLine || overrideQuantity is not null).ToList();
+        var portionIds = lines.Where(l => l.PortionId is not null).Select(l => l.PortionId!.Value).Distinct().ToList();
+        var units = portionIds.Count == 0
+            ? new Dictionary<int, decimal>()
+            : await _db.MenuItemPortions.AsNoTracking().Where(p => portionIds.Contains(p.Id)).ToDictionaryAsync(p => p.Id, p => p.StockUnitsPerPortion, cancellationToken);
+        return lines.GroupBy(l => l.MenuItemId).ToDictionary(
+            g => g.Key,
+            g => (int)Math.Ceiling(g.Sum(l => (overrideQuantity ?? l.Quantity) * (l.PortionId is { } pid && units.TryGetValue(pid, out var u) ? u : 1m))));
+    }
 }

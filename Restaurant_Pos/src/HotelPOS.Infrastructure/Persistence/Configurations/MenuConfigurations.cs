@@ -14,6 +14,8 @@ internal sealed class CategoryConfiguration : IEntityTypeConfiguration<Category>
         builder.Property(c => c.Name).HasMaxLength(MenuLimits.NameMaxLength).IsRequired();
         builder.HasIndex(c => c.Name).IsUnique();
         builder.Property(c => c.ImagePath).HasMaxLength(200);
+        builder.HasOne<Category>().WithMany().HasForeignKey(c => c.ParentId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(c => c.ParentId);
     }
 }
 

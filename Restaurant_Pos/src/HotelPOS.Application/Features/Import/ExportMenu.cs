@@ -38,8 +38,12 @@ internal sealed class ExportMenuHandler : IQueryHandler<ExportMenuQuery, ExportF
             .OrderBy(i => i.Category!.SortOrder).ThenBy(i => i.Category!.Name).ThenBy(i => i.SortOrder).ThenBy(i => i.Name)
             .ToListAsync(cancellationToken);
 
+        // Phase 49 (STK-012): two export-only columns after the import columns. "Category" stays the dish's own category (the subcategory when it
+        // has a parent) so the file still imports back as a no-op; "Parent category" names the top-level one. "Image file" is the file name only.
+        var categoryNames = await _db.Categories.AsNoTracking().ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
+        var headers = MenuImportColumns.Headers.Concat(new[] { "Parent category", "Image file" }).ToList();
         var text = new StringBuilder();
-        text.AppendLine(string.Join(",", MenuImportColumns.Headers.Select(Quote)));
+        text.AppendLine(string.Join(",", headers.Select(Quote)));
         foreach (var item in items)
         {
             var portions = item.Portions.OrderBy(p => p.SortOrder).ThenBy(p => p.Id).ToList();
@@ -75,6 +79,8 @@ internal sealed class ExportMenuHandler : IQueryHandler<ExportMenuQuery, ExportF
                     counted ? (item.StockRemaining ?? 0).ToString(CultureInfo.InvariantCulture) : string.Empty,
                     first ? item.ReorderLevel?.ToString(CultureInfo.InvariantCulture) ?? string.Empty : string.Empty,
                     first ? modifiers : string.Empty,
+                    item.Category.ParentId is { } parentId && categoryNames.TryGetValue(parentId, out var parentName) ? parentName : string.Empty,
+                    first && item.ImagePath is { Length: > 0 } image ? Path.GetFileName(image) : string.Empty,
                 };
                 text.AppendLine(string.Join(",", cells.Select(Quote)));
             }

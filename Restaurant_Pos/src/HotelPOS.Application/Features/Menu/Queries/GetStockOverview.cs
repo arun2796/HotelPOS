@@ -30,7 +30,8 @@ internal sealed class GetStockOverviewHandler : IQueryHandler<GetStockOverviewQu
     public async Task<Result<StockOverviewDto>> Handle(GetStockOverviewQuery request, CancellationToken cancellationToken)
     {
         var items = await _db.MenuItems.AsNoTracking()
-            .Where(i => i.IsActive && i.StockMode != StockTrackingMode.None && i.StockRemaining != null)
+            // Phase 49 (STK-004): a dish that is switched off is listed even without a count, so the manager can switch it back on here.
+            .Where(i => i.IsActive && ((i.StockMode != StockTrackingMode.None && i.StockRemaining != null) || !i.IsAvailable || i.ManuallyUnavailable))
             .OrderBy(i => i.Category!.SortOrder).ThenBy(i => i.Name)
             .Select(i => new
             {

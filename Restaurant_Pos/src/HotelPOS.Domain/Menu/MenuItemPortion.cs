@@ -4,7 +4,7 @@ using HotelPOS.Domain.Common;
 namespace HotelPOS.Domain.Menu;
 
 // What an admin enters for one portion of an item. Id is the existing row being kept (null for a new portion).
-public sealed record PortionSpec(int? Id, string Name, decimal? Quantity, string? Unit, decimal Price, bool IsDefault, bool IsActive, int SortOrder);
+public sealed record PortionSpec(int? Id, string Name, decimal? Quantity, string? Unit, decimal Price, bool IsDefault, bool IsActive, int SortOrder, decimal? StockUnitsPerPortion = null);
 
 // One way an item is sold: Quarter, Half, Full, 1 KG... with its own price. MenuItem.Price always mirrors the default one.
 public sealed class MenuItemPortion : BaseEntity
@@ -30,8 +30,7 @@ public sealed class MenuItemPortion : BaseEntity
     public bool IsActive { get; private set; }
     public int SortOrder { get; private set; }
 
-    // BD-19: stock counts consumed by one sale of this portion. Always 1 today; nothing reads it and there is no UI until
-    // the owner asks (DEC-1), so existing counts are never reinterpreted.
+    // BD-19: stock counts consumed by one sale of this portion (a Half = 0.5, 250 g of a 1 kg count = 0.25). 1 unless set; OrderStock reads it.
     public decimal StockUnitsPerPortion { get; private set; } = 1m;
 
     internal void Apply(PortionSpec spec)
@@ -70,6 +69,17 @@ public sealed class MenuItemPortion : BaseEntity
         IsDefault = spec.IsDefault;
         IsActive = spec.IsActive;
         SortOrder = spec.SortOrder;
+
+        // BD-19 (Phase 49): null keeps what is stored (an import or an old client never sends it).
+        if (spec.StockUnitsPerPortion is { } units)
+        {
+            if (units <= 0 || units > 1000m || decimal.Round(units, 3) != units)
+            {
+                throw new DomainException($"Stock units per portion of {name} must be above 0, at most 1000 and have at most 3 decimals.");
+            }
+
+            StockUnitsPerPortion = units;
+        }
     }
 
     internal void SetPrice(decimal price) => Price = MenuGuard.Money(price, 0m, MenuLimits.MaxPrice, $"Price of {Name}");

@@ -65,6 +65,7 @@ internal static class MenuMapping
         IsDefault = p.IsDefault,
         IsActive = p.IsActive,
         SortOrder = p.SortOrder,
+        StockUnitsPerPortion = p.StockUnitsPerPortion,
     };
 
     // What the audit trail keeps of an item's portions: enough to read each portion's old and new price.
@@ -73,7 +74,7 @@ internal static class MenuMapping
 
     // The rows of the item form as the domain wants them; null when the request leaves the portions alone.
     public static List<PortionSpec>? ToSpecs(IReadOnlyList<SaveMenuItemPortionRequest>? rows) =>
-        rows?.Select(r => new PortionSpec(r.Id, r.Name, r.Quantity, r.Unit, r.Price, r.IsDefault, r.IsActive, r.SortOrder)).ToList();
+        rows?.Select(r => new PortionSpec(r.Id, r.Name, r.Quantity, r.Unit, r.Price, r.IsDefault, r.IsActive, r.SortOrder, r.StockUnitsPerPortion)).ToList();
 
     public static ModifierGroupDto ToDto(ModifierGroup g, bool includeInactiveOptions) => new()
     {

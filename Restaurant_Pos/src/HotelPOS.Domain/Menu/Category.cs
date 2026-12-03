@@ -19,6 +19,19 @@ public sealed class Category : BaseEntity
 
     public string? ImagePath { get; private set; }
 
+    // Phase 49 (STK-012): a subcategory points at its top-level category (one level only; the handlers enforce it).
+    public int? ParentId { get; private set; }
+
+    public void SetParent(int? parentId)
+    {
+        if (parentId is not null && parentId == Id)
+        {
+            throw new DomainException("A category cannot be its own parent.");
+        }
+
+        ParentId = parentId;
+    }
+
     public bool IsActive { get; private set; }
 
     public void Update(string name, int sortOrder)

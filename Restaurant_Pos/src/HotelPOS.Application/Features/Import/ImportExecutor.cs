@@ -185,6 +185,7 @@ internal sealed class ImportExecutor
         var itemsByKey = items.GroupBy(i => (i.CategoryId, i.Name.ToUpperInvariant())).ToDictionary(g => g.Key, g => g.First());
         var createdItems = new List<MenuItem>();
         var pendingStockMovements = new List<(MenuItem Item, int Previous, int Now, StockMovementType Type, string Remarks)>();
+        var stockTouched = new HashSet<MenuItem>();
         var sort = 0;
         foreach (var row in rows)
         {
@@ -218,6 +219,7 @@ internal sealed class ImportExecutor
                     var previous = item.StockRemaining ?? 0;
                     var wasTracked = item.IsStockTracked;
                     item.ConfigureStock(stockMode, stockMode == StockTrackingMode.None ? null : row.StockCount);
+                    stockTouched.Add(item);
                     if (stockMode != StockTrackingMode.None)
                     {
                         pendingStockMovements.Add((item, previous, item.StockRemaining ?? 0, StockMovementType.Opening, "Opening stock set (import)"));
@@ -235,6 +237,7 @@ internal sealed class ImportExecutor
                 if (row.IsAvailable is { } available && (!available || resetStock || !item.ManuallyUnavailable))
                 {
                     item.SetAvailability(available);
+                    stockTouched.Add(item);
                 }
 
                 item.Activate();
@@ -250,11 +253,12 @@ internal sealed class ImportExecutor
                 if (row.StockMode is { } stockMode && stockMode != StockTrackingMode.None)
                 {
                     item.ConfigureStock(stockMode, row.StockCount);
+                    stockTouched.Add(item);
                     pendingStockMovements.Add((item, 0, item.StockRemaining ?? 0, StockMovementType.Opening, "Opening stock set (import)"));
                 }
 
                 if (row.ReorderLevel is { } reorder) { item.SetReorderLevel(reorder); }
-                if (row.IsAvailable is { } available) { item.SetAvailability(available); }
+                if (row.IsAvailable is { } available) { item.SetAvailability(available); stockTouched.Add(item); }
 
                 createdItems.Add(item);
                 _db.MenuItems.Add(item);
@@ -278,7 +282,8 @@ internal sealed class ImportExecutor
             foreach (var movement in movements) { batch.Add(TStockMovement, movement.Id, ImportAction.Created, null); }
         }
 
-        await _menuChanges.SaveAsync(cancellationToken);
+        // Phase 49 (STK-005/006): the dishes whose count or switch the import touched also go out as StockChanged, so live clients patch them in place.
+        await _menuChanges.SaveAsync(cancellationToken, stockTouched.Select(i => i.Id).Where(id => id > 0).ToList());
     }
 
     public async Task ApplyCustomersAsync(ImportBatch batch, IReadOnlyList<CustomerRowData> rows, CancellationToken cancellationToken)
@@ -343,7 +348,7 @@ internal sealed class ImportExecutor
         await _db.SaveChangesAsync(cancellationToken);
         if (batch.Kind == ImportKind.Menu)
         {
-            await _menuChanges.SaveAsync(cancellationToken);
+            await _menuChanges.SaveAsync(cancellationToken, importDeltas.Keys.ToList());
         }
     }
 

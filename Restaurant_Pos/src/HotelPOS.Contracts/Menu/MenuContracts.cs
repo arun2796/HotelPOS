@@ -35,12 +35,20 @@ public sealed record CategoryDto
     public bool IsActive { get; init; }
 
     public int ItemCount { get; init; }
+
+    // Phase 49: the top-level category this one sits under; null for a top-level category.
+    public int? ParentId { get; init; }
+
+    public string? ParentName { get; init; }
 }
 
 public sealed record CreateCategoryRequest
 {
     public string Name { get; init; } = string.Empty;
     public int SortOrder { get; init; }
+
+    // Phase 49: make this a subcategory of that top-level category.
+    public int? ParentId { get; init; }
 }
 
 public sealed record UpdateCategoryRequest
@@ -50,6 +58,9 @@ public sealed record UpdateCategoryRequest
     public bool IsActive { get; init; } = true;
 
     public bool DeactivateItems { get; init; }
+
+    // Phase 49: null keeps the current parent (old clients never send it), 0 makes the category top-level, an id makes it a subcategory.
+    public int? ParentId { get; init; }
 }
 
 public sealed record StationDto
@@ -174,6 +185,9 @@ public sealed record MenuItemPortionDto
     public bool IsDefault { get; init; }
     public bool IsActive { get; init; } = true;
     public int SortOrder { get; init; }
+
+    // Phase 49 (BD-19): stock counts one sale of this portion takes (1 = a whole count; 0.5 for a half).
+    public decimal StockUnitsPerPortion { get; init; } = 1m;
 }
 
 // One row of the Portions table of the item form. Id is the portion being kept (null for a new one).
@@ -187,6 +201,9 @@ public sealed record SaveMenuItemPortionRequest
     public bool IsDefault { get; init; }
     public bool IsActive { get; init; } = true;
     public int SortOrder { get; init; }
+
+    // Phase 49 (BD-19): null keeps the stored value.
+    public decimal? StockUnitsPerPortion { get; init; }
 }
 
 // The kitchen supervisor's stock count. Mode None stops counting; Exact / Approximate restart the count at Quantity
@@ -263,7 +280,7 @@ public sealed record MenuDto
     public IReadOnlyList<MenuModifierGroupDto> ModifierGroups { get; init; } = Array.Empty<MenuModifierGroupDto>();
 }
 
-public sealed record MenuCategoryDto(int Id, string Name, int SortOrder);
+public sealed record MenuCategoryDto(int Id, string Name, int SortOrder, int? ParentId = null);
 
 public sealed record MenuEntryDto
 {

@@ -54,8 +54,18 @@ internal sealed class UpdateCategoryHandler : ICommandHandler<UpdateCategoryComm
             return AppErrors.Duplicate($"A category named '{request.Name.Trim()}' already exists.");
         }
 
-        var oldValues = new { category.Name, category.SortOrder, category.IsActive };
+        if (request.ParentId is { } parentId && parentId > 0 && await _categories.CheckParentAsync(id, parentId, cancellationToken) is { } parentError)
+        {
+            return parentError;
+        }
+
+        var oldValues = new { category.Name, category.SortOrder, category.IsActive, category.ParentId };
         category.Update(request.Name, request.SortOrder);
+        if (request.ParentId is { } newParent)
+        {
+            category.SetParent(newParent > 0 ? newParent : null);
+        }
+
         if (category.IsActive != request.IsActive)
         {
             var error = await _categories.SetActiveAsync(category, request.IsActive, request.DeactivateItems, cancellationToken);
@@ -66,7 +76,7 @@ internal sealed class UpdateCategoryHandler : ICommandHandler<UpdateCategoryComm
         }
 
         _audit.Add(AuditActions.CategoryUpdated, nameof(Category), category.Id.ToString(),
-            oldValues, new { category.Name, category.SortOrder, category.IsActive });
+            oldValues, new { category.Name, category.SortOrder, category.IsActive, category.ParentId });
         await _changes.SaveAsync(cancellationToken);
         return await _categories.GetAsync(id, cancellationToken);
     }

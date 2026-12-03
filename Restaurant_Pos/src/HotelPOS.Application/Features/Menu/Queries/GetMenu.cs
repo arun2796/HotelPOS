@@ -39,7 +39,7 @@ internal sealed class GetMenuHandler : IQueryHandler<GetMenuQuery, MenuDto>
             .Where(c => c.IsActive)
             .OrderBy(c => c.SortOrder)
             .ThenBy(c => c.Name)
-            .Select(c => new MenuCategoryDto(c.Id, c.Name, c.SortOrder))
+            .Select(c => new MenuCategoryDto(c.Id, c.Name, c.SortOrder, c.ParentId))
             .ToListAsync(cancellationToken);
 
         var groups = await _db.ModifierGroups.AsNoTracking()
@@ -93,7 +93,7 @@ internal sealed class GetMenuHandler : IQueryHandler<GetMenuQuery, MenuDto>
                     .OrderByDescending(p => p.IsDefault)
                     .ThenBy(p => p.SortOrder)
                     .ThenBy(p => p.Id)
-                    .Select(p => new MenuItemPortionDto { Id = p.Id, Name = p.Name, Quantity = p.Quantity, Unit = p.Unit, Price = p.Price, IsDefault = p.IsDefault, IsActive = p.IsActive, SortOrder = p.SortOrder })
+                    .Select(p => new MenuItemPortionDto { Id = p.Id, Name = p.Name, Quantity = p.Quantity, Unit = p.Unit, Price = p.Price, IsDefault = p.IsDefault, IsActive = p.IsActive, SortOrder = p.SortOrder, StockUnitsPerPortion = p.StockUnitsPerPortion })
                     .ToList(),
             })
             .ToListAsync(cancellationToken);
