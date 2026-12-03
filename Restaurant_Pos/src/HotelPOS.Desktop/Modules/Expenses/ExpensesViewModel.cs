@@ -269,9 +269,9 @@ public sealed partial class ExpensesViewModel : ViewModelBase, INavigationAware,
         _realtime = realtime;
 
         var user = session.User;
-        CanView = user?.Roles.Contains(Roles.Admin) == true ||
+        CanView =
                   user?.Permissions.Contains(Permissions.ExpensesView) == true;
-        CanManage = user?.Roles.Contains(Roles.Admin) == true ||
+        CanManage =
                     user?.Permissions.Contains(Permissions.ExpensesManage) == true;
 
         CategoriesViewModel = new ExpenseCategoriesViewModel(api, notifications, session);

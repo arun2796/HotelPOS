@@ -250,12 +250,11 @@ public sealed partial class DashboardViewModel : ViewModelBase, INavigationAware
         var user = session.User;
         // Phase 7 (WT2): unsent orders kept on this terminal, next to the held and free-table lists of the waiter home.
         Drafts = drafts is null ? null : new DraftListViewModel(drafts, orders, navigation, session.User?.Id ?? 0);
-        var roles = user?.Roles ?? Array.Empty<string>();
-        IsManagerView = roles.Contains(Roles.Admin) || roles.Contains(Roles.Manager);
+        IsManagerView = user?.Permissions.Contains(Permissions.ReportsView) ?? false;
         // api/admin/devices is administrator-only, so a manager sees the kitchen and staff panels but not the devices one.
-        ShowDevices = roles.Contains(Roles.Admin);
+        ShowDevices = user?.Permissions.Contains(Permissions.DevicesManage) ?? false;
         // D10: the audit log needs AuditView; without it Recent activity falls back to this session's bell feed.
-        HasAuditAccess = roles.Contains(Roles.Admin) || (user?.Permissions.Contains(Permissions.AuditView) ?? false);
+        HasAuditAccess = user?.Permissions.Contains(Permissions.AuditView) ?? false;
         WelcomeText = string.IsNullOrWhiteSpace(user?.DisplayName) ? "Welcome back" : $"Welcome back, {user!.DisplayName}";
         OrderFilters.Add(new OrderStatusFilter(null, "All", 0));
         _selectedOrderFilter = OrderFilters[0];
