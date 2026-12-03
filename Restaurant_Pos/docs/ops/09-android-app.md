@@ -9,7 +9,7 @@ the restaurant's own. Cashiers, managers and administrators keep the Windows cli
 
 - Android 8.0 or newer (phones and tablets).
 - The HotelPOS server on the same Wi-Fi. The server offers `http://<server>:5000` and, since Phase 20, `https://<server>:5001`; HTTPS works when the
-  root CA (`hotelpos-root-ca.cer`) is installed on the device ([02 § 5](02-lan-and-firewall.md)).
+  root CA (`hotelpos-root-ca.cer`) is embedded in the app build ([02 § 5](02-lan-and-firewall.md)); a release APK no longer trusts CAs installed on the phone (Phase 12, SEC-011). Plain HTTP on the LAN is a documented exception ([02 § 6](02-lan-and-firewall.md)).
 - Nothing else: no store account, no internet.
 
 ## 2. Install
@@ -60,7 +60,7 @@ Notifications on this device.
 |---|---|
 | No alerts when the phone is locked or another app is in front | Notifications were refused at the first sign-in (phone Settings → Apps → HotelPOS Staff → Notifications), or the phone's battery saver stopped the app (Settings → Battery → HotelPOS Staff → Unrestricted; on Xiaomi/Oppo/Vivo also Autostart). Nobody signed in on that phone means no alerts, by design. |
 | "No HotelPOS server answered at that address" | Wrong address or port, phone on guest Wi-Fi, or port 5000 blocked: on the server PC the Wi-Fi/LAN profile must be **Private** (the firewall rule does not apply to Public networks) — [02 § 1–2](02-lan-and-firewall.md). Try the same address in the phone's browser. |
-| HTTPS address refused | The root CA is not installed on the device, or the certificate does not name the address used ([02 § 5](02-lan-and-firewall.md)). |
+| HTTPS address refused | The release app does not trust a CA installed on the phone: use the HTTP address, or build the APK with the root CA embedded; or the certificate does not name the address used ([02 § 5](02-lan-and-firewall.md)). |
 | "This licence covers N terminals and M are registered" | Every app install and browser profile is a terminal. Deactivate unused ones under Administration → Devices, or extend the licence. |
 | "This device was deactivated by an administrator" | Re-activate it under Administration → Devices. |
 | Pictures missing on the Order builder | The item has no picture, or the server address changed: open Server settings on the sign-in screen and test again. |
