@@ -26,6 +26,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<IPdfOpener, MauiPdfOpener>();
         // Menu import: the system file picker and the share sheet (Phase 15).
         builder.Services.AddSingleton<IFileHost, MauiFileHost>();
+        builder.Services.AddSingleton<IMenuCacheStore, MauiMenuCacheStore>();
         // Alerts while the app is off the screen (foreground service + system notifications while signed in).
         builder.Services.AddSingleton<BackgroundAlerts>();
         builder.Services.AddSingleton<IBackgroundNotifier>(sp => sp.GetRequiredService<BackgroundAlerts>());

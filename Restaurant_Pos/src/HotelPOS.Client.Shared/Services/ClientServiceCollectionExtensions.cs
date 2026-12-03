@@ -36,6 +36,7 @@ public static class ClientServiceCollectionExtensions
         services.AddScoped<ViewportState>();
         services.AddScoped<MenuAdminApi>();
         services.TryAddSingleton<IFileHost, NoFileHost>();
+        services.TryAddSingleton<IMenuCacheStore, NoMenuCacheStore>();
         return services;
     }
 }

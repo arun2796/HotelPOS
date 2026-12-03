@@ -15,10 +15,15 @@ public sealed class WaiterApi
     private readonly WebApiClient _api;
     private MenuDto? _menu;
     private MenuDto? _stale;
+    private readonly IMenuCacheStore _diskCache;
+    private readonly string _serverKey;
+    private bool _diskTried;
 
-    public WaiterApi(WebApiClient api)
+    public WaiterApi(WebApiClient api, IMenuCacheStore? diskCache = null, IClientHost? host = null)
     {
         _api = api;
+        _diskCache = diskCache ?? new NoMenuCacheStore();
+        _serverKey = host?.ServerBase.ToString() ?? string.Empty;
     }
 
     /// <summary>Shown when the server answers 409 CONCURRENCY_CONFLICT (<see cref="ApiResult{T}.IsConflict"/>).</summary>
@@ -62,6 +67,13 @@ public sealed class WaiterApi
 
         // PF5: an invalidated menu is asked for with the version still held; "not modified" (the usual answer when the event was
         // only a stock patch that could not be applied, or a duplicate) costs a few bytes instead of the whole menu.
+        // After a restart nothing is in memory: the copy kept on the device supplies the version to revalidate with.
+        if (!_diskTried && _stale is null)
+        {
+            _diskTried = true;
+            _stale = await _diskCache.LoadAsync(_serverKey);
+        }
+
         var stale = _stale;
         var result = await _api.GetAsync<MenuDto>(stale is null ? "api/menu" : $"api/menu?version={stale.Version}", ct);
         if (result.Success && result.Data is { } menu)
@@ -75,6 +87,7 @@ public sealed class WaiterApi
             if (!menu.NotModified)
             {
                 _menu = menu;
+                _ = _diskCache.SaveAsync(_serverKey, menu);
             }
         }
 
