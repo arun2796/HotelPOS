@@ -16,6 +16,8 @@ A----  PUT    api/admin/settings
 AMWKC  POST   api/auth/change-password
 AMWKC  GET    api/auth/me
 AM--C  GET    api/billing/closed
+AM--C  POST   api/billing/combine
+AM--C  POST   api/billing/payments/{paymentId:int}/receipt-print
 AM--C  GET    api/billing/pending
 AMW-C  GET    api/billing/{id:int}
 AM--C  POST   api/billing/{id:int}/claim
@@ -30,6 +32,7 @@ AM--C  POST   api/billing/{id:int}/release
 AM--C  POST   api/billing/{id:int}/reopen
 AM--C  POST   api/billing/{id:int}/split
 AM--C  POST   api/billing/{id:int}/void
+AM--C  GET    api/cashier/workspace
 AMWKC  GET    api/categories
 AM---  POST   api/categories
 AM---  DELETE api/categories/{id:int}
