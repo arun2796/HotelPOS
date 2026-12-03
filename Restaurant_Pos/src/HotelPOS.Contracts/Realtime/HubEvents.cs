@@ -6,6 +6,9 @@ public static class HubRoutes
 
     // Phase 17 (RT-008): a station-bound kitchen screen connects with ?stationId=N so the hub joins only that station.
     public const string StationQuery = "stationId";
+
+    // The same station as a request header; clients keep it current so a transport reconnect re-joins the right station.
+    public const string StationHeader = "X-Station-Id";
 }
 
 public static class HubEvents

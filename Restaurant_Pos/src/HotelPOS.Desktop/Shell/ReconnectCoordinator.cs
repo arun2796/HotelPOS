@@ -40,12 +40,31 @@ public sealed class ReconnectCoordinator : IDisposable
 
     public void Dispose() => _realtime.Reconnected -= OnReconnected;
 
+    // One failing page must never become an unobserved exception on the UI thread.
+    private static async Task RefreshPageAsync(IRefreshable page)
+    {
+        try
+        {
+            await page.RefreshAsync();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            System.Diagnostics.Debug.WriteLine("Reconnect refresh failed: " + ex.Message);
+        }
+    }
+
     private void OnReconnected(object? sender, EventArgs e)
     {
         _ = _reloadShellData();
         if (_currentPage() is IRefreshable refreshable)
         {
-            _ = refreshable.RefreshAsync();
+            _ = RefreshPageAsync(refreshable);
+        }
+
+        // Phase 17 (RT-006): a sequence gap reloads like a reconnect but nothing was disconnected, so no bell entry.
+        if (e is RealtimeResyncEventArgs)
+        {
+            return;
         }
 
         var at = _now();

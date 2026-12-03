@@ -69,6 +69,19 @@ public sealed class SequenceGapDetector
         }
     }
 
+    // Sets the baseline only when no mark has been seen yet (the answer to GetSyncState can arrive after the first mark).
+    public void SetBaselineIfEmpty(SyncState state)
+    {
+        lock (_gate)
+        {
+            if (_epoch is null)
+            {
+                _epoch = state.Epoch;
+                _last = state.Sequence;
+            }
+        }
+    }
+
     // A reconnect starts a new stream: the baseline is read again (or the first mark after it becomes the baseline).
     public void Reset(SyncState? state = null)
     {

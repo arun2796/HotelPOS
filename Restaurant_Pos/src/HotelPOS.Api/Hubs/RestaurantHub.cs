@@ -146,7 +146,13 @@ public sealed class RestaurantHub : Hub
 
     private int? RequestedStation()
     {
-        var raw = Context.GetHttpContext()?.Request.Query[HubRoutes.StationQuery].ToString();
+        var request = Context.GetHttpContext()?.Request;
+        var raw = request?.Headers[HubRoutes.StationHeader].ToString();
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            raw = request?.Query[HubRoutes.StationQuery].ToString();
+        }
+
         return int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out var id) && id > 0 ? id : null;
     }
 

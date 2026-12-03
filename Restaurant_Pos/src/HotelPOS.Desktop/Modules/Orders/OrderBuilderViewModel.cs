@@ -78,7 +78,7 @@ public sealed partial class MenuTileViewModel : ObservableObject
     private bool _isPinned;
 }
 
-public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAware
+public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAware, IRefreshable
 {
     // Pseudo-category id of the "Favourites" chip (never a real category id).
     public const int FavouritesCategoryId = -1;
@@ -772,6 +772,54 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
     }
 
     public void OnNavigatedFrom() => _menuCache.Changed -= OnMenuChanged;
+
+    // Phase 17 (RT-007): after a reconnect (or a missed-event resync) the menu/stock, the free chairs and the table's
+    // lock state are read again. The cart, the notes and the waiter's seat and chair choices are kept.
+    public async Task RefreshAsync()
+    {
+        try
+        {
+            await _menuCache.RefreshAsync();
+            var chairs = ChairPicks.Where(c => c.IsSelected).Select(c => c.Number).ToHashSet();
+            var customized = _chairsCustomized;
+            var seat = SelectedSeat;
+            var forTable = ForTable;
+
+            await LoadSeatsAsync();
+
+            if (seat is not null && SeatChoices.Contains(seat))
+            {
+                SelectedSeat = seat;
+            }
+
+            if (forTable is not null && ForTableChoices.Contains(forTable))
+            {
+                ForTable = forTable;
+            }
+
+            if (customized)
+            {
+                _settingChairs = true;
+                try
+                {
+                    foreach (var pick in ChairPicks)
+                    {
+                        pick.IsSelected = chairs.Contains(pick.Number) && pick.IsSelectable;
+                    }
+                }
+                finally
+                {
+                    _settingChairs = false;
+                }
+
+                _chairsCustomized = true;
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // A failed reload leaves the screen as it was; Send re-validates everything on the server anyway.
+        }
+    }
 
     partial void OnSelectedCategoryChanged(MenuCategoryDto? value) => ShowItems();
 
