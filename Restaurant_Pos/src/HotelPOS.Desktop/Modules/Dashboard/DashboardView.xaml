@@ -93,7 +93,7 @@
               <DataGridTextColumn Header="SECTION" Binding="{Binding SectionName}" Width="120" />
               <DataGridTextColumn Header="GUESTS" Binding="{Binding GuestsText}" Width="88" />
               <DataGridTextColumn Header="ORDERS" Binding="{Binding OrdersText}" Width="110" />
-              <controls:StatusBadgeColumn Header="STATUS" Binding="{Binding OrderDisplay}" Width="135" />
+              <controls:StatusChipColumn Header="STATUS" Binding="{Binding OrderDisplay}" Width="135" />
               <DataGridTextColumn Header="READY ITEMS" Binding="{Binding ReadyText}" Width="96" />
               <DataGridTextColumn Header="BILL STATUS" Binding="{Binding BillRequestStatus}" Width="120" />
               <DataGridTextColumn Header="LAST ACTIVITY" Binding="{Binding LastActivityText}" Width="96" />
@@ -129,7 +129,7 @@
                     <ColumnDefinition Width="Auto" />
                   </Grid.ColumnDefinitions>
                   <TextBlock Grid.Column="0" Text="{Binding Label}" FontWeight="SemiBold" VerticalAlignment="Center" />
-                  <controls:StatusBadge Grid.Column="1" Display="{Binding StatusDisplay}" VerticalAlignment="Center" Margin="8,0" />
+                  <controls:StatusChip Grid.Column="1" Display="{Binding StatusDisplay}" VerticalAlignment="Center" Margin="8,0" />
                   <TextBlock Grid.Column="2" Text="{Binding PaymentText}" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" />
                   <TextBlock Grid.Column="3" Text="{Binding AmountText}" Style="{StaticResource Text.GridNumber}" VerticalAlignment="Center" />
                   <Button Grid.Column="4" Content="Continue order" Style="{StaticResource Button.Link}" CommandParameter="{Binding}"
@@ -206,7 +206,7 @@
                         <ColumnDefinition Width="44" />
                       </Grid.ColumnDefinitions>
                       <Ellipse Width="10" Height="10" Style="{StaticResource Chart.Swatch}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                      <controls:StatusBadge Grid.Column="1" Display="{Binding Display}" />
+                      <controls:StatusChip Grid.Column="1" Display="{Binding Display}" />
                       <TextBlock Grid.Column="2" Text="{Binding CountText}" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center" />
                       <TextBlock Grid.Column="3" Text="{Binding PercentText}" Style="{StaticResource Text.Caption}" TextAlignment="Right" VerticalAlignment="Center" />
                     </Grid>
@@ -267,7 +267,7 @@
                 <DataGridTextColumn Header="WAITER" Binding="{Binding Order.WaiterName}" Width="1*" MinWidth="70" ElementStyle="{StaticResource Text.GridTrim}" />
                 <DataGridTextColumn Header="ITEMS" Binding="{Binding Order.ItemCount}" Width="68" ElementStyle="{StaticResource Text.GridNumber}" />
                 <DataGridTextColumn Header="TOTAL" Binding="{Binding TotalText}" Width="84" ElementStyle="{StaticResource Text.GridNumber}" HeaderStyle="{StaticResource DataGrid.NumberHeader}" />
-                <controls:StatusBadgeColumn Header="STATUS" Binding="{Binding Display}" Width="1.4*" MinWidth="104" />
+                <controls:StatusChipColumn Header="STATUS" Binding="{Binding Display}" Width="1.4*" MinWidth="104" />
                 <DataGridTextColumn Header="ELAPSED" Binding="{Binding ElapsedText}" Width="84" />
                 <DataGridTemplateColumn Header="" Width="72">
                   <DataGridTemplateColumn.CellTemplate>
@@ -317,7 +317,7 @@
               <ItemsControl.ItemTemplate>
                 <DataTemplate DataType="{x:Type dashboard:TableStatusCount}">
                   <StackPanel Orientation="Horizontal" Margin="0,0,16,8">
-                    <controls:StatusBadge Display="{Binding Display}" />
+                    <controls:StatusChip Display="{Binding Display}" />
                     <TextBlock Text="{Binding CountText}" FontWeight="SemiBold" Margin="6,0,0,0" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" />
                   </StackPanel>
                 </DataTemplate>
@@ -436,7 +436,7 @@
                         </WrapPanel>
                         <TextBlock Text="{Binding Status}" Style="{StaticResource Text.Caption}" Margin="0,2,0,0" />
                       </StackPanel>
-                      <controls:StatusBadge Grid.Column="2" Display="{Binding Display}" Margin="10,0,0,0" VerticalAlignment="Top" />
+                      <controls:StatusChip Grid.Column="2" Display="{Binding Display}" Margin="10,0,0,0" VerticalAlignment="Top" />
                     </Grid>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
@@ -463,7 +463,7 @@
                               <Run Text="{Binding Kind, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding Status, Mode=OneWay}" />
                             </TextBlock>
                           </StackPanel>
-                          <controls:StatusBadge Grid.Column="1" Display="{Binding Display}" Margin="10,0,0,0" VerticalAlignment="Center" />
+                          <controls:StatusChip Grid.Column="1" Display="{Binding Display}" Margin="10,0,0,0" VerticalAlignment="Center" />
                         </Grid>
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>

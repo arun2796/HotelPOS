@@ -19,7 +19,7 @@ public sealed class TransitioningContentControl : ContentControl
     }
 
     public static bool AnimationsAllowed =>
-        SystemParameters.ClientAreaAnimation && RenderCapability.Tier >> 16 >= 1;
+        Services.Ui.MotionPolicy.AnimationsAllowed;
 
     protected override void OnContentChanged(object oldContent, object newContent)
     {
