@@ -77,6 +77,7 @@ AM-K-  GET    api/kitchen/orders/completed
 AMWK-  GET    api/kitchen/orders/{ticketId:int}
 -M-K-  POST   api/kitchen/orders/{ticketId:int}/accept
 -MW--  POST   api/kitchen/orders/{ticketId:int}/complete
+-M--C  POST   api/kitchen/orders/{ticketId:int}/handover
 -MW--  POST   api/kitchen/orders/{ticketId:int}/pickup
 -M-K-  POST   api/kitchen/orders/{ticketId:int}/ready
 -M-K-  POST   api/kitchen/orders/{ticketId:int}/recall
@@ -122,11 +123,12 @@ AMW-C  POST   api/orders/{id:int}/chairs/change
 AMW-C  POST   api/orders/{id:int}/departed
 AMW-C  POST   api/orders/{id:int}/items
 AMW-C  PUT    api/orders/{id:int}/items
+AMW-C  POST   api/orders/{id:int}/items/{itemId:int}/amend
 AMW-C  POST   api/orders/{id:int}/items/{itemId:int}/cancel
 AMW-C  POST   api/orders/{id:int}/lock
 AMW-C  POST   api/orders/{id:int}/move
 AMW-C  POST   api/orders/{id:int}/request-bill
-AMW-C  POST   api/orders/{id:int}/serve
+-MW--  POST   api/orders/{id:int}/serve
 AMW-C  POST   api/orders/{id:int}/split
 AMW-C  POST   api/orders/{id:int}/submit
 AMW-C  POST   api/orders/{id:int}/supplemental
@@ -145,6 +147,10 @@ AMWKC  PUT    api/print/copies/{logId:long}
 AMW-C  GET    api/print/invoice/{billId:int}
 AMW-C  GET    api/print/invoice/{billId:int}.pdf
 AMW-C  POST   api/print/invoice/{billId:int}/copies
+AMWK-  GET    api/print/kot-amendment/{voidTicketId:int}
+AMWK-  GET    api/print/kot-amendment/{voidTicketId:int}.pdf
+AMWK-  POST   api/print/kot-amendment/{voidTicketId:int}/copies
+AM-K-  GET    api/print/kot/pending
 AMWK-  GET    api/print/kot/{ticketId:int}
 AMWK-  GET    api/print/kot/{ticketId:int}.pdf
 AMWK-  POST   api/print/kot/{ticketId:int}/copies
