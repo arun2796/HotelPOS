@@ -12,6 +12,7 @@ using HotelPOS.Desktop.Services.Auth;
 using HotelPOS.Desktop.Services.Navigation;
 using HotelPOS.Desktop.Services.Printing;
 using HotelPOS.Desktop.Services.Configuration;
+using HotelPOS.Desktop.Services.Ui;
 
 namespace HotelPOS.Desktop.Modules.Kitchen;
 
@@ -39,13 +40,16 @@ public sealed partial class CompletedOrdersViewModel : ViewModelBase, INavigatio
     private readonly IDocumentPrinter _printer;
     private readonly IAuthSession? _session;
     private readonly IClientSettingsService? _settings;
+    private readonly IDialogService? _dialogs;
 
     public CompletedOrdersViewModel(
         IKitchenApi kitchenApi,
         IDocumentPrinter printer,
         IAuthSession? session = null,
-        IClientSettingsService? settings = null)
+        IClientSettingsService? settings = null,
+        IDialogService? dialogs = null)
     {
+        _dialogs = dialogs;
         _kitchenApi = kitchenApi;
         _printer = printer;
         _session = session;
@@ -91,6 +95,25 @@ public sealed partial class CompletedOrdersViewModel : ViewModelBase, INavigatio
     private Task RefreshListAsync() => RefreshAsync();
 
     [RelayCommand]
-    private Task ReprintAsync(CompletedTicketRow? row) =>
-        row is null ? Task.CompletedTask : _printer.PrintAsync(PrintDocumentType.Kot, row.Ticket.Id);
+    private async Task ReprintAsync(CompletedTicketRow? row)
+    {
+        if (row is null)
+        {
+            return;
+        }
+
+        // KOT reprint reason: the kitchen is told it is not a new order and the reason goes to the audit log. Without a dialog service
+        // (tests, headless) the ticket is printed as before.
+        if (_dialogs is null)
+        {
+            await _printer.PrintAsync(PrintDocumentType.Kot, row.Ticket.Id);
+            return;
+        }
+
+        var reason = await _dialogs.PromptAsync("Reprint kitchen ticket", "Why is the ticket printed again? It prints as REPRINT - NOT A NEW ORDER and the reason is recorded.", "Reprint");
+        if (!string.IsNullOrWhiteSpace(reason))
+        {
+            await _printer.ReprintAsync(PrintDocumentType.Kot, row.Ticket.Id, reason.Trim());
+        }
+    }
 }

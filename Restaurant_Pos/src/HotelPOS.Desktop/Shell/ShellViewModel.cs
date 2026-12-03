@@ -31,6 +31,7 @@ public sealed partial class ShellViewModel : ObservableObject, INavigationAware,
     private readonly IMenuCache _menuCache;
     private readonly INotificationRouter _notificationRouter;
     private readonly IKotAutoPrinter _kotPrinter;
+    private readonly IPrintFailureTracker? _failureTracker;
     private readonly IAppNavigator _navigator;
     private readonly NavigationService _navigation;
     private readonly ISystemApi _systemApi;
@@ -73,7 +74,8 @@ public sealed partial class ShellViewModel : ObservableObject, INavigationAware,
         _dialogs = dialogs;
         _logger = logger;
         Notices = notices;
-        StatusBar = new StatusBarViewModel(realtime, settings, printQueue);
+        _failureTracker = services.GetService(typeof(IPrintFailureTracker)) as IPrintFailureTracker;
+        StatusBar = new StatusBarViewModel(realtime, settings, printQueue, _failureTracker);
         Palette = ActivatorUtilities.CreateInstance<CommandPaletteViewModel>(services);
         ShiftBar = services.GetService<ShiftBarViewModel>() ?? ActivatorUtilities.CreateInstance<ShiftBarViewModel>(services);
         Banner = services.GetService<StatusBannerViewModel>() ?? ActivatorUtilities.CreateInstance<StatusBannerViewModel>(services);
@@ -145,6 +147,7 @@ public sealed partial class ShellViewModel : ObservableObject, INavigationAware,
         _notificationRouter.Start();
 
         _kotPrinter.Start();
+        _failureTracker?.Start();
 
         await ShiftBar.StartAsync();
         _ = Banner.RefreshAsync();
@@ -165,6 +168,7 @@ public sealed partial class ShellViewModel : ObservableObject, INavigationAware,
         _menuCache.Stop();
         _notificationRouter.Stop();
         _kotPrinter.Stop();
+        _failureTracker?.Stop();
         _navigation.Detach(this);
         StatusBar.Dispose();
         ShiftBar.Stop();

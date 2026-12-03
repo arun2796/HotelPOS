@@ -25,6 +25,9 @@ public sealed class ClientSettings
 
     public Dictionary<PrintDocumentType, PrinterProfile> Printers { get; set; } = new();
 
+    // Phase 18 (PRN-008): one kitchen printer per preparation station, keyed by the station id; a station without an entry uses the Kot profile above.
+    public Dictionary<int, PrinterProfile> KotPrinters { get; set; } = new();
+
     public bool AutoPrintKot { get; set; } = true;
 
     public bool AutoPrintInvoice { get; set; } = true;
@@ -41,6 +44,7 @@ public sealed class ClientSettings
     {
         var copy = (ClientSettings)MemberwiseClone();
         copy.Printers = new Dictionary<PrintDocumentType, PrinterProfile>(Printers);
+        copy.KotPrinters = new Dictionary<int, PrinterProfile>(KotPrinters);
         return copy;
     }
 }

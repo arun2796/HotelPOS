@@ -30,6 +30,15 @@ public interface IDocumentPrinter
     void Print(PrintJob job);
 
     Task TestPrintAsync(PrintDocumentType type, PrinterProfile profile);
+
+    // PRN-008: prints a kitchen ticket or slip on the printer set for its station (Settings.KotPrinters), else the terminal's Kot printer.
+    Task<bool> PrintForStationAsync(PrintDocumentType type, int entityId, int stationId, bool autoPrint);
+
+    // PRN-006: this terminal has a receipt printer wired to a cash drawer.
+    bool CanOpenDrawer { get; }
+
+    // PRN-006: "No sale": audited with the reason, then the drawer is pulsed through the receipt printer set to open it.
+    Task<bool> OpenDrawerAsync(string reason);
 }
 
 public sealed class DocumentPrinter : IDocumentPrinter
@@ -74,9 +83,14 @@ public sealed class DocumentPrinter : IDocumentPrinter
     public bool CanPrint(PrintDocumentType type) => _profiles.For(ProfileType(type)) is not null;
 
 
-    public async Task<bool> PrintAsync(PrintDocumentType type, int entityId, bool quietWhenUnconfigured = false, bool autoPrint = false)
+    public Task<bool> PrintAsync(PrintDocumentType type, int entityId, bool quietWhenUnconfigured = false, bool autoPrint = false) =>
+        PrintCoreAsync(type, entityId, _profiles.For(ProfileType(type)), quietWhenUnconfigured, autoPrint, reprintReason: null);
+
+    public Task<bool> PrintForStationAsync(PrintDocumentType type, int entityId, int stationId, bool autoPrint) =>
+        PrintCoreAsync(type, entityId, _profiles.ForKotStation(stationId) ?? _profiles.For(ProfileType(type)), quietWhenUnconfigured: true, autoPrint, reprintReason: null);
+
+    private async Task<bool> PrintCoreAsync(PrintDocumentType type, int entityId, PrinterProfile? profile, bool quietWhenUnconfigured, bool autoPrint, string? reprintReason)
     {
-        var profile = _profiles.For(ProfileType(type));
         if (profile is null)
         {
             if (!quietWhenUnconfigured)
@@ -91,9 +105,16 @@ public sealed class DocumentPrinter : IDocumentPrinter
             return false;
         }
 
+        // PRN-008: two quick clicks on Print are one request (a manual print only; automatic prints are claimed on the server).
+        if (!autoPrint && IsDoubleClick(type, entityId))
+        {
+            _notifications.Info("That was just sent to the printer.");
+            return true;
+        }
+
         // Every physical copy is a logged copy with its own number (Phase 14): the first one ever printed is the
         // original, every later one says DUPLICATE.
-        var job = await ReserveAsync(type, entityId, profile, autoPrint);
+        var job = await ReserveAsync(type, entityId, profile, autoPrint, reprintReason);
         if (job is null)
         {
             return false;
@@ -103,7 +124,7 @@ public sealed class DocumentPrinter : IDocumentPrinter
         var copies = Math.Clamp(Math.Max(profile.Copies, job.Document is InvoiceDocument invoice ? invoice.Copies : 1), 1, PrintLimits.MaxCopies);
         for (var copy = 1; copy < copies; copy++)
         {
-            if (await ReserveAsync(type, entityId, profile, autoPrint) is { } next)
+            if (await ReserveAsync(type, entityId, profile, autoPrint, reprintReason) is { } next)
             {
                 _queue.Enqueue(next);
             }
@@ -122,14 +143,18 @@ public sealed class DocumentPrinter : IDocumentPrinter
             return await PrintAsync(type, entityId);
         }
 
-        if (type is not (PrintDocumentType.Kot or PrintDocumentType.KotAmendment))
+        // Kitchen tickets and slips carry the reason on the reserved copy itself (the server requires it and prints it on the paper);
+        // invoices and receipts keep the separate audit entry.
+        if (type is PrintDocumentType.Kot or PrintDocumentType.KotAmendment)
         {
-            var recorded = await _api.RecordReprintAsync(new ReprintRequest { DocumentType = type, EntityId = entityId, Reason = reason });
-            if (!recorded.Success)
-            {
-                _notifications.Error(ApiFailures.Describe(recorded), recorded.CorrelationId);
-                return false;
-            }
+            return await PrintCoreAsync(type, entityId, _profiles.For(ProfileType(type)), quietWhenUnconfigured: false, autoPrint: false, reprintReason: reason);
+        }
+
+        var recorded = await _api.RecordReprintAsync(new ReprintRequest { DocumentType = type, EntityId = entityId, Reason = reason });
+        if (!recorded.Success)
+        {
+            _notifications.Error(ApiFailures.Describe(recorded), recorded.CorrelationId);
+            return false;
         }
 
         return await PrintAsync(type, entityId);
@@ -212,9 +237,15 @@ public sealed class DocumentPrinter : IDocumentPrinter
     }
 
     // Reserves the next copy on the server and makes it a one-copy job that reports its result to the print log.
-    private async Task<PrintJob?> ReserveAsync(PrintDocumentType type, int entityId, PrinterProfile profile, bool autoPrint = false)
+    private async Task<PrintJob?> ReserveAsync(PrintDocumentType type, int entityId, PrinterProfile profile, bool autoPrint = false, string? reprintReason = null)
     {
-        var request = new ReserveCopyRequest { PrinterName = profile.Target, AutoPrint = autoPrint };
+        var request = new ReserveCopyRequest
+        {
+            PrinterName = profile.Target,
+            AutoPrint = autoPrint,
+            IsReprint = !string.IsNullOrWhiteSpace(reprintReason),
+            Reason = string.IsNullOrWhiteSpace(reprintReason) ? null : reprintReason.Trim(),
+        };
         var key = Guid.NewGuid();
         PrintJob? job;
         switch (type)
@@ -245,7 +276,61 @@ public sealed class DocumentPrinter : IDocumentPrinter
                 break;
         }
 
-        return job is null ? null : job with { Renew = () => ReserveAsync(type, entityId, profile, autoPrint) };
+        return job is null ? null : job with { Renew = () => ReserveAsync(type, entityId, profile, autoPrint, reprintReason) };
+    }
+
+    // PRN-008: the same document asked for twice within a few seconds is a double click, not two copies. A retry of a failed copy and a
+    // reprint minutes later are separate requests and pass.
+    private static readonly TimeSpan DoubleClickWindow = TimeSpan.FromSeconds(5);
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, DateTime> _recent = new();
+
+    private bool IsDoubleClick(PrintDocumentType type, int entityId)
+    {
+        var now = DateTime.UtcNow;
+        foreach (var stale in _recent.Where(r => now - r.Value > DoubleClickWindow).Select(r => r.Key).ToList())
+        {
+            _recent.TryRemove(stale, out _);
+        }
+
+        var key = $"{type}:{entityId}";
+        if (_recent.TryGetValue(key, out var first) && now - first <= DoubleClickWindow)
+        {
+            return true;
+        }
+
+        _recent[key] = now;
+        return false;
+    }
+
+    public bool CanOpenDrawer => _profiles.For(PrintDocumentType.Receipt) is { OpenDrawer: true } || _profiles.For(PrintDocumentType.Invoice) is { OpenDrawer: true };
+
+    public async Task<bool> OpenDrawerAsync(string reason)
+    {
+        var profile = _profiles.For(PrintDocumentType.Receipt) is { OpenDrawer: true } receipt ? receipt
+            : _profiles.For(PrintDocumentType.Invoice) is { OpenDrawer: true } invoice ? invoice
+            : null;
+        if (profile is null)
+        {
+            _notifications.Warning("No printer on this terminal opens the cash drawer. Turn on \"Open the cash drawer\" for the receipt printer under Printers.");
+            return false;
+        }
+
+        if (string.IsNullOrWhiteSpace(reason))
+        {
+            _notifications.Warning("Enter the reason for opening the cash drawer.");
+            return false;
+        }
+
+        // The opening is audited first: a drawer that cannot be accounted for is not opened.
+        var recorded = await _api.RecordDrawerOpenedAsync(new DrawerOpenRequest { Reason = reason.Trim() });
+        if (!recorded.Success)
+        {
+            _notifications.Error(recorded.IsConnectionFailure ? "Connection unavailable: the drawer was not opened." : ApiFailures.Describe(recorded), recorded.CorrelationId);
+            return false;
+        }
+
+        _queue.Enqueue(new PrintJob(PrintDocumentType.Receipt, 0, "Cash drawer", new DrawerKickDocument(profile.DrawerPin), profile, 1));
+        return true;
     }
 
     private static string Titled(string title, int copyNumber) => copyNumber > 1 ? $"{title} (copy {copyNumber})" : title;
@@ -332,8 +417,17 @@ public sealed class KotAutoPrinter : IKotAutoPrinter
         return settings.DeviceType == DeviceType.Kitchen
             && settings.AutoPrintKot
             && (settings.StationId is null || settings.StationId == stationId)
-            && _printer.CanPrint(PrintDocumentType.Kot);
+            && (_printer.CanPrint(PrintDocumentType.Kot) || HasStationPrinter(stationId));
     }
+
+    // PRN-008: a station with its own printer on this terminal (Settings.KotPrinters) prints on it; every other station keeps the plain path.
+    private bool HasStationPrinter(int stationId) =>
+        _settings.Current.KotPrinters.TryGetValue(stationId, out var profile) && PrinterProfiles.IsUsable(profile);
+
+    private Task<bool> PrintTicketAsync(PrintDocumentType type, int documentId, int stationId) =>
+        HasStationPrinter(stationId)
+            ? _printer.PrintForStationAsync(type, documentId, stationId, autoPrint: true)
+            : _printer.PrintAsync(type, documentId, quietWhenUnconfigured: true, autoPrint: true);
 
     private void OnTicketCreated(KitchenTicketCreatedEvent e)
     {
@@ -343,7 +437,7 @@ public sealed class KotAutoPrinter : IKotAutoPrinter
         }
 
         // The event only announces the ticket; the document itself always comes from the server.
-        _ = _printer.PrintAsync(PrintDocumentType.Kot, e.TicketId, quietWhenUnconfigured: true, autoPrint: true)
+        _ = PrintTicketAsync(PrintDocumentType.Kot, e.TicketId, e.StationId)
             .ContinueWith(t => _logger.LogError(t.Exception, "Auto-print of ticket {Ticket} failed", e.TicketNumber), TaskContinuationOptions.OnlyOnFaulted);
     }
 
@@ -354,7 +448,7 @@ public sealed class KotAutoPrinter : IKotAutoPrinter
             return;
         }
 
-        _ = _printer.PrintAsync(PrintDocumentType.KotAmendment, e.VoidTicketId, quietWhenUnconfigured: true, autoPrint: true)
+        _ = PrintTicketAsync(PrintDocumentType.KotAmendment, e.VoidTicketId, e.StationId)
             .ContinueWith(t => _logger.LogError(t.Exception, "Auto-print of slip {Slip} failed", e.SlipNumber), TaskContinuationOptions.OnlyOnFaulted);
     }
 
@@ -382,7 +476,8 @@ public sealed class KotAutoPrinter : IKotAutoPrinter
     public async Task CatchUpAsync()
     {
         var settings = _settings.Current;
-        if (_api is null || settings.DeviceType != DeviceType.Kitchen || !settings.AutoPrintKot || !_printer.CanPrint(PrintDocumentType.Kot)
+        if (_api is null || settings.DeviceType != DeviceType.Kitchen || !settings.AutoPrintKot
+            || !(_printer.CanPrint(PrintDocumentType.Kot) || settings.KotPrinters.Count > 0)
             || !await _catchUpLock.WaitAsync(0))
         {
             return;
@@ -400,7 +495,7 @@ public sealed class KotAutoPrinter : IKotAutoPrinter
             {
                 if (ShouldPrint(item.StationId))
                 {
-                    await _printer.PrintAsync(item.DocumentType, item.DocumentId, quietWhenUnconfigured: true, autoPrint: true);
+                    await PrintTicketAsync(item.DocumentType, item.DocumentId, item.StationId);
                 }
             }
         }

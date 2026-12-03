@@ -75,7 +75,11 @@ public sealed class EscPosRenderer
     public byte[] Render(object document, PrinterProfile profile)
     {
         var lines = Layout(document, ColumnsFor(profile, TemplateOf(document)), profile.CurrencyFallback);
-        return Encode(lines, profile.Model);
+        var bytes = Encode(lines, profile.Model);
+        // PRN-006: a printer wired to the cash drawer opens it after the receipt of a cash payment or cash refund; the test page opens it too,
+        // so whoever sets the printer up can see the drawer works.
+        var kick = profile.OpenDrawer && document is ReceiptDocument { IsCash: true } or TestPrintDocument;
+        return profile.OpenDrawer && kick ? bytes.Concat(DrawerKick(profile.DrawerPin)).ToArray() : bytes;
     }
 
     public static IReadOnlyList<PrintedLine> Layout(object document, int columns, string? currencyFallback) => document switch
@@ -87,6 +91,9 @@ public sealed class EscPosRenderer
         HotelPOS.Contracts.Cash.ShiftReportDto shift => ShiftReportLayout.Lines(shift, columns, currencyFallback),
         _ => throw new PrintException($"Cannot print a {document.GetType().Name}."),
     };
+
+    // ESC p m t1 t2: pulse drawer pin 2 (m=0) or pin 5 (m=1) for 50 ms on, 500 ms off (t = units of 2 ms).
+    public static byte[] DrawerKick(int pin) => new[] { Esc, (byte)'p', (byte)(pin == 1 ? 1 : 0), (byte)25, (byte)250 };
 
     public static byte[] Encode(IReadOnlyList<PrintedLine> lines, PrinterModel model)
     {
@@ -198,6 +205,7 @@ public sealed class EscPosRenderer
                 }
 
                 Duplicate(kot.CopyLabel);
+            ReprintReason(kot.ReprintReason);
                 Pair($"Station {kot.StationCode}", Time(kot.CreatedAtUtc));
                 Rule();
                 foreach (var change in kot.AmendmentLines)
@@ -230,6 +238,7 @@ public sealed class EscPosRenderer
 
             Add(kot.IsAddition ? $"{kot.TicketNumber}  +ADD" : kot.TicketNumber, LineStyle.Center | LineStyle.Large, Wide);
             Duplicate(kot.CopyLabel);
+            ReprintReason(kot.ReprintReason);
             var kotSeating = HotelPOS.Contracts.Floor.SeatingLabel.Create(kot.TableCode, kot.BillLetter, kot.ChairNumbers);
             if (!kotSeating.IsEmpty && (!string.IsNullOrWhiteSpace(kot.BillLetter) || kot.ChairNumbers.Count > 0))
             {
@@ -647,6 +656,18 @@ public sealed class EscPosRenderer
             if (_template.ShowLogo && png is { Length: > 0 })
             {
                 _lines.Add(new PrintedLine(string.Empty, LineStyle.Center) { ImagePng = png });
+            }
+        }
+
+        // Phase 18 (KOT reprint reason): why the kitchen is getting this ticket again.
+        private void ReprintReason(string? reason)
+        {
+            if (!string.IsNullOrWhiteSpace(reason))
+            {
+                foreach (var text in Wrap("Reason: " + reason.Trim(), _columns))
+                {
+                    Add(text, LineStyle.Center);
+                }
             }
         }
 
