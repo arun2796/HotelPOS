@@ -21,34 +21,30 @@
       <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
 
-    <Grid Margin="0,0,0,16">
-      <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="*" MinWidth="160" MaxWidth="340" />
-        <ColumnDefinition Width="Auto" />
-        <ColumnDefinition Width="Auto" />
-        <ColumnDefinition Width="*" />
-        <ColumnDefinition Width="Auto" />
-        <ColumnDefinition Width="Auto" />
-      </Grid.ColumnDefinitions>
-      <TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" ToolTip="Search by username or name">
-        <TextBox.InputBindings>
-          <KeyBinding Key="Enter" Command="{Binding SearchCommand}" />
-        </TextBox.InputBindings>
-      </TextBox>
-      <Button Grid.Column="1" Command="{Binding SearchCommand}" Margin="8,0,0,0" ToolTip="Search">
-        <TextBlock Text="&#xE721;" Style="{StaticResource Text.Icon}" />
-      </Button>
-      <CheckBox Grid.Column="2" Content="Show inactive" IsChecked="{Binding ShowInactive}" Margin="16,0,16,0" />
-      <Button Grid.Column="4" Command="{Binding RefreshListCommand}" ToolTip="Reload from the server">
-        <TextBlock Text="&#xE72C;" Style="{StaticResource Text.Icon}" />
-      </Button>
-      <Button Grid.Column="5" Command="{Binding NewUserCommand}" Style="{StaticResource Button.Primary}" Margin="8,0,0,0">
-        <StackPanel Orientation="Horizontal">
-          <TextBlock Text="&#xE710;" Style="{StaticResource Text.Icon}" FontSize="14" />
-          <TextBlock Text="New user" Margin="8,0,0,0" />
-        </StackPanel>
-      </Button>
-    </Grid>
+    <controls:PageHeader ShowTitle="False" Margin="0,0,0,16"
+                         Description="Staff accounts, their roles and sign-in status.">
+      <StackPanel Orientation="Horizontal">
+        <TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" Width="220" ToolTip="Search by username or name"
+                 AutomationProperties.Name="Search users">
+          <TextBox.InputBindings>
+            <KeyBinding Key="Enter" Command="{Binding SearchCommand}" />
+          </TextBox.InputBindings>
+        </TextBox>
+        <Button Command="{Binding SearchCommand}" Margin="8,0,0,0" ToolTip="Search" AutomationProperties.Name="Search">
+          <TextBlock Text="&#xE721;" Style="{StaticResource Text.Icon}" />
+        </Button>
+        <CheckBox Content="Show inactive" IsChecked="{Binding ShowInactive}" Margin="16,0,16,0" VerticalAlignment="Center" />
+        <Button Command="{Binding RefreshListCommand}" ToolTip="Reload from the server" AutomationProperties.Name="Reload from the server">
+          <TextBlock Text="&#xE72C;" Style="{StaticResource Text.Icon}" />
+        </Button>
+        <Button Command="{Binding NewUserCommand}" Style="{StaticResource Button.Primary}" Margin="8,0,0,0">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Text="&#xE710;" Style="{StaticResource Text.Icon}" FontSize="14" />
+            <TextBlock Text="New user" Margin="8,0,0,0" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
+    </controls:PageHeader>
 
     <!-- Phase 14 UIX-010: loading, empty and error all come from the one DataPage. -->
     <controls:DataPage Grid.Row="2" ItemCount="{Binding Users.Count}" IsBusy="{Binding IsBusy}" ErrorMessage="{Binding ErrorMessage}"
