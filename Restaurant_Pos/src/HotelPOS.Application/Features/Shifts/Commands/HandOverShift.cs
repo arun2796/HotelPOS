@@ -95,6 +95,7 @@ internal sealed class HandOverShiftHandler : ICommandHandler<HandOverShiftComman
             // Two saves: the old shift must leave Open before the new one may be open on the same terminal.
             shift.HandOver(counts, expected, request.VarianceReason, approvedBy, _shifts.UserId, now);
             shift.RecordNonCashReconciliation(request.UpiReconciledAmount, netUpi, request.CardReconciledAmount, netCard);
+            await _shifts.FinishCountAsync(shift, request.MethodReconciliations, variance, request.VarianceReason, approvedBy, cancellationToken);
             await _db.SaveChangesAsync(cancellationToken);
             next = new CashShift(shift.DeviceId, await _days.TodayAsync(cancellationToken), request.NextCashierUserId, counts, shift.BlindCount, _shifts.UserId, now);
             _db.CashShifts.Add(next);

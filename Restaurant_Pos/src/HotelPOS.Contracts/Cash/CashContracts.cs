@@ -131,8 +131,48 @@ public sealed record AddCashMovementRequest
     public ManagerApprovalDto? Approval { get; init; }
 }
 
+// Phase 10 (PAY-005): what the cashier says was received for one non-cash method at close.
+public sealed record MethodReconciliationDto
+{
+    public int PaymentMethodId { get; init; }
+    public decimal Amount { get; init; }
+}
+
+// Phase 10 (PAY-005): what the system expected for the method, what was counted and the difference. Stored with the close.
+public sealed record ShiftMethodReconciliationDto
+{
+    public int PaymentMethodId { get; init; }
+    public string Method { get; init; } = string.Empty;
+    public decimal Expected { get; init; }
+    public decimal Counted { get; init; }
+    public decimal Variance { get; init; }
+}
+
+// Phase 10 (SHF-007): a shortage or excess posted when a shift closes with a variance; a reopen posts the opposite amount.
+public sealed record CashAdjustmentDto
+{
+    public int Id { get; init; }
+    public int ShiftId { get; init; }
+    public decimal Amount { get; init; }
+    public string Reason { get; init; } = string.Empty;
+    public string? ApprovedByName { get; init; }
+    public DateTime AtUtc { get; init; }
+}
+
+// Phase 10 (SHF-008): a bill the cashier is still handling when the shift is counted. A warning, never a block.
+public sealed record ShiftWarningDto
+{
+    public int BillId { get; init; }
+    public string? InvoiceNumber { get; init; }
+    public string Kind { get; init; } = string.Empty;
+    public string Message { get; init; } = string.Empty;
+}
+
 public sealed record ShiftPaymentRowDto
 {
+    // Phase 10 (PAY-005): lets a client send a count for any method, not only UPI and card.
+    public int PaymentMethodId { get; init; }
+
     public string Method { get; init; } = string.Empty;
     public string MethodCode { get; init; } = string.Empty;
     public bool IsCash { get; init; }
@@ -174,6 +214,14 @@ public sealed record ShiftReportDto
     public IReadOnlyList<CashMovementDto> Movements { get; init; } = Array.Empty<CashMovementDto>();
     public IReadOnlyList<CountedDenominationDto> OpeningCount { get; init; } = Array.Empty<CountedDenominationDto>();
     public IReadOnlyList<CountedDenominationDto> ClosingCount { get; init; } = Array.Empty<CountedDenominationDto>();
+
+    // Phase 10: per-method reconciliation (PAY-005), adjustments (SHF-007), warnings about bills still in hand (SHF-008).
+    public IReadOnlyList<ShiftMethodReconciliationDto> MethodReconciliations { get; init; } = Array.Empty<ShiftMethodReconciliationDto>();
+    public IReadOnlyList<CashAdjustmentDto> Adjustments { get; init; } = Array.Empty<CashAdjustmentDto>();
+    public IReadOnlyList<ShiftWarningDto> Warnings { get; init; } = Array.Empty<ShiftWarningDto>();
+
+    // Phase 10 (SHF-004): the figures come from the snapshot taken at close, not from a live recount.
+    public bool FromSnapshot { get; init; }
 }
 
 public sealed record CloseShiftRequest
@@ -183,6 +231,8 @@ public sealed record CloseShiftRequest
     public ManagerApprovalDto? Approval { get; init; }
     public decimal? UpiReconciledAmount { get; init; }
     public decimal? CardReconciledAmount { get; init; }
+    // Phase 10 (PAY-005): the counted amount of any other non-cash method (wallet, voucher), by payment method id. UPI and card may keep using the two fields above.
+    public IReadOnlyList<MethodReconciliationDto> MethodReconciliations { get; init; } = Array.Empty<MethodReconciliationDto>();
     public string RowVersion { get; init; } = string.Empty;
 }
 
@@ -194,6 +244,8 @@ public sealed record HandOverShiftRequest
     public int NextCashierUserId { get; init; }
     public decimal? UpiReconciledAmount { get; init; }
     public decimal? CardReconciledAmount { get; init; }
+    // Phase 10 (PAY-005): the counted amount of any other non-cash method (wallet, voucher), by payment method id. UPI and card may keep using the two fields above.
+    public IReadOnlyList<MethodReconciliationDto> MethodReconciliations { get; init; } = Array.Empty<MethodReconciliationDto>();
     public string RowVersion { get; init; } = string.Empty;
 }
 
@@ -209,6 +261,8 @@ public sealed record ForceCloseShiftRequest
     public string Reason { get; init; } = string.Empty;
     public decimal? UpiReconciledAmount { get; init; }
     public decimal? CardReconciledAmount { get; init; }
+    // Phase 10 (PAY-005): the counted amount of any other non-cash method (wallet, voucher), by payment method id. UPI and card may keep using the two fields above.
+    public IReadOnlyList<MethodReconciliationDto> MethodReconciliations { get; init; } = Array.Empty<MethodReconciliationDto>();
     public string RowVersion { get; init; } = string.Empty;
 }
 

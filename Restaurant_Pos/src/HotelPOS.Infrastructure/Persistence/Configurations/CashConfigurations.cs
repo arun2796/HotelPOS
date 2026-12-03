@@ -50,6 +50,7 @@ internal sealed class CashShiftConfiguration : IEntityTypeConfiguration<CashShif
         builder.Property(s => s.CardVariance).HasPrecision(CashColumns.Precision, CashColumns.Scale);
         builder.Property(s => s.VarianceReason).HasMaxLength(CashLimits.ReasonMaxLength);
         builder.Property(s => s.ForcedReason).HasMaxLength(CashLimits.ReasonMaxLength);
+        builder.Property(s => s.ClosingSnapshotJson).HasColumnType("jsonb");
         builder.Property(s => s.RowVersion).IsRowVersion();
 
         // One open shift per terminal and one per cashier; the database settles two terminals opening at once.
@@ -81,6 +82,45 @@ internal sealed class CashShiftCountConfiguration : IEntityTypeConfiguration<Cas
         builder.HasIndex(c => new { c.ShiftId, c.Phase, c.DenominationId }).IsUnique();
         builder.HasOne<Denomination>().WithMany().HasForeignKey(c => c.DenominationId).OnDelete(DeleteBehavior.Restrict);
         builder.Ignore(c => c.Amount);
+    }
+}
+
+internal sealed class CashShiftRevisionConfiguration : IEntityTypeConfiguration<CashShiftRevision>
+{
+    public void Configure(EntityTypeBuilder<CashShiftRevision> builder)
+    {
+        builder.ToTable("CashShiftRevisions");
+        builder.Property(r => r.SnapshotJson).HasColumnType("jsonb").IsRequired();
+        builder.Property(r => r.Reason).HasMaxLength(CashLimits.ReasonMaxLength).IsRequired();
+        builder.HasIndex(r => new { r.ShiftId, r.Revision }).IsUnique();
+        builder.HasOne<CashShift>().WithMany().HasForeignKey(r => r.ShiftId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class CashAdjustmentConfiguration : IEntityTypeConfiguration<CashAdjustment>
+{
+    public void Configure(EntityTypeBuilder<CashAdjustment> builder)
+    {
+        builder.ToTable("CashAdjustments");
+        builder.Property(a => a.Amount).HasPrecision(CashColumns.Precision, CashColumns.Scale);
+        builder.Property(a => a.Reason).HasMaxLength(CashLimits.ReasonMaxLength).IsRequired();
+        builder.HasIndex(a => a.ShiftId);
+        builder.HasIndex(a => a.At);
+        builder.HasOne<CashShift>().WithMany().HasForeignKey(a => a.ShiftId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class CashShiftMethodCountConfiguration : IEntityTypeConfiguration<CashShiftMethodCount>
+{
+    public void Configure(EntityTypeBuilder<CashShiftMethodCount> builder)
+    {
+        builder.ToTable("CashShiftMethodCounts");
+        builder.Property(c => c.Expected).HasPrecision(CashColumns.Precision, CashColumns.Scale);
+        builder.Property(c => c.Counted).HasPrecision(CashColumns.Precision, CashColumns.Scale);
+        builder.HasIndex(c => new { c.ShiftId, c.PaymentMethodId }).IsUnique();
+        builder.HasOne<CashShift>().WithMany().HasForeignKey(c => c.ShiftId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<HotelPOS.Domain.Billing.PaymentMethod>().WithMany().HasForeignKey(c => c.PaymentMethodId).OnDelete(DeleteBehavior.Restrict);
+        builder.Ignore(c => c.Variance);
     }
 }
 

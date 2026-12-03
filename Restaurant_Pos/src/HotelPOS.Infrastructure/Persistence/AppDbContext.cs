@@ -74,6 +74,9 @@ public sealed class AppDbContext : DbContext, IAppDbContext
     public DbSet<CashShift> CashShifts => Set<CashShift>();
     public DbSet<CashShiftCount> CashShiftCounts => Set<CashShiftCount>();
     public DbSet<CashMovement> CashMovements => Set<CashMovement>();
+    public DbSet<CashShiftRevision> CashShiftRevisions => Set<CashShiftRevision>();
+    public DbSet<CashAdjustment> CashAdjustments => Set<CashAdjustment>();
+    public DbSet<CashShiftMethodCount> CashShiftMethodCounts => Set<CashShiftMethodCount>();
     public DbSet<NonTillCollection> NonTillCollections => Set<NonTillCollection>();
     public DbSet<BusinessDayClose> BusinessDayCloses => Set<BusinessDayClose>();
     public DbSet<PeriodClose> PeriodCloses => Set<PeriodClose>();
