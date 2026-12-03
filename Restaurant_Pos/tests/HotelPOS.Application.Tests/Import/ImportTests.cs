@@ -2,10 +2,12 @@ using System.Text;
 using ClosedXML.Excel;
 using HotelPOS.Application.Common.Interfaces;
 using HotelPOS.Application.Features.Import;
+using HotelPOS.Application.Features.Menu.Commands;
 using HotelPOS.Application.Tests.Support;
 using HotelPOS.Contracts.Admin;
 using HotelPOS.Contracts.Common;
 using HotelPOS.Contracts.Enums;
+using HotelPOS.Contracts.Menu;
 using HotelPOS.Contracts.Realtime;
 using HotelPOS.Contracts.Security;
 using HotelPOS.Infrastructure.Documents;
@@ -26,6 +28,14 @@ public class ImportTests : DatabaseTestBase
     {
         await base.InitializeAsync();
         CurrentUser.SignIn(await AdminIdAsync(), "admin", Roles.Admin);
+    }
+
+    // Phase 11 (BD-22, STK-006): a NEW dish with no tax in the file takes the default tax, and is refused when none is set.
+    private async Task SetDefaultTaxAsync()
+    {
+        var tax = await SendAsync(new CreateTaxCommand(new SaveTaxRequest { Name = "GST 5%", Code = "GST5", RatePercent = 5m }));
+        tax.IsSuccess.Should().BeTrue(tax.Error?.Message);
+        await QueryAsync(db => db.Database.ExecuteSqlInterpolatedAsync($"UPDATE \"Settings\" SET \"Value\" = {tax.Value.Id.ToString()} WHERE \"Key\" = {SettingKeys.DefaultTaxId}"));
     }
 
     private static ImportFileRequest Csv(ImportKind kind, string text, IReadOnlyDictionary<string, string>? mapping = null, bool skipInvalid = false) =>
@@ -157,6 +167,7 @@ public class ImportTests : DatabaseTestBase
     [Fact]
     public async Task ExplicitMapping_ReadsDifferentlyNamedColumns()
     {
+        await SetDefaultTaxAsync();
         var text = "Dish Group;Name of dish;Rate (Rs);Extra\nMains;Butter Chicken;₹1,250.50;x\n";
         var mapping = new Dictionary<string, string> { ["category"] = "Dish Group", ["item"] = "Name of dish", ["price"] = "Rate (Rs)" };
 
@@ -311,13 +322,17 @@ public class ImportTests : DatabaseTestBase
 
         var undone = await SendAsync(new UndoImportCommand());
         undone.IsSuccess.Should().BeTrue(undone.Error?.Message);
-        (await QueryAsync(db => db.MenuItems.CountAsync())).Should().Be(0);
-        (await QueryAsync(db => db.StockMovements.CountAsync())).Should().Be(0);
+        // Phase 11 (STK-005): the ledger is never rewritten. Dishes that have ledger rows are deactivated (not deleted) and each count is
+        // kept as it was (an updated dish gets a compensating row when restored; a created one is only switched off).
+        (await QueryAsync(db => db.MenuItems.CountAsync(i => i.IsActive))).Should().Be(0);
+        (await QueryAsync(db => db.MenuItems.CountAsync())).Should().Be(3);
+        (await QueryAsync(db => db.StockMovements.CountAsync())).Should().Be(3, "the three opening rows stay; nothing is rewritten");
     }
 
     [Fact]
     public async Task PortionAndStockImport_ValidatesErrors_AndReImportUndoRestoresPreviousPortions()
     {
+        await SetDefaultTaxAsync();
         var badCsv = "Category,Item name,Portion,Portion qty,Portion unit,Price,Default portion,Portion active,Stock tracking,Stock count\n"
             + "Biryani,Mutton Biryani,Half,500,GM,180,Yes,Yes,Exact,\n"
             + "Biryani,Mutton Biryani,Half,,GM,200,Yes,No,Approx,10\n"
@@ -339,6 +354,8 @@ public class ImportTests : DatabaseTestBase
             + "Biryani,Mutton Biryani,Quarter,250,GM,150,No,25,Exact,60\n"
             + "Biryani,Mutton Biryani,Full,1,KG,480,Yes,,,\n"
             + "Biryani,Mutton Biryani,Family,2,KG,880,No,,,\n";
+        // Phase 11 (STK-007): a re-import keeps the live count of a dish already counted, and the preview says the sheet differs.
+        (await SendAsync(new PreviewImportQuery(Csv(ImportKind.Menu, updatedCsv)))).Value.StockCountsDiffer.Should().Be(1);
         var reimport = await SendAsync(new ApplyImportCommand(Csv(ImportKind.Menu, updatedCsv)));
         reimport.IsSuccess.Should().BeTrue(reimport.Error?.Message);
         reimport.Value.Updated.Should().Be(1);
@@ -346,7 +363,7 @@ public class ImportTests : DatabaseTestBase
         var updated = await QueryAsync(db => db.MenuItems.Include(i => i.Portions).SingleAsync(i => i.Name == "Mutton Biryani"));
         updated.Price.Should().Be(480m);
         updated.PackagingCharge.Should().Be(25m);
-        updated.StockRemaining.Should().Be(60);
+        updated.StockRemaining.Should().Be(25, "the file's 60 is not applied unless ResetStock is chosen");
         updated.Portions.OrderBy(p => p.SortOrder).Select(p => p.Name).Should().Equal("Quarter", "Full", "Family");
 
         var undone = await SendAsync(new UndoImportCommand());

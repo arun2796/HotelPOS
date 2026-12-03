@@ -135,7 +135,10 @@ public class KitchenTests : DatabaseTestBase
         AsKitchen(s);
         await SendAsync(new StartKitchenTicketCommand(main));
         await SendAsync(new MarkKitchenTicketReadyCommand(main));
+        // Phase 8 (KIT-003, SEC-005): only the order's own waiter (or a manager) serves it.
         AsWaiter(s.WaiterB);
+        (await SendAsync(new ServeOrderCommand(order.Id))).Error!.Code.Should().Be(ErrorCodes.Forbidden);
+        AsWaiter(s.WaiterA);
         var served = await SendAsync(new ServeOrderCommand(order.Id));
 
         served.Value.Status.Should().Be(OrderStatus.Served);

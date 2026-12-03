@@ -15,6 +15,8 @@ namespace HotelPOS.Application.Tests.Floor;
 // FLR-013: the table is derived from every active group on it by one writer, never from whichever order a command touched last.
 public class TableOccupancyTests : CashTestBase
 {
+    protected override bool OpensCounterShifts => true;
+
     public TableOccupancyTests(DatabaseFixture fixture)
         : base(fixture)
     {

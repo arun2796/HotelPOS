@@ -16,6 +16,8 @@ namespace HotelPOS.Application.Tests.Billing;
 // BIL-001 / KIT-002: settling a bill must leave tickets the kitchen has not finished on the kitchen board.
 public class SettleKitchenTests : CashTestBase
 {
+    protected override bool OpensCounterShifts => true;
+
     public SettleKitchenTests(DatabaseFixture fixture)
         : base(fixture)
     {
@@ -85,14 +87,17 @@ public class SettleKitchenTests : CashTestBase
         var pickedTicket = (await SendAsync(new GetOrderQuery(picked.OrderId))).Value.Tickets.Single().Id;
         var settledTicket = (await SendAsync(new GetOrderQuery(settled.OrderId))).Value.Tickets.Single().Id;
 
-        AsManager(v);
+        // Phase 8 (KIT-003): the order's own waiter carries it (a manager doing it would be an override, which is not "picked by me").
+        CurrentUser.SignIn(v.Waiter, "waiter1", Roles.Waiter);
         (await SendAsync(new CompleteKitchenTicketCommand(pickedTicket))).IsSuccess.Should().BeTrue();
         AsCashierA(v);
         (await SendAsync(new AddPaymentCommand(settled.Id, Card(settled, settled.GrandTotal), Guid.NewGuid()))).IsSuccess.Should().BeTrue();
-        // The worst case for the filter: the very same manager settled that bill.
-        await QueryAsync(db => db.Database.ExecuteSqlInterpolatedAsync($"""UPDATE "KitchenOrders" SET "CompletedBy" = {v.Manager} WHERE "Id" = {settledTicket}"""));
+        // The worst case for the filter: the very same waiter settled that bill.
+        await QueryAsync(db => db.Database.ExecuteSqlInterpolatedAsync($"""UPDATE "KitchenOrders" SET "CompletedBy" = {v.Waiter} WHERE "Id" = {settledTicket}"""));
 
-        AsManager(v);
+        // The default waiter role cannot read the kitchen board; this waiter was granted kitchen.view for the check.
+        CurrentUser.SignIn(v.Waiter, "waiter1", Roles.Waiter);
+        CurrentUser.Permissions = CurrentUser.Permissions.Append(Permissions.KitchenView).ToList();
         var all = (await SendAsync(new ListCompletedKitchenTicketsQuery(null))).Value.Tickets;
         var mine = (await SendAsync(new ListCompletedKitchenTicketsQuery(null, PickedByMe: true))).Value.Tickets;
 

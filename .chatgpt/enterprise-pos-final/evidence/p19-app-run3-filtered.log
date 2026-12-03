@@ -1,0 +1,236 @@
+Test run for C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\bin\Debug\net10.0\HotelPOS.Application.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:24.78]     HotelPOS.Application.Tests.Gst.GstReportTests.TheHsnSummary_UsesTheItemOverride_ElseTheDefaultSac [FAIL]
+  Failed HotelPOS.Application.Tests.Gst.GstReportTests.TheHsnSummary_UsesTheItemOverride_ElseTheDefaultSac [2 s]
+  Error Message:
+   Expected hsn.Select(h => (h.HsnSac, h.Quantity)) to be equal to 
+{
+    {
+        Item1 = "210690", 
+        Item2 = 2
+    }
+}, but 
+{
+    {
+        Item1 = "996331", 
+        Item2 = 2
+    }
+} differs at index 0.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Execution.GivenSelector`1.FailWith(String message, Object[] args)
+   at FluentAssertions.Execution.GivenSelector`1.FailWith(String message, Func`2[] args)
+   at FluentAssertions.Execution.GivenSelectorExtensions.AssertCollectionsHaveSameItems[TActual,TExpected](GivenSelector`1 givenSelector, ICollection`1 expected, Func`3 findIndex)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.AssertSubjectEquality[TExpectation](IEnumerable`1 expectation, Func`3 equalityComparison, String because, Object[] becauseArgs)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.Equal(T[] elements)
+   at HotelPOS.Application.Tests.Gst.GstReportTests.TheHsnSummary_UsesTheItemOverride_ElseTheDefaultSac() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Gst\GstReportTests.cs:line 136
+--- End of stack trace from previous location ---
+[xUnit.net 00:00:30.34]     HotelPOS.Application.Tests.Gst.GstReportTests.TheJson_FollowsThePortalSchema_AndIsRoundedToTwoDecimals [FAIL]
+  Failed HotelPOS.Application.Tests.Gst.GstReportTests.TheJson_FollowsThePortalSchema_AndIsRoundedToTwoDecimals [790 ms]
+  Error Message:
+   Expected (SendAsync(new RefundPaymentCommand(b2b.Id,new RefundRequest { PaymentId = b2b.Payments.Single().Id, Amount = 105m, Reason = "Return", RowVersion = b2b.RowVersion }, Guid.NewGuid()))).IsSuccess to be True, but found False.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Primitives.BooleanAssertions`1.BeTrue(String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Gst.GstReportTests.TheJson_FollowsThePortalSchema_AndIsRoundedToTwoDecimals() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Gst\GstReportTests.cs:line 147
+--- End of stack trace from previous location ---
+[xUnit.net 00:00:40.37]     HotelPOS.Application.Tests.Gst.GstReportTests.ARefund_IsACreditNote_ForRegisteredBuyers_AndReducesB2csOtherwise [FAIL]
+  Failed HotelPOS.Application.Tests.Gst.GstReportTests.ARefund_IsACreditNote_ForRegisteredBuyers_AndReducesB2csOtherwise [646 ms]
+  Error Message:
+   Expected half.IsSuccess to be True because No cash shift is open on this terminal. Open a shift before taking or refunding cash., but found False.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.BooleanAssertions`1.BeTrue(String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Gst.GstReportTests.ARefund_IsACreditNote_ForRegisteredBuyers_AndReducesB2csOtherwise() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Gst\GstReportTests.cs:line 110
+--- End of stack trace from previous location ---
+[xUnit.net 00:00:49.04]     HotelPOS.Application.Tests.Gst.PeriodCloseTests.Reopen_NeedsAReason_AndAnAdmin_AndIsAudited_AndLiftsTheLock [FAIL]
+  Failed HotelPOS.Application.Tests.Gst.PeriodCloseTests.Reopen_NeedsAReason_AndAnAdmin_AndIsAudited_AndLiftsTheLock [597 ms]
+  Error Message:
+   Expected refund.Error!.Code to be "DAY_CLOSED" with a length of 10, but "SHIFT_REQUIRED" has a length of 14, differs near "SHI" (index 0).
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Primitives.StringEqualityValidator.ValidateAgainstLengthDifferences()
+   at FluentAssertions.Primitives.StringValidator.Validate()
+   at FluentAssertions.Primitives.StringAssertions`1.Be(String expected, String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Gst.PeriodCloseTests.Reopen_NeedsAReason_AndAnAdmin_AndIsAudited_AndLiftsTheLock() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Gst\PeriodCloseTests.cs:line 158
+--- End of stack trace from previous location ---
+[xUnit.net 00:00:52.49]     HotelPOS.Application.Tests.Gst.PeriodCloseTests.Close_RefusesWhileAChecksFails_ThenLocksTheMonth [FAIL]
+  Failed HotelPOS.Application.Tests.Gst.PeriodCloseTests.Close_RefusesWhileAChecksFails_ThenLocksTheMonth [607 ms]
+  Error Message:
+   Expected refund.Error!.Code to be "PERIOD_CLOSED" with a length of 13, but "SHIFT_REQUIRED" has a length of 14, differs near "SHI" (index 0).
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Primitives.StringEqualityValidator.ValidateAgainstLengthDifferences()
+   at FluentAssertions.Primitives.StringValidator.Validate()
+   at FluentAssertions.Primitives.StringAssertions`1.Be(String expected, String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Gst.PeriodCloseTests.Close_RefusesWhileAChecksFails_ThenLocksTheMonth() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Gst\PeriodCloseTests.cs:line 95
+--- End of stack trace from previous location ---
+[xUnit.net 00:01:09.43]     HotelPOS.Application.Tests.Billing.PaymentFlowTests.AFailedFirstPayment_DoesNotUseUpTheNextInvoiceNumber [FAIL]
+  Failed HotelPOS.Application.Tests.Billing.PaymentFlowTests.AFailedFirstPayment_DoesNotUseUpTheNextInvoiceNumber [573 ms]
+  Error Message:
+   Expected (SendAsync(new AddPaymentCommand(failing.Id, Cash(failing, 99999m), Guid.NewGuid()))).IsFailure to be True, but found False.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.BooleanAssertions`1.BeTrue(String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Billing.PaymentFlowTests.AFailedFirstPayment_DoesNotUseUpTheNextInvoiceNumber() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Billing\PaymentFlowTests.cs:line 217
+--- End of stack trace from previous location ---
+[xUnit.net 00:01:11.68]     HotelPOS.Application.Tests.Billing.PaymentFlowTests.ParallelFirstPayments_GiveGapFreeInvoiceNumbers_EvenWhenOthersFailAfterTheFinalizeStep [FAIL]
+  Failed HotelPOS.Application.Tests.Billing.PaymentFlowTests.ParallelFirstPayments_GiveGapFreeInvoiceNumbers_EvenWhenOthersFailAfterTheFinalizeStep [1 s]
+  Error Message:
+   Expected results.Where((_, i) => i % 2 != 0) to contain only items matching (r.IsFailure AndAlso (r.Error.Code == "PAYMENT_EXCEEDS_BALANCE")), but 
+HotelPOS.Application.Common.Results.Result`1[[HotelPOS.Contracts.Billing.BillDetailDto, HotelPOS.Contracts, Version=0.1.2.0, Culture=neutral, PublicKeyToken=null]]
+    {
+        Error = <null>, 
+        IsFailure = False, 
+        IsSuccess = True, 
+        Value = HotelPOS.Contracts.Billing.BillDetailDto
+        {
+            BalanceDue = 0M, 
+            BillLetter = "A", 
+            BillNumber = 43, 
+            BusinessDay = <2026-10-07>, 
+            ChairNumbers = {1, 2}, 
+            ClaimExpiresAtUtc = <null>, 
+            ClaimedByDevice = <null>, 
+            ClaimedByUser = <null>, 
+            CurrencySymbol = "₹", 
+            CustomerGstin = <null>, 
+            CustomerLegalName = <null>, 
+            CustomerName = <null>, 
+            CustomerPhone = <null>, 
+            CustomerStateCode = <null>, 
+            DiscountAmount = 0.00M, 
+            DiscountApprovedBy = <null>, 
+            DiscountId = <null>, 
+            DiscountName = <null>, 
+            DiscountReason = <null>, 
+            DiscountType = <null>, 
+            DiscountValue = <null>, 
+            FinalizedAtUtc = <2026-10-07 06:30:00>, 
+            FoodSubtotal = 250.00M, 
+            GrandTotal = 263.00M, 
+            GuestCount = 2, 
+            Id = 2, 
+            InvoiceNumber = "INV-202610-000002", 
+            IsClaimedByMe = False, 
+            IsInterState = False, 
+            ItemDiscountAmount = 0.00M, 
+            {
+            Items = HotelPOS.Contracts.Billing.BillItemDto
+                {
+                    DiscountShare = 0.00M, 
+                    DisplayName = "Chicken Biryani", 
+                    HsnSac = "996331", 
+                    Id = 2, 
+                    IsParcel = False, 
+                    ItemDiscountAmount = 0.00M, 
+                    ItemDiscountApprovedBy = <null>, 
+                    ItemDiscountReason = <null>, 
+                    ItemName = "Chicken Biryani", 
+                    LineSubtotal = 250.00M, 
+                    LineTotal = 262.50M, 
+                    ModifiersAmount = 0.00M, 
+                    ModifiersSummary = <null>, 
+                    OrderItemId = 2, 
+                    PackagingCharge = 0.00M, 
+                    PortionName = <null>, 
+                    PortionQuantity = <null>, 
+                    PortionUnit = <null>, 
+                    Quantity = 1, 
+                    SeatCode = <null>, 
+                    TaxAmount = 12.50M, 
+                    TaxRatePercent = 5.00M, 
+                    UnitPrice = 250.00M
+                            }
+            }, 
+            OrderId = 2, 
+            OrderNumber = 1041, 
+            OrderType = OrderType.DineIn {value: 1}, 
+            PaidAmount = 263.00M, 
+            ParcelCharges = 0.00M, 
+            PaymentStatus = PaymentStatus.Paid {value: 3}, 
+            Payments = HotelPOS.Contracts.Billing.PaymentDto
+            {
+                {
+                    Amount = 263.00M, 
+                    CanReverse = False, 
+                    CanVerify = False, 
+                    ChangeAmount = 99736.00M, 
+                    ExternalTxnId = <null>, 
+                    Id = 2, 
+                    IsReversal = False, 
+                    MethodCode = "CASH", 
+                    MethodName = "Cash", 
+                    PaidAtUtc = <2026-10-07 06:30:00>, 
+                    PaymentMethodId = 1, 
+                    ReceiptPrintStatus = ReceiptPrintStatus.NotRequested {value: 0}, 
+                    ReceivedBy = "cashierA", 
+                    Reference = <null>, 
+                    RefundOfPaymentId = <null>, 
+                    RefundReason = <null>, 
+                    RefundableAmount = 263.00M, 
+                    Status = PaymentRecordStatus.Completed {value: 1}, 
+                    TenderedAmount = 99999.00M, 
+                    VerificationStatus = PaymentVerificationStatus.NotRequired {value: 0}
+                }
+            }, 
+            PlaceOfSupply = <null>, 
+            RefundedAmount = 0.00M, 
+            RequestedAtUtc = <2026-10-07 06:30:00>, 
+
+(Output has exceeded the maximum of 100 lines. Increase FormattingOptions.MaxLines on AssertionScope or AssertionOptions to include more lines.)
+            RestaurantAddress = "",  do(es) not match.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.GivenSelector`1.FailWith(String message, Object[] args)
+   at FluentAssertions.Execution.GivenSelector`1.FailWith(String message, Func`2[] args)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.OnlyContain(Expression`1 predicate, String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Billing.PaymentFlowTests.ParallelFirstPayments_GiveGapFreeInvoiceNumbers_EvenWhenOthersFailAfterTheFinalizeStep() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Billing\PaymentFlowTests.cs:line 201
+--- End of stack trace from previous location ---
+[xUnit.net 00:01:13.43]     HotelPOS.Application.Tests.Billing.PaymentFlowTests.LineDiscountThenBillDiscount_WorkedGstExample_TaxIsOnWhatIsLeft [FAIL]
+  Failed HotelPOS.Application.Tests.Billing.PaymentFlowTests.LineDiscountThenBillDiscount_WorkedGstExample_TaxIsOnWhatIsLeft [676 ms]
+  Error Message:
+   Expected both.IsSuccess to be True because One or more fields are invalid., but found False.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.BooleanAssertions`1.BeTrue(String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Billing.PaymentFlowTests.LineDiscountThenBillDiscount_WorkedGstExample_TaxIsOnWhatIsLeft() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Billing\PaymentFlowTests.cs:line 46
+--- End of stack trace from previous location ---
+[xUnit.net 00:01:22.80]     HotelPOS.Application.Tests.Billing.SettleKitchenTests.PickedHistoryForWaiter_ExcludesSettledHandovers [FAIL]
+  Failed HotelPOS.Application.Tests.Billing.SettleKitchenTests.PickedHistoryForWaiter_ExcludesSettledHandovers [1 s]
+  Error Message:
+   Expected mine.Select(t => t.Id) to be equal to {1}, but found empty collection.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.GivenSelector`1.FailWith(String message, Object[] args)
+   at FluentAssertions.Execution.GivenSelector`1.FailWith(String message)
+   at FluentAssertions.Execution.GivenSelectorExtensions.AssertEitherCollectionIsNotEmpty[T](GivenSelector`1 givenSelector, Int32 length)
+   at FluentAssertions.Execution.GivenSelectorExtensions.AssertCollectionsHaveSameCount[T](GivenSelector`1 givenSelector, Int32 length)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.AssertSubjectEquality[TExpectation](IEnumerable`1 expectation, Func`3 equalityComparison, String because, Object[] becauseArgs)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.Equal(T[] elements)
+   at HotelPOS.Application.Tests.Billing.SettleKitchenTests.PickedHistoryForWaiter_ExcludesSettledHandovers() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Billing\SettleKitchenTests.cs:line 106
+--- End of stack trace from previous location ---
+
+Failed!  - Failed:     9, Passed:    37, Skipped:     0, Total:    46, Duration: 1 m 15 s - HotelPOS.Application.Tests.dll (net10.0)

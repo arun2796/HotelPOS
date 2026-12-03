@@ -90,7 +90,7 @@ public class ShiftTests : CashTestBase
     }
 
     [Fact]
-    public async Task CashWithoutAShift_IsShiftRequired_ButCardIsAccepted()
+    public async Task CashWithoutAShift_IsShiftRequired_AndSoIsCard_UnlessTheSettingIsOff()
     {
         var v = await VenueAsync();
         var bill = await BillAsync(v, v.Tables[0]);
@@ -100,8 +100,14 @@ public class ShiftTests : CashTestBase
         cash.Error!.Code.Should().Be(ErrorCodes.ShiftRequired);
         (await QueryAsync(db => db.Payments.CountAsync())).Should().Be(0);
 
+        // Phase 10 (BD-29): card, UPI and wallet need a shift too while Cash.RequireShiftForNonCash is on (the default).
         var card = await SendAsync(new AddPaymentCommand(bill.Id, Card(bill, bill.GrandTotal), Guid.NewGuid()));
-        card.IsSuccess.Should().BeTrue(card.Error?.Message);
+        card.Error!.Code.Should().Be(ErrorCodes.ShiftRequired);
+        (await QueryAsync(db => db.Payments.CountAsync())).Should().Be(0);
+
+        await SetSettingAsync(SettingKeys.CashRequireShiftForNonCash, "false");
+        var relaxed = await SendAsync(new AddPaymentCommand(bill.Id, Card(bill, bill.GrandTotal), Guid.NewGuid()));
+        relaxed.IsSuccess.Should().BeTrue(relaxed.Error?.Message);
         (await QueryAsync(db => db.Payments.Select(p => p.CashShiftId).SingleAsync())).Should().BeNull();
     }
 
@@ -141,7 +147,7 @@ public class ShiftTests : CashTestBase
         x.Payments.Should().Contain(r => r.Method == "Card" && r.Amount == 525m);
         x.Movements.Should().HaveCount(3);
         x.OpeningCount.Should().ContainSingle(c => c.Label == "₹500" && c.Quantity == 4);
-        (await QueryAsync(db => db.Payments.Where(p => p.CashShiftId == shift.Id).CountAsync())).Should().Be(2);
+        (await QueryAsync(db => db.Payments.Where(p => p.CashShiftId == shift.Id).CountAsync())).Should().Be(3, "cash, card and the cash refund; Phase 10 gives every method the shift id");
         (await SendAsync(new GetCurrentShiftQuery())).Value!.ExpectedCash.Should().Be(2475m);
     }
 
@@ -394,16 +400,18 @@ public class ShiftTests : CashTestBase
         var shiftB = await OpenShiftAsync(CounterB, v.CashierB, "cashierB", Roles.Cashier);
         AsCashierA(v);
 
-        var results = await Task.WhenAll(bills.Select((b, i) => PayAtAsync(i % 2 == 0 ? CounterA : CounterB, b)));
+        var results = await Task.WhenAll(bills.Select((b, i) => PayAtAsync(i % 2 == 0 ? CounterA : CounterB, i % 2 == 0 ? (v.CashierA, "cashierA") : (v.CashierB, "cashierB"), b)));
 
         results.Should().OnlyContain(r => r.IsSuccess);
         var byShift = await QueryAsync(db => db.Payments.GroupBy(p => p.CashShiftId).Select(g => new { g.Key, Count = g.Count() }).ToListAsync());
         byShift.Should().BeEquivalentTo(new[] { new { Key = (int?)shiftA.Id, Count = 3 }, new { Key = (int?)shiftB.Id, Count = 3 } });
     }
 
-    private async Task<Common.Results.Result<BillDetailDto>> PayAtAsync(Guid device, BillDetailDto bill)
+    private async Task<Common.Results.Result<BillDetailDto>> PayAtAsync(Guid device, (int Id, string Name) cashier, BillDetailDto bill)
     {
+        // Phase 10 (BD-06): a payment goes to the shift of the cashier signed in on that terminal, so each flow is its own cashier.
         TestCurrentUser.UseDeviceInThisFlow(device);
+        TestCurrentUser.UseUserInThisFlow(cashier.Id, cashier.Name, Roles.Cashier);
         return await SendAsync(new AddPaymentCommand(bill.Id, Cash(bill, bill.GrandTotal), Guid.NewGuid()));
     }
 }
