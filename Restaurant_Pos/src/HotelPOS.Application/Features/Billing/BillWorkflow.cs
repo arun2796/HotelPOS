@@ -147,10 +147,25 @@ internal sealed class BillWorkflow
                 return error;
             }
 
-            // The invoice number is taken here, as the last thing before the save: its counter row stays locked until
-            // the transaction commits, so every query of the step above runs outside that lock (PERF-001).
-            await AssignPendingInvoiceNumberAsync(cancellationToken);
             await _db.SaveChangesAsync(cancellationToken);
+
+            // PERF-001: the counter row taken for the invoice number stays locked until the transaction commits, so the number is
+            // taken after everything else the command does, including the read-back below (measured in 25: 13 statements ran
+            // under the lock before, the read-back being 8 of them). Only the number is still missing from the read-back and is
+            // put in afterwards. The row version (xmin) changes with the second save (tests failed with CONCURRENCY_CONFLICT
+            // until the version was refreshed too), so it is put in as well.
+            var detail = await _bills.GetAsync(id, cancellationToken);
+            if (_numberBill is not null)
+            {
+                await AssignPendingInvoiceNumberAsync(cancellationToken);
+                await _db.SaveChangesAsync(cancellationToken);
+                if (detail.IsSuccess)
+                {
+                    return detail.Value with { InvoiceNumber = bill.InvoiceNumber, RowVersion = RowVersions.Encode(bill.RowVersion) };
+                }
+            }
+
+            return detail;
         }
         catch (DomainException ex)
         {
@@ -163,8 +178,6 @@ internal sealed class BillWorkflow
         {
             return AppErrors.Concurrency("bill", await _bills.DetailAsync(id, cancellationToken));
         }
-
-        return await _bills.GetAsync(id, cancellationToken);
     }
 
     public async Task FinalizeAsync(BillScope scope, CancellationToken cancellationToken)

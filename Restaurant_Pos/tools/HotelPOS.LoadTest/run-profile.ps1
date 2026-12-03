@@ -15,7 +15,10 @@ param(
     [string]$Label,
     [string]$Machine = 'unspecified',
     [Parameter(Mandatory)][string]$OutDir,
-    [int]$Port = 5099
+    [int]$Port = 5099,
+    [int]$Clients = 0,      # 0 = the profile's own client count
+    [switch]$NoStagger,     # every client starts its first cycle at once (cold burst)
+    [switch]$KeepDatabase   # leave the throwaway database in place after the run (for SQL checks); the caller must drop it
 )
 
 $ErrorActionPreference = 'Stop'
@@ -64,12 +67,13 @@ try {
 
     $out = Join-Path $OutDir "$Label.json"
     & dotnet run -c Release --project (Join-Path $root 'tools\HotelPOS.LoadTest') -- `
-        --api "http://127.0.0.1:$Port" --profile $Profile --minutes $Minutes --seed-menu $MenuItems --think-ms $ThinkMs --label $Label --machine $Machine --out $out `
+        --api "http://127.0.0.1:$Port" --profile $Profile --minutes $Minutes --seed-menu $MenuItems --think-ms $ThinkMs $(if ($Clients -gt 0) { "--clients", $Clients }) $(if ($NoStagger) { "--no-stagger" }) --label $Label --machine $Machine --out $out `
         | Tee-Object -FilePath (Join-Path $OutDir "$Label.txt")
 }
 finally {
     if ($api -and -not $api.HasExited) { & taskkill /PID $api.Id /T /F | Out-Null }
     Start-Sleep -Seconds 2
-    try { Invoke-Sql "DROP DATABASE IF EXISTS $database WITH (FORCE)" } catch { Write-Warning "Could not drop $database : $_" }
+    if ($KeepDatabase) { Write-Host "Database $database kept (drop it yourself)." }
+    else { try { Invoke-Sql "DROP DATABASE IF EXISTS $database WITH (FORCE)" } catch { Write-Warning "Could not drop $database : $_" } }
     Remove-Item Env:PGPASSWORD, Env:PGOPTIONS -ErrorAction SilentlyContinue
 }

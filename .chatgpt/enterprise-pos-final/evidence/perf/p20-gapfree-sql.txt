@@ -1,0 +1,8 @@
+bills=6014 numbered=6014 distinct=6014 min=1 max=6014 gaps=0 counter=6014 unbalanced=0
+bills=5350 numbered=5350 distinct=5350 min=1 max=5350 gaps=0 counter=5350 unbalanced=0
+bills=5327 numbered=5327 distinct=5327 min=1 max=5327 gaps=0 counter=5327 unbalanced=0
+bills=3919 numbered=3919 distinct=3919 min=1 max=3919 gaps=0 counter=3919 unbalanced=0
+bills=5274 numbered=5274 distinct=5274 min=1 max=5274 gaps=0 counter=5274 unbalanced=0
+bills=910 numbered=910 distinct=910 min=1 max=910 gaps=0 counter=910 unbalanced=0
+bills=5012 numbered=5012 distinct=5012 min=1 max=5012 gaps=0 counter=5012 unbalanced=0
+bills=897 numbered=897 distinct=897 min=1 max=897 gaps=0 counter=897 unbalanced=0

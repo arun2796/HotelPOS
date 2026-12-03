@@ -71,7 +71,7 @@ var watchTotal = Stopwatch.StartNew();
 var workers = Enumerable.Range(0, options.Clients).Select(async worker =>
 {
     var random = new Random(worker);
-    if (options.ThinkMs > 0)
+    if (options.ThinkMs > 0 && !args.Contains("--no-stagger")) // --no-stagger: all clients start their first cycle in the same second (a cold burst)
     {
         await Task.Delay(random.Next(options.ThinkMs)); // stagger the first cycle too: 50 waiters do not all start in the same second
     }
@@ -220,7 +220,15 @@ async Task<bool> RunCycleAsync(Random random)
 
         var paid = await SendAsync<BillDetailDto>(http, cashier, HttpMethod.Post, $"api/billing/{bill.Id}/payments",
             new AddPaymentRequest { PaymentMethodId = 1, Amount = finalized.GrandTotal, RowVersion = finalized.RowVersion }, stats, "payment", idempotent: true);
-        return paid is not null;
+        if (paid is null)
+        {
+            return false;
+        }
+
+        // Phase 4 (BD-01): a paid group keeps its chairs and table (PaidSeated) until it leaves or Floor.PaidSeatedReleaseMinutes pass;
+        // the waiter taps "group left" so the table is free for the next customer (otherwise the 22 demo tables stay busy for 15 minutes).
+        var departed = await SendAsync<OrderDetailDto>(http, waiter, HttpMethod.Post, $"api/orders/{order.Id}/departed", null, stats, "group left");
+        return departed is not null;
     }
     finally
     {

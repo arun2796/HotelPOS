@@ -163,7 +163,7 @@ collapse to 6 distinct defects. Phase column = plan in 30.
 | PRN-006 | P2 | No cash drawer support | 18 | Coded (untested, P18) |
 | PRN-007 | P2 | Print failure state volatile; Android "Printed" when PDF opens | 18 | Coded (untested, P18) |
 | PRN-008 | P3 | Printer routing + duplicate-request gaps | 18 | Coded (untested, P18) |
-| PERF-001 | P3 | Finalize serialises: ceiling ≈ 43 bills/s; with ≥ 30 devices flat out p95 2–5 s, worst 25 s (likely the gap-free invoice counter lock; unproven — see 24 §4) | 16 | Coded (untested, P16; cause unproven, mitigation only) |
+| PERF-001 | P3 | Finalize serialises: ceiling ≈ 43 bills/s; with ≥ 30 devices flat out p95 2–5 s, worst 25 s (likely the gap-free invoice counter lock; unproven — see 24 §4) | 16 | Partly fixed (P20, measured): cause proved by sampling (all lock waits = the InvoiceCounters upsert); the number is now taken after the read-back (BillWorkflow.RunAsync); finalize p95 flat out 2.2 s to 0.20 s at 30 clients and 4.5 s to 1.08 s at 50 (same-session A/B), gap-free: 0 gaps, 0 duplicates in all 8 runs (32.7k bills); NOT closed: 50 clients flat out still 1.08 s and throughput 27-29 bills/s (CPU-bound, baseline 43) - see 25 |
 
 ## Requirement gaps without a defect ID (features to build)
 Tracked as checklist items in 31: WT2 waiter dashboard sections (My Tables by ownership, pending pickups, held,
@@ -182,7 +182,7 @@ Evidence: `evidence/p7-notes.md`, `p8-notes.md`, `p9-notes.md`, `p10-notes.md`, 
 ## Phase 16/17/18 status note (2026-12-03, code-only integration)
 Rows marked **Coded (untested, P16/P17/P18)** were implemented in worktrees `p16` (performance), `p17` (realtime + recovery) and `p18` (reports + printing) and merged into
 `feature/enterprise-restaurant-pos-final`. **No test was written or run, no device/printer/EXPLAIN check, migration `Phase47_PerfRealtimeReports` never applied to a database.**
-They are NOT Fixed and NOT Verified until Phases 19-20. Details: P16 PERF-001 (late invoice number; cause still a hypothesis), PF1/PF3/PF4/PF5/PF7 (no row, plan IDs);
+They are NOT Fixed and NOT Verified until Phases 19-20. Details: P16 PERF-001 (see its own row: partly fixed in P20), PF1/PF3/PF4/PF5/PF7 (no row, plan IDs);
 P17 RT-003/004/006/007/008/009 + recovery RC1-RC3; P18 RPT-002/003/004/005/007/008/009/010, MT3 (floor group chairs), PRN-002 (KOT reprint reason), PRN-003/004/006/007/008.
 Still Open after these phases: RPT-006 (P10), the Android half of PRN-007 (PDF "Printed"), chair-occupancy report, no Android outstanding report/printer features.
 Evidence: `evidence/p16-notes.md`, `p17-notes.md`, `p18-notes.md`.
