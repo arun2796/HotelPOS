@@ -62,7 +62,8 @@
     </Border>
 
     <Grid Grid.Row="2">
-      <controls:DataPage  ItemCount="{Binding Rows.Count}" IsBusy="{Binding IsBusy}">
+      <controls:DataPage  ItemCount="{Binding Rows.Count}" IsBusy="{Binding IsBusy}"
+                         EmptyTitle="No dishes match" EmptyMessage="Change the category or the search, or add a dish with New item." EmptyIcon="utensils">
       <DataGrid ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}" controls:SelectorBehaviors.ScrollSelectedIntoView="True" HorizontalScrollBarVisibility="Auto">
         <DataGrid.RowStyle>
           <Style TargetType="DataGridRow">
@@ -171,7 +172,7 @@
       <Button Content="{Binding SoldOutText}" Command="{Binding ToggleSoldOutCommand}" Margin="8,0,0,0" MinWidth="150" />
     </StackPanel>
 
-    <Border Grid.Column="1" Grid.RowSpan="4" Style="{StaticResource Card}" Width="380" Margin="16,0,0,0" Padding="20"
+    <Border Grid.Column="1" Grid.RowSpan="4" controls:EditorDrawer.Enabled="True" Style="{StaticResource Card}" Width="380" Margin="16,0,0,0" Padding="20"
             DataContext="{Binding Editor}"
             Visibility="{Binding IsOpen, Converter={StaticResource BoolToVisibility}}">
       <Grid>

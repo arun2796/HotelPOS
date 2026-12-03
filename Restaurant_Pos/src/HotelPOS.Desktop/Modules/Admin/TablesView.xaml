@@ -49,7 +49,8 @@
     </Border>
 
     <Grid Grid.Row="2">
-      <controls:DataPage  ItemCount="{Binding Tables.Count}" IsBusy="{Binding IsBusy}">
+      <controls:DataPage  ItemCount="{Binding Tables.Count}" IsBusy="{Binding IsBusy}"
+                         EmptyTitle="No tables yet" EmptyMessage="Add the first table with New table; every table belongs to a section." EmptyIcon="table">
       <DataGrid ItemsSource="{Binding Tables}" SelectedItem="{Binding SelectedRow}" controls:SelectorBehaviors.ScrollSelectedIntoView="True" HorizontalScrollBarVisibility="Auto">
         <DataGrid.InputBindings>
           <MouseBinding Gesture="LeftDoubleClick" Command="{Binding EditCommand}" />
@@ -74,7 +75,7 @@
       <Button Content="{Binding ServiceToggleText}" Command="{Binding ToggleServiceCommand}" Margin="8,0,0,0" MinWidth="170" />
     </StackPanel>
 
-    <Border Grid.Column="1" Grid.RowSpan="4" Style="{StaticResource Card}" Width="360" Margin="20,0,0,0"
+    <Border Grid.Column="1" Grid.RowSpan="4" controls:EditorDrawer.Enabled="True" Style="{StaticResource Card}" Width="360" Margin="20,0,0,0"
             DataContext="{Binding Editor}"
             Visibility="{Binding IsOpen, Converter={StaticResource BoolToVisibility}}">
       <Grid>

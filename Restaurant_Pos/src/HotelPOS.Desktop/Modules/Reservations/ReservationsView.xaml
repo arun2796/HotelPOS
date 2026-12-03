@@ -78,7 +78,8 @@
 
     <!-- Reservations DataGrid -->
     <Grid Grid.Row="2">
-      <controls:DataPage  ItemCount="{Binding Reservations.Count}" IsBusy="{Binding IsBusy}">
+      <controls:DataPage  ItemCount="{Binding Reservations.Count}" IsBusy="{Binding IsBusy}"
+                         EmptyTitle="No reservations in this range" EmptyMessage="Change the date, or take a booking with New reservation." EmptyIcon="calendar">
       <DataGrid ItemsSource="{Binding Reservations}" SelectedItem="{Binding SelectedReservation}"
                 controls:SelectorBehaviors.ScrollSelectedIntoView="True" HorizontalScrollBarVisibility="Auto">
         <DataGrid.InputBindings>
@@ -119,7 +120,7 @@
     </Grid>
 
     <!-- Editor Sidebar -->
-    <Border Grid.Column="1" Grid.RowSpan="4" Style="{StaticResource Card}" Width="380" Margin="20,0,0,0"
+    <Border Grid.Column="1" Grid.RowSpan="4" controls:EditorDrawer.Enabled="True" Style="{StaticResource Card}" Width="380" Margin="20,0,0,0"
             DataContext="{Binding Editor}"
             Visibility="{Binding IsOpen, Converter={StaticResource BoolToVisibility}}">
       <Grid>

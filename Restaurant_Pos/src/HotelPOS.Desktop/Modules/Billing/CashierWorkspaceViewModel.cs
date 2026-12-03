@@ -28,6 +28,11 @@ public enum QueueFilter
     Active,
     Held,
     Pickups,
+
+    // Phase 14 leftovers: the Refunds and Shift tabs of the workspace (formerly navigation buttons). Refunds = settled bills that have a refund on them
+    // (a bill list, same detail pane as Paid); Shift = rows with the shift actions (a row list).
+    Refunds,
+    Shift,
 }
 
 public sealed partial class QueueFilterChip : ObservableObject
@@ -105,7 +110,7 @@ public sealed partial class CashierWorkspaceViewModel : ViewModelBase, INavigati
         _notifications = notifications;
         _navigation = navigation;
         _services = services;
-        Chips = new[]
+        var chips = new List<QueueFilterChip>
         {
             new QueueFilterChip(QueueFilter.All, "All"),
             new QueueFilterChip(QueueFilter.Waiting, "Waiting"),
@@ -115,7 +120,14 @@ public sealed partial class CashierWorkspaceViewModel : ViewModelBase, INavigati
             new QueueFilterChip(QueueFilter.Active, "Active orders"),
             new QueueFilterChip(QueueFilter.Held, "Held"),
             new QueueFilterChip(QueueFilter.Pickups, "Hand over"),
+            new QueueFilterChip(QueueFilter.Refunds, "Refunds"),
         };
+        if (CanOpenShift)
+        {
+            chips.Add(new QueueFilterChip(QueueFilter.Shift, "Shift"));
+        }
+
+        Chips = chips;
         Chips[0].IsSelected = true;
 
         ChannelChips = new[]
@@ -161,6 +173,9 @@ public sealed partial class CashierWorkspaceViewModel : ViewModelBase, INavigati
 
     public bool IsPaidFilter => Filter == QueueFilter.Paid;
 
+    /// <summary>Paid or Refunds: the lists that read the settled bills of the day.</summary>
+    public bool IsClosedFilter => Filter is QueueFilter.Paid or QueueFilter.Refunds;
+
     public bool SortByAmount => SortIndex == 1;
 
     public bool IsEmpty => (IsRowFilter ? Rows.Count : Bills.Count) == 0 && ErrorMessage is null;
@@ -173,6 +188,8 @@ public sealed partial class CashierWorkspaceViewModel : ViewModelBase, INavigati
         QueueFilter.Held => "No held orders",
         QueueFilter.Pickups => "Nothing to hand over",
         QueueFilter.Paid => "No bills paid today",
+        QueueFilter.Refunds => "No refunds today",
+        QueueFilter.Shift => "No shift actions",
         QueueFilter.All when string.IsNullOrWhiteSpace(SearchText) => "No bills waiting",
         _ => "No matching bills",
     };
@@ -183,6 +200,8 @@ public sealed partial class CashierWorkspaceViewModel : ViewModelBase, INavigati
         QueueFilter.Held => "Orders kept for later (not sent to the kitchen) appear here; Resume opens them.",
         QueueFilter.Pickups => "Takeaway and delivery food that is ready for the counter appears here.",
         QueueFilter.Paid => "Settled bills appear here; reprints and refunds are under Closed Bills.",
+        QueueFilter.Refunds => "Settled bills that have a refund on them appear here; pick one to see the refund lines or to refund again.",
+        QueueFilter.Shift => "The shift controls appear here for a cashier.",
         QueueFilter.All when string.IsNullOrWhiteSpace(SearchText) => "New bill requests from waiters appear here instantly.",
         _ => "Try another chip or clear the search.",
     };
@@ -193,9 +212,45 @@ public sealed partial class CashierWorkspaceViewModel : ViewModelBase, INavigati
         _subscriptions.Add(_realtime.Subscribe<BillUpdatedEvent>(HubEvents.BillUpdated, notice => _ = RefreshAsync()));
         _subscriptions.Add(_realtime.Subscribe<PaymentCompletedEvent>(HubEvents.PaymentCompleted, notice => _ = RefreshAsync()));
         _subscriptions.Add(_realtime.Subscribe<KitchenTicketHandedOverEvent>(HubEvents.KitchenTicketHandedOver, notice => _ = RefreshAsync()));
-        _subscriptions.Add(_realtime.Subscribe<KitchenTicketUncollectedEvent>(HubEvents.KitchenTicketUncollected, notice => _ = RefreshAsync()));
+        _subscriptions.Add(_realtime.Subscribe<KitchenTicketUncollectedEvent>(HubEvents.KitchenTicketUncollected, notice =>
+        {
+            RecordKitchenEvent($"Ticket {notice.TicketNumber} for {(string.IsNullOrWhiteSpace(notice.TableCode) ? $"order #{notice.OrderNumber}" : "table " + notice.TableCode)} is ready and uncollected", $"Waiting {notice.WaitingMinutes} min", "Uncollected");
+            _ = RefreshAsync();
+        }));
+        // Phase 9 gap (monitoring): the cashier role now hears about new tickets going Ready, recalls, amendments and order changes without waiting for the 60 s refresh.
+        _subscriptions.Add(_realtime.Subscribe<KitchenTicketUpdatedEvent>(HubEvents.KitchenTicketUpdated, notice =>
+        {
+            if (notice.Status == KitchenOrderStatus.Ready)
+            {
+                RecordKitchenEvent($"Ticket {notice.TicketNumber} is ready", string.IsNullOrWhiteSpace(notice.TableCode) ? string.Empty : "Table " + notice.TableCode, "Ready");
+            }
+
+            ScheduleRefresh();
+        }));
+        _subscriptions.Add(_realtime.Subscribe<KitchenTicketRecalledEvent>(HubEvents.KitchenTicketRecalled, notice =>
+        {
+            RecordKitchenEvent($"Ticket {notice.TicketNumber} was recalled to the kitchen", notice.Reason, "Recalled");
+            ScheduleRefresh();
+        }));
+        _subscriptions.Add(_realtime.Subscribe<KitchenTicketAmendedEvent>(HubEvents.KitchenTicketAmended, notice =>
+        {
+            RecordKitchenEvent($"{(notice.Kind == AmendKind.Cancel ? "CANCEL" : "AMEND")} slip {notice.SlipNumber} on ticket {notice.TicketNumber}", string.IsNullOrWhiteSpace(notice.TableCode) ? string.Empty : "Table " + notice.TableCode, "Changed");
+            ScheduleRefresh();
+        }));
+        _subscriptions.Add(_realtime.Subscribe<OrderCreatedEvent>(HubEvents.OrderCreated, notice => ScheduleRefresh()));
+        _subscriptions.Add(_realtime.Subscribe<OrderCancelledEvent>(HubEvents.OrderCancelled, notice => ScheduleRefresh()));
+        if (ShiftBar is { } shiftBar)
+        {
+            shiftBar.PropertyChanged += OnShiftBarChanged;
+        }
+
         await RefreshAsync();
-        if (parameter is int billId)
+        if (parameter is QueueFilter requested)
+        {
+            // A notification for ready counter food opens the workspace on its Hand over list.
+            await SelectFilterAsync(requested);
+        }
+        else if (parameter is int billId)
         {
             // Opened with a bill (command palette, a notification): select it, loading it even when it is not in the queue.
             await SelectAsync(Bills.FirstOrDefault(b => b.Id == billId) ?? _pending.FirstOrDefault(b => b.Id == billId), billId);
@@ -214,8 +269,16 @@ public sealed partial class CashierWorkspaceViewModel : ViewModelBase, INavigati
             subscription.Dispose();
         }
 
+        if (ShiftBar is { } shiftBar)
+        {
+            shiftBar.PropertyChanged -= OnShiftBarChanged;
+        }
+
         _subscriptions.Clear();
         _timer?.Cancel();
+        _refreshDelay?.Cancel();
+        _refreshDelay?.Dispose();
+        _refreshDelay = null;
         _timer?.Dispose();
         _timer = null;
         Detail?.Dispose();
@@ -243,7 +306,7 @@ public sealed partial class CashierWorkspaceViewModel : ViewModelBase, INavigati
         }).ToList();
         PruneMarks();
 
-        if (_closed is not null || IsPaidFilter)
+        if (_closed is not null || IsClosedFilter)
         {
             await LoadClosedAsync();
         }
@@ -265,7 +328,7 @@ public sealed partial class CashierWorkspaceViewModel : ViewModelBase, INavigati
                 return item;
             }).ToList();
         }
-        else if (IsPaidFilter)
+        else if (IsClosedFilter)
         {
             ErrorMessage = closed.IsConnectionFailure ? "Connection unavailable." : closed.Message;
         }
@@ -275,7 +338,7 @@ public sealed partial class CashierWorkspaceViewModel : ViewModelBase, INavigati
     private async Task SelectFilterAsync(QueueFilter filter)
     {
         Filter = filter;
-        if (filter == QueueFilter.Paid && _closed is null)
+        if (filter is QueueFilter.Paid or QueueFilter.Refunds && _closed is null)
         {
             await LoadClosedAsync();
         }
@@ -420,6 +483,7 @@ public sealed partial class CashierWorkspaceViewModel : ViewModelBase, INavigati
         var source = Filter switch
         {
             QueueFilter.Paid => _closed ?? new List<BillQueueItemViewModel>(),
+            QueueFilter.Refunds => (_closed ?? new List<BillQueueItemViewModel>()).Where(b => b.Bill.RefundedAmount > 0),
             QueueFilter.Waiting => _pending.Where(b => b.Bill.Status == BillStatus.Open),
             QueueFilter.Invoiced => _pending.Where(b => b.Bill.Status == BillStatus.Finalized && b.Bill.PaidAmount <= 0),
             QueueFilter.PartlyPaid => _pending.Where(b => b.Bill.Status == BillStatus.Finalized && b.Bill.PaidAmount > 0),
@@ -437,7 +501,7 @@ public sealed partial class CashierWorkspaceViewModel : ViewModelBase, INavigati
             source = source.Where(b => Matches(b.Bill, search));
         }
 
-        var ordered = IsPaidFilter
+        var ordered = IsClosedFilter
             ? source.OrderByDescending(b => b.Bill.SettledAtUtc ?? b.Bill.VoidedAtUtc ?? b.Bill.RequestedAtUtc)
             : SortByAmount
                 ? source.OrderByDescending(b => b.Bill.GrandTotal - b.Bill.PaidAmount).ThenBy(b => b.Bill.RequestedAtUtc)
@@ -464,6 +528,7 @@ public sealed partial class CashierWorkspaceViewModel : ViewModelBase, INavigati
         Chips[2].Count = _pending.Count(b => b.Bill.Status == BillStatus.Finalized && b.Bill.PaidAmount <= 0);
         Chips[3].Count = _pending.Count(b => b.Bill.Status == BillStatus.Finalized && b.Bill.PaidAmount > 0);
         Chips[4].Count = _closed?.Count;
+        Chips.First(c => c.Filter == QueueFilter.Refunds).Count = _closed?.Count(b => b.Bill.RefundedAmount > 0);
         UpdateExtraCounts();
         Notify();
     }

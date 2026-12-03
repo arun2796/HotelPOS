@@ -61,9 +61,8 @@
                       ToolTip="Counter sale of items that need no kitchen" AutomationProperties.Name="Quick bill" />
               <Button Content="New takeaway" Command="{Binding NewTakeawayCommand}" Style="{StaticResource Button.Secondary}" MinHeight="36" Margin="0,0,6,6" />
               <Button Content="Tables" Command="{Binding OpenTablesCommand}" Style="{StaticResource Button.Secondary}" MinHeight="36" Margin="0,0,6,6" />
-              <Button Content="Closed &amp; refunds" Command="{Binding OpenClosedBillsCommand}" Style="{StaticResource Button.Secondary}" MinHeight="36" Margin="0,0,6,6" />
-              <Button Content="Shift" Command="{Binding OpenShiftCommand}" Style="{StaticResource Button.Secondary}" MinHeight="36" Margin="0,0,6,6"
-                      Visibility="{Binding CanOpenShift, Converter={StaticResource BoolToVisibility}}" />
+              <!-- The Refunds and Shift lists are tabs (chips) of this queue now; this button opens the full closed-bills screen with its date filters. -->
+              <Button Content="Closed bills" Command="{Binding OpenClosedBillsCommand}" Style="{StaticResource Button.Secondary}" MinHeight="36" Margin="0,0,6,6" />
             </WrapPanel>
             <Button Content="{Binding CombineText}" Command="{Binding CombineCommand}" Style="{StaticResource Button.Primary}" MinHeight="40" Margin="0,0,0,2"
                     Visibility="{Binding CanCombine, Converter={StaticResource BoolToVisibility}}" AutomationProperties.Name="Combine ticked bills" />

@@ -96,7 +96,8 @@
 
     <!-- Expenses DataGrid -->
     <Grid Grid.Row="2">
-      <controls:DataPage  ItemCount="{Binding Expenses.Count}" IsBusy="{Binding IsBusy}">
+      <controls:DataPage  ItemCount="{Binding Expenses.Count}" IsBusy="{Binding IsBusy}"
+                         EmptyTitle="No expenses in this range" EmptyMessage="Change the dates or the category, or record one with New expense." EmptyIcon="receipt">
       <DataGrid ItemsSource="{Binding Expenses}" SelectedItem="{Binding SelectedExpense}"
                 controls:SelectorBehaviors.ScrollSelectedIntoView="True" HorizontalScrollBarVisibility="Disabled">
         <DataGrid.InputBindings>
@@ -151,7 +152,7 @@
     </Grid>
 
     <!-- Expense Editor Sidebar -->
-    <Border Grid.Column="1" Grid.RowSpan="4" Style="{StaticResource Card}" Width="400" Margin="20,0,0,0"
+    <Border Grid.Column="1" Grid.RowSpan="4" controls:EditorDrawer.Enabled="True" Style="{StaticResource Card}" Width="400" Margin="20,0,0,0"
             DataContext="{Binding Editor}"
             Visibility="{Binding IsOpen, Converter={StaticResource BoolToVisibility}}">
       <Grid>
@@ -214,7 +215,7 @@
     </Border>
 
     <!-- Categories Drawer Modal/Overlay -->
-    <Border Grid.Column="1" Grid.RowSpan="4" Style="{StaticResource Card}" Width="520" Margin="20,0,0,0"
+    <Border Grid.Column="1" Grid.RowSpan="4" controls:EditorDrawer.Enabled="True" Style="{StaticResource Card}" Width="520" Margin="20,0,0,0"
             Visibility="{Binding IsCategoriesDrawerOpen, Converter={StaticResource BoolToVisibility}}">
       <Grid>
         <Grid.RowDefinitions>

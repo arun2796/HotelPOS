@@ -1,0 +1,44 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <!-- Phase 13 gap (forced colours): merged LAST by ThemeService while Windows high-contrast is on (SystemParameters.HighContrast).
+       The structural brushes follow the user's Windows high-contrast palette, so text, borders, selection and focus are never lower
+       contrast than the user asked for. Status colours stay (every state also has an icon and a label), and so do the brand fills of
+       the billing-fluor and teal surfaces. -->
+  <SolidColorBrush x:Key="Brush.Background" Color="{x:Static SystemColors.WindowColor}" />
+  <SolidColorBrush x:Key="Brush.Surface" Color="{x:Static SystemColors.WindowColor}" />
+  <SolidColorBrush x:Key="Brush.SurfaceAlt" Color="{x:Static SystemColors.WindowColor}" />
+  <SolidColorBrush x:Key="Brush.SurfaceSubtle" Color="{x:Static SystemColors.WindowColor}" />
+  <SolidColorBrush x:Key="Brush.InputBackground" Color="{x:Static SystemColors.WindowColor}" />
+  <SolidColorBrush x:Key="Brush.InputBackgroundFocus" Color="{x:Static SystemColors.WindowColor}" />
+  <SolidColorBrush x:Key="Brush.LayerHover" Color="{x:Static SystemColors.HighlightColor}" />
+  <SolidColorBrush x:Key="Brush.LayerPressed" Color="{x:Static SystemColors.HighlightColor}" />
+
+  <SolidColorBrush x:Key="Brush.Border" Color="{x:Static SystemColors.WindowTextColor}" />
+  <SolidColorBrush x:Key="Brush.BorderSubtle" Color="{x:Static SystemColors.WindowTextColor}" />
+  <SolidColorBrush x:Key="Brush.BorderStrong" Color="{x:Static SystemColors.WindowTextColor}" />
+  <SolidColorBrush x:Key="Brush.InputBorder" Color="{x:Static SystemColors.WindowTextColor}" />
+
+  <SolidColorBrush x:Key="Brush.TextPrimary" Color="{x:Static SystemColors.WindowTextColor}" />
+  <SolidColorBrush x:Key="Brush.TextSecondary" Color="{x:Static SystemColors.WindowTextColor}" />
+  <SolidColorBrush x:Key="Brush.TextTertiary" Color="{x:Static SystemColors.GrayTextColor}" />
+  <SolidColorBrush x:Key="Brush.DisabledFg" Color="{x:Static SystemColors.GrayTextColor}" />
+  <SolidColorBrush x:Key="Brush.DisabledBg" Color="{x:Static SystemColors.WindowColor}" />
+
+  <SolidColorBrush x:Key="Brush.Focus" Color="{x:Static SystemColors.HighlightColor}" />
+  <SolidColorBrush x:Key="Brush.Primary" Color="{x:Static SystemColors.HighlightColor}" />
+  <SolidColorBrush x:Key="Brush.PrimaryHover" Color="{x:Static SystemColors.HighlightColor}" />
+  <SolidColorBrush x:Key="Brush.PrimaryText" Color="{x:Static SystemColors.HighlightTextColor}" />
+  <SolidColorBrush x:Key="Brush.PrimarySoft" Color="{x:Static SystemColors.WindowColor}" />
+  <SolidColorBrush x:Key="Brush.PrimaryOnSoft" Color="{x:Static SystemColors.WindowTextColor}" />
+  <SolidColorBrush x:Key="Brush.Link" Color="{x:Static SystemColors.HotTrackColor}" />
+
+  <SolidColorBrush x:Key="Brush.Sidebar" Color="{x:Static SystemColors.WindowColor}" />
+  <SolidColorBrush x:Key="Brush.SidebarText" Color="{x:Static SystemColors.WindowTextColor}" />
+  <SolidColorBrush x:Key="Brush.SidebarTextMuted" Color="{x:Static SystemColors.WindowTextColor}" />
+  <SolidColorBrush x:Key="Brush.SidebarTextActive" Color="{x:Static SystemColors.HighlightTextColor}" />
+  <SolidColorBrush x:Key="Brush.SidebarHover" Color="{x:Static SystemColors.HighlightColor}" />
+  <SolidColorBrush x:Key="Brush.SidebarSelected" Color="{x:Static SystemColors.HighlightColor}" />
+  <SolidColorBrush x:Key="Brush.SidebarAccent" Color="{x:Static SystemColors.HighlightTextColor}" />
+  <SolidColorBrush x:Key="Brush.SidebarDivider" Color="{x:Static SystemColors.WindowTextColor}" />
+</ResourceDictionary>

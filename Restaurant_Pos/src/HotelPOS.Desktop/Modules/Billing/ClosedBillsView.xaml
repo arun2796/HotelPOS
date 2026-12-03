@@ -48,7 +48,8 @@
       <TextBlock Text="{Binding ErrorMessage}" Style="{StaticResource Text.Error}" />
     </Border>
 
-    <controls:DataPage Grid.Row="2" ItemCount="{Binding Bills.Count}" IsBusy="{Binding IsBusy}">
+    <controls:DataPage Grid.Row="2" ItemCount="{Binding Bills.Count}" IsBusy="{Binding IsBusy}"
+                         EmptyTitle="No closed bills in this range" EmptyMessage="Change the dates or the search; settled and voided bills appear here." EmptyIcon="receipt">
       <DataGrid ItemsSource="{Binding Bills}" SelectedItem="{Binding SelectedBill}" HorizontalScrollBarVisibility="Auto">
       <DataGrid.Columns>
         <DataGridTextColumn Header="INVOICE" Binding="{Binding Invoice}" Width="1.5*" MinWidth="175" />

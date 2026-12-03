@@ -33,7 +33,8 @@
       <TextBlock Text="{Binding ErrorMessage}" Style="{StaticResource Text.Error}" TextWrapping="Wrap" />
     </Border>
 
-    <controls:DataPage Grid.Row="2" ItemCount="{Binding Periods.Count}" IsBusy="{Binding IsBusy}">
+    <controls:DataPage Grid.Row="2" ItemCount="{Binding Periods.Count}" IsBusy="{Binding IsBusy}"
+                         EmptyTitle="No periods to close" EmptyMessage="A GST period appears here once it has bills." EmptyIcon="calendar">
       <DataGrid ItemsSource="{Binding Periods}" SelectedItem="{Binding SelectedPeriod}" HorizontalScrollBarVisibility="Auto"
               AutomationProperties.Name="Periods">
       <DataGrid.Columns>

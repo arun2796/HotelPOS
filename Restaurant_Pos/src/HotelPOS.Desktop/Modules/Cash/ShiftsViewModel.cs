@@ -232,13 +232,21 @@ public sealed partial class ShiftsViewModel : ViewModelBase, INavigationAware, I
             CardExpected: shift.NetCard,
             SettledBillCount: settledBillCount);
 
-        Panel = new ShiftCountPanelViewModel(
+        var countPanel = new ShiftCountPanelViewModel(
             ShiftCountMode.ForceClose,
             new DenominationSheetViewModel(denominations, cashExpected),
             $"{shift.DeviceName} · {shift.CashierName}",
             panel => SubmitForceCloseAsync(shift, panel),
             () => Panel = null,
             summary: summary);
+
+        // Phase 14 leftover: the same other-method boxes and shift warnings as a normal close, filled from the shift report.
+        if (report is not null)
+        {
+            countPanel.SetReport(report);
+        }
+
+        Panel = countPanel;
     }
 
     [RelayCommand]
@@ -278,6 +286,7 @@ public sealed partial class ShiftsViewModel : ViewModelBase, INavigationAware, I
             Reason = panel.Reason.Trim(),
             UpiReconciledAmount = panel.UpiReconciledAmount,
             CardReconciledAmount = panel.CardReconciledAmount,
+            MethodReconciliations = panel.MethodReconciliations,
             RowVersion = shift.RowVersion,
         });
         if (!result.Success || result.Data is null)

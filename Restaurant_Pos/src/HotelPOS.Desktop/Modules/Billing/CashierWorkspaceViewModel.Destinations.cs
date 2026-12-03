@@ -6,6 +6,7 @@ using HotelPOS.Contracts.Billing;
 using HotelPOS.Contracts.Enums;
 using HotelPOS.Contracts.Orders;
 using HotelPOS.Contracts.Security;
+using HotelPOS.Desktop.Modules.Cash;
 using HotelPOS.Desktop.Modules.Common;
 using HotelPOS.Desktop.Modules.Orders;
 using HotelPOS.Desktop.Services.Api;
@@ -22,6 +23,8 @@ public enum WorkspaceRowKind
     ActiveOrder,
     HeldOrder,
     Pickup,
+    Shift,
+    KitchenEvent,
 }
 
 /// <summary>One row of the Active orders, Held or Hand over list of the cashier workspace (BIL-011).</summary>
@@ -57,6 +60,9 @@ public sealed class WorkspaceRowViewModel
     public OrderSummaryDto? Order { get; init; }
 
     public CounterTicketDto? Ticket { get; init; }
+
+    /// <summary>For <see cref="WorkspaceRowKind.Shift"/> rows: which shift action the button runs (open, close, handover, movement, xreport, drawer).</summary>
+    public string? ShiftAction { get; init; }
 }
 
 /// <summary>
@@ -71,11 +77,11 @@ public sealed partial class CashierWorkspaceViewModel
 
     public ObservableCollection<WorkspaceRowViewModel> Rows { get; } = new();
 
-    public bool IsRowFilter => Filter is QueueFilter.Active or QueueFilter.Held or QueueFilter.Pickups;
+    public bool IsRowFilter => Filter is QueueFilter.Active or QueueFilter.Held or QueueFilter.Pickups or QueueFilter.Shift;
 
     public bool ShowBillList => !IsRowFilter;
 
-    public bool ShowSort => !IsRowFilter && !IsPaidFilter;
+    public bool ShowSort => !IsRowFilter && !IsClosedFilter;
 
     public int MarkedCount => _marked.Count;
 
@@ -148,9 +154,15 @@ public sealed partial class CashierWorkspaceViewModel
                     rows.AddRange(extras.HeldOrders.Where(MatchesOrder).Select(o => OrderRow(WorkspaceRowKind.HeldOrder, o, now)));
                     break;
                 case QueueFilter.Pickups:
+                    rows.AddRange(_kitchenEvents);
                     rows.AddRange(extras.CounterTickets.Where(MatchesTicket).Select(t => PickupRow(t, now)));
                     break;
             }
+        }
+
+        if (Filter == QueueFilter.Shift)
+        {
+            rows.AddRange(ShiftRows());
         }
 
         Rows.Clear();
@@ -161,6 +173,117 @@ public sealed partial class CashierWorkspaceViewModel
 
         UpdateExtraCounts();
     }
+
+    // ---- kitchen events strip (Phase 9 gap: cashier monitoring of the Phase 8 events) ----
+
+    private readonly List<WorkspaceRowViewModel> _kitchenEvents = new();
+    private CancellationTokenSource? _refreshDelay;
+
+    private void RecordKitchenEvent(string title, string detail, string badge)
+    {
+        var row = new WorkspaceRowViewModel(WorkspaceRowKind.KitchenEvent, title, detail, DateTime.Now.ToString("HH:mm", System.Globalization.CultureInfo.CurrentCulture), badge, string.Empty, canAct: false);
+        _kitchenEvents.Insert(0, row);
+        if (_kitchenEvents.Count > 6)
+        {
+            _kitchenEvents.RemoveRange(6, _kitchenEvents.Count - 6);
+        }
+    }
+
+    // A burst of events (one order sends several tickets) becomes one reload.
+    private void ScheduleRefresh()
+    {
+        _refreshDelay?.Cancel();
+        _refreshDelay?.Dispose();
+        var delay = _refreshDelay = new CancellationTokenSource();
+        _ = DelayedRefreshAsync(delay.Token);
+    }
+
+    private async Task DelayedRefreshAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(500), cancellationToken);
+            await RefreshAsync();
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+
+    // ---- Shift tab (Phase 14 leftover): the shift controls of the top-bar chip, as rows of the workspace ----
+
+    private ShiftBarViewModel? ShiftBar => _services.GetService<ShiftBarViewModel>();
+
+    private IEnumerable<WorkspaceRowViewModel> ShiftRows()
+    {
+        if (ShiftBar is not { } bar)
+        {
+            yield break;
+        }
+
+        if (bar.Shift is null)
+        {
+            yield return new WorkspaceRowViewModel(WorkspaceRowKind.Shift, "No shift open", bar.StatusText, "Cash cannot be taken on this terminal until a shift is open.",
+                string.Empty, "Open shift", canAct: true) { ShiftAction = "open" };
+            yield break;
+        }
+
+        yield return new WorkspaceRowViewModel(WorkspaceRowKind.Shift, bar.ChipText, bar.StatusText, bar.ExpectedText ?? string.Empty,
+            "Open", "X report", canAct: true) { ShiftAction = "xreport" };
+        yield return new WorkspaceRowViewModel(WorkspaceRowKind.Shift, "Pay in / pay out", "Cash put into or taken out of the drawer", "Needs a reason; counted in the shift's expected cash.",
+            string.Empty, "Record", canAct: true) { ShiftAction = "movement" };
+        yield return new WorkspaceRowViewModel(WorkspaceRowKind.Shift, "Hand over", "Pass the drawer to the next cashier", "Both cashiers count it.",
+            string.Empty, "Hand over", canAct: true) { ShiftAction = "handover" };
+        yield return new WorkspaceRowViewModel(WorkspaceRowKind.Shift, "Close shift", "Count the drawer and end this shift", "A variance needs a reason.",
+            string.Empty, "Close", canAct: true) { ShiftAction = "close" };
+        if (bar.CanOpenDrawer)
+        {
+            yield return new WorkspaceRowViewModel(WorkspaceRowKind.Shift, "No sale", "Open the drawer without a sale", "The reason is recorded in the audit log.",
+                string.Empty, "Open drawer", canAct: true) { ShiftAction = "drawer" };
+        }
+    }
+
+    private void RunShiftAction(string? action)
+    {
+        if (ShiftBar is not { } bar)
+        {
+            return;
+        }
+
+        switch (action)
+        {
+            case "open":
+                bar.OpenShiftCommand.Execute(null);
+                break;
+            case "xreport":
+                bar.XReportCommand.Execute(null);
+                break;
+            case "movement":
+                bar.PayInOutCommand.Execute(null);
+                break;
+            case "handover":
+                bar.HandOverCommand.Execute(null);
+                break;
+            case "close":
+                bar.CloseShiftCommand.Execute(null);
+                break;
+            case "drawer":
+                bar.OpenDrawerCommand.Execute(null);
+                break;
+        }
+    }
+
+    // The shift can change under the open tab (opened from the top bar, closed elsewhere): the rows follow it.
+    private void OnShiftBarChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (Filter == QueueFilter.Shift && e.PropertyName == nameof(ShiftBarViewModel.Shift))
+        {
+            RebuildRows();
+            Notify();
+        }
+    }
+
 
     private void UpdateExtraCounts()
     {
@@ -276,6 +399,9 @@ public sealed partial class CashierWorkspaceViewModel
                 break;
             case WorkspaceRowKind.Pickup when row.Ticket is { } ticket:
                 await HandOverAsync(ticket);
+                break;
+            case WorkspaceRowKind.Shift:
+                RunShiftAction(row.ShiftAction);
                 break;
         }
     }

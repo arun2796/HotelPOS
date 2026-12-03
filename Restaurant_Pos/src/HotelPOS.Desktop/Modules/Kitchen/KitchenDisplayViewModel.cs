@@ -104,6 +104,10 @@ public sealed partial class TicketCardViewModel : ObservableObject
     [ObservableProperty]
     private bool _isHighlighted;
 
+    // Phase 8 gap (KIT-008): cooked food nobody collected. The card flashes (a static amber frame under reduced motion) for a few seconds each time the server reminds.
+    [ObservableProperty]
+    private bool _isUncollectedFlash;
+
     [ObservableProperty]
     private bool _isBusy;
 
@@ -481,7 +485,7 @@ public sealed partial class KitchenDisplayViewModel : ViewModelBase, INavigation
         _subscriptions.Add(_realtime.Subscribe<KitchenTicketRecalledEvent>(HubEvents.KitchenTicketRecalled, e => _ = OnTicketEventAsync(e.TicketId, e.StationId, isNew: false)));
         _subscriptions.Add(_realtime.Subscribe<KitchenTicketAmendedEvent>(HubEvents.KitchenTicketAmended, e => _ = OnTicketEventAsync(e.TicketId, e.StationId, isNew: false)));
         _subscriptions.Add(_realtime.Subscribe<KitchenTicketHandedOverEvent>(HubEvents.KitchenTicketHandedOver, e => _ = OnTicketEventAsync(e.TicketId, e.StationId, isNew: false)));
-        _subscriptions.Add(_realtime.Subscribe<KitchenTicketUncollectedEvent>(HubEvents.KitchenTicketUncollected, e => _ = OnTicketEventAsync(e.TicketId, e.StationId, isNew: false)));
+        _subscriptions.Add(_realtime.Subscribe<KitchenTicketUncollectedEvent>(HubEvents.KitchenTicketUncollected, e => _ = OnTicketUncollectedAsync(e.TicketId, e.StationId)));
         await _realtime.SetStationAsync(SelectedStation?.Id);
         await RefreshAsync();
 
@@ -1019,6 +1023,19 @@ public sealed partial class KitchenDisplayViewModel : ViewModelBase, INavigation
         OnPropertyChanged(nameof(ReadyHeader));
         OnPropertyChanged(nameof(PickedHeader));
         OnPropertyChanged(nameof(HasPickedTickets));
+    }
+
+    private static readonly TimeSpan UncollectedFlashFor = TimeSpan.FromSeconds(8);
+
+    private async Task OnTicketUncollectedAsync(int ticketId, int stationId)
+    {
+        await OnTicketEventAsync(ticketId, stationId, isNew: false);
+        if (AllCards.FirstOrDefault(c => c.Id == ticketId) is { } card)
+        {
+            card.IsUncollectedFlash = true;
+            await Task.Delay(UncollectedFlashFor);
+            card.IsUncollectedFlash = false;
+        }
     }
 
     private static async Task HighlightAsync(TicketCardViewModel card)

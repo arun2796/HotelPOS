@@ -52,6 +52,10 @@ public sealed partial class MenuTileViewModel : ObservableObject
 
     public bool IsSoldOut => !Item.IsAvailable;
 
+    // Phase 9 gap (BIL-009 / BD-18): an item that needs no kitchen (bottled water, packed food) makes no KOT; the tile says so. Not shown in Quick bill,
+    // where every item is like that.
+    public bool ShowNoKitchen { get; init; }
+
     // What is left of a counted item, as the waiter and cashier read it on the tile ("Only 4 left" when it is running low).
     public StockStatus StockState => StockStatusRules.For(Item.StockMode, Item.StockRemaining, Item.IsAvailable, Item.ReorderLevel);
 
@@ -1792,7 +1796,7 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
             if (!_tiles.TryGetValue(item.Id, out var tile) || !ReferenceEquals(tile.Item, item))
             {
                 var previous = tile;
-                tile = new MenuTileViewModel(item, $"{_currency}{item.Price.ToString("N2", CultureInfo.CurrentCulture)}");
+                tile = new MenuTileViewModel(item, $"{_currency}{item.Price.ToString("N2", CultureInfo.CurrentCulture)}") { ShowNoKitchen = !item.RequiresPreparation && !IsQuickBill };
                 if (previous is not null && previous.ImageFile is not null && previous.Item.ImageUrl == item.ImageUrl)
                 {
                     tile.ImageFile = previous.ImageFile;

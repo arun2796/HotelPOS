@@ -18,6 +18,10 @@ public interface IKitchenApi
 
     // KIT-004 / BD-05: takeaway or delivery food handed over at the counter (permission kitchen.handover).
     Task<ApiResult<KitchenTicketDto>> HandoverAsync(int ticketId, string? collectedBy, CancellationToken cancellationToken = default);
+
+    // KIT-006 / ORD-007: the CANCEL / AMEND slips of one ticket, oldest first (GET api/kitchen/orders/{id}/amendments - the server contract is KitchenAmendmentDto;
+    // an older server answers 404 and the screen then shows only the count).
+    Task<ApiResult<List<KitchenAmendmentDto>>> GetAmendmentsAsync(int ticketId, CancellationToken cancellationToken = default);
 }
 
 public static class KitchenActions
@@ -59,4 +63,7 @@ public sealed class KitchenApi : IKitchenApi
     public Task<ApiResult<KitchenTicketDto>> HandoverAsync(int ticketId, string? collectedBy, CancellationToken cancellationToken = default) =>
         _api.PostAsync<KitchenTicketDto>($"api/kitchen/orders/{ticketId}/handover",
             new HandoverRequest { CollectedBy = string.IsNullOrWhiteSpace(collectedBy) ? null : collectedBy.Trim() }, cancellationToken);
+
+    public Task<ApiResult<List<KitchenAmendmentDto>>> GetAmendmentsAsync(int ticketId, CancellationToken cancellationToken = default) =>
+        _api.GetAsync<List<KitchenAmendmentDto>>($"api/kitchen/orders/{ticketId}/amendments", cancellationToken);
 }

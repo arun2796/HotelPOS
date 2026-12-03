@@ -58,7 +58,8 @@
           </Button>
         </StackPanel>
       </Grid>
-      <controls:DataPage  ItemCount="{Binding Discounts.Count}" IsBusy="{Binding IsBusy}">
+      <controls:DataPage  ItemCount="{Binding Discounts.Count}" IsBusy="{Binding IsBusy}"
+                         EmptyTitle="No predefined discounts" EmptyMessage="Add the discounts a cashier may apply with one tap, such as 10 % staff." EmptyIcon="receipt">
       <DataGrid ItemsSource="{Binding Discounts}" SelectedItem="{Binding SelectedDiscount}" HorizontalScrollBarVisibility="Auto">
         <DataGrid.InputBindings>
           <MouseBinding Gesture="LeftDoubleClick" Command="{Binding EditDiscountCommand}" />
@@ -93,7 +94,8 @@
         </Button>
       </StackPanel>
     </Grid>
-    <controls:DataPage Grid.Row="3" ItemCount="{Binding Methods.Count}" IsBusy="{Binding IsBusy}">
+    <controls:DataPage Grid.Row="3" ItemCount="{Binding Methods.Count}" IsBusy="{Binding IsBusy}"
+                         EmptyTitle="No payment methods" EmptyMessage="Add the ways guests pay, such as Cash, UPI or Card." EmptyIcon="receipt">
       <DataGrid ItemsSource="{Binding Methods}" SelectedItem="{Binding SelectedMethod}" HorizontalScrollBarVisibility="Auto">
       <DataGrid.InputBindings>
         <MouseBinding Gesture="LeftDoubleClick" Command="{Binding EditMethodCommand}" />
@@ -108,7 +110,7 @@
     </DataGrid>
       </controls:DataPage>
 
-    <Border Grid.Column="1" Grid.RowSpan="4" Style="{StaticResource Card}" Width="360" Margin="20,0,0,0"
+    <Border Grid.Column="1" Grid.RowSpan="4" controls:EditorDrawer.Enabled="True" Style="{StaticResource Card}" Width="360" Margin="20,0,0,0"
             Visibility="{Binding IsEditorOpen, Converter={StaticResource BoolToVisibility}}">
       <Grid>
         <Grid.RowDefinitions>

@@ -21,16 +21,14 @@
       <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
 
-    <Grid Margin="0,0,0,16">
-      <TextBlock Text="Kitchen tickets are routed to the station that prepares each item."
-                 Style="{StaticResource Text.Caption}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,280,0" />
-      <Button Command="{Binding NewStationCommand}" Style="{StaticResource Button.Primary}" HorizontalAlignment="Right">
+    <controls:PageHeader ShowTitle="False" Description="Kitchen tickets are routed to the station that prepares each item." Margin="0,0,0,16">
+      <Button Command="{Binding NewStationCommand}" Style="{StaticResource Button.Primary}">
         <StackPanel Orientation="Horizontal">
           <TextBlock Text="&#xE710;" Style="{StaticResource Text.Icon}" FontSize="14" />
           <TextBlock Text="New station" Margin="8,0,0,0" />
         </StackPanel>
       </Button>
-    </Grid>
+    </controls:PageHeader>
 
     <Border Grid.Row="1" Style="{StaticResource Banner.Error}" Margin="0,0,0,12"
             Visibility="{Binding ErrorMessage, Converter={StaticResource StringToVisibility}}">
@@ -38,7 +36,8 @@
     </Border>
 
     <Grid Grid.Row="2">
-      <controls:DataPage  ItemCount="{Binding Stations.Count}" IsBusy="{Binding IsBusy}">
+      <controls:DataPage  ItemCount="{Binding Stations.Count}" IsBusy="{Binding IsBusy}"
+                         EmptyTitle="No kitchen stations yet" EmptyMessage="Add a station such as Grill or Bar; each dish is routed to one." EmptyIcon="flame">
       <DataGrid ItemsSource="{Binding Stations}" SelectedItem="{Binding SelectedStation}" HorizontalScrollBarVisibility="Auto">
         <DataGrid.InputBindings>
           <MouseBinding Gesture="LeftDoubleClick" Command="{Binding EditCommand}" />
@@ -59,7 +58,7 @@
       <Button Content="Edit" Command="{Binding EditCommand}" MinWidth="90" />
     </StackPanel>
 
-    <Border Grid.Column="1" Grid.RowSpan="4" Style="{StaticResource Card}" Width="360" Margin="20,0,0,0"
+    <Border Grid.Column="1" Grid.RowSpan="4" controls:EditorDrawer.Enabled="True" Style="{StaticResource Card}" Width="360" Margin="20,0,0,0"
             Visibility="{Binding IsEditorOpen, Converter={StaticResource BoolToVisibility}}">
       <Grid>
         <Grid.RowDefinitions>

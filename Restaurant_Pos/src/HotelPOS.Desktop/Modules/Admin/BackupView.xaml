@@ -18,22 +18,15 @@
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
-    <Grid Margin="0,0,0,16">
-      <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="*" />
-        <ColumnDefinition Width="Auto" />
-        <ColumnDefinition Width="Auto" />
-      </Grid.ColumnDefinitions>
-      <StackPanel>
-        <TextBlock Text="Database backups" Style="{StaticResource Text.Title}" FontSize="20" />
-        <TextBlock Text="A verified copy of the database and the menu pictures, taken daily on the server. Copy the folder to a USB drive or NAS regularly."
-                   Style="{StaticResource Text.Caption}" FontSize="13" Margin="0,4,0,0" TextWrapping="Wrap" />
+    <controls:PageHeader ShowTitle="False" Margin="0,0,0,16"
+                         Description="A verified copy of the database and the menu pictures, taken daily on the server. Copy the folder to a USB drive or NAS regularly.">
+      <StackPanel Orientation="Horizontal">
+        <Button Command="{Binding RefreshCommand}" ToolTip="Reload from the server" AutomationProperties.Name="Reload from the server">
+          <TextBlock Text="&#xE72C;" Style="{StaticResource Text.Icon}" />
+        </Button>
+        <Button Content="Backup now" Command="{Binding BackupNowCommand}" Style="{StaticResource Button.Primary}" Margin="8,0,0,0" />
       </StackPanel>
-      <Button Grid.Column="1" Command="{Binding RefreshCommand}" ToolTip="Reload from the server">
-        <TextBlock Text="&#xE72C;" Style="{StaticResource Text.Icon}" />
-      </Button>
-      <Button Grid.Column="2" Content="Backup now" Command="{Binding BackupNowCommand}" Style="{StaticResource Button.Primary}" Margin="8,0,0,0" />
-    </Grid>
+    </controls:PageHeader>
 
     <Border Grid.Row="1" Style="{StaticResource Banner.Error}" Margin="0,0,0,12"
             Visibility="{Binding HasFailure, Converter={StaticResource BoolToVisibility}}">
@@ -65,7 +58,8 @@
     </Border>
 
     <Grid Grid.Row="4">
-      <controls:DataPage  ItemCount="{Binding Backups.Count}" IsBusy="{Binding IsBusy}">
+      <controls:DataPage  ItemCount="{Binding Backups.Count}" IsBusy="{Binding IsBusy}"
+                         EmptyTitle="No backups yet" EmptyMessage="Run Back up now, or let the scheduled backup create the first one." EmptyIcon="refresh">
       <DataGrid ItemsSource="{Binding Backups}" HorizontalScrollBarVisibility="Auto">
         <DataGrid.Columns>
           <DataGridTextColumn Header="STARTED" Binding="{Binding Started}" Width="165" MinWidth="165" ElementStyle="{StaticResource Text.GridTrim}" />

@@ -44,7 +44,8 @@
     </Border>
 
     <Grid Grid.Row="2">
-      <controls:DataPage  ItemCount="{Binding Groups.Count}" IsBusy="{Binding IsBusy}">
+      <controls:DataPage  ItemCount="{Binding Groups.Count}" IsBusy="{Binding IsBusy}"
+                         EmptyTitle="No modifier groups yet" EmptyMessage="A group is a choice such as Spice level or Extras; add one, then its options." EmptyIcon="utensils">
       <DataGrid ItemsSource="{Binding Groups}" SelectedItem="{Binding SelectedGroup}" HorizontalScrollBarVisibility="Auto">
         <DataGrid.InputBindings>
           <MouseBinding Gesture="LeftDoubleClick" Command="{Binding EditGroupCommand}" />
@@ -69,7 +70,8 @@
       </StackPanel>
     </Grid>
 
-    <controls:DataPage Grid.Row="4" ItemCount="{Binding Options.Count}" IsBusy="{Binding IsBusy}">
+    <controls:DataPage Grid.Row="4" ItemCount="{Binding Options.Count}" IsBusy="{Binding IsBusy}"
+                         EmptyTitle="No options in this group" EmptyMessage="Select a group, then add the options guests can choose." EmptyIcon="utensils">
       <DataGrid ItemsSource="{Binding Options}" SelectedItem="{Binding SelectedOption}" HorizontalScrollBarVisibility="Auto">
       <DataGrid.InputBindings>
         <MouseBinding Gesture="LeftDoubleClick" Command="{Binding EditOptionCommand}" />
@@ -83,7 +85,7 @@
     </DataGrid>
       </controls:DataPage>
 
-    <Border Grid.Column="1" Grid.RowSpan="5" Style="{StaticResource Card}" Width="360" Margin="20,0,0,0"
+    <Border Grid.Column="1" Grid.RowSpan="5" controls:EditorDrawer.Enabled="True" Style="{StaticResource Card}" Width="360" Margin="20,0,0,0"
             Visibility="{Binding IsEditorOpen, Converter={StaticResource BoolToVisibility}}">
       <Grid>
         <Grid.RowDefinitions>

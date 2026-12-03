@@ -54,7 +54,8 @@
 
     <!-- Categories DataGrid -->
     <Grid Grid.Row="2">
-      <controls:DataPage  ItemCount="{Binding Categories.Count}" IsBusy="{Binding IsBusy}">
+      <controls:DataPage  ItemCount="{Binding Categories.Count}" IsBusy="{Binding IsBusy}"
+                         EmptyTitle="No expense categories yet" EmptyMessage="Add a category such as Rent, Gas or Salaries before recording expenses." EmptyIcon="receipt">
       <DataGrid ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}"
                 controls:SelectorBehaviors.ScrollSelectedIntoView="True" HorizontalScrollBarVisibility="Disabled">
         <DataGrid.InputBindings>
@@ -82,7 +83,7 @@
     </StackPanel>
 
     <!-- Editor Drawer -->
-    <Border Grid.Column="1" Grid.RowSpan="4" Style="{StaticResource Card}" Width="360" Margin="20,0,0,0"
+    <Border Grid.Column="1" Grid.RowSpan="4" controls:EditorDrawer.Enabled="True" Style="{StaticResource Card}" Width="360" Margin="20,0,0,0"
             Visibility="{Binding IsEditorOpen, Converter={StaticResource BoolToVisibility}}">
       <Grid>
         <Grid.RowDefinitions>

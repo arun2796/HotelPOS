@@ -21,7 +21,8 @@
       <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
 
-    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,0,16">
+    <controls:PageHeader ShowTitle="False" Description="Categories group the dishes on the order screen; the order here is the order of the chips." Margin="0,0,0,16">
+      <StackPanel Orientation="Horizontal">
       <Button Command="{Binding RefreshListCommand}" ToolTip="Reload from the server">
         <TextBlock Text="&#xE72C;" Style="{StaticResource Text.Icon}" />
       </Button>
@@ -31,7 +32,8 @@
           <TextBlock Text="New category" Margin="8,0,0,0" />
         </StackPanel>
       </Button>
-    </StackPanel>
+      </StackPanel>
+    </controls:PageHeader>
 
     <Border Grid.Row="1" Style="{StaticResource Banner.Error}" Margin="0,0,0,12"
             Visibility="{Binding ErrorMessage, Converter={StaticResource StringToVisibility}}">
@@ -39,7 +41,8 @@
     </Border>
 
     <Grid Grid.Row="2">
-      <controls:DataPage  ItemCount="{Binding Categories.Count}" IsBusy="{Binding IsBusy}">
+      <controls:DataPage  ItemCount="{Binding Categories.Count}" IsBusy="{Binding IsBusy}"
+                         EmptyTitle="No menu categories yet" EmptyMessage="Add categories such as Starters or Drinks, then put dishes in them." EmptyIcon="utensils">
       <DataGrid ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}" controls:SelectorBehaviors.ScrollSelectedIntoView="True" HorizontalScrollBarVisibility="Auto">
         <DataGrid.InputBindings>
           <MouseBinding Gesture="LeftDoubleClick" Command="{Binding EditCommand}" />
@@ -60,7 +63,7 @@
       <Button Content="Edit" Command="{Binding EditCommand}" MinWidth="90" />
     </StackPanel>
 
-    <Border Grid.Column="1" Grid.RowSpan="4" Style="{StaticResource Card}" Width="360" Margin="20,0,0,0"
+    <Border Grid.Column="1" Grid.RowSpan="4" controls:EditorDrawer.Enabled="True" Style="{StaticResource Card}" Width="360" Margin="20,0,0,0"
             DataContext="{Binding Editor}"
             Visibility="{Binding IsOpen, Converter={StaticResource BoolToVisibility}}">
       <Grid>

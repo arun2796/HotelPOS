@@ -1,0 +1,64 @@
+<UserControl x:Class="HotelPOS.Desktop.Modules.Reports.OutstandingView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:HotelPOS.Desktop.Controls"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes"
+             xmlns:reports="clr-namespace:HotelPOS.Desktop.Modules.Reports"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance reports:OutstandingViewModel}"
+             d:DesignWidth="1100" d:DesignHeight="640">
+
+  <!-- RPT-007 screen: bills and invoices that still have a balance, oldest first. Reached from the Day End summary. -->
+  <Grid Margin="24">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+
+    <controls:PageHeader Title="Outstanding" Description="{Binding Summary}" Margin="0,0,0,12">
+      <StackPanel Orientation="Horizontal">
+        <Button Content="Reports and export" Command="{Binding OpenReportsCommand}" Style="{StaticResource Button.Link}" />
+        <Button Content="Day End" Command="{Binding OpenDayEndCommand}" Margin="8,0,0,0" />
+      </StackPanel>
+    </controls:PageHeader>
+
+    <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,12">
+      <DatePicker SelectedDate="{Binding From}" Width="140" md:HintAssist.Hint="Created from" AutomationProperties.Name="Created from" />
+      <DatePicker SelectedDate="{Binding To}" Width="140" Margin="8,0,0,0" md:HintAssist.Hint="Created to" AutomationProperties.Name="Created to" />
+      <Button Content="Show" Command="{Binding LoadCommand}" Margin="8,0,0,0" />
+      <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Width="240" Margin="16,0,0,0" MaxLength="50"
+               md:HintAssist.Hint="Invoice, table or waiter" AutomationProperties.Name="Search outstanding" VerticalContentAlignment="Center" />
+      <TextBlock Text="The balance is live: it is what is owed now, whatever the dates." Style="{StaticResource Text.Caption}" VerticalAlignment="Center" Margin="16,0,0,0" />
+    </StackPanel>
+
+    <Border Grid.Row="2" Style="{StaticResource Banner.Error}" Margin="0,0,0,12"
+            Visibility="{Binding ErrorMessage, Converter={StaticResource StringToVisibility}}">
+      <TextBlock Text="{Binding ErrorMessage}" Style="{StaticResource Text.Error}" />
+    </Border>
+
+    <controls:DataPage Grid.Row="3" ItemCount="{Binding Rows.Count}" IsBusy="{Binding IsBusy}"
+                       EmptyTitle="Nothing is owed" EmptyMessage="Every bill and invoice in this range is paid, voided or not yet created." EmptyIcon="check">
+      <DataGrid ItemsSource="{Binding Rows}" HorizontalScrollBarVisibility="Auto" IsReadOnly="True">
+        <DataGrid.Columns>
+          <DataGridTextColumn Header="INVOICE" Binding="{Binding BillText}" Width="1.4*" MinWidth="150" SortMemberPath="Row.BillNumber" />
+          <DataGridTextColumn Header="TABLE" Binding="{Binding PlaceText}" Width="0.6*" MinWidth="70" />
+          <DataGridTextColumn Header="STATUS" Binding="{Binding StatusText}" Width="0.8*" MinWidth="90" />
+          <DataGridTextColumn Header="WAITER" Binding="{Binding WaiterText}" Width="1*" MinWidth="100" ElementStyle="{StaticResource Text.GridTrim}" />
+          <DataGridTextColumn Header="DATE" Binding="{Binding DateText}" Width="0.9*" MinWidth="110" SortMemberPath="Row.RequestedAtUtc" />
+          <DataGridTextColumn Header="TOTAL" Binding="{Binding TotalText}" Width="0.8*" MinWidth="90" SortMemberPath="Row.GrandTotal"
+                              HeaderStyle="{StaticResource DataGrid.NumberHeader}" ElementStyle="{StaticResource Text.GridNumber}" />
+          <DataGridTextColumn Header="PAID" Binding="{Binding PaidText}" Width="0.8*" MinWidth="90" SortMemberPath="Row.Paid"
+                              HeaderStyle="{StaticResource DataGrid.NumberHeader}" ElementStyle="{StaticResource Text.GridNumber}" />
+          <DataGridTextColumn Header="OWED" Binding="{Binding BalanceText}" Width="0.8*" MinWidth="90" SortMemberPath="Row.Balance"
+                              HeaderStyle="{StaticResource DataGrid.NumberHeader}" ElementStyle="{StaticResource Text.GridNumber}" />
+          <DataGridTextColumn Header="AGE" Binding="{Binding AgeText}" Width="0.7*" MinWidth="90" SortMemberPath="AgeKey"
+                              HeaderStyle="{StaticResource DataGrid.NumberHeader}" ElementStyle="{StaticResource Text.GridNumber}" />
+        </DataGrid.Columns>
+      </DataGrid>
+    </controls:DataPage>
+  </Grid>
+</UserControl>

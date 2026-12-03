@@ -22,6 +22,23 @@ public sealed record CompletedTicketRow(KitchenTicketDto Ticket)
 
     public string ItemsText => string.Join(", ", Ticket.Items.Where(i => !i.IsCancelled).Select(i => $"{i.Quantity} × {i.Name}"));
 
+    // KIT-003/004: how the food left the pass. Null for tickets that were not picked (cancelled, or recalled and not yet done).
+    public string PickupText => PickupKindText(Ticket.PickupKind);
+
+    public static string PickupKindText(PickupKind? kind) => kind switch
+    {
+        PickupKind.WaiterPickup => "Waiter picked up",
+        PickupKind.CounterHandover => "Handed over at the counter",
+        PickupKind.SettledHandover => "Handed over (paid)",
+        PickupKind.ManagerOverride => "Manager confirmed",
+        _ => "—",
+    };
+
+    // KIT-006: the CANCEL / AMEND slips this ticket had after it was sent.
+    public bool HasChanges => Ticket.AmendmentCount > 0;
+
+    public string ChangesText => Ticket.AmendmentCount switch { 0 => "—", 1 => "1 change", var n => $"{n} changes" };
+
     public string CreatedText => Ticket.CreatedAtUtc.ToLocalTime().ToString("HH:mm", CultureInfo.CurrentCulture);
 
     public string WaitText => Minutes(Ticket.CreatedAtUtc, Ticket.AcceptedAtUtc ?? Ticket.StartedAtUtc);
@@ -76,6 +93,55 @@ public sealed partial class CompletedOrdersViewModel : ViewModelBase, INavigatio
     [ObservableProperty]
     private string _summaryText = string.Empty;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSelection), nameof(DetailTitle), nameof(DetailItems), nameof(DetailPickup))]
+    private CompletedTicketRow? _selectedRow;
+
+    public bool HasSelection => SelectedRow is not null;
+
+    public string DetailTitle => SelectedRow is { } r ? $"{r.Ticket.TicketNumber} · {r.Ticket.TableCode} · {r.StatusText}" : string.Empty;
+
+    public string DetailPickup => SelectedRow?.PickupText ?? string.Empty;
+
+    public IReadOnlyList<string> DetailItems => SelectedRow is { } r
+        ? r.Ticket.Items.Select(i => $"{(i.IsCancelled ? "(cancelled) " : string.Empty)}{i.Quantity} × {i.Name}{(string.IsNullOrWhiteSpace(i.Notes) ? string.Empty : " · " + i.Notes)}").ToList()
+        : new List<string>();
+
+    /// <summary>The amendment history of the selected ticket (empty when it has none or the server does not list them).</summary>
+    public ObservableCollection<AmendmentLine> Amendments { get; } = new();
+
+    [ObservableProperty]
+    private string _amendmentsNote = string.Empty;
+
+    partial void OnSelectedRowChanged(CompletedTicketRow? value) => _ = LoadAmendmentsAsync(value);
+
+    private async Task LoadAmendmentsAsync(CompletedTicketRow? row)
+    {
+        Amendments.Clear();
+        AmendmentsNote = string.Empty;
+        if (row is null || !row.HasChanges)
+        {
+            return;
+        }
+
+        var result = await _kitchenApi.GetAmendmentsAsync(row.Ticket.Id);
+        if (SelectedRow != row)
+        {
+            return;
+        }
+
+        if (!result.Success || result.Data is null)
+        {
+            AmendmentsNote = $"{row.ChangesText} after it was sent. The list of changes is not available from this server.";
+            return;
+        }
+
+        foreach (var amendment in result.Data.OrderBy(a => a.CreatedAtUtc))
+        {
+            Amendments.Add(new AmendmentLine(amendment));
+        }
+    }
+
     public Task OnNavigatedToAsync(object? parameter) => RefreshAsync();
 
     public void OnNavigatedFrom()
@@ -127,4 +193,26 @@ public sealed partial class CompletedOrdersViewModel : ViewModelBase, INavigatio
             await _printer.ReprintAsync(PrintDocumentType.Kot, row.Ticket.Id, reason.Trim());
         }
     }
+}
+
+/// <summary>One CANCEL / AMEND slip of a ticket, in words: what changed, when, why and whether the portions were written off.</summary>
+public sealed record AmendmentLine(KitchenAmendmentDto Amendment)
+{
+    public string Title => Amendment.Kind switch
+    {
+        AmendKind.Cancel => $"Cancelled {Amendment.OldQuantity} × {Amendment.ItemName}",
+        AmendKind.QtyReduce => $"{Amendment.ItemName}: {Amendment.OldQuantity} → {Amendment.NewQuantity}",
+        AmendKind.NoteFix => $"{Amendment.ItemName}: note changed",
+        AmendKind.ModifierFix => $"{Amendment.ItemName}: options changed",
+        _ => Amendment.ItemName,
+    };
+
+    public string Detail => string.Join(" · ", new[]
+    {
+        Amendment.SlipNumber,
+        Amendment.CreatedAtUtc.ToLocalTime().ToString("HH:mm", CultureInfo.CurrentCulture),
+        Amendment.Kind == AmendKind.NoteFix ? $"\"{Amendment.OldNote}\" → \"{Amendment.NewNote}\"" : null,
+        string.IsNullOrWhiteSpace(Amendment.Reason) ? null : Amendment.Reason,
+        Amendment.WasteRecorded ? "written off" : null,
+    }.Where(part => !string.IsNullOrEmpty(part)));
 }
