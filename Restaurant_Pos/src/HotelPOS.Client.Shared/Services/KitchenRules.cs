@@ -111,6 +111,26 @@ public static class KitchenRules
 
     public static string EndpointAction(string action) => action == Accept ? Start : action;
 
+    /// <summary>How a ticket was collected, for the detail pane and the Picked strip; empty for an unknown kind.</summary>
+    public static string PickupText(PickupKind kind) => kind switch
+    {
+        PickupKind.WaiterPickup => "waiter pickup",
+        PickupKind.CounterHandover => "counter handover",
+        PickupKind.SettledHandover => "settled at the till",
+        PickupKind.ManagerOverride => "manager",
+        _ => string.Empty,
+    };
+
+    /// <summary>One line of the amendment history: "Cancelled Paneer Tikka", "Paneer Tikka 3 to 2", "Note changed on Dal".</summary>
+    public static string AmendmentText(KitchenAmendmentDto a) => a.Kind switch
+    {
+        AmendKind.Cancel => $"Cancelled {a.OldQuantity} x {a.ItemName}",
+        AmendKind.QtyReduce => $"{a.ItemName}: {a.OldQuantity} to {a.NewQuantity}",
+        AmendKind.NoteFix => $"Note changed on {a.ItemName}",
+        AmendKind.ModifierFix => $"Options changed on {a.ItemName}",
+        _ => a.ItemName,
+    };
+
     public static string Label(string action) => action switch
     {
         Accept => "Accept",

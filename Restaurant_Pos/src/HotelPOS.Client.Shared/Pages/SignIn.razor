@@ -164,7 +164,13 @@
             var result = await Auth.SignInAsync(_username.Trim(), _password, _deviceName, _type);
             if (!result.Success)
             {
-                _error = result.Message;
+                // SEC-001: a terminal whose credential does not match (reset by an administrator, or enrolled by another sign-in) says so plainly.
+                _error = result.ErrorCode switch
+                {
+                    ErrorCodes.DeviceSecretInvalid => "This device's credential is no longer valid. Ask an administrator to reset this device in Administration, Devices, then sign in again.",
+                    ErrorCodes.DeviceNotEnrolled => "This device is not enrolled yet. Ask an administrator to sign in on it first, then try again.",
+                    _ => result.Message,
+                };
                 return;
             }
 

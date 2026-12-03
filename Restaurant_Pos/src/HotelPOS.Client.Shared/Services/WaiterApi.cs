@@ -206,6 +206,25 @@ public sealed class WaiterApi
     public Task<ApiResult<OrderDetailDto>> AmendItemAsync(int orderId, int itemId, AmendItemRequest request, CancellationToken ct = default) =>
         _api.PostAsync<OrderDetailDto>($"api/orders/{orderId}/items/{itemId}/amend", request, null, ct);
 
+    /// <summary>
+    /// The amend call with the Restock / Waste choice for food taken off before the kitchen started it (STK-001/002). The server's
+    /// AmendItemRequest has no such field yet (dependency on the server wave), so it travels as an extra JSON property that an
+    /// older server ignores; with no choice the plain request is sent unchanged.
+    /// </summary>
+    public Task<ApiResult<OrderDetailDto>> AmendItemAsync(int orderId, int itemId, AmendItemRequest request, HotelPOS.Contracts.Enums.StockDisposition? disposition, CancellationToken ct = default) =>
+        disposition is null
+            ? AmendItemAsync(orderId, itemId, request, ct)
+            : _api.PostAsync<OrderDetailDto>($"api/orders/{orderId}/items/{itemId}/amend", new AmendWithDisposition(request.Kind, request.NewQuantity, request.NewNote, request.RemoveModifierIds, request.Reason, request.Approval, disposition), null, ct);
+
+    private sealed record AmendWithDisposition(
+        HotelPOS.Contracts.Enums.AmendKind Kind,
+        int? NewQuantity,
+        string? NewNote,
+        IReadOnlyList<int>? RemoveModifierIds,
+        string? Reason,
+        HotelPOS.Contracts.Billing.ManagerApprovalDto? Approval,
+        HotelPOS.Contracts.Enums.StockDisposition? Disposition);
+
     /// <summary>Phase 15: cancel with a manager approval token and/or an explicit Restock / Waste choice (STK-001/002).</summary>
     public Task<ApiResult<OrderDetailDto>> CancelOrderAsync(int orderId, CancelOrderRequest request, CancellationToken ct = default) =>
         _api.PostAsync<OrderDetailDto>($"api/orders/{orderId}/cancel", request, null, ct);
