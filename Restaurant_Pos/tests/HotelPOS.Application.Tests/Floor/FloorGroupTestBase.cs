@@ -17,6 +17,8 @@ namespace HotelPOS.Application.Tests.Floor;
 // Shared steps for the chair and group scenarios (Phase 4): seat a group on chosen chairs, cook it, serve it, pay it.
 public abstract class FloorGroupTestBase : CashTestBase
 {
+    protected override bool OpensCounterShifts => true;
+
     protected FloorGroupTestBase(DatabaseFixture fixture)
         : base(fixture)
     {

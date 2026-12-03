@@ -63,16 +63,45 @@ public abstract class CashTestBase : DatabaseTestBase
             admin);
     }
 
+    // Phase 10 (BD-06, BD-07): every payment and refund needs the signed-in cashier's open shift on the terminal. Scenario bases
+    // that only need to take money switch this on, so AsCashierA/AsCashierB open a shift for that cashier first; the shift
+    // and Day End tests keep it off and open shifts themselves.
+    protected virtual bool OpensCounterShifts => false;
+
+    private void EnsureShift(Guid device, int userId, string name)
+    {
+        if (!OpensCounterShifts)
+        {
+            return;
+        }
+
+        var open = QueryAsync(db => db.CashShifts.AnyAsync(s => s.DeviceId == device && s.CashierUserId == userId && s.Status == CashShiftStatus.Open)).GetAwaiter().GetResult();
+        if (!open)
+        {
+            OpenShiftAsync(device, userId, name, Roles.Cashier).GetAwaiter().GetResult();
+        }
+    }
+
     protected void AsCashierA(Venue v)
     {
         CurrentUser.SignIn(v.CashierA, "cashierA", Roles.Cashier);
         CurrentUser.DeviceId = CounterA;
+        EnsureShift(CounterA, v.CashierA, "cashierA");
     }
 
     protected void AsCashierB(Venue v)
     {
         CurrentUser.SignIn(v.CashierB, "cashierB", Roles.Cashier);
         CurrentUser.DeviceId = CounterB;
+        EnsureShift(CounterB, v.CashierB, "cashierB");
+    }
+
+    // A manager taking money or refunding at counter A: Phase 10 needs an open shift on the terminal, so one is opened for cashier A first
+    // (only in bases that set OpensCounterShifts).
+    protected void AsManagerOnCounterA(Venue v)
+    {
+        AsCashierA(v);
+        AsManager(v, CounterA);
     }
 
     protected void AsManager(Venue v, Guid? device = null)

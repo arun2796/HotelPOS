@@ -74,12 +74,14 @@ public sealed class TestCurrentUser : ICurrentUser
 
     public bool IsInRole(string role) => Roles.Contains(role);
 
+    // Phase 12 (SEC-003): no Admin bypass any more - the double answers from the permission list, like the real user does
+    // (Admin gets the seeded map, which leaves out the kitchen floor permissions).
     public bool HasPermission(string permission) =>
         string.Equals(permission, Contracts.Security.Permissions.KitchenOperate, StringComparison.Ordinal)
             ? Permissions.Contains(permission)
             : string.Equals(permission, Contracts.Security.Permissions.KitchenView, StringComparison.Ordinal)
-                ? Roles.Contains(Contracts.Security.Roles.Admin) || Permissions.Contains(permission) || Permissions.Contains(Contracts.Security.Permissions.KitchenOperate)
-                : Roles.Contains(Contracts.Security.Roles.Admin) || Permissions.Contains(permission);
+                ? Permissions.Contains(permission) || Permissions.Contains(Contracts.Security.Permissions.KitchenOperate)
+                : Permissions.Contains(permission);
 
     public void SignIn(int userId, string userName, params string[] roles)
     {
