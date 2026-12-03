@@ -27,9 +27,10 @@ public static class SettingReader
     {
         var startText = await db.SettingAsync(SettingKeys.BusinessDayStartTime, cancellationToken);
         var start = TimeOnly.TryParse(startText, CultureInfo.InvariantCulture, out var parsed) ? parsed : new TimeOnly(4, 0);
-        var nowLocal = TimeZoneInfo.ConvertTimeFromUtc(clock.UtcNow, TimeZoneInfo.Local);
+        var zone = Domain.Common.BusinessTimeZone.Resolve(await db.SettingAsync(SettingKeys.BusinessTimeZoneId, cancellationToken));
+        var nowLocal = TimeZoneInfo.ConvertTimeFromUtc(clock.UtcNow, zone);
         var date = day ?? DateOnly.FromDateTime(TimeOnly.FromDateTime(nowLocal) < start ? nowLocal.AddDays(-1) : nowLocal);
-        var from = TimeZoneInfo.ConvertTimeToUtc(date.ToDateTime(start, DateTimeKind.Unspecified), TimeZoneInfo.Local);
+        var from = TimeZoneInfo.ConvertTimeToUtc(date.ToDateTime(start, DateTimeKind.Unspecified), zone);
         return (from, from.AddDays(1));
     }
 }
