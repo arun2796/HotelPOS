@@ -138,6 +138,29 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
+          <!-- Phase 14 (Phase 7 gaps): tickets still with the kitchen (open the table to change them) and today's pickup history. -->
+          <TextBlock Text="In the kitchen" Style="{StaticResource Admin.PanelTitle}" Margin="0,12,0,6"
+                     Visibility="{Binding HasPendingTickets, Converter={StaticResource BoolToVisibility}}" />
+          <ItemsControl ItemsSource="{Binding PendingTickets}" Visibility="{Binding HasPendingTickets, Converter={StaticResource BoolToVisibility}}"
+                        AutomationProperties.Name="Tickets in the kitchen">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="{x:Type dashboard:WaiterPendingRow}">
+                <Grid Margin="0,2">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="2*" />
+                    <ColumnDefinition Width="110" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Grid.Column="0" Text="{Binding Label}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1" Text="{Binding ItemSummary}" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Grid.Column="2" Text="{Binding StatusText}" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" />
+                  <Button Grid.Column="3" Content="Open table" Style="{StaticResource Button.Link}" CommandParameter="{Binding}" IsEnabled="{Binding CanOpenTable}"
+                          Command="{Binding DataContext.OpenPendingTicketCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
           <TextBlock Text="Ready to pick up" Style="{StaticResource Admin.PanelTitle}" Margin="0,12,0,6"
                      Visibility="{Binding HasReadyTickets, Converter={StaticResource BoolToVisibility}}" />
           <ItemsControl ItemsSource="{Binding ReadyTickets}" Visibility="{Binding HasReadyTickets, Converter={StaticResource BoolToVisibility}}"
@@ -156,6 +179,25 @@
                   <TextBlock Grid.Column="2" Text="{Binding ReadyText}" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" />
                   <Button Grid.Column="3" Content="Confirm pickup" Style="{StaticResource Button.Link}" CommandParameter="{Binding}"
                           Command="{Binding DataContext.ConfirmTicketPickupCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Text="Picked up today" Style="{StaticResource Admin.PanelTitle}" Margin="0,12,0,6"
+                     Visibility="{Binding HasPickedTickets, Converter={StaticResource BoolToVisibility}}" />
+          <ItemsControl ItemsSource="{Binding PickedTickets}" Visibility="{Binding HasPickedTickets, Converter={StaticResource BoolToVisibility}}"
+                        AutomationProperties.Name="Pickup history">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="{x:Type dashboard:WaiterPickedRow}">
+                <Grid Margin="0,2">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="2*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Grid.Column="0" Text="{Binding Label}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1" Text="{Binding ItemSummary}" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Grid.Column="2" Text="{Binding PickedText}" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" Margin="12,0,0,0" />
                 </Grid>
               </DataTemplate>
             </ItemsControl.ItemTemplate>

@@ -8,6 +8,7 @@ using HotelPOS.Contracts.Admin;
 using HotelPOS.Contracts.Devices;
 using HotelPOS.Contracts.Enums;
 using HotelPOS.Contracts.Floor;
+using HotelPOS.Contracts.Kitchen;
 using HotelPOS.Contracts.Orders;
 using HotelPOS.Contracts.Presentation;
 using HotelPOS.Contracts.Realtime;
@@ -146,6 +147,39 @@ public sealed record WaiterTicketRow(int TicketId, string TicketNumber, string L
         dto.ReadyAtUtc is { } ready ? "Ready " + ready.ToLocalTime().ToString("HH:mm", CultureInfo.CurrentCulture) : "Ready");
 }
 
+/// <summary>Phase 7 gap (pending-KOT list): one ticket of the signed-in waiter that is still with the kitchen; the row opens its table.</summary>
+public sealed record WaiterPendingRow(int TicketId, int? TableId, string Label, string ItemSummary, string StatusText)
+{
+    public bool CanOpenTable => TableId is not null;
+
+    public static WaiterPendingRow From(WaiterTicketDto dto, DateTime nowUtc)
+    {
+        var minutes = Math.Max(0, (int)(nowUtc - dto.CreatedAtUtc).TotalMinutes);
+        var state = dto.Status switch
+        {
+            KitchenOrderStatus.New => "Sent",
+            KitchenOrderStatus.Accepted => "Accepted",
+            KitchenOrderStatus.Preparing => "Cooking",
+            _ => dto.Status.ToString(),
+        };
+        return new WaiterPendingRow(
+            dto.Id,
+            dto.TableId,
+            (string.IsNullOrWhiteSpace(dto.TableCode) ? $"Order #{dto.OrderNumber}" : dto.TableCode + (string.IsNullOrWhiteSpace(dto.BillLetter) ? string.Empty : $" · Bill {dto.BillLetter}")) + " · " + dto.TicketNumber,
+            dto.ItemSummary,
+            $"{state} · {minutes} min");
+    }
+}
+
+/// <summary>Phase 7 gap (pickup history): a ticket this waiter picked up today, with how it left the pass.</summary>
+public sealed record WaiterPickedRow(string Label, string ItemSummary, string PickedText)
+{
+    public static WaiterPickedRow From(KitchenTicketDto ticket) => new(
+        (string.IsNullOrWhiteSpace(ticket.TableCode) ? $"Order #{ticket.OrderNumber}" : ticket.TableCode) + " · " + ticket.TicketNumber,
+        string.Join(", ", ticket.Items.Where(i => !i.IsCancelled).Select(i => $"{i.Quantity} × {i.Name}")),
+        (ticket.CompletedAtUtc is { } at ? at.ToLocalTime().ToString("HH:mm", CultureInfo.CurrentCulture) + " · " : string.Empty) + Kitchen.CompletedTicketRow.PickupKindText(ticket.PickupKind));
+}
+
 /// <summary>HPOS-F001: One waiter-owned active table row for Desktop Dashboard and Tables -> My Tables.</summary>
 public sealed record MyTableRow(
     int TableId,
@@ -225,6 +259,9 @@ public sealed partial class DashboardViewModel : ViewModelBase, INavigationAware
     private bool _rebuildingOrders;
     private bool _listening;
 
+    private readonly IKitchenApi? _kitchen;
+    private readonly string? _userName;
+
     public DashboardViewModel(
         IReportsApi api,
         IRealtimeClient realtime,
@@ -236,8 +273,11 @@ public sealed partial class DashboardViewModel : ViewModelBase, INavigationAware
         IAuditApi audit,
         NoticeCenter notices,
         IMenuCache menuCache,
-        ILocalDraftStore? drafts = null)
+        ILocalDraftStore? drafts = null,
+        IKitchenApi? kitchen = null)
     {
+        _kitchen = kitchen;
+        _userName = session.User?.DisplayName;
         _api = api;
         _realtime = realtime;
         _navigation = navigation;
@@ -371,6 +411,14 @@ public sealed partial class DashboardViewModel : ViewModelBase, INavigationAware
     public ObservableCollection<WaiterGroupRow> MyGroups { get; } = new();
 
     public ObservableCollection<WaiterTicketRow> ReadyTickets { get; } = new();
+
+    public ObservableCollection<WaiterPendingRow> PendingTickets { get; } = new();
+
+    public ObservableCollection<WaiterPickedRow> PickedTickets { get; } = new();
+
+    public bool HasPendingTickets => PendingTickets.Count > 0;
+
+    public bool HasPickedTickets => PickedTickets.Count > 0;
 
     public ObservableCollection<WaiterGroupRow> HeldGroups { get; } = new();
 
@@ -589,6 +637,11 @@ public sealed partial class DashboardViewModel : ViewModelBase, INavigationAware
     [RelayCommand]
     private Task OpenFreeTableAsync(WaiterFreeTableRow? row) =>
         row is null ? Task.CompletedTask : _navigation.NavigateToAsync(ModuleRegistry.Tables, row.TableId);
+
+    // A ticket still with the kitchen: its table page holds Make fewer, Change note and Cancel (with approval once the dish is cooking).
+    [RelayCommand]
+    private Task OpenPendingTicketAsync(WaiterPendingRow? row) =>
+        row?.TableId is { } tableId ? _navigation.NavigateToAsync(ModuleRegistry.Tables, tableId) : Task.CompletedTask;
 
     // Acts on exactly this ticket; the server refuses one that is not Ready.
     [RelayCommand]
@@ -1046,6 +1099,9 @@ public sealed partial class DashboardViewModel : ViewModelBase, INavigationAware
 
         Replace(MyGroups, data.Groups.Select(WaiterGroupRow.From));
         Replace(ReadyTickets, data.ReadyTickets.Select(WaiterTicketRow.From));
+        Replace(PendingTickets, data.PendingTickets.Select(t => WaiterPendingRow.From(t, DateTime.UtcNow)));
+        OnPropertyChanged(nameof(HasPendingTickets));
+        _ = LoadPickedTicketsAsync();
         Replace(HeldGroups, data.HeldOrders.Select(WaiterGroupRow.From));
         _heldById.Clear();
         foreach (var held in data.HeldOrders)
@@ -1060,6 +1116,37 @@ public sealed partial class DashboardViewModel : ViewModelBase, INavigationAware
         OnPropertyChanged(nameof(HasReadyTickets));
         OnPropertyChanged(nameof(HasHeldGroups));
     }
+
+    // Phase 7 gap (pickup history): the tickets this waiter confirmed today, newest first. The kitchen's completed list is the source; a role that
+    // may not read it (or an older server) simply gets no section.
+    private async Task LoadPickedTicketsAsync()
+    {
+        if (_kitchen is null || string.IsNullOrWhiteSpace(_userName))
+        {
+            return;
+        }
+
+        try
+        {
+            var completed = await _kitchen.GetCompletedAsync(null);
+            if (completed is not { Success: true, Data: { } list })
+            {
+                return;
+            }
+
+            Replace(PickedTickets, list.Tickets
+                .Where(t => t.Status == KitchenOrderStatus.Completed && string.Equals(t.WaiterName, _userName, StringComparison.OrdinalIgnoreCase))
+                .OrderByDescending(t => t.CompletedAtUtc)
+                .Take(10)
+                .Select(WaiterPickedRow.From));
+            OnPropertyChanged(nameof(HasPickedTickets));
+        }
+        catch (Exception)
+        {
+            // History is a convenience; the home keeps working without it.
+        }
+    }
+
 
     private static void Replace<T>(ObservableCollection<T> target, IEnumerable<T> items)
     {
