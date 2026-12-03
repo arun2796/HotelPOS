@@ -12,7 +12,8 @@ using Microsoft.EntityFrameworkCore;
 namespace HotelPOS.Application.Features.Kitchen.Commands;
 
 // KIT-008 / KT4: cooked food waiting at the pass longer than Kitchen.PickupReminderMinutes re-pings the order's waiter and the
-// managers (KitchenTicketUncollected), then again every interval until someone picks it up or it is recalled. 0 switches it off.
+// managers (KitchenTicketUncollected), then again every interval until someone picks it up or it is recalled. 0 switches it off. A station
+// may carry its own interval (PreparationStation.PickupReminderMinutes), so a slow pass can wait longer than a counter.
 // Run once a minute by the API host. Returns how many tickets were announced.
 public sealed record NotifyUncollectedTicketsCommand : ICommand<int>;
 
@@ -36,21 +37,32 @@ internal sealed class NotifyUncollectedTicketsHandler : ICommandHandler<NotifyUn
     public async Task<Result<int>> Handle(NotifyUncollectedTicketsCommand command, CancellationToken cancellationToken)
     {
         var minutes = await _db.IntSettingAsync(SettingKeys.KitchenPickupReminderMinutes, 5, cancellationToken);
-        if (minutes <= 0)
+        // Phase 49 (KIT-008): each station may override the interval (PreparationStation.PickupReminderMinutes: 0 = off, null = the setting).
+        var overrides = await _db.PreparationStations.AsNoTracking()
+            .Where(s => s.PickupReminderMinutes != null)
+            .ToDictionaryAsync(s => s.Id, s => s.PickupReminderMinutes!.Value, cancellationToken);
+        int Effective(int stationId) => overrides.TryGetValue(stationId, out var own) ? own : minutes;
+        var positive = overrides.Values.Where(v => v > 0).Append(minutes).Where(v => v > 0).ToList();
+        if (positive.Count == 0)
         {
             return 0;
         }
 
         var now = _clock.UtcNow;
-        var dueBefore = now.AddMinutes(-minutes);
-        var tickets = await _db.KitchenOrders
+        var dueBefore = now.AddMinutes(-positive.Min());
+        var candidates = await _db.KitchenOrders
             .Include(k => k.Order).ThenInclude(o => o!.Table)
             .Where(k => k.Status == KitchenOrderStatus.Ready
                 && k.ReadyAt != null && k.ReadyAt <= dueBefore
                 && (k.UncollectedNotifiedAt == null || k.UncollectedNotifiedAt <= dueBefore))
             .OrderBy(k => k.ReadyAt)
-            .Take(100)
+            .Take(300)
             .ToListAsync(cancellationToken);
+        var tickets = candidates
+            .Where(k => Effective(k.PreparationStationId) is var own && own > 0
+                && k.ReadyAt <= now.AddMinutes(-own) && (k.UncollectedNotifiedAt == null || k.UncollectedNotifiedAt <= now.AddMinutes(-own)))
+            .Take(100)
+            .ToList();
         if (tickets.Count == 0)
         {
             return 0;

@@ -37,6 +37,14 @@ public sealed record KitchenTicketDto
 
     // How many amendments (CANCEL / AMEND slips) this ticket has had after it was sent.
     public int AmendmentCount { get; init; }
+
+    // Phase 49 (KIT-003/004/005/006): who took the food and how, the recalls, and the amendment history (CANCEL/AMEND slips) of the ticket.
+    // PickupKind says how it left the pass; CompletedByName is the user who completed it; CollectedBy is the free-text name given at a counter handover.
+    public string? CompletedByName { get; init; }
+    public string? CollectedBy { get; init; }
+    public int RecallCount { get; init; }
+    public string? LastRecallReason { get; init; }
+    public IReadOnlyList<KitchenAmendmentDto> Amendments { get; init; } = Array.Empty<KitchenAmendmentDto>();
     public KitchenOrderStatus Status { get; init; }
     public DateTime CreatedAtUtc { get; init; }
     public DateTime? AcceptedAtUtc { get; init; }
@@ -148,4 +156,50 @@ public sealed record KitchenAmendmentDto
     public string? Reason { get; init; }
     public bool WasteRecorded { get; init; }
     public DateTime CreatedAtUtc { get; init; }
+}
+
+// Phase 49 (KIT-007/008): the manager's live view of the pass, one row per station, plus the food nobody has collected yet.
+public sealed record KitchenMonitoringDto
+{
+    public DateTime ServerTimeUtc { get; init; }
+    public int DelayMinutes { get; init; }
+    public int PickupReminderMinutes { get; init; }
+    public IReadOnlyList<KitchenStationMonitorDto> Stations { get; init; } = Array.Empty<KitchenStationMonitorDto>();
+    public IReadOnlyList<KitchenUncollectedDto> Uncollected { get; init; } = Array.Empty<KitchenUncollectedDto>();
+}
+
+public sealed record KitchenStationMonitorDto
+{
+    public int StationId { get; init; }
+    public string StationCode { get; init; } = string.Empty;
+    public string StationName { get; init; } = string.Empty;
+    public int New { get; init; }
+    public int Accepted { get; init; }
+    public int Preparing { get; init; }
+    public int Ready { get; init; }
+
+    // New/Accepted/Preparing longer than Kitchen.DelayMinutes.
+    public int Delayed { get; init; }
+
+    // Ready food waiting longer than the station's reminder interval, and the longest wait among the Ready tickets.
+    public int Uncollected { get; init; }
+    public int OldestReadyWaitingMinutes { get; init; }
+
+    // Today's business day.
+    public int CompletedToday { get; init; }
+    public int HandedOverToday { get; init; }
+    public int RecalledToday { get; init; }
+    public int AmendmentSlipsToday { get; init; }
+    public int? AveragePrepSecondsToday { get; init; }
+}
+
+public sealed record KitchenUncollectedDto
+{
+    public int TicketId { get; init; }
+    public string TicketNumber { get; init; } = string.Empty;
+    public string TableCode { get; init; } = string.Empty;
+    public string StationCode { get; init; } = string.Empty;
+    public string WaiterName { get; init; } = string.Empty;
+    public OrderType OrderType { get; init; }
+    public int WaitingMinutes { get; init; }
 }

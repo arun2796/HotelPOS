@@ -83,6 +83,7 @@ AM---  GET    api/import/menu-export
 AM---  POST   api/import/preview
 AM---  GET    api/import/template
 AM---  POST   api/import/undo
+AM---  GET    api/kitchen/monitoring
 AM-K-  GET    api/kitchen/orders
 AM-K-  GET    api/kitchen/orders/completed
 AMWK-  GET    api/kitchen/orders/{ticketId:int}

@@ -34,8 +34,9 @@ internal sealed class UpdateStationHandler : ICommandHandler<UpdateStationComman
             return AppErrors.NotFound("Station", id);
         }
 
-        var oldValues = new { station.Name, station.Code, station.SortOrder, station.IsActive };
+        var oldValues = new { station.Name, station.Code, station.SortOrder, station.IsActive, station.PickupReminderMinutes };
         station.Update(request.Name, request.Code, request.SortOrder);
+        station.SetPickupReminder(request.PickupReminderMinutes);
         if (await _stations.CodeTakenAsync(station.Code, id, cancellationToken))
         {
             return AppErrors.Duplicate($"Station code '{station.Code}' is already used.");
@@ -51,7 +52,7 @@ internal sealed class UpdateStationHandler : ICommandHandler<UpdateStationComman
         }
 
         _audit.Add(AuditActions.StationUpdated, "Station", station.Id.ToString(),
-            oldValues, new { station.Name, station.Code, station.SortOrder, station.IsActive });
+            oldValues, new { station.Name, station.Code, station.SortOrder, station.IsActive, station.PickupReminderMinutes });
         await _changes.SaveAsync(cancellationToken);
         return MenuMapping.ToDto(station);
     }

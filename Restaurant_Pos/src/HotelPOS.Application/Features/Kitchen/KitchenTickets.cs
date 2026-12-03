@@ -71,6 +71,33 @@ internal sealed class KitchenTickets
             .GroupBy(v => v.KitchenOrderId)
             .Select(g => new { g.Key, Count = g.Count() })
             .ToDictionaryAsync(x => x.Key, x => x.Count, cancellationToken);
+        // Phase 49: amendment history and who completed the ticket, in two batched lookups (only for tickets that have any).
+        var amended = amendmentCounts.Keys.ToList();
+        var amendmentRows = amended.Count == 0
+            ? new List<KitchenOrderAmendment>()
+            : await _db.KitchenOrderAmendments.AsNoTracking().Include(a => a.KitchenVoidTicket)
+                .Where(a => amended.Contains(a.KitchenOrderId)).OrderBy(a => a.Id).ToListAsync(cancellationToken);
+        var amendmentsByTicket = amendmentRows.GroupBy(a => a.KitchenOrderId).ToDictionary(g => g.Key, g => (IReadOnlyList<KitchenAmendmentDto>)g.Select(a => new KitchenAmendmentDto
+        {
+            Id = a.Id,
+            VoidTicketId = a.KitchenVoidTicketId,
+            SlipNumber = a.KitchenVoidTicket?.SlipNumber ?? string.Empty,
+            KitchenOrderId = a.KitchenOrderId,
+            OrderItemId = a.OrderItemId,
+            Kind = a.Kind,
+            ItemName = a.ItemName,
+            OldQuantity = a.OldQuantity,
+            NewQuantity = a.NewQuantity,
+            OldNote = a.OldNote,
+            NewNote = a.NewNote,
+            Reason = a.Reason,
+            WasteRecorded = a.WasteRecorded,
+            CreatedAtUtc = a.CreatedAt,
+        }).ToList());
+        var completerIds = tickets.Where(t => t.CompletedBy != null).Select(t => t.CompletedBy!.Value).Distinct().ToList();
+        var completers = completerIds.Count == 0
+            ? new Dictionary<int, string>()
+            : await _db.Users.AsNoTracking().Where(u => completerIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.DisplayName, cancellationToken);
         var now = _clock.UtcNow;
         return tickets.Select(t => ToDto(
             t,
@@ -80,7 +107,9 @@ internal sealed class KitchenTickets
             chairLookup.GetValueOrDefault(t.OrderId, Array.Empty<int>()),
             now,
             delayMinutes,
-            amendmentCounts.GetValueOrDefault(t.Id))).ToList();
+            amendmentCounts.GetValueOrDefault(t.Id),
+            amendmentsByTicket.GetValueOrDefault(t.Id) ?? Array.Empty<KitchenAmendmentDto>(),
+            t.CompletedBy is { } cb ? completers.GetValueOrDefault(cb) : null)).ToList();
     }
 
     // One step of the ticket state machine; the order and table follow the tickets. guard runs first and may refuse (403);
@@ -190,7 +219,9 @@ internal sealed class KitchenTickets
         IReadOnlyList<int> liveChairNumbers,
         DateTime nowUtc,
         int delayMinutes,
-        int amendmentCount)
+        int amendmentCount,
+        IReadOnlyList<KitchenAmendmentDto> amendments,
+        string? completedByName)
     {
         var liveTableCode = ticket.Order is null
             ? string.Empty
@@ -226,6 +257,11 @@ internal sealed class KitchenTickets
             PrepSeconds = ticket.StartedAt is { } started && ticket.ReadyAt is { } readyAt ? (int)Math.Max(0, (readyAt - started).TotalSeconds) : null,
             IsDelayed = delayMinutes > 0 && isLiveCook && (nowUtc - ticket.CreatedAt).TotalMinutes >= delayMinutes,
             AmendmentCount = amendmentCount,
+            Amendments = amendments,
+            CompletedByName = completedByName,
+            CollectedBy = ticket.CollectedBy,
+            RecallCount = ticket.RecallCount,
+            LastRecallReason = ticket.LastRecallReason,
             Status = ticket.Status,
         CreatedAtUtc = ticket.CreatedAt,
         AcceptedAtUtc = ticket.AcceptedAt,

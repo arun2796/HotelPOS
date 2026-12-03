@@ -13,6 +13,7 @@ internal static class MenuMapping
         Code = s.Code,
         SortOrder = s.SortOrder,
         IsActive = s.IsActive,
+        PickupReminderMinutes = s.PickupReminderMinutes,
     };
 
     public static TaxDto ToDto(Tax t) => new()

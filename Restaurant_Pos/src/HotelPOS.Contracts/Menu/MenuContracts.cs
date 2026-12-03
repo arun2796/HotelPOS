@@ -70,6 +70,9 @@ public sealed record StationDto
     public string Code { get; init; } = string.Empty;
     public int SortOrder { get; init; }
     public bool IsActive { get; init; }
+
+    // Phase 49: per-station uncollected-food reminder; null = the global setting.
+    public int? PickupReminderMinutes { get; init; }
 }
 
 public sealed record SaveStationRequest
@@ -78,6 +81,9 @@ public sealed record SaveStationRequest
     public string Code { get; init; } = string.Empty;
     public int SortOrder { get; init; }
     public bool IsActive { get; init; } = true;
+
+    // Phase 49: null keeps the stored value (old clients), negative clears it (use the setting), 0 = no reminder, above 0 = minutes.
+    public int? PickupReminderMinutes { get; init; }
 }
 
 public sealed record TaxDto
