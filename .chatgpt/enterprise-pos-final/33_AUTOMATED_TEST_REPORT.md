@@ -409,3 +409,44 @@ Code-only mode. Each worktree built the solution with 0 errors (existing tests c
 - `ConflictHandlingTests` and other code calling `new WaiterApi(new WebApiClient(...))`: still compile (new parameters are optional).
 - Any test that registers the client services and resolves `IFileHost` mocks: `PickImageAsync` is a default interface member.
 - Android MAUI build: `MauiFileHost`, `MauiMenuCacheStore` (new), `MainActivity`.
+
+## Phase 20 regression - 2026-12-03 (head d014c45 + Day End exceptions list)
+Build: OK, 0 errors, 12 warnings (all in test projects), 4 m 49 s, after deleting `src/HotelPOS.Desktop/obj/Debug` (BG1002). Projects run one at a time, fully, `--no-build`
+(`evidence/p20-<Project>.log`, `evidence/p20-regression-summary.txt`).
+
+| Project | Passed | Failed | Skipped | Phase 19 | Run time |
+|---|---|---|---|---|---|
+| Domain | 812 | 0 | 0 | 812 | 8 s |
+| Application | 562 | 0 | 0 | 561 / 1 failed | 15 m 41 s |
+| Api | 316 | 0 | 0 | 316 | 2 m 23 s |
+| Client | 480 | 0 | 0 | 480 | 4 m 48 s |
+| Desktop | 710 | 0 | 2 | 709 / 2 | 2 m 7 s |
+| **Total** | **2880** | **0** | **2** | 2878 / 1 failed | |
+
+Versus the Phase 0 baseline (1917 passed, 2 skipped) this is +963 tests; versus the Phase 5 gate (2352), +528.
+
+**The deadlock fix.** `ReservationIntegrityTests.ConcurrentBookingsSameChair_OneWins` failed once in Phase 19 because two reservations racing for one chair could lose as a Postgres
+40P01 deadlock instead of the expected exclusion violation, and the exception surfaced wrapped as `InvalidOperationException`. `ReservationChairRows.IsDeadlock` plus catches in
+`CreateReservation` / `UpdateReservation` now answer the lost race with the usual "already booked" Duplicate error. First full Application run after the fix: 562/562. Caveat: this is a race;
+the deadlock could not be forced on demand, so one green run is consistent with the fix but does not prove it.
+
+**Failures this phase:** none; no re-run, no assertion edited, skipped or weakened. **Flaky list:** nothing failed in Phase 20. Phase 19 history, both fixed: the reservation race above, and
+`WebUiFixTests.RequestBill_ReloadsTheTable_SoTheBannerAndStatusShowWithoutAnotherTap` (test thread issue, `UnknownEventHandlerIdException`, fixed by invoking Find/Click on the renderer thread; green in the Phase 20 Client run).
+
+**The six production bugs found by the Phase 19 test phase** (all fixed): line discount 0 not honoured; `ReservationStatus.AutoReleased` mapping; amend wrote waste ledger rows;
+`ProgressBar` reduced-motion binding; pickup refusal message wiped by a refresh; reservation deadlock (above). Findings that need an owner decision are in `evidence/p19-app-notes.md` "Suspicious things".
+
+**Code gap closed in this phase.** The Desktop Day End screen ignored `DayEndSummaryDto.Exceptions`. `DayEndViewModel.ExceptionLines` now adds one line per no-shift payment (bill, method, cashier, approver,
+signed amount) to the "Exceptions to look at" card. New test `DayEndSummaryAndOutstandingTests.NoShiftPayments_FromTheSummaryExceptions_AreListedOnePerPayment_WithWhoApprovedThem`
+failed first (`HasExceptions` false), then passed; the existing exception test is unchanged. The aggregate "Payments taken without a shift" line from the reconciliation is still shown.
+
+**Skipped (2, Desktop, by design):** the end-to-end test in `EndToEnd/ApiProcess.cs` (needs `HOTELPOS_E2E=1`, PostgreSQL and a built Api) and
+`LiveFlowScreenshots.CashierAndAdminFlow_AgainstTheRunningApi` (needs `HOTELPOS_LIVE_SCREENS=1` and a seeded Development API on port 5000). Neither was run here.
+
+**Still NOT covered by anything in this report:**
+- Device or emulator runs of the Android app (IME insets, font scale, hardware Back, real WebView layout, the nine UX11 viewports) - see `34_UX_TEST_MATRIX_STATUS.md`.
+- Real printers (thermal receipts, KOT) - only fakes and print-text tests.
+- Migrations applied to a copy of a REAL database (the tests apply them to empty PostgreSQL databases only) - Phase 21.
+- Performance: no re-measure after Phases 16-19 in this run (separate agent, quiet machine).
+- Windows scale/size cells outside those the render Theory covers (34), touch, maximize over a taskbar, eye-checks of dark/high-contrast.
+- UAT with real staff, a clean-VM installer test, the phone check.
