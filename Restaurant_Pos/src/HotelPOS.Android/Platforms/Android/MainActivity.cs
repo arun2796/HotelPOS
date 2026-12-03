@@ -110,6 +110,12 @@ public class MainActivity : MauiAppCompatActivity
 
         public override void HandleOnBackPressed()
         {
+            // AND-007: an open sheet or drawer takes the first Back.
+            if (Services.AppState.BackHandler?.Invoke() == true)
+            {
+                return;
+            }
+
             if (FindWebView(_activity.Window?.DecorView) is { } web && web.CanGoBack())
             {
                 web.GoBack();
@@ -151,9 +157,13 @@ public class MainActivity : MauiAppCompatActivity
             }
 
             var bars = insets.GetInsets(WindowInsetsCompat.Type.SystemBars() | WindowInsetsCompat.Type.DisplayCutout());
+            // AND-004: the on-screen keyboard is an inset too. While it is up the bottom padding is the keyboard's height
+            // (it already covers the gesture bar), so the web view shrinks above it and the focused field and the sheet's
+            // primary button stay visible; the page scrolls the focused field into view (viewport.js).
+            var ime = insets.GetInsets(WindowInsetsCompat.Type.Ime());
             if (bars is not null)
             {
-                view.SetPadding(bars.Left, bars.Top, bars.Right, bars.Bottom);
+                view.SetPadding(bars.Left, bars.Top, bars.Right, Math.Max(bars.Bottom, ime?.Bottom ?? 0));
             }
             return WindowInsetsCompat.Consumed;
         }

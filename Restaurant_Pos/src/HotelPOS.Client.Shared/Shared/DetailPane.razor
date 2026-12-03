@@ -1,4 +1,6 @@
-@* Right drawer from 1024 px, bottom sheet below (pure CSS; same overlay as BottomSheet). *@
+@implements IDisposable
+@inject IServiceProvider Services
+@* Right drawer from 1024 px, bottom sheet below (pure CSS; same overlay as BottomSheet). Hardware Back closes it (AND-007). *@
 @if (Open)
 {
     <div class="overlay detail-overlay" @onclick="OnClose">
@@ -23,6 +25,8 @@
 }
 
 @code {
+    private IDisposable? _back;
+
     [Parameter] public bool Open { get; set; }
 
     [Parameter] public string Title { get; set; } = string.Empty;
@@ -34,4 +38,25 @@
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     [Parameter] public RenderFragment? Footer { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        if (Open && _back is null)
+        {
+            _back = Services.GetService(typeof(ShellState)) is ShellState shell
+                ? shell.PushBack(() => InvokeAsync(async () => { _back = null; await OnClose.InvokeAsync(); }))
+                : null;
+        }
+        else if (!Open && _back is not null)
+        {
+            _back.Dispose();
+            _back = null;
+        }
+    }
+
+    public void Dispose()
+    {
+        _back?.Dispose();
+        _back = null;
+    }
 }

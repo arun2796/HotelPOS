@@ -23,6 +23,7 @@
 @inject ToastService Toasts
 @inject NavigationManager Navigation
 @inject IClientHost Host
+@inject IServiceProvider Services
 
 <PageTitle>Order · HotelPOS</PageTitle>
 
@@ -43,6 +44,9 @@ else if (_menu is null)
 }
 else
 {
+    @* From 1024 px the screen is two panes: the menu on the left, the order (review step) in place on the right (AND-002). *@
+    <div class="@(TwoPane ? "builder-split" : null)">
+    <div class="@(TwoPane ? "builder-menu" : null)">
     <OfflineBanner>Offline — your items are kept on this phone until you send them.</OfflineBanner>
     @if (!string.IsNullOrWhiteSpace(_lockedByOtherWaiter))
     {
@@ -67,7 +71,7 @@ else
     }
     else if (_refusalCode is not null)
     {
-        @if (!_review)
+        @if (!_review && !TwoPane)
         {
             @RefusalBanner
         }
@@ -196,99 +200,27 @@ else
         <EmptyState Small="true" Icon="search" Text="@(IsSearching ? "No dish matches that." : "Nothing in this category.")" />
     }
 
-    <CartBar Cart="_cart" Busy="_sending"
-             ReviewLabel="@(IsAppend ? "Review added items" : "Review order")" OnReview="() => _review = true" />
+    @if (!TwoPane)
+    {
+        <CartBar Cart="_cart" Busy="_sending"
+                 ReviewLabel="@(IsAppend ? "Review added items" : "Review order")" OnReview="() => _review = true" />
+    }
+    </div>
+    @if (TwoPane)
+    {
+        <aside class="builder-cart" data-testid="builder-cart" aria-label="@ReviewTitle">
+            <div class="builder-cart-head"><h2>@ReviewTitle</h2></div>
+            @ReviewBody
+        </aside>
+    }
+    </div>
 }
 
 @* Review = the confirm-before-send step: every line with its controls, order notes, then one Send / Place order button. *@
-@if (_review && _menu is not null)
+@if (_review && _menu is not null && !TwoPane)
 {
-    <BottomSheet Open="true" Title="@(IsAppend ? (_activeOrderNumber is { } ord ? $"Continue order #{ord}" : "Continue order") : _tableCode is null ? "Review order" : $"Order · {_tableCode}")" OnClose="() => _review = false">
-        @if (_refusalCode is not null)
-        {
-            @RefusalBanner
-        }
-        @* AO2: what is already on the order, per kitchen batch and read-only, apart from the new items below. *@
-        @if (ShowsExistingOrder && _activeOrder is { } existingOrder)
-        {
-            <div class="existing-order" data-testid="existing-items" style="margin-bottom: 12px;">
-                <div class="muted small" data-testid="order-header">@OrderWorkspace.Header(existingOrder)</div>
-                <div style="font-weight: 600; margin-top: 8px;">Already ordered</div>
-                @foreach (var batch in OrderWorkspace.Batches(existingOrder))
-                {
-                    <div class="existing-batch" data-testid="existing-batch" style="padding: 6px 0; border-bottom: 1px solid var(--border);">
-                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
-                            <b>@batch.Title</b>
-                            @if (batch.Status is { } batchStatus)
-                            {
-                                <StatusBadge Display="StatusPresentation.For(batchStatus)" />
-                            }
-                        </div>
-                        @foreach (var existingLine in batch.Lines)
-                        {
-                            <div class="existing-line muted small">@existingLine.Quantity × @(string.IsNullOrWhiteSpace(existingLine.DisplayName) ? existingLine.ItemName : existingLine.DisplayName)</div>
-                        }
-                    </div>
-                }
-            </div>
-            <div style="font-weight: 600;" data-testid="new-items-title">New items</div>
-        }
-        @if (_cart.IsEmpty)
-        {
-            <EmptyState Small="true" Text="Nothing in the order yet." />
-        }
-        else
-        {
-            <div class="cart-lines review-lines" id="cart-lines">
-                @foreach (var line in _cart.Lines)
-                {
-                    var l = line;
-                    <CartLineRow Line="l" ImageUrl="@LineImage(l)" ShowChannelBadge="IsAppend" OnIncrease="() => Change(() => _cart.Increase(l))" OnDecrease="() => Change(() => _cart.Decrease(l))"
-                                 OnEdit="() => EditLine(l)" OnDelete="() => Change(() => _cart.Remove(l))" OnToggleParcel="() => ToggleParcel(l)" />
-                }
-            </div>
-        }
-        <button type="button" class="btn block review-add" @onclick="() => _review = false"><Icon Name="plus" /> Add more items</button>
-
-        @if (!IsAppend)
-        {
-            <div class="review-row">
-                <span>Guests</span>
-                <Stepper Value="_cart.Guests" ValueChanged="g => Guests = g" Min="FloorLimits.MinGuests" Max="FloorLimits.MaxGuests" Label="Guests" Unit="guest" />
-            </div>
-            <label class="field review-notes">
-                <span>Order notes <span class="muted">(for the kitchen)</span></span>
-                <textarea class="input" data-testid="order-notes" value="@_cart.Notes" @onchange="e => Change(() => _cart.Notes = e.Value?.ToString())"
-                          maxlength="@OrderLimits.NotesMaxLength" placeholder="e.g. no onion for the whole order"></textarea>
-            </label>
-        }
-
-        @if (ShowsExistingOrder && _activeOrder is { } totalsOrder)
-        {
-            <div class="workspace-totals small" data-testid="workspace-totals" style="margin: 8px 0;">
-                <div data-testid="existing-subtotal">Already ordered: <span class="num-tab">@OrderWorkspace.ExistingSubtotal(totalsOrder).ToString("N2")</span></div>
-                <div data-testid="new-subtotal">New items: <span class="num-tab">@_cart.ApproxTotal.ToString("N2")</span></div>
-                @if (!IsSupplemental)
-                {
-                    <div data-testid="combined-estimate"><b>Combined (estimate): <span class="num-tab">@OrderWorkspace.CombinedEstimate(totalsOrder, _cart.ApproxTotal).ToString("N2")</span></b></div>
-                }
-            </div>
-        }
-        <div class="review-foot">
-            <div class="cart-total-wrap">
-                <span class="muted small">@(IsAppend ? "New items total" : "Total")</span>
-                <b class="cart-total num-tab">@_cart.ApproxTotal.ToString("N2")</b>
-            </div>
-            <div class="row">
-                @if (!IsAppend || _editsHeldOrder)
-                {
-                    <button type="button" class="btn" data-testid="save-draft" @onclick="SaveDraftAndBackAsync" disabled="@(_sending || IsWriteBlocked)">Save draft</button>
-                }
-                <button type="button" class="btn primary lg" data-testid="send" @onclick="SendAsync" disabled="@(_sending || _cart.IsEmpty || IsWriteBlocked)">
-                    <Icon Name="send" /> @(_sending ? (IsAppend && !_editsHeldOrder ? "Placing…" : "Sending…") : IsSupplemental ? OrderWorkspace.SupplementalSendText(_activeOrder) : IsAppend && !_editsHeldOrder ? "Place order" : "Send to kitchen")
-                </button>
-            </div>
-        </div>
+    <BottomSheet Open="true" Title="@ReviewTitle" OnClose="() => _review = false">
+        @ReviewBody
     </BottomSheet>
 }
 
@@ -609,8 +541,20 @@ else
         Shell.Set(title, IsAppend ? null : TextFormat.Count(_cart.Guests, "guest"), backUrl);
     }
 
+    // AND-002: the two-pane layout follows the window width (ViewportState; a host without it stays on the phone layout).
+    private ViewportState? Viewport => Services.GetService(typeof(ViewportState)) as ViewportState;
+
+    private bool TwoPane => Viewport is { TwoPaneBuilder: true };
+
+    private void OnViewportChanged() => _ = InvokeAsync(StateHasChanged);
+
     protected override async Task OnInitializedAsync()
     {
+        if (Viewport is { } viewport)
+        {
+            viewport.Changed += OnViewportChanged;
+        }
+
         if (!string.IsNullOrEmpty(Type))
         {
             if (Type.Equals("takeaway", StringComparison.OrdinalIgnoreCase))
@@ -1595,6 +1539,101 @@ else
     private bool ShowsExistingOrder => IsAppend && !_editsHeldOrder;
 
     // Shown on the page, or at the top of the review sheet while it is open (never both).
+    private string ReviewTitle => IsAppend ? (_activeOrderNumber is { } ord ? $"Continue order #{ord}" : "Continue order") : _tableCode is null ? "Review order" : $"Order · {_tableCode}";
+
+    // The review step (lines, notes, totals, Send). One fragment, shown in a bottom sheet on phones and small tablets and in
+    // the cart column of the two-pane builder from 1024 px (AND-002).
+    private RenderFragment ReviewBody => @<text>
+        @if (_refusalCode is not null)
+        {
+            @RefusalBanner
+        }
+        @* AO2: what is already on the order, per kitchen batch and read-only, apart from the new items below. *@
+        @if (ShowsExistingOrder && _activeOrder is { } existingOrder)
+        {
+            <div class="existing-order" data-testid="existing-items" style="margin-bottom: 12px;">
+                <div class="muted small" data-testid="order-header">@OrderWorkspace.Header(existingOrder)</div>
+                <div style="font-weight: 600; margin-top: 8px;">Already ordered</div>
+                @foreach (var batch in OrderWorkspace.Batches(existingOrder))
+                {
+                    <div class="existing-batch" data-testid="existing-batch" style="padding: 6px 0; border-bottom: 1px solid var(--border);">
+                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                            <b>@batch.Title</b>
+                            @if (batch.Status is { } batchStatus)
+                            {
+                                <StatusBadge Display="StatusPresentation.For(batchStatus)" />
+                            }
+                        </div>
+                        @foreach (var existingLine in batch.Lines)
+                        {
+                            <div class="existing-line muted small">@existingLine.Quantity × @(string.IsNullOrWhiteSpace(existingLine.DisplayName) ? existingLine.ItemName : existingLine.DisplayName)</div>
+                        }
+                    </div>
+                }
+            </div>
+            <div style="font-weight: 600;" data-testid="new-items-title">New items</div>
+        }
+        @if (_cart.IsEmpty)
+        {
+            <EmptyState Small="true" Text="Nothing in the order yet." />
+        }
+        else
+        {
+            <div class="cart-lines review-lines" id="cart-lines">
+                @foreach (var line in _cart.Lines)
+                {
+                    var l = line;
+                    <CartLineRow Line="l" ImageUrl="@LineImage(l)" ShowChannelBadge="IsAppend" OnIncrease="() => Change(() => _cart.Increase(l))" OnDecrease="() => Change(() => _cart.Decrease(l))"
+                                 OnEdit="() => EditLine(l)" OnDelete="() => Change(() => _cart.Remove(l))" OnToggleParcel="() => ToggleParcel(l)" />
+                }
+            </div>
+        }
+        @if (!TwoPane)
+        {
+            <button type="button" class="btn block review-add" @onclick="() => _review = false"><Icon Name="plus" /> Add more items</button>
+        }
+
+        @if (!IsAppend)
+        {
+            <div class="review-row">
+                <span>Guests</span>
+                <Stepper Value="_cart.Guests" ValueChanged="g => Guests = g" Min="FloorLimits.MinGuests" Max="FloorLimits.MaxGuests" Label="Guests" Unit="guest" />
+            </div>
+            <label class="field review-notes">
+                <span>Order notes <span class="muted">(for the kitchen)</span></span>
+                <textarea class="input" data-testid="order-notes" value="@_cart.Notes" @onchange="e => Change(() => _cart.Notes = e.Value?.ToString())"
+                          maxlength="@OrderLimits.NotesMaxLength" placeholder="e.g. no onion for the whole order"></textarea>
+            </label>
+        }
+
+        @if (ShowsExistingOrder && _activeOrder is { } totalsOrder)
+        {
+            <div class="workspace-totals small" data-testid="workspace-totals" style="margin: 8px 0;">
+                <div data-testid="existing-subtotal">Already ordered: <span class="num-tab">@OrderWorkspace.ExistingSubtotal(totalsOrder).ToString("N2")</span></div>
+                <div data-testid="new-subtotal">New items: <span class="num-tab">@_cart.ApproxTotal.ToString("N2")</span></div>
+                @if (!IsSupplemental)
+                {
+                    <div data-testid="combined-estimate"><b>Combined (estimate): <span class="num-tab">@OrderWorkspace.CombinedEstimate(totalsOrder, _cart.ApproxTotal).ToString("N2")</span></b></div>
+                }
+            </div>
+        }
+        <div class="review-foot">
+            <div class="cart-total-wrap">
+                <span class="muted small">@(IsAppend ? "New items total" : "Total")</span>
+                <b class="cart-total num-tab">@_cart.ApproxTotal.ToString("N2")</b>
+            </div>
+            <div class="row">
+                @if (!IsAppend || _editsHeldOrder)
+                {
+                    <button type="button" class="btn" data-testid="save-draft" @onclick="SaveDraftAndBackAsync" disabled="@(_sending || IsWriteBlocked)">Save draft</button>
+                }
+                <button type="button" class="btn primary lg" data-testid="send" @onclick="SendAsync" disabled="@(_sending || _cart.IsEmpty || IsWriteBlocked)">
+                    <Icon Name="send" /> @(_sending ? (IsAppend && !_editsHeldOrder ? "Placing…" : "Sending…") : IsSupplemental ? OrderWorkspace.SupplementalSendText(_activeOrder) : IsAppend && !_editsHeldOrder ? "Place order" : "Send to kitchen")
+                </button>
+            </div>
+        </div>
+    </text>;
+
     private RenderFragment RefusalBanner => @<div class="banner warning" data-testid="append-refusal" role="alert">
         <div>@_refusalText</div>
         @if (OffersReviewAndResend)
@@ -1806,6 +1845,11 @@ else
     public void Dispose()
     {
         Realtime.Reconnected -= OnResyncAsync;
+        if (Viewport is { } viewport)
+        {
+            viewport.Changed -= OnViewportChanged;
+        }
+
         _liveRefresh?.Dispose();
         foreach (var sub in _subscriptions)
         {

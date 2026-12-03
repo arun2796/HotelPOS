@@ -532,6 +532,20 @@ else
     /// <summary>Set by the orders/{id} route (a finished order from My orders); the table is then read from the order.</summary>
     [Parameter] public int? OrderId { get; set; }
 
+    /// <summary>
+    /// Phase 15 (AND-002): true when the page is drawn inside the tablet master-detail pane of Tables / My orders. The shell's
+    /// title and back button then stay with the list, and nothing here changes the shell.
+    /// </summary>
+    [Parameter] public bool Embedded { get; set; }
+
+    private void SetShell(string title, string? subtitle, string? backHref)
+    {
+        if (!Embedded)
+        {
+            Shell.Set(title, subtitle, backHref);
+        }
+    }
+
     private TableDetailDto? _detail;
     private OrderDetailDto? _order;
     private BillDetailDto? _bill;
@@ -767,7 +781,7 @@ else
 
     protected override async Task OnInitializedAsync()
     {
-        Shell.Set("Table", null, BackHref);
+        SetShell("Table", null, BackHref);
         await Realtime.StartAsync();
         foreach (var name in new[] { HubEvents.TableStatusChanged, HubEvents.ChairStatusChanged, HubEvents.TableJoined, HubEvents.TableGroupChanged, HubEvents.ReservationChanged,
                                      HubEvents.OrderUpdated, HubEvents.OrderCancelled, HubEvents.KitchenTicketUpdated, HubEvents.KitchenTicketRecalled, HubEvents.KitchenTicketAmended, HubEvents.KitchenTicketHandedOver,
@@ -821,7 +835,7 @@ else
                 _order = order;
                 await LoadCapabilitiesAsync(order);
                 await LoadBillAsync(order.Bill?.Id);
-                Shell.Set($"Order #{order.OrderNumber}", $"{order.TableCode} · {order.OrderType}", BackHref);
+                SetShell($"Order #{order.OrderNumber}", $"{order.TableCode} · {order.OrderType}", BackHref);
                 if (_tab == TimelineTab)
                 {
                     await LoadTicketsAsync();
@@ -864,7 +878,7 @@ else
         var shellSub = _order is { } ord
             ? (!string.IsNullOrWhiteSpace(ord.SeatingLabel) ? ord.SeatingLabel : _detail.Table.SectionName)
             : (_detail.Table.GuestCount is { } g ? $"{_detail.Table.Code} · {TextFormat.Count(g, "guest")}" : _detail.Table.SectionName);
-        Shell.Set(_order is { } o ? $"Order #{o.OrderNumber}" : _detail.Table.Code, shellSub, BackHref);
+        SetShell(_order is { } o ? $"Order #{o.OrderNumber}" : _detail.Table.Code, shellSub, BackHref);
         if (_tab == TimelineTab && _order is not null)
         {
             await LoadTicketsAsync();

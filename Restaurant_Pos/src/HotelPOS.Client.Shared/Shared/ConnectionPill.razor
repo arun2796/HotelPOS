@@ -4,7 +4,8 @@
 
 @if (Auth.IsSignedIn)
 {
-    <span class="conn @Css" title="Real-time connection"><span class="conn-text">@Text</span></span>
+    @* Under 420 px only the dot shows (AND-003): the state word stays for screen readers and as the tooltip. *@
+    <span class="conn @Css" role="status" title="@($"Real-time connection: {Text}")" aria-label="@($"Connection: {Text}")"><span class="conn-text">@Text</span></span>
 }
 
 @code {

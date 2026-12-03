@@ -1,0 +1,98 @@
+/* Phase 15 (AND-001..005, AND-007 support): Android phone / tablet / large-tablet layout. Loaded LAST (after kitchen.css) so it can
+   refine the phone-first rules without editing them. Colours only through tokens.css variables; the numbers below are the same
+   ones ViewportState uses in C#: 600 rail, 720 master-detail, 1024 two-pane builder.
+
+   Breakpoints
+     under 600     phone: top bar + bottom nav, one column
+     600 - 1023    tablet: 72 px navigation rail, master-detail lists from 720, kitchen board in 2 columns until 900
+     1024 and up   large tablet: rail + order builder with menu | cart side by side, 3-column kitchen board */
+
+/* ---- AND-005: type in rem, so a larger system / browser font size scales the whole app. tokens.css keeps the px values (the
+   desktop twin tokens and WebTokenContractTests read them); these re-declare the same sizes in rem (1rem = 16px at 100 %). ---- */
+html { font-size: 100%; }
+html, body { touch-action: manipulation; } /* pinch zoom stays on; double-tap zoom would fight fast tapping on a POS */
+:root {
+  --fs-12: 0.75rem; --fs-13: 0.8125rem; --fs-14: 0.875rem; --fs-16: 1rem; --fs-18: 1.125rem; --fs-20: 1.25rem;
+  --fs-24: 1.5rem; --fs-28: 1.75rem; --fs-32: 2rem;
+  --fs-title: 1.5rem; --fs-section: 1.125rem; --fs-body: 1rem; --fs-label: 0.8125rem; --fs-caption: 0.75rem;
+  --fs-amount: 1.5rem; --fs-amount-lg: 2rem; --fs-kpi: 1.75rem;
+}
+@media (max-width: 599px) { :root { --fs-title: 1.375rem; } }
+
+/* ---- AND-003: top bar must never overflow. Under 420 px the connection pill is one dot in the state's colour (the word is
+   kept for screen readers and in the pill's title; the offline banner says it in full); the kitchen bar keeps one nav link
+   under 400 px (Completed / Station / Settings are in the board's overflow menu); icon buttons shrink to 44 px under 360. ---- */
+@media (max-width: 419px) {
+  .topbar .conn { gap: 0; padding: 8px 6px; }
+  .topbar .conn .conn-text { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+  .topbar .conn::before { width: 9px; height: 9px; }
+}
+@media (max-width: 399px) {
+  .shell.kitchen .headnav a:not(:first-child) { display: none; }
+}
+@media (max-width: 359px) {
+  .topbar { padding-left: 8px; padding-right: 4px; gap: 2px; }
+  .topbar .btn.icon { min-width: 44px; }
+  .topbar .title { min-width: 0; }
+}
+
+/* ---- AND-001: navigation rail from 600 px. The same five items as the bottom bar, stacked, on the navy sidebar tokens; the
+   top bar sits in the content column. ---- */
+@media (min-width: 600px) {
+  .shell.waiter { display: grid; grid-template-columns: 72px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: "rail top" "rail page"; }
+  .shell.waiter > .topbar { grid-area: top; }
+  .shell.waiter > .page { grid-area: page; }
+  .shell.waiter > .bottomnav { grid-area: rail; flex-direction: column; justify-content: flex-start; align-items: stretch; gap: 4px;
+    padding: 8px 4px; background: var(--sidebar); border-top: 0; border-right: 1px solid var(--sidebar-divider); overflow-y: auto; }
+  .shell.waiter > .bottomnav a, .shell.waiter > .bottomnav .tabbtn { flex: none; width: 100%; min-width: 0; min-height: 64px; justify-content: center;
+    padding: 8px 2px; border-radius: var(--radius-button); color: var(--sidebar-text); text-align: center; }
+  .shell.waiter > .bottomnav a.active { background: var(--sidebar-selected); color: var(--sidebar-text-active); font-weight: 600; }
+  .shell.waiter > .bottomnav .tab-new { color: var(--sidebar-text-active); font-weight: 600; }
+  .shell.waiter > .bottomnav .tab-new svg { margin: 0; }
+  .shell.waiter > .bottomnav a:hover, .shell.waiter > .bottomnav .tabbtn:hover { background: var(--sidebar-hover); }
+  .shell.waiter > .bottomnav a.active:hover { background: var(--sidebar-selected); }
+  .shell.waiter > .bottomnav a:focus-visible, .shell.waiter > .bottomnav .tabbtn:focus-visible { box-shadow: inset 0 0 0 2px var(--sidebar-accent); }
+  .shell.waiter .toasts { left: 84px; }
+}
+
+/* ---- AND-002: master-detail lists (tables, my orders) from 720 px: the list on the left, the selected table / order on the
+   right, so opening one never leaves the list. ViewportState.SplitPane decides in C#; this only lays it out. ---- */
+.master-detail { display: grid; grid-template-columns: minmax(260px, 2fr) minmax(320px, 3fr); gap: 16px; align-items: start; }
+.md-master { min-width: 0; }
+.md-detail { position: sticky; top: 0; min-width: 0; max-height: calc(100vh - 7rem); max-height: calc(100dvh - 7rem); overflow-y: auto; overscroll-behavior: contain;
+  padding: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); }
+.md-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 240px; text-align: center; color: var(--text-2); }
+.md-master .order-card.selected, .md-master .table-card.selected { box-shadow: 0 0 0 2px var(--state-selected-border); background: var(--state-selected-bg); }
+.md-detail .btn.block, .md-detail .action-row { min-width: 0; }
+
+/* ---- AND-002: order builder from 1024 px: menu | cart. The cart column is the review step shown in place, so Send is on
+   screen without opening a sheet. ---- */
+.builder-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 400px); gap: 16px; align-items: start; }
+.builder-menu { min-width: 0; }
+.builder-cart { position: sticky; top: 0; min-width: 0; max-height: calc(100vh - 7rem); max-height: calc(100dvh - 7rem); overflow-y: auto; overscroll-behavior: contain;
+  padding: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); box-shadow: var(--shadow-popup); }
+.builder-cart-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.builder-cart-head h2 { margin: 0; font-size: var(--fs-section); }
+.builder-cart .review-foot { position: sticky; bottom: -12px; padding-bottom: 12px; background: var(--surface); }
+@media (min-width: 1024px) { .items { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); } }
+
+/* ---- Kitchen board columns by width: one stacked column on a phone, New | Preparing with Ready full width underneath on
+   a portrait tablet, three columns from 900 px. ---- */
+@media (min-width: 600px) and (max-width: 899px) {
+  .kds { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kds .kds-col.ready { grid-column: 1 / -1; }
+}
+@media (min-width: 900px) { .kds { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1024px) {
+  .ticket-table { font-size: var(--fs-28); }
+  .ticket-lines { font-size: var(--fs-20); }
+  .ticket .ticket-actions .btn.lg { min-height: 56px; }
+}
+
+/* ---- AND-004: a focused field inside a scrolling sheet keeps room below it for the keyboard's last row. ---- */
+.sheet { scroll-padding-bottom: 5rem; }
+.page { scroll-padding-bottom: 5rem; }
+
+/* ---- Text zoom: bars grow with the text instead of clipping it. ---- */
+.bottomnav a, .bottomnav .tabbtn { min-height: max(56px, 3.5rem); }

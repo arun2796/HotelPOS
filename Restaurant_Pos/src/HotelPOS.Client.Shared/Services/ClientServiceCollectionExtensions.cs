@@ -33,6 +33,7 @@ public static class ClientServiceCollectionExtensions
         services.TryAddSingleton<IBackgroundNotifier, NoBackgroundNotifier>();
         services.AddScoped<NotificationRouter>();
         services.AddScoped<ShellState>();
+        services.AddScoped<ViewportState>();
         return services;
     }
 }

@@ -7,6 +7,8 @@
 @inject NotificationRouter Notifications
 @inject NotificationCenter NotificationList
 @inject IClientHost Host
+@inject IServiceProvider Services
+@inject Microsoft.JSInterop.IJSRuntime Js
 
 <div class="shell @(Mode == ShellMode.Kitchen ? "kitchen" : "waiter")">
     <header class="topbar">
@@ -80,7 +82,7 @@
                     <span class="avatar lg">@ShellModes.Initials(Auth.User!.DisplayName)</span>
                     <div class="grow">
                         <div class="more-name">@Auth.User!.DisplayName</div>
-                        <div class="muted small">@(Auth.User!.Roles.FirstOrDefault())</div>
+                        <div class="muted small">@string.Join(", ", Auth.User!.Roles)</div>
                     </div>
                     <ThemeToggle />
                 </div>
@@ -135,6 +137,15 @@
         if (Auth.IsSignedIn && Auth.User!.MustChangePassword)
         {
             Navigation.NavigateTo("change-password", replace: true);
+        }
+    }
+
+    // Phase 15: start watching the window width once, so pages can choose the phone / tablet / large-tablet layout.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && Services.GetService(typeof(ViewportState)) is ViewportState viewport)
+        {
+            await viewport.EnsureStartedAsync(Js);
         }
     }
 

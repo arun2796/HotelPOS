@@ -24,6 +24,13 @@ public static class AppState
 
     /// <summary>Raised when the activity comes to the front, so the Blazor host can act on <see cref="PendingRoute"/>.</summary>
     public static Action? RouteRequested;
+
+    /// <summary>
+    /// Set by Routes.razor: closes the top open sheet or drawer and returns true, or returns false when none is open
+    /// (AND-007). MainActivity asks it before walking the web view history. Called on the Android UI thread; it must
+    /// answer at once, so it only reads the shell's back depth and hands the closing to the Blazor dispatcher.
+    /// </summary>
+    public static Func<bool>? BackHandler;
 }
 
 /// <summary>
