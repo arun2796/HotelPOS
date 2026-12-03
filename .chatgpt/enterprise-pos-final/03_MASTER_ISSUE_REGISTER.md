@@ -79,7 +79,7 @@ collapse to 6 distinct defects. Phase column = plan in 30.
 | PRN-005 | P2 | Cancellations/amendments never print at station → ORD-006 | 8 | Coded (untested, P8) |
 | PRN-001 | P1 | KOT auto-print depends on live SignalR; offline kitchen never prints; double print | 8 | Coded (untested, P8) |
 | PRN-002 | P1 | Failed first print consumes copy 1 → real first copy says DUPLICATE | 8 | Coded (untested, P8) |
-| RT-008 | P3 | Station-bound kitchen screens get all stations after reconnect | 8 | Open |
+| RT-008 | P3 | Station-bound kitchen screens get all stations after reconnect | 8 | Coded (untested, P17) |
 | BIL-009 | P2 | No "no-kitchen" items | 9 | Coded (untested, P9) |
 | BIL-010 | P1 | Android has no cashier workspace (scope per BD-17) | 9 | Open - by decision BD-17 (no Android cashier surface; P9 coded nothing; owner to confirm closure) |
 | BIL-011 | P2 | Cashier workspace missing destinations; overlapping nav | 9 | Coded (untested, P9) |
@@ -144,26 +144,26 @@ collapse to 6 distinct defects. Phase column = plan in 30.
 | AND-005 | P3 | px-only type; pinch zoom disabled (UNCONFIRMED) | 15 | Open |
 | AND-006 | P3 | Role/multi-role coverage of Android shell | 15 | Open |
 | AND-007 | P3 | Hardware Back ignores open sheets | 15 | Open |
-| RT-003 | P2 | Desktop table map full reload per event; drop-if-busy without trailing refresh | 17 | Open |
-| RT-004 | P2 | Android pages: concurrent reloads, last-response-wins | 17 | Open |
-| RT-006 | P2 | No gap detection for dropped events | 17 | Open |
-| RT-007 | P2 | Desktop reconnect refresh skips non-IRefreshable pages (order builder) | 17 | Open |
-| RT-009 | P3 | Reconnected multicast awaits only last handler | 17 | Open |
-| RPT-002 | P1 | Sales vs collections use different clocks | 18 | Open |
-| RPT-003 | P1 | GST return dates invoices by settlement; omits unpaid invoices | 18 | Open |
-| RPT-004 | P2 | Cancellations report drops takeaway/delivery; misstates value | 18 | Open |
-| RPT-005 | P2 | Floor performance "Orders" not limited to window | 18 | Open |
+| RT-003 | P2 | Desktop table map full reload per event; drop-if-busy without trailing refresh | 17 | Coded (untested, P17) |
+| RT-004 | P2 | Android pages: concurrent reloads, last-response-wins | 17 | Coded (untested, P17) |
+| RT-006 | P2 | No gap detection for dropped events | 17 | Coded (untested, P17) |
+| RT-007 | P2 | Desktop reconnect refresh skips non-IRefreshable pages (order builder) | 17 | Coded (untested, P17) |
+| RT-009 | P3 | Reconnected multicast awaits only last handler | 17 | Coded (untested, P17) |
+| RPT-002 | P1 | Sales vs collections use different clocks | 18 | Coded (untested, P18) |
+| RPT-003 | P1 | GST return dates invoices by settlement; omits unpaid invoices | 18 | Coded (untested, P18) |
+| RPT-004 | P2 | Cancellations report drops takeaway/delivery; misstates value | 18 | Coded (untested, P18) |
+| RPT-005 | P2 | Floor performance "Orders" not limited to window | 18 | Coded (untested, P18) |
 | RPT-006 | P2 | Historical documents read live master data → BIL-007 | 10 | Open |
-| RPT-007 | P2 | No outstanding/receivables report | 18 | Open |
-| RPT-008 | P2 | Day-end mixes shift business day and payment window | 18 | Open |
-| RPT-009 | P3 | Waiter AOV mixes gross and split parts | 18 | Open |
-| RPT-010 | P2 | Receipt business date / invoice period ignore cut-off | 18 | Open |
-| PRN-003 | P2 | One serial print queue per terminal; dead printer delays all | 18 | Open |
-| PRN-004 | P2 | "Printed" = bytes accepted; no printer status | 18 | Open |
-| PRN-006 | P2 | No cash drawer support | 18 | Open |
-| PRN-007 | P2 | Print failure state volatile; Android "Printed" when PDF opens | 18 | Open |
-| PRN-008 | P3 | Printer routing + duplicate-request gaps | 18 | Open |
-| PERF-001 | P3 | Finalize serialises: ceiling ≈ 43 bills/s; with ≥ 30 devices flat out p95 2–5 s, worst 25 s (likely the gap-free invoice counter lock; unproven — see 24 §4) | 16 | Open |
+| RPT-007 | P2 | No outstanding/receivables report | 18 | Coded (untested, P18) |
+| RPT-008 | P2 | Day-end mixes shift business day and payment window | 18 | Coded (untested, P18) |
+| RPT-009 | P3 | Waiter AOV mixes gross and split parts | 18 | Coded (untested, P18) |
+| RPT-010 | P2 | Receipt business date / invoice period ignore cut-off | 18 | Coded (untested, P18) |
+| PRN-003 | P2 | One serial print queue per terminal; dead printer delays all | 18 | Coded (untested, P18; per-printer lanes + breaker) |
+| PRN-004 | P2 | "Printed" = bytes accepted; no printer status | 18 | Coded (untested, P18) |
+| PRN-006 | P2 | No cash drawer support | 18 | Coded (untested, P18) |
+| PRN-007 | P2 | Print failure state volatile; Android "Printed" when PDF opens | 18 | Coded (untested, P18) |
+| PRN-008 | P3 | Printer routing + duplicate-request gaps | 18 | Coded (untested, P18) |
+| PERF-001 | P3 | Finalize serialises: ceiling ≈ 43 bills/s; with ≥ 30 devices flat out p95 2–5 s, worst 25 s (likely the gap-free invoice counter lock; unproven — see 24 §4) | 16 | Coded (untested, P16; cause unproven, mitigation only) |
 
 ## Requirement gaps without a defect ID (features to build)
 Tracked as checklist items in 31: WT2 waiter dashboard sections (My Tables by ownership, pending pickups, held,
@@ -175,6 +175,14 @@ full-day simulation; UX9 semantic states Cleaning / Partially paid / Out of serv
 ## Phase 7-11 status note (2026-12-03, code-only integration)
 Rows marked **Coded (untested, Pn)** were implemented in Phases 7-11 on `feature/enterprise-restaurant-pos-final` (head 870d982 plus the integration commits)
 with **no tests written or run** and no device/screenshot check. They are NOT Fixed and NOT Verified; they become Fixed only after the Phase 19-20 test
-phases. Still Open from those phases: RT-008, PRN-003, PRN-004, PRN-006, BIL-010 (closed only by owner decision BD-17).
+phases. Still Open from those phases: BIL-010 (RT-008, PRN-003, PRN-004, PRN-006 were coded in P17/P18, see below) (closed only by owner decision BD-17).
 Requirement gaps coded untested: WT1-WT5 (waiter home, continue order, short-code search, per-ticket pickup; P7), CA1-CA4 and KT2 fields (P8/P9, see rulings in 32).
 Evidence: `evidence/p7-notes.md`, `p8-notes.md`, `p9-notes.md`, `p10-notes.md`, `p9-10-merge-notes.md`, `p11-notes.md`.
+
+## Phase 16/17/18 status note (2026-12-03, code-only integration)
+Rows marked **Coded (untested, P16/P17/P18)** were implemented in worktrees `p16` (performance), `p17` (realtime + recovery) and `p18` (reports + printing) and merged into
+`feature/enterprise-restaurant-pos-final`. **No test was written or run, no device/printer/EXPLAIN check, migration `Phase47_PerfRealtimeReports` never applied to a database.**
+They are NOT Fixed and NOT Verified until Phases 19-20. Details: P16 PERF-001 (late invoice number; cause still a hypothesis), PF1/PF3/PF4/PF5/PF7 (no row, plan IDs);
+P17 RT-003/004/006/007/008/009 + recovery RC1-RC3; P18 RPT-002/003/004/005/007/008/009/010, MT3 (floor group chairs), PRN-002 (KOT reprint reason), PRN-003/004/006/007/008.
+Still Open after these phases: RPT-006 (P10), the Android half of PRN-007 (PDF "Printed"), chair-occupancy report, no Android outstanding report/printer features.
+Evidence: `evidence/p16-notes.md`, `p17-notes.md`, `p18-notes.md`.

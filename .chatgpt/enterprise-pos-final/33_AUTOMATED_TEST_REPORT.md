@@ -290,3 +290,26 @@ Code-only mode. The whole solution (five test projects included) builds, which p
 - Application `StockRulesTests`: cancel of a Preparing line asserting a restock (STK-002 now writes off), cancel of a Ready order restocking, tests relying on `IsAvailable` being rewritten from the count on waste/correction (STK-004).
 - Api `StockRaceApiTests` / `StockAcceptanceApiTests`: error text and `Data` of a refused send (all shortages listed, "has just run out"); the first-shortage-only message test. Api authorization matrix (line for `api/import/menu-export`); any test asserting the full `HubEvents` list.
 - Desktop: `KitchenStockViewModel` movement-filter count (one more kind); `ScreenRenderingTests` import wizard snapshot (new buttons/checkbox). Client: Stock page markup tests (new `stock-switch` button).
+
+## Phases 16, 17, 18 (2026-12-03): NO TESTS WRITTEN OR RUN
+Code-only mode. The whole solution (test projects included) builds with 0 errors after each of the three merges, which proves only that existing tests compile. Test debt for Phases 19-20: P16 finalize gap-free proof (property/concurrency), deferred-assignment Application tests (finalize + settle in one command, free bill with GrandTotal 0, finalize then failing step), Server-Timing/slow-query, warm-up, Desktop virtualization render, Android memoization; P17 `SequenceGapDetector`, `RefreshCoordinator` single-flight/trailing, notifier ordering/SyncMark/Resync, station join at connect, orphan key release, restored pending key; P18 invoice-day recognition, GST by invoice date, outstanding, day-end bridge, cash adjustments in P&L, reversals in payments report, print queue lanes/breaker, uncertain print, drawer, failure tracker, KOT reprint reason; report-totals-reconcile property test.
+
+### Existing tests expected to break (copied from the notes; none touched or run)
+**Phase 16**
+- Desktop OrderBuilder view-model tests asserting `Items` tile identity/count right after a menu change or counting `CollectionChanged` events (now one Reset per refill, no category rebuild when unchanged).
+- ScreenRendering tests of the order builder (menu grid virtualized: a small host window builds only visible tiles).
+- Client.Tests (bUnit) of `OrderBuilderPage`/`MenuItemCard`: `ShouldRender` skips repaints when item/image/pin unchanged; a test counting more than 60 `menu-item` cards in a category.
+- Client/Api tests of `WaiterApi.GetMenuAsync` expecting `api/menu` (no query) after `InvalidateMenu()`: now `api/menu?version=N` once a menu was held.
+- Api/Application tests asserting audit `BillFinalized/BillSettled/PaymentReceived` content/order or reading `InvoiceNumber` from the audit JSON (meant to be identical); a test calling `FinalizeWithoutNumber` must call `AssignInvoiceNumber`.
+- Model-snapshot / pending-migration check (resolved by `Phase47_PerfRealtimeReports`).
+**Phase 17**
+- Desktop `TableMapViewModelTests` that raise a hub event and immediately assert a reload / call count (coalesced, starts 250 ms later).
+- Desktop tests constructing `ReconnectCoordinator` now own a 15 s `Timer`; an `ISafetyPolled` page in a long wait sees extra refreshes.
+- Client (bUnit) tests firing a realtime event on Tables/Home/MyOrders/Kitchen/Stock/TableDetails/OrderBuilder/Completed and asserting a load within a few ms (250 ms coalescing); fakes calling `Reconnected` still work (handlers awaited concurrently).
+- Any test counting `WebRealtimeClient` reconnect handler order (now concurrent).
+- Api tests with a fake hub asserting exact messages: each publish now also sends a `SyncMark` to `Clients.All`.
+**Phase 18**
+- Application/Api: sales, dashboard and GST tests that finalize a bill but do not pay it and expect it absent (now present); `GstReportTests` invoice month vs settle month and the "pending bills" warning text; day-end tests comparing `DayEndSummaryDto` JSON (new fields); `ReportTests` for floor-performance orders count, waiter AOV (`WaiterAov`), cancellations `TableCode` for takeaway, payments report refund columns when a reversal exists; P&L tests that compare totals when a shift variance exists; invoice-number tests where the invoice is issued between midnight and 04:00 (month now follows the business day).
+- Api: `AuthorizationMatrixTests` (3 lines added: outstanding, print failures, print drawer); Print tests asserting the KOT copy label "DUPLICATE" (now "REPRINT - NOT A NEW ORDER"); tests constructing `ReserveCopyRequest` positionally; anything snapshotting `PrintLogDto`/`ReceiptDocument` JSON.
+- Desktop: `PrintQueueTests` (one lane per printer; breaker opens after 3 failed jobs on a printer, later jobs fail fast); `PrintLogViewModelTests` (an unconfirmed Reserved copy older than 2 min is Failed-like); `StatusBarViewModel` tests (`FailedPrintCount` adds server-only failures when a tracker is supplied); `PrintKotButtonTests` / `CompletedOrdersViewModelTests` if they supply an `IDialogService` (reason prompt); `CashViewModelTests` (new optional ctor arg); `DayEndViewModel` totals label "Bills settled" is now "Bills invoiced"; `ScreenRenderingTests` (new bindings on ShellView, PrinterSettingsView, ShiftBarView).
+- Tests that apply migrations then query the model (resolved by `Phase47_PerfRealtimeReports`).

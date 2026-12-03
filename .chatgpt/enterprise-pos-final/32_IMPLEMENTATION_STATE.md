@@ -282,3 +282,49 @@ Integration ruling (this step): one migration for all five phases instead of fou
 - Cancel dialogs send no disposition, the server decides by kitchen progress (BD-21) - cost: a supervisor cannot choose Waste for an unstarted dish from the UI.
 - Live stock uses a new additive `StockChanged` event, not a changed `MenuChanged`; patch only when local version == event version - 1.
 - No Android menu-admin or import page (Windows-only admin, as before); Android got only the stock switch and live counts.
+
+## Phases 16, 17, 18 (performance, realtime + recovery, reports + printing; code-only, UNTESTED, integrated 2026-12-03)
+Built in worktrees `HotelPOS-p16`, `-p17`, `-p18` (all from 870d982) and merged in that order into `feature/enterprise-restaurant-pos-final` (three merge commits, no textual conflicts), then migration `Phase47_PerfRealtimeReports` and these docs. **No test was written or run; no device, printer, profiler or EXPLAIN check; the migration was never applied.** Rows in 03 are "Coded (untested, P16/P17/P18)". Phase 12 (security) is still in worktree `HotelPOS-p12`, not merged; migration names Phase48+ are reserved for it.
+
+### Rulings (what - why - cost if wrong), copied from the phase notes
+**Integration (this step)**
+- Late invoice number (P16) and report semantics (P18) both stand: P18 changed `InvoiceNumberService` so the number's month/period follows the 04:00 business day, P16 moved the call to just before `SaveChanges`; they touch different lines and compose (the number is computed from the same `nowUtc`/zone settings at allocation time; `FinalizedAt` is set at `FinalizeWithoutNumber`) - cost if wrong: an invoice finalized seconds before the cut-off could carry a period computed a few ms later; negligible but untested.
+- P18 added no audit call that reads `bill.InvoiceNumber`, so no `AuditWithInvoiceNumber` change was needed in the merge - cost: if a later phase adds one it must use `AuditWithInvoiceNumber`.
+- P17 notifier/hub design stands; Phase 8/11 events (`KitchenTicket*`, `StockChanged`) pass through it unchanged - cost if wrong: an event published outside the notifier would not get a Sequence/SyncMark.
+- Migration backfill `UPDATE "Bills" SET "FinalizedAt" = "SettledAt" ...` NOT included - p18 calls it optional and reports use `COALESCE`; a settle time written into the invoice-time column for old rows was not shown to be correct (a bill settled days after its invoice would be dated by payment) - cost: the new `IX_Bills_FinalizedAt` is less useful on old data; add the statement in Phase 21 only after checking a copy of real data.
+**Phase 16**
+- PERF-001: allocate the invoice number as late as possible, keep the counter row lock, change nothing about numbering rules - the lock is held to the end of the transaction on purpose (gap-free, rollback gives the number back); it used to be taken before stamping, settle and audit; same row lock, same upsert, duplicate-skip loop and rollback behaviour - cost: if the lock was not the (only) cause, throughput does not improve; correctness is unchanged. Residual: read-back and audit save still run inside the lock.
+- Slow-query log through an EF `DbCommandInterceptor`, SQL text only, always on at 100 ms - does not log parameters (customer data) and feeds Server-Timing - cost: log noise on a very slow PC (`Performance:SlowQueryMs`).
+- `Server-Timing` only behind `IsDevelopment()` - cannot reach UAT/production - cost: none.
+- One index only (`IX_KitchenOrders_Status_CreatedAt`) - an index without a query plan is the indiscriminate index PF3 forbids - cost: a slow report/list found by Phase 19/20 EXPLAIN needs another index then.
+- Menu not cached on the server - `GET menu` is a projection with a version short-circuit; a server cache needs stock-change invalidation (live stock) - cost: menu p95 under a login storm; clients already cache.
+- API warm-up = in-process EF queries, not HTTP calls (HTTP needs a login, rate limiter, audit); never in `Testing` - cost: first screens still pay part of the 40-190 ms.
+- Desktop virtualization only on the order-builder menu grid (biggest unbounded list); tile reuse by `ReferenceEquals(tile.Item, item)` - cost: another long list found in the Desktop timing pass; no reuse if a patch replaced every dto.
+- Android card cap of 60 per page ("Show more") instead of Blazor `Virtualize` (CSS grid, no JS interop in code-only mode) - cost: a waiter presses "Show more" in a category over 60 dishes.
+- No table-map / my-tables incremental patching here (Phase 17 owns the coordinator) - cost: left to Phase 19.
+- Desktop trace lines through Serilog `Log.Information` - cost: none.
+**Phase 17**
+- Gap detection on a separate `SyncMark` broadcast to everyone, not on a number inside each event (events reach only their audience, so a per-event sequence would show a false gap); events are also stamped (`Sequence`, `Epoch`) for diagnostics - cost: one tiny extra message per event per client; proxies dropping marks cause over-refresh (safe).
+- "Per restaurant" = per API process; counter in memory restarts at 1, epoch (new Guid per start) tells clients "server restarted" -> full refresh - cost: a second API instance behind a balancer needs a shared counter.
+- A lost server send (exception / 5 s timeout) is flagged `Resync` on its mark so every client reloads - cost: occasional extra reload after a slow connection.
+- Coordinator starts and resumes on the caller's context (no `ConfigureAwait(false)`) so reloads may touch UI collections; first reload runs 250 ms after the request - cost: same latency as the old debounce.
+- Desktop resync reuses `IRealtimeClient.Reconnected` with a `RealtimeResyncEventArgs` subclass (no new interface member, test fakes compile); no bell entry for a gap.
+- Shell safety polling is opt-in (`ISafetyPolled`), read-only boards only - a timed reload of an editing page would overwrite typing - cost: editors do not self-heal while the hub is down.
+- On app restore the Android builder auto-looks-up its pending key only to FINISH a found order, never auto-clears a not-found key (the first request may still be committing) - cost: waiter taps "Check status" once.
+- Orphaned idempotency keys are released by deleting them at start (rows older than process start) - cost: on an endpoint with no durable-key lookup a request that committed just before the crash would run again on retry (same exposure as the 2-minute stale rule, only sooner).
+- Desktop KDS, Android KDS and Stock keep their own reload timers; the coordinator replaces only the Android hand-made debounce.
+**Phase 18**
+- Sales include Finalized (issued, maybe unpaid) and Settled bills by invoice day; Voided and Open are out - BD-09 and GSTR-1 must reconcile with the sales report; a bill paid after midnight or next month must not change a closed day - cost: dashboard "sales" include unpaid invoices until paid; switch the status list back to Settled-only in `ReportQueries` and `GstData` (two places).
+- A voided invoice is a cancelled document in the period it was issued - the number belongs to that series/month - cost: a void in a later month does not show as cancelled there; the CA may prefer the void month.
+- Waiter, floor and table reports stay bill-level net of refunds (`GrandTotal - RefundedAmount`) (Phase 10 ruling) - cost: they do not match the daily report on a refund-next-day.
+- Outstanding report balance is live (as of now), the window only bounds creation date - cost: a past-date run shows today's balances.
+- Day-end bridge is informational (no blocking); BD-26 carry-over stays the existing "unpaid bills" override - cost: none.
+- Cash shortage in P&L booked on the shift's business day, as an expense line, net of excess (BD-25) - cost: a CA may want "cash short/over" as a separate head.
+- Order-cancellation lines recognised by "cancelled with the order's user and reason" (`OrderItems` has no cancelled-at) - cost: a line cancelled earlier by the same user and reason is counted in the order's value.
+- KOT reprint reason enforced only when the client says `IsReprint` (Desktop does); old clients still print - cost: Android/web KOT buttons (PDF) print without a reason and the server never knows it is a reprint.
+- KOT non-first copies say "REPRINT - NOT A NEW ORDER", invoices/receipts keep "DUPLICATE" (kitchens discard duplicates) - cost: existing tests asserting "DUPLICATE" on a KOT.
+- A retry after an uncertain print is manual (never automatic) and prints the next copy - cost: an extra click after a dropped connection.
+- Double-click guard is client-side only (5 s sliding window per document); server Idempotency-Key stays unique per attempt (a deterministic key would replay the cached original and print the same copy number twice) - cost: two terminals double-clicking the same document both print.
+- "No sale" needs a reason and is audited, no manager approval (no approval action exists); proposed BD-32 "Manual cash drawer opening: reason required, audited; approval not required" - cost: add an `ApprovalActions` entry if the owner wants approval.
+- Drawer kick is raw ESC/POS only (raw/network printers); a Windows-driver printer cannot pulse the drawer - cost: checkbox ignored for it and "No sale" reports it cannot open.
+- A Reserved copy not confirmed after 2 minutes is treated as failed/unconfirmed (shown, retryable) - cost: a very slow printer shows "Not confirmed" for a copy that later prints; Retry then prints a REPRINT.

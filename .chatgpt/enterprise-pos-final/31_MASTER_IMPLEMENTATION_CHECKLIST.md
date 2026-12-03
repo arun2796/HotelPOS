@@ -69,9 +69,9 @@ Tick only with evidence (commit id + test name or evidence file). `[~]` = in pro
 - [ ] 13 Design system
 - [ ] 14 Windows shell + screens
 - [ ] 15 Android responsive
-- [ ] 16 Performance (baseline + optimise) — 24, 25
-- [ ] 17 Realtime + recovery
-- [ ] 18 Reports + printing
+- [~] 16 Performance - CODED, UNTESTED (evidence/p16-notes.md): PERF-001 late invoice number, slow-query log, Server-Timing, warm-up, Desktop menu virtualization, Android memoization, index IX_KitchenOrders_Status_CreatedAt. Open: nothing measured; cause of PERF-001 unproven; re-measure in Phases 19-20 (24, 25)
+- [~] 17 Realtime + recovery - CODED, UNTESTED (evidence/p17-notes.md): RefreshCoordinator, SyncMark + Sequence/Epoch gap detection, reconnect refresh, RT-008/009, RC1-RC3. Open: no per-entity ordering, no Desktop builder key lookup on restore, nothing run on a real LAN drop
+- [~] 18 Reports + printing - CODED, UNTESTED (evidence/p18-notes.md): RPT-002/003/004/005/007/008/009/010, MT3, PRN-002/003/004/006/007/008. Open: Android outstanding/day-end bridge/printer features, drawer connector + KotPrinters UI, new SQL never run
 - [ ] 19 Scenario matrix + concurrency — 08, 34
 - [ ] 20 Regression + device + perf validation — 23, 33
 - [ ] 21 Release builds / installer / APK (owner go-ahead needed) — 36
@@ -80,5 +80,6 @@ Tick only with evidence (commit id + test name or evidence file). `[~]` = in pro
 ### Integration step for Phases 7-11 (2026-12-03, code-only)
 - [x] Migration `20261203072655_Phase43_Phases7to11` created (one migration for all five phases; not split, not applied); snapshot consistent (`has-pending-model-changes`). Whole-solution build 0 errors.
 - [x] Shared docs consolidated (03, 07, 28, 31, 32, 33, 39). **Phases 7-11 are coded but UNTESTED: nothing is Fixed or Verified until Phases 19-20.**
-- [ ] Phases 12/16/17/18 run in worktrees p12/p16/p17/p18 (migration names Phase47+): merge them, then add their migrations
+- [x] Phases 16/17/18 merged (p16, p17, p18; no textual conflicts; build 0 errors); migration `20261203085127_Phase47_PerfRealtimeReports` created, not applied
+- [ ] Phase 12 (security) is still in worktree `HotelPOS-p12`: merge it later, its migration is Phase48+
 - [ ] Phases 13-15 (design system, Windows shell, Android responsive), then 19-20 test phases
