@@ -215,7 +215,9 @@ public sealed class WebUiFixTests : TestContext
         page.Find("[data-testid=order-details]").TextContent.Should().Contain("1 guest");
 
         // Phase 21 W6: actions are ActionList rows keyed by what they do.
-        await page.Find("[data-action=request-bill]").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+        // Phase 12/19: the order capabilities arrive after the first paint and re-render the list, so Find and Click run together on the renderer
+        // (was flaky: a stale handler id in one full run of three).
+        await page.InvokeAsync(() => page.Find("[data-action=request-bill]").Click());
 
         page.WaitForAssertion(() => page.Find("[data-testid=unpaid-bill-card]").TextContent.Should().Contain("Pre-payment Bill"));
         page.Find("[data-testid=order-status]").TextContent.Should().Be("Bill requested");

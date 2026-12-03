@@ -45,6 +45,9 @@ public sealed partial class WaiterScreensTests
         return null;
     }
 
+    // The server fills DisplayName (what staff read); the shared Detail() fixture only has ItemName.
+    private static OrderDetailDto Named(OrderDetailDto order) => order with { Items = order.Items.Select(i => i with { DisplayName = i.ItemName }).ToList() };
+
     private RouteHandler OrderWith(OrderDetailDto order, CapabilitiesDto? caps, TableStatus table = TableStatus.Occupied) => new()
     {
         Respond = r => (r.Method.Method, r.RequestUri!.AbsolutePath) switch
@@ -62,11 +65,12 @@ public sealed partial class WaiterScreensTests
     [Fact]
     public async Task Details_ServerCapabilities_DecideTheActionList_NotTheLocalRule()
     {
-        // Locally a Ready order offers add-items, serve, request-bill, merge and cancel; the server says only "serve".
+        // Locally a Ready order offers add-items, serve, request-bill, merge and cancel; the server grants only "serve".
         var handler = OrderWith(Detail(OrderStatus.Ready, true, KitchenOrderStatus.Ready), Caps(OrderActions.Serve));
         var page = await RenderDetailsAsync(handler);
 
-        ActionKeys(page).Should().Equal("serve");
+        // "merge" is the table-level action (tables.operate), not an order capability, so it stays.
+        ActionKeys(page).Should().Equal("serve", "merge");
         handler.Calls.Should().Contain("GET /api/orders/1/capabilities");
         await StopRealtimeAsync();
     }
@@ -76,7 +80,7 @@ public sealed partial class WaiterScreensTests
     {
         var page = await RenderDetailsAsync(OrderWith(Detail(OrderStatus.Ready, true, KitchenOrderStatus.Ready), Caps()));
 
-        ActionKeys(page).Should().BeEmpty();
+        ActionKeys(page).Should().Equal("merge"); // the table-level merge stays; every order action is gone
         await StopRealtimeAsync();
     }
 
@@ -124,7 +128,7 @@ public sealed partial class WaiterScreensTests
 
         await page.InvokeAsync(() => page.Find("[data-action=withdraw-bill]").Click());
         page.Find("[data-testid=confirm-withdraw]").HasAttribute("disabled").Should().BeTrue("a reason is required");
-        page.Find("[data-testid=withdraw-reason]").Input("guest orders dessert");
+        page.Find("[data-testid=withdraw-reason]").Change("guest orders dessert");
         await page.Find("[data-testid=confirm-withdraw]").ClickAsync(new MouseEventArgs());
 
         page.WaitForAssertion(() => handler.Calls.Should().Contain(c => c.StartsWith("POST /api/orders/1/withdraw", StringComparison.Ordinal)));
@@ -161,7 +165,7 @@ public sealed partial class WaiterScreensTests
     [Fact]
     public async Task Amend_OfAStartedDish_WhenTheServerWantsAManager_OpensTheApprovalSheet_AndRepeatsWithTheToken()
     {
-        var order = Detail(OrderStatus.Preparing, true, KitchenOrderStatus.Preparing);
+        var order = Named(Detail(OrderStatus.Preparing, true, KitchenOrderStatus.Preparing));
         var handler = OrderWith(order, caps: null);
         var original = handler.Respond;
         handler.Respond = r => (r.Method.Method, r.RequestUri!.AbsolutePath) switch
@@ -196,7 +200,7 @@ public sealed partial class WaiterScreensTests
     [Fact]
     public async Task Amend_AWrongManagerPassword_ShowsTheMessage_AndKeepsTheSheet()
     {
-        var order = Detail(OrderStatus.Preparing, true, KitchenOrderStatus.Preparing);
+        var order = Named(Detail(OrderStatus.Preparing, true, KitchenOrderStatus.Preparing));
         var handler = OrderWith(order, caps: null);
         handler.Raw = r => r.Method == HttpMethod.Post && r.RequestUri!.AbsolutePath == "/api/orders/1/items/11/amend" ? Refusal(ErrorCodes.ApprovalRequired)
             : r.Method == HttpMethod.Post && r.RequestUri!.AbsolutePath == "/api/auth/approval" ? Refusal(ErrorCodes.Unauthenticated) : null;
@@ -304,7 +308,8 @@ public sealed partial class WaiterScreensTests
                 new OrderChairDto { Id = 2, OrderId = 1, ChairId = 52, ChairNumber = 2, TableId = 5, TableCode = "T05", IsActive = true },
             },
         };
-        var table = new TableDetailDto { Table = GroupsTable(Chair(1, ChairStatus.Occupied, "A", 1), Chair(2, ChairStatus.Occupied, "A", 1), Chair(3, ChairStatus.Free), Chair(4, ChairStatus.Free)) };
+        // One group only (FLR-001: a table with two groups opens no order by default).
+        var table = new TableDetailDto { Table = GroupsTable(Chair(1, ChairStatus.Occupied, "A", 1), Chair(2, ChairStatus.Occupied, "A", 1), Chair(3, ChairStatus.Free), Chair(4, ChairStatus.Free)) with { BillLetters = new[] { new BillLetterDto { Letter = "A", State = BillLetterState.Mine, OrderId = 1, OrderNumber = 1005, ChairNumbers = new[] { 1, 2 } } } } };
         var placed = order;
         return new RouteHandler
         {
