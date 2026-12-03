@@ -1,0 +1,37 @@
+Test run for C:\a-personal\Project\HotelPOS-t-api\Restaurant_Pos\tests\HotelPOS.Api.Tests\bin\Debug\net10.0\HotelPOS.Api.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:19.82]     HotelPOS.Api.Tests.ControllerAuthorizationAnnotationTests.EveryMutatingAction_RequiresMoreThanBeingSignedIn_ExceptTheReviewedSelfServiceOnes [FAIL]
+  Failed HotelPOS.Api.Tests.ControllerAuthorizationAnnotationTests.EveryMutatingAction_RequiresMoreThanBeingSignedIn_ExceptTheReviewedSelfServiceOnes [121 ms]
+  Error Message:
+   Expected open to be a subset of {"Auth.Approval", "Auth.ChangePassword", "Print.CompleteCopy"} because a mutating action that every signed-in role may call must be a reviewed self-service action; otherwise give it a permission policy. Offenders are printed in the failure, but items {"Devices.Register"} are not part of the superset.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Execution.GivenSelector`1.FailWith(String message, Object[] args)
+   at FluentAssertions.Execution.GivenSelector`1.FailWith(String message, Func`2[] args)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.BeSubsetOf(IEnumerable`1 expectedSuperset, String because, Object[] becauseArgs)
+   at HotelPOS.Api.Tests.ControllerAuthorizationAnnotationTests.EveryMutatingAction_RequiresMoreThanBeingSignedIn_ExceptTheReviewedSelfServiceOnes() in C:\a-personal\Project\HotelPOS-t-api\Restaurant_Pos\tests\HotelPOS.Api.Tests\ControllerAuthorizationAnnotationTests.cs:line 108
+   at System.RuntimeMethodHandle.InvokeMethod(ObjectHandleOnStack target, Void** arguments, ObjectHandleOnStack sig, BOOL isConstructor, ObjectHandleOnStack result)
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.RuntimeMethodInfo.Invoke(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+[xUnit.net 00:00:22.70]     HotelPOS.Api.Tests.OrderAndBillingRoutesApiTests.ReversePayment_NeedsKeyAndReason_ReopensTheBalance_ReplaysByKey_AndASettledBillIsNotReversible [FAIL]
+  Failed HotelPOS.Api.Tests.OrderAndBillingRoutesApiTests.ReversePayment_NeedsKeyAndReason_ReopensTheBalance_ReplaysByKey_AndASettledBillIsNotReversible [552 ms]
+  Error Message:
+   Expected needsApproval.Errors.Single().Code to be "APPROVAL_REQUIRED" with a length of 17, but "SHIFT_REQUIRED" has a length of 14, differs near "SHI" (index 0).
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Primitives.StringEqualityValidator.ValidateAgainstLengthDifferences()
+   at FluentAssertions.Primitives.StringValidator.Validate()
+   at FluentAssertions.Primitives.StringAssertions`1.Be(String expected, String because, Object[] becauseArgs)
+   at HotelPOS.Api.Tests.OrderAndBillingRoutesApiTests.ReversePayment_NeedsKeyAndReason_ReopensTheBalance_ReplaysByKey_AndASettledBillIsNotReversible() in C:\a-personal\Project\HotelPOS-t-api\Restaurant_Pos\tests\HotelPOS.Api.Tests\OrderAndBillingRoutesApiTests.cs:line 274
+--- End of stack trace from previous location ---
+
+Failed!  - Failed:     2, Passed:    21, Skipped:     0, Total:    23, Duration: 11 s - HotelPOS.Api.Tests.dll (net10.0)

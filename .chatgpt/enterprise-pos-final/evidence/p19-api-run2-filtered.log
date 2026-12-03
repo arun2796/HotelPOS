@@ -1,0 +1,14 @@
+Test run for C:\a-personal\Project\HotelPOS-t-api\Restaurant_Pos\tests\HotelPOS.Api.Tests\bin\Debug\net10.0\HotelPOS.Api.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:29.22]     HotelPOS.Api.Tests.AuthorizationMatrixTests.DeclaredMatrix_MatchesReviewedSnapshot [FAIL]
+  Failed HotelPOS.Api.Tests.AuthorizationMatrixTests.DeclaredMatrix_MatchesReviewedSnapshot [33 ms]
+  Error Message:
+   Who may call what has changed. If intended, replace authorization-matrix.txt with the .actual.txt file written next to it. Differences:
+
+  Stack Trace:
+     at HotelPOS.Api.Tests.AuthorizationMatrixTests.DeclaredMatrix_MatchesReviewedSnapshot() in C:\a-personal\Project\HotelPOS-t-api\Restaurant_Pos\tests\HotelPOS.Api.Tests\AuthorizationMatrixTests.cs:line 64
+   at System.RuntimeMethodHandle.InvokeMethod(ObjectHandleOnStack target, Void** arguments, ObjectHandleOnStack sig, BOOL isConstructor, ObjectHandleOnStack result)
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.RuntimeMethodInfo.Invoke(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+
+Failed!  - Failed:     1, Passed:    48, Skipped:     0, Total:    49, Duration: 43 s - HotelPOS.Api.Tests.dll (net10.0)

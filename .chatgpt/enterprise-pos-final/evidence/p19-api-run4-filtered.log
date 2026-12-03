@@ -1,0 +1,98 @@
+Test run for C:\a-personal\Project\HotelPOS-t-api\Restaurant_Pos\tests\HotelPOS.Api.Tests\bin\Debug\net10.0\HotelPOS.Api.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:19.45]     HotelPOS.Api.Tests.ControllerAuthorizationAnnotationTests.EveryMutatingAction_RequiresMoreThanBeingSignedIn_ExceptTheReviewedSelfServiceOnes [FAIL]
+  Failed HotelPOS.Api.Tests.ControllerAuthorizationAnnotationTests.EveryMutatingAction_RequiresMoreThanBeingSignedIn_ExceptTheReviewedSelfServiceOnes [114 ms]
+  Error Message:
+   Expected open to be a subset of {"Auth.Approval", "Auth.ChangePassword", "Devices.Register", "Devices.Heartbeat"} because a mutating action that every signed-in role may call must be a reviewed self-service action; otherwise give it a permission policy. Offenders are printed in the failure, but items {"Print.CompleteCopy"} are not part of the superset.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Execution.GivenSelector`1.FailWith(String message, Object[] args)
+   at FluentAssertions.Execution.GivenSelector`1.FailWith(String message, Func`2[] args)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.BeSubsetOf(IEnumerable`1 expectedSuperset, String because, Object[] becauseArgs)
+   at HotelPOS.Api.Tests.ControllerAuthorizationAnnotationTests.EveryMutatingAction_RequiresMoreThanBeingSignedIn_ExceptTheReviewedSelfServiceOnes() in C:\a-personal\Project\HotelPOS-t-api\Restaurant_Pos\tests\HotelPOS.Api.Tests\ControllerAuthorizationAnnotationTests.cs:line 108
+   at System.RuntimeMethodHandle.InvokeMethod(ObjectHandleOnStack target, Void** arguments, ObjectHandleOnStack sig, BOOL isConstructor, ObjectHandleOnStack result)
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.RuntimeMethodInfo.Invoke(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+[xUnit.net 00:00:22.06]     HotelPOS.Api.Tests.ApprovalBindingAndClaimsApiTests.ATokenWithoutAnEntity_StillFollowsTheRequester_AndAnotherUserCannotSpendIt [FAIL]
+  Failed HotelPOS.Api.Tests.ApprovalBindingAndClaimsApiTests.ATokenWithoutAnEntity_StillFollowsTheRequester_AndAnotherUserCannotSpendIt [825 ms]
+  Error Message:
+   Expected stolen.StatusCode to be HttpStatusCode.Conflict {value: 409}, but found HttpStatusCode.OK {value: 200}.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Primitives.EnumAssertions`2.Be(TEnum expected, String because, Object[] becauseArgs)
+   at HotelPOS.Api.Tests.ApprovalBindingAndClaimsApiTests.ATokenWithoutAnEntity_StillFollowsTheRequester_AndAnotherUserCannotSpendIt() in C:\a-personal\Project\HotelPOS-t-api\Restaurant_Pos\tests\HotelPOS.Api.Tests\ApprovalBindingAndClaimsApiTests.cs:line 104
+--- End of stack trace from previous location ---
+[xUnit.net 00:00:23.00]     HotelPOS.Api.Tests.OrderAndBillingRoutesApiTests.ItemDiscount_WithinTheCashierCap_IsAppliedToTheLine_AndAboveItNeedsAnApproval_AndAWaiterMayNotCall [FAIL]
+  Failed HotelPOS.Api.Tests.OrderAndBillingRoutesApiTests.ItemDiscount_WithinTheCashierCap_IsAppliedToTheLine_AndAboveItNeedsAnApproval_AndAWaiterMayNotCall [315 ms]
+  Error Message:
+   System.InvalidOperationException : Sequence contains no matching element
+  Stack Trace:
+     at System.Linq.ThrowHelper.ThrowNoMatchException()
+   at System.Linq.Enumerable.Single[TSource](IEnumerable`1 source, Func`2 predicate)
+   at HotelPOS.Api.Tests.Support.ApiScenario.BillForAsync(ApiFactory factory, String tableCode, String item) in C:\a-personal\Project\HotelPOS-t-api\Restaurant_Pos\tests\HotelPOS.Api.Tests\Support\ApiScenario.cs:line 21
+   at HotelPOS.Api.Tests.OrderAndBillingRoutesApiTests.ItemDiscount_WithinTheCashierCap_IsAppliedToTheLine_AndAboveItNeedsAnApproval_AndAWaiterMayNotCall() in C:\a-personal\Project\HotelPOS-t-api\Restaurant_Pos\tests\HotelPOS.Api.Tests\OrderAndBillingRoutesApiTests.cs:line 348
+--- End of stack trace from previous location ---
+[xUnit.net 00:00:25.68]     HotelPOS.Api.Tests.OrderAndBillingRoutesApiTests.CreateOrder_WithoutAnIdempotencyKey_Is400_AndWithoutOrdersCreateIs403 [FAIL]
+[xUnit.net 00:00:26.46]     HotelPOS.Api.Tests.OrderAndBillingRoutesApiTests.VerifyPayment_ASettlementThroughAGatewayMethod_WaitsUntilConfirmed_AndARejectionNeverCounts [FAIL]
+[xUnit.net 00:00:26.62]     HotelPOS.Api.Tests.OrderAndBillingRoutesApiTests.CreateOrder_RetriedWithTheSameKey_IsTheSameOrder_AndTheReplayIsMarked [FAIL]
+  Failed HotelPOS.Api.Tests.OrderAndBillingRoutesApiTests.CreateOrder_WithoutAnIdempotencyKey_Is400_AndWithoutOrdersCreateIs403 [34 ms]
+  Error Message:
+   System.InvalidOperationException : Sequence contains no matching element
+  Stack Trace:
+     at System.Linq.ThrowHelper.ThrowNoMatchException()
+   at System.Linq.Enumerable.Single[TSource](IEnumerable`1 source, Func`2 predicate)
+   at HotelPOS.Api.Tests.OrderAndBillingRoutesApiTests.TableAsync(String code) in C:\a-personal\Project\HotelPOS-t-api\Restaurant_Pos\tests\HotelPOS.Api.Tests\OrderAndBillingRoutesApiTests.cs:line 59
+   at HotelPOS.Api.Tests.OrderAndBillingRoutesApiTests.CreateOrder_WithoutAnIdempotencyKey_Is400_AndWithoutOrdersCreateIs403() in C:\a-personal\Project\HotelPOS-t-api\Restaurant_Pos\tests\HotelPOS.Api.Tests\OrderAndBillingRoutesApiTests.cs:line 154
+--- End of stack trace from previous location ---
+  Failed HotelPOS.Api.Tests.OrderAndBillingRoutesApiTests.VerifyPayment_ASettlementThroughAGatewayMethod_WaitsUntilConfirmed_AndARejectionNeverCounts [380 ms]
+  Error Message:
+   System.InvalidOperationException : Sequence contains no matching element
+  Stack Trace:
+     at System.Linq.ThrowHelper.ThrowNoMatchException()
+   at System.Linq.Enumerable.Single[TSource](IEnumerable`1 source, Func`2 predicate)
+   at HotelPOS.Api.Tests.Support.ApiScenario.BillForAsync(ApiFactory factory, String tableCode, String item) in C:\a-personal\Project\HotelPOS-t-api\Restaurant_Pos\tests\HotelPOS.Api.Tests\Support\ApiScenario.cs:line 21
+   at HotelPOS.Api.Tests.OrderAndBillingRoutesApiTests.VerifyPayment_ASettlementThroughAGatewayMethod_WaitsUntilConfirmed_AndARejectionNeverCounts() in C:\a-personal\Project\HotelPOS-t-api\Restaurant_Pos\tests\HotelPOS.Api.Tests\OrderAndBillingRoutesApiTests.cs:line 314
+--- End of stack trace from previous location ---
+  Failed HotelPOS.Api.Tests.OrderAndBillingRoutesApiTests.CreateOrder_RetriedWithTheSameKey_IsTheSameOrder_AndTheReplayIsMarked [152 ms]
+  Error Message:
+   System.InvalidOperationException : Sequence contains no matching element
+  Stack Trace:
+     at System.Linq.ThrowHelper.ThrowNoMatchException()
+   at System.Linq.Enumerable.Single[TSource](IEnumerable`1 source, Func`2 predicate)
+   at HotelPOS.Api.Tests.OrderAndBillingRoutesApiTests.TableAsync(String code) in C:\a-personal\Project\HotelPOS-t-api\Restaurant_Pos\tests\HotelPOS.Api.Tests\OrderAndBillingRoutesApiTests.cs:line 59
+   at HotelPOS.Api.Tests.OrderAndBillingRoutesApiTests.SubmitAsync(String tableCode, String item, Int32 quantity, Nullable`1 key) in C:\a-personal\Project\HotelPOS-t-api\Restaurant_Pos\tests\HotelPOS.Api.Tests\OrderAndBillingRoutesApiTests.cs:line 69
+   at HotelPOS.Api.Tests.OrderAndBillingRoutesApiTests.CreateOrder_RetriedWithTheSameKey_IsTheSameOrder_AndTheReplayIsMarked() in C:\a-personal\Project\HotelPOS-t-api\Restaurant_Pos\tests\HotelPOS.Api.Tests\OrderAndBillingRoutesApiTests.cs:line 133
+--- End of stack trace from previous location ---
+[xUnit.net 00:00:27.35]     HotelPOS.Api.Tests.OrderAndBillingRoutesApiTests.AmendingALine_LeavesASlipThatTheKitchenAndWaitersCanReadButTheCashierCannot [FAIL]
+[xUnit.net 00:00:27.39]     HotelPOS.Api.Tests.OrderAndBillingRoutesApiTests.ReversePayment_NeedsKeyAndReason_ReopensTheBalance_ReplaysByKey_AndASettledBillIsNotReversible [FAIL]
+  Failed HotelPOS.Api.Tests.OrderAndBillingRoutesApiTests.AmendingALine_LeavesASlipThatTheKitchenAndWaitersCanReadButTheCashierCannot [43 ms]
+  Error Message:
+   System.InvalidOperationException : Sequence contains no matching element
+  Stack Trace:
+     at System.Linq.ThrowHelper.ThrowNoMatchException()
+   at System.Linq.Enumerable.Single[TSource](IEnumerable`1 source, Func`2 predicate)
+   at HotelPOS.Api.Tests.OrderAndBillingRoutesApiTests.TableAsync(String code) in C:\a-personal\Project\HotelPOS-t-api\Restaurant_Pos\tests\HotelPOS.Api.Tests\OrderAndBillingRoutesApiTests.cs:line 59
+   at HotelPOS.Api.Tests.OrderAndBillingRoutesApiTests.SubmitAsync(String tableCode, String item, Int32 quantity, Nullable`1 key) in C:\a-personal\Project\HotelPOS-t-api\Restaurant_Pos\tests\HotelPOS.Api.Tests\OrderAndBillingRoutesApiTests.cs:line 69
+   at HotelPOS.Api.Tests.OrderAndBillingRoutesApiTests.AmendingALine_LeavesASlipThatTheKitchenAndWaitersCanReadButTheCashierCannot() in C:\a-personal\Project\HotelPOS-t-api\Restaurant_Pos\tests\HotelPOS.Api.Tests\OrderAndBillingRoutesApiTests.cs:line 389
+--- End of stack trace from previous location ---
+  Failed HotelPOS.Api.Tests.OrderAndBillingRoutesApiTests.ReversePayment_NeedsKeyAndReason_ReopensTheBalance_ReplaysByKey_AndASettledBillIsNotReversible [40 ms]
+  Error Message:
+   System.InvalidOperationException : Sequence contains no matching element
+  Stack Trace:
+     at System.Linq.ThrowHelper.ThrowNoMatchException()
+   at System.Linq.Enumerable.Single[TSource](IEnumerable`1 source, Func`2 predicate)
+   at HotelPOS.Api.Tests.Support.ApiScenario.BillForAsync(ApiFactory factory, String tableCode, String item) in C:\a-personal\Project\HotelPOS-t-api\Restaurant_Pos\tests\HotelPOS.Api.Tests\Support\ApiScenario.cs:line 21
+   at HotelPOS.Api.Tests.OrderAndBillingRoutesApiTests.ReversePayment_NeedsKeyAndReason_ReopensTheBalance_ReplaysByKey_AndASettledBillIsNotReversible() in C:\a-personal\Project\HotelPOS-t-api\Restaurant_Pos\tests\HotelPOS.Api.Tests\OrderAndBillingRoutesApiTests.cs:line 252
+--- End of stack trace from previous location ---
+
+Failed!  - Failed:     8, Passed:    29, Skipped:     0, Total:    37, Duration: 17 s - HotelPOS.Api.Tests.dll (net10.0)
