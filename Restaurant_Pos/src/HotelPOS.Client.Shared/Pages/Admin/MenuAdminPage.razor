@@ -1,0 +1,458 @@
+@page "/menu-admin"
+@attribute [Authorize]
+@using HotelPOS.Contracts.Admin
+@using HotelPOS.Contracts.Menu
+@inject WebAuthState Auth
+@inject MenuAdminApi Api
+@inject KitchenApi Kitchen
+@inject IFileHost Files
+@inject ShellState Shell
+@inject ToastService Toasts
+
+@* Phase 15 (Phase 11 gap): menu admin and menu import on the phone / tablet. Dishes: find one, change its name, category, price,
+   sold-out switch or switch it off the menu. Import: pick the Excel / CSV file, see what would change, apply, undo the last import,
+   and get the blank template or the live menu as a file. Same server rules as the desktop screens. *@
+<PageTitle>Menu · HotelPOS</PageTitle>
+
+@if (!CanManage && !CanImport)
+{
+    <div class="banner error">You do not have access to the menu setup.</div>
+}
+else
+{
+    <OfflineBanner>Offline — changes cannot be saved until the connection is back.</OfflineBanner>
+    <Tabs Items="TabItems" Selected="@_tab" SelectedChanged="v => _tab = v" />
+
+    @if (_tab == DishesTab && CanManage)
+    {
+        <div class="menu-admin-tools" style="margin-top: 12px;">
+            <SearchBox @bind-Value="Search" Placeholder="Search dishes (name or code)" AriaLabel="Search dishes" />
+        </div>
+        @if (_error is not null)
+        {
+            <ErrorState Message="@_error" OnRetry="LoadAsync" />
+        }
+        else if (_items is null)
+        {
+            <Skeleton Variant="Skeleton.SkeletonVariant.Card" Count="5" Label="Loading the menu" />
+        }
+        else
+        {
+            <div class="chip-row" data-testid="menu-admin-categories" style="margin-top: 8px;">
+                <FilterChip Label="All" Count="_items.Count" Selected="@(_categoryId is null)" OnClick="() => _categoryId = null" />
+                @foreach (var category in _categories)
+                {
+                    var c = category;
+                    <FilterChip Label="@c.Name" Count="@_items.Count(i => i.CategoryId == c.Id)" Selected="@(_categoryId == c.Id)" OnClick="() => _categoryId = c.Id" />
+                }
+            </div>
+            @if (Visible.Count == 0)
+            {
+                <EmptyState Small="true" Icon="search" Text="No dish matches." />
+            }
+            else
+            {
+                <div class="stack" data-testid="menu-admin-list" style="margin-top: 8px;">
+                    @foreach (var item in Visible)
+                    {
+                        var it = item;
+                        <button type="button" class="card order-card" data-testid="menu-admin-item" @onclick="() => OpenEdit(it)">
+                            <div class="row between">
+                                <div class="grow">
+                                    <div class="bold">@it.Name</div>
+                                    <div class="muted small">@it.CategoryName@(string.IsNullOrEmpty(it.Code) ? null : $" · {it.Code}")</div>
+                                </div>
+                                <div style="text-align: right;">
+                                    <b class="num-tab">@it.Price.ToString("N2")</b>
+                                    <div class="row" style="gap: 4px; justify-content: flex-end; margin-top: 2px;">
+                                        @if (!it.IsActive)
+                                        {
+                                            <span class="chip">Off the menu</span>
+                                        }
+                                        else if (!it.IsAvailable)
+                                        {
+                                            <span class="chip warning">@(it.ManuallyUnavailable ? "Switched off" : "Sold out")</span>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        </button>
+                    }
+                </div>
+            }
+        }
+    }
+    else if (_tab == ImportTab && CanImport)
+    {
+        <div class="stack" style="margin-top: 12px;" data-testid="menu-import">
+            <div class="card">
+                <h2>1 · Choose the file</h2>
+                <p class="muted small">An Excel (.xlsx) or CSV file in the import's columns. Get the blank template or the live menu below.</p>
+                <div class="row wrap">
+                    <button type="button" class="btn primary" data-testid="import-pick" @onclick="PickAsync" disabled="@_busy"><Icon Name="plus" /> Choose file</button>
+                    <button type="button" class="btn" data-testid="import-template" @onclick="ShareTemplateAsync" disabled="@_busy"><Icon Name="send" /> Blank template</button>
+                    <button type="button" class="btn" data-testid="import-export" @onclick="ShareExportAsync" disabled="@_busy"><Icon Name="send" /> Current menu</button>
+                </div>
+                @if (_file is not null)
+                {
+                    <p style="margin: 8px 0 0;" data-testid="import-file"><b>@_file.Name</b> <span class="muted small">(@(_file.Content.Length / 1024 + 1) KB)</span></p>
+                }
+            </div>
+
+            @if (_preview is { } preview)
+            {
+                <div class="card" data-testid="import-preview">
+                    <h2>2 · What would change</h2>
+                    <div class="row wrap" style="gap: 6px;">
+                        <span class="chip success">@preview.ToCreate new</span>
+                        <span class="chip info">@preview.ToUpdate updated</span>
+                        <span class="chip @(preview.ErrorRows > 0 ? "danger" : null)">@preview.ErrorRows with problems</span>
+                        <span class="chip">@preview.TotalRows rows</span>
+                    </div>
+                    @if (preview.Errors.Count > 0)
+                    {
+                        <ul class="muted small" data-testid="import-errors" style="margin: 8px 0 0; padding-left: 18px;">
+                            @foreach (var error in preview.Errors.Take(8))
+                            {
+                                <li>Row @error.Row · @error.Field: @error.Message</li>
+                            }
+                        </ul>
+                        @if (preview.Errors.Count > 8 || preview.ErrorsTruncated)
+                        {
+                            <p class="muted small">More problems are not listed. Fix the file, or skip the rows with problems below.</p>
+                        }
+                    }
+                    @if (preview.ErrorRows > 0)
+                    {
+                        <label class="row toggle" style="gap: 8px; margin-top: 8px;"><input type="checkbox" checked="@_skipInvalid" @onchange="e => _skipInvalid = e.Value is true" data-testid="import-skip" /> Skip the rows with problems</label>
+                    }
+                    @if (preview.StockCountsDiffer > 0)
+                    {
+                        <label class="row toggle" style="gap: 8px; margin-top: 8px;"><input type="checkbox" checked="@_resetStock" @onchange="e => _resetStock = e.Value is true" data-testid="import-reset-stock" /> Reset @TextFormat.Count(preview.StockCountsDiffer, "stock count") to the file's numbers (otherwise live counts stay)</label>
+                    }
+                    <button type="button" class="btn primary block" style="margin-top: 12px;" data-testid="import-apply" @onclick="ApplyAsync"
+                            disabled="@(_busy || preview.ValidRows == 0 || (preview.ErrorRows > 0 && !_skipInvalid))"><Icon Name="check" /> Apply import</button>
+                </div>
+            }
+
+            @if (_last is { } last)
+            {
+                <div class="card" data-testid="import-last">
+                    <h2>Last import</h2>
+                    <p class="muted small" style="margin: 0;">@last.FileName · @last.AppliedAtUtc.ToLocalTime().ToString("g") · @last.Created new, @last.Updated updated · @last.Status</p>
+                    @if (last.CanUndo)
+                    {
+                        <button type="button" class="btn danger-outline" style="margin-top: 8px;" data-testid="import-undo" @onclick="() => _confirmUndo = true" disabled="@_busy"><Icon Name="undo" /> Undo this import</button>
+                    }
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="banner error" style="margin-top: 12px;">You do not have access to this part of the menu setup.</div>
+    }
+}
+
+@if (_edit is { } edit)
+{
+    <BottomSheet Open="true" Title="@edit.Name" OnClose="CloseEdit">
+        <label class="field"><span>Dish name</span>
+            <input class="input" type="text" data-testid="menu-edit-name" @bind="_editName" maxlength="120" /></label>
+        <label class="field"><span>Category</span>
+            <select class="input" data-testid="menu-edit-category" @bind="_editCategory">
+                @foreach (var category in _categories)
+                {
+                    <option value="@category.Id">@category.Name</option>
+                }
+            </select></label>
+        <label class="field"><span>Price @(edit.Portions.Count > 1 ? "(default portion)" : null)</span>
+            <input class="input num" type="text" inputmode="decimal" data-testid="menu-edit-price" @bind="_editPrice" /></label>
+        @if (_editError is not null)
+        {
+            <div class="banner error" role="alert" data-testid="menu-edit-error">@_editError</div>
+        }
+        <label class="row toggle" style="gap: 8px;"><input type="checkbox" checked="@_editActive" @onchange="e => _editActive = e.Value is true" data-testid="menu-edit-active" /> On the menu</label>
+        <label class="row toggle" style="gap: 8px;"><input type="checkbox" checked="@_editAvailable" @onchange="e => _editAvailable = e.Value is true" data-testid="menu-edit-available" /> Available (off = sold out by hand)</label>
+        <div class="actions">
+            <button class="btn" @onclick="CloseEdit">Close</button>
+            <button class="btn primary" data-testid="menu-edit-save" @onclick="SaveEditAsync" disabled="@_busy">Save</button>
+        </div>
+    </BottomSheet>
+}
+
+<BottomSheet Open="_confirmUndo" Title="Undo the last import?" OnClose="() => _confirmUndo = false">
+    <p class="muted">Dishes the import created are switched off the menu; changes it made to existing dishes are taken back. Sales made since stay counted.</p>
+    <div class="actions">
+        <button class="btn" @onclick="() => _confirmUndo = false">Keep it</button>
+        <button class="btn danger" data-testid="import-undo-confirm" @onclick="UndoAsync" disabled="@_busy">Undo import</button>
+    </div>
+</BottomSheet>
+
+@code {
+    private const string DishesTab = "dishes";
+    private const string ImportTab = "import";
+
+    private string _tab = DishesTab;
+    private List<MenuItemDto>? _items;
+    private List<CategoryDto> _categories = new();
+    private string? _error;
+    private string _search = string.Empty;
+    private int? _categoryId;
+    private bool _busy;
+
+    // Edit sheet
+    private MenuItemDto? _edit;
+    private string _editName = string.Empty;
+    private int _editCategory;
+    private string _editPrice = string.Empty;
+    private bool _editActive = true;
+    private bool _editAvailable = true;
+    private string? _editError;
+
+    // Import
+    private PickedFile? _file;
+    private ImportPreviewDto? _preview;
+    private ImportBatchDto? _last;
+    private bool _skipInvalid;
+    private bool _resetStock;
+    private bool _confirmUndo;
+
+    private bool CanManage => Auth.Has(Permissions.MenuManage);
+
+    private bool CanImport => Auth.Has(Permissions.ImportRun);
+
+    private IReadOnlyList<TabItem> TabItems =>
+        new[] { CanManage ? new TabItem(DishesTab, "Dishes") : null, CanImport ? new TabItem(ImportTab, "Import") : null }.OfType<TabItem>().ToList();
+
+    private string Search
+    {
+        get => _search;
+        set => _search = value ?? string.Empty;
+    }
+
+    private IReadOnlyList<MenuItemDto> Visible =>
+        (_items ?? new List<MenuItemDto>())
+            .Where(i => _categoryId is null || i.CategoryId == _categoryId)
+            .Where(i => string.IsNullOrWhiteSpace(_search)
+                || i.Name.Contains(_search.Trim(), StringComparison.OrdinalIgnoreCase)
+                || (i.Code?.Contains(_search.Trim(), StringComparison.OrdinalIgnoreCase) ?? false))
+            .OrderBy(i => i.CategoryName).ThenBy(i => i.SortOrder).ThenBy(i => i.Name)
+            .ToList();
+
+    protected override async Task OnInitializedAsync()
+    {
+        Shell.Set("Menu setup", "Dishes and import");
+        _tab = CanManage ? DishesTab : ImportTab;
+        if (CanManage)
+        {
+            await LoadAsync();
+        }
+
+        if (CanImport)
+        {
+            var last = await Api.GetLastImportAsync();
+            _last = last.Success ? last.Data : null;
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        _error = null;
+        var categories = await Api.GetCategoriesAsync();
+        var items = await Api.GetItemsAsync(includeInactive: true);
+        if (!categories.Success || !items.Success)
+        {
+            _error = !items.Success ? items.Message : categories.Message;
+            return;
+        }
+
+        _categories = (categories.Data ?? new List<CategoryDto>()).Where(c => c.IsActive).OrderBy(c => c.SortOrder).ThenBy(c => c.Name).ToList();
+        _items = items.Data ?? new List<MenuItemDto>();
+    }
+
+    // ---- Dishes ----
+    private async Task OpenEdit(MenuItemDto item)
+    {
+        // Read the dish again so the row version is current.
+        var fresh = await Api.GetItemAsync(item.Id);
+        var dish = fresh.Success && fresh.Data is not null ? fresh.Data : item;
+        _edit = dish;
+        _editName = dish.Name;
+        _editCategory = dish.CategoryId;
+        _editPrice = dish.Price.ToString("0.##", System.Globalization.CultureInfo.CurrentCulture);
+        _editActive = dish.IsActive;
+        _editAvailable = !dish.ManuallyUnavailable;
+        _editError = null;
+    }
+
+    private void CloseEdit()
+    {
+        _edit = null;
+        _editError = null;
+    }
+
+    private async Task SaveEditAsync()
+    {
+        var dish = _edit!;
+        if (string.IsNullOrWhiteSpace(_editName))
+        {
+            _editError = "Enter the dish name.";
+            return;
+        }
+
+        if (!decimal.TryParse(_editPrice.Trim(), System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.CurrentCulture, out var price) || price < 0 || decimal.Round(price, 2) != price)
+        {
+            _editError = "Enter the price with at most two decimals, for example 120 or 99.50.";
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            var result = await Api.UpdateItemAsync(dish.Id, MenuAdminApi.ToUpdate(dish, _editName.Trim(), _editCategory, price, _editActive, dish.IsAvailable));
+            if (!result.Success)
+            {
+                _editError = result.IsConflict ? WaiterApi.ConflictMessage : result.Message;
+                return;
+            }
+
+            // The sold-out switch is its own endpoint (menu.availability, STK-004); only call it when it changed.
+            var wantsAvailable = _editAvailable;
+            if (_editActive && wantsAvailable == dish.ManuallyUnavailable)
+            {
+                var availability = await Kitchen.SetAvailabilityAsync(dish.Id, wantsAvailable);
+                if (!availability.Success)
+                {
+                    Toasts.Warning($"Saved, but the sold-out switch was not changed: {availability.Message}");
+                }
+            }
+
+            Toasts.Success($"{_editName.Trim()} saved.");
+            _edit = null;
+            await LoadAsync();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    // ---- Import ----
+    private async Task PickAsync()
+    {
+        _busy = true;
+        try
+        {
+            var file = await Files.PickImportFileAsync();
+            if (file is null)
+            {
+                return;
+            }
+
+            _file = file;
+            _preview = null;
+            _skipInvalid = false;
+            _resetStock = false;
+            var result = await Api.PreviewImportAsync(file);
+            if (result.Success)
+            {
+                _preview = result.Data;
+            }
+            else
+            {
+                Toasts.Error(result.Message);
+            }
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task ApplyAsync()
+    {
+        if (_file is null || _preview is null)
+        {
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            var result = await Api.ApplyImportAsync(_file, _skipInvalid, _resetStock);
+            if (!result.Success || result.Data is null)
+            {
+                Toasts.Error(result.Message);
+                return;
+            }
+
+            Toasts.Success($"Import applied: {result.Data.Created} new, {result.Data.Updated} updated, {result.Data.Skipped} skipped.");
+            _file = null;
+            _preview = null;
+            var last = await Api.GetLastImportAsync();
+            _last = last.Success ? last.Data : null;
+            if (CanManage)
+            {
+                await LoadAsync();
+            }
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task UndoAsync()
+    {
+        _confirmUndo = false;
+        _busy = true;
+        try
+        {
+            var result = await Api.UndoImportAsync();
+            if (!result.Success)
+            {
+                Toasts.Error(result.Message);
+                return;
+            }
+
+            Toasts.Success("Import undone.");
+            _last = result.Data;
+            if (CanManage)
+            {
+                await LoadAsync();
+            }
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task ShareTemplateAsync() => await ShareAsync(() => Api.DownloadTemplateAsync(), "menu-import-template.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+
+    private async Task ShareExportAsync() => await ShareAsync(() => Api.DownloadMenuExportAsync(includeStock: false), $"menu-{DateTime.Now:yyyyMMdd-HHmm}.csv", "text/csv");
+
+    private async Task ShareAsync(Func<Task<ApiResult<byte[]>>> download, string fileName, string contentType)
+    {
+        _busy = true;
+        try
+        {
+            var bytes = await download();
+            if (!bytes.Success || bytes.Data is null)
+            {
+                Toasts.Error(bytes.Message);
+                return;
+            }
+
+            if (await Files.ShareFileAsync(bytes.Data, fileName, contentType) is { } message)
+            {
+                Toasts.Error(message);
+            }
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

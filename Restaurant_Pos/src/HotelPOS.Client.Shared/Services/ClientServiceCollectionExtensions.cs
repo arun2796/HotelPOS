@@ -34,6 +34,8 @@ public static class ClientServiceCollectionExtensions
         services.AddScoped<NotificationRouter>();
         services.AddScoped<ShellState>();
         services.AddScoped<ViewportState>();
+        services.AddScoped<MenuAdminApi>();
+        services.TryAddSingleton<IFileHost, NoFileHost>();
         return services;
     }
 }

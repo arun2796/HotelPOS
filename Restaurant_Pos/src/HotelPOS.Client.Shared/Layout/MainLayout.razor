@@ -92,6 +92,10 @@
                 <NotificationPanel OnClose="() => _more = false" />
             </section>
             <NavLink class="btn block more-link" href="settings" @onclick="() => _more = false"><Icon Name="settings" /> Settings</NavLink>
+            @if (Auth.Has(Permissions.MenuManage) || Auth.Has(Permissions.ImportRun))
+            {
+                <NavLink class="btn block more-link" href="menu-admin" data-testid="more-menu-admin" @onclick="() => _more = false"><Icon Name="utensils" /> Menu setup</NavLink>
+            }
             @if (Host.CanChangeServer)
             {
                 <a class="btn block more-link" href="server" data-testid="more-change-server" @onclick="() => _more = false"><Icon Name="swap" /> Change server</a>
