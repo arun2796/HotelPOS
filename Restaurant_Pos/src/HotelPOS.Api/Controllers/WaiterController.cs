@@ -7,9 +7,9 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace HotelPOS.Api.Controllers;
 
-/// <summary>Phase 7: waiter workspace reads. Same role set as taking orders; every list is the caller's own.</summary>
+/// <summary>Phase 7: waiter workspace reads. Gated by waiter.workspace (SEC-003); every list is the caller's own.</summary>
 [Route("api/waiter")]
-[Authorize(Roles = Roles.Admin + "," + Roles.Manager + "," + Roles.Waiter)]
+[Authorize(Policy = Permissions.WaiterWorkspace)]
 public sealed class WaiterController : ApiControllerBase
 {
     [HttpGet("home")]

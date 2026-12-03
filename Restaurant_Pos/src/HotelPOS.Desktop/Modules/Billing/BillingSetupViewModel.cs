@@ -32,7 +32,7 @@ public sealed partial class BillingSetupViewModel : ViewModelBase, INavigationAw
     {
         _billingApi = billingApi;
         _notifications = notifications;
-        CanEditMethods = session.User?.Roles.Contains(Roles.Admin) == true;
+        CanEditMethods = session.User?.Permissions.Contains(Permissions.BillingSetupManage) == true;
         Denominations = new DenominationsViewModel(cashApi, notifications,
             CanEditMethods || session.User?.Permissions.Contains(Permissions.SettingsManage) == true);
     }

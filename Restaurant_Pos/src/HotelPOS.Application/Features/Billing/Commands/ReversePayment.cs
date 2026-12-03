@@ -99,7 +99,7 @@ internal sealed class ReversePaymentHandler : ICommandHandler<ReversePaymentComm
                 }
 
                 attribution = attributed.Value;
-                var approval = await _approvals.ApproveAsync(request.Approval, ApprovalActions.PaymentReverse, "reversing a payment", cancellationToken);
+                var approval = await _approvals.ApproveAsync(request.Approval, ApprovalActions.PaymentReverse, "reversing a payment", cancellationToken, entityId: scope.Bill.Id);
                 approvedBy = approval.IsSuccess ? approval.Value : 0;
                 return approval.Error;
             },

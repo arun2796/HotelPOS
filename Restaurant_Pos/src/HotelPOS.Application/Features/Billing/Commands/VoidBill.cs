@@ -88,7 +88,7 @@ internal sealed class VoidBillHandler : ICommandHandler<VoidBillCommand, BillDet
         return await _workflow.RunAsync(command.Id, request.RowVersion, claim: true,
             prepare: async _ =>
             {
-                var approval = await _approvals.ApproveAsync(request.Approval, ApprovalActions.Void, "voiding a bill", cancellationToken);
+                var approval = await _approvals.ApproveAsync(request.Approval, ApprovalActions.Void, "voiding a bill", cancellationToken, entityId: command.Id);
                 approvedBy = approval.IsSuccess ? approval.Value : 0;
                 return approval.Error;
             },

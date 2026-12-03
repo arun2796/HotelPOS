@@ -103,7 +103,7 @@ internal sealed class DeactivateDeviceHandler : ICommandHandler<DeactivateDevice
                     IsActive = false,
                     TimestampUtc = now,
                 },
-                RealtimeAudience.ForRoles(Roles.Admin, Roles.Manager),
+                RealtimeAudience.ForPermissions(Permissions.DevicesManage),
                 cancellationToken);
 
             _logger.LogInformation("Device '{DeviceName}' ({DeviceId}) was deactivated; {Dropped} connection(s) closed", device.Name, id, dropped);

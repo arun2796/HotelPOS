@@ -76,7 +76,7 @@ internal sealed class SetItemDiscountHandler : ICommandHandler<SetItemDiscountCo
                     return null;
                 }
 
-                var approval = await _approvals.ApproveAsync(request.Approval, ApprovalActions.Discount, "a discount above your limit", cancellationToken);
+                var approval = await _approvals.ApproveAsync(request.Approval, ApprovalActions.Discount, "a discount above your limit", cancellationToken, entityId: scope.Bill.Id);
                 approvedBy = approval.IsSuccess ? approval.Value : 0;
                 return approval.Error;
             },

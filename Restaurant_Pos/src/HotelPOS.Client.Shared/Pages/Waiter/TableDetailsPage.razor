@@ -671,7 +671,7 @@ else
     private bool CanTakeOrders => Auth.Has(Permissions.OrdersCreate);
 
     // The server lets only a waiter or a manager confirm pickup (KIT-009); a cashier can take orders but is refused there.
-    private bool CanConfirmPickup => CanTakeOrders && (Auth.IsInRole(Roles.Waiter) || Auth.IsInRole(Roles.Manager));
+    private bool CanConfirmPickup => CanTakeOrders && Auth.Has(Permissions.KitchenPickup);
     private bool CanOperateTables => Auth.Has(Permissions.TablesOperate);
 
     private string BackHref => OrderId is null ? "tables" : "my-orders";

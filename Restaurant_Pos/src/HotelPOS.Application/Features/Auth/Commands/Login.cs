@@ -34,6 +34,7 @@ public sealed class LoginRequestValidator : AbstractValidator<LoginRequest>
         RuleFor(x => x.DeviceType).IsInEnum().When(x => x.DeviceType is not null);
         RuleFor(x => x.MachineName).MaximumLength(100);
         RuleFor(x => x.AppVersion).MaximumLength(30);
+        RuleFor(x => x.DeviceSecret).MaximumLength(100);
     }
 }
 
@@ -46,6 +47,7 @@ internal sealed class LoginHandler : ICommandHandler<LoginCommand, LoginResponse
     private readonly IPasswordHasher _hasher;
     private readonly IAuditTrail _audit;
     private readonly DeviceRegistry _devices;
+    private readonly DeviceLoginGate _gate;
     private readonly RolePermissions _permissions;
     private readonly AuthTokens _tokens;
     private readonly IClock _clock;
@@ -57,6 +59,7 @@ internal sealed class LoginHandler : ICommandHandler<LoginCommand, LoginResponse
         IPasswordHasher hasher,
         IAuditTrail audit,
         DeviceRegistry devices,
+        DeviceLoginGate gate,
         RolePermissions permissions,
         AuthTokens tokens,
         IClock clock,
@@ -67,6 +70,7 @@ internal sealed class LoginHandler : ICommandHandler<LoginCommand, LoginResponse
         _hasher = hasher;
         _audit = audit;
         _devices = devices;
+        _gate = gate;
         _permissions = permissions;
         _tokens = tokens;
         _clock = clock;
@@ -130,29 +134,15 @@ internal sealed class LoginHandler : ICommandHandler<LoginCommand, LoginResponse
             return new AppError(ErrorCodes.LicenseExpired, licence.Problem ?? "The licence has expired. Ask an administrator to apply a new licence key.");
         }
 
-        if (!string.IsNullOrWhiteSpace(request.DeviceName) && await _licenses.CheckTerminalAsync(request.DeviceName, cancellationToken) is { } limit)
+        // Phase 12 (SEC-001): which terminal is this? An enrolled one proves itself with its device secret; the rest are enrolled here.
+        var gate = await _gate.ResolveAsync(request, user, permissions, cancellationToken);
+        if (gate.IsFailure)
         {
-            return limit;
+            return gate.Error!;
         }
 
-        Device? device = null;
-        if (!string.IsNullOrWhiteSpace(request.DeviceName))
-        {
-            device = await _devices.UpsertAsync(
-                request.DeviceName,
-                request.DeviceType ?? DeviceType.Waiter,
-                request.MachineName,
-                request.AppVersion,
-                stationId: null,
-                cancellationToken);
-
-            if (!device.IsActive)
-            {
-                return AppErrors.DeviceDisabled(device.Name);
-            }
-
-            device.Touch(now);
-        }
+        var device = gate.Value.Device;
+        device?.Touch(now);
 
         if (check == PasswordCheck.SuccessRehashNeeded)
         {
@@ -160,7 +150,7 @@ internal sealed class LoginHandler : ICommandHandler<LoginCommand, LoginResponse
         }
 
         user.RecordSuccessfulLogin(now);
-        var response = _tokens.Issue(user, device, permissions, now);
+        var response = _tokens.Issue(user, device, permissions, now) with { DeviceSecret = gate.Value.IssuedSecret };
         _audit.Add(AuditActions.LoginSucceeded, nameof(User), user.Id.ToString(),
             newValues: new { DeviceName = device?.Name },
             actor: new AuditActor(user.Id, user.Username));

@@ -10,7 +10,7 @@ namespace HotelPOS.Application.Features.Orders;
 // must not stop others from being notified.
 internal sealed class OrderEvents
 {
-    private static readonly RealtimeAudience Watchers = RealtimeAudience.ForRoles(Roles.Kitchen, Roles.Cashier, Roles.Manager, Roles.Admin);
+    private static readonly RealtimeAudience Watchers = RealtimeAudience.ForPermissions(Permissions.KitchenView, Permissions.BillingOperate);
 
     private readonly IRealtimeNotifier _realtime;
     private readonly IClock _clock;

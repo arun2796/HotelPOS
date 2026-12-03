@@ -374,7 +374,7 @@ else
 
     private IReadOnlyList<NotificationEntry> Recent => Notifications.Items.Take(5).ToList();
 
-    private bool CanConfirmPickup => Auth.IsInRole(Roles.Waiter) || Auth.IsInRole(Roles.Manager);
+    private bool CanConfirmPickup => Auth.Has(Permissions.KitchenPickup);
 
     private static string GroupLabel(OrderSummaryDto o) =>
         !string.IsNullOrWhiteSpace(o.SeatingLabel) ? o.SeatingLabel!

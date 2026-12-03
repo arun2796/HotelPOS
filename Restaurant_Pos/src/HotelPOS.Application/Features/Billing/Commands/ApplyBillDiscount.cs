@@ -103,7 +103,7 @@ internal sealed class ApplyBillDiscountHandler : ICommandHandler<ApplyBillDiscou
 
                 if (needsApproval)
                 {
-                    var approval = await _approvals.ApproveAsync(request.Approval, ApprovalActions.Discount, "this discount", cancellationToken);
+                    var approval = await _approvals.ApproveAsync(request.Approval, ApprovalActions.Discount, "this discount", cancellationToken, entityId: scope.Bill.Id);
                     if (approval.IsFailure)
                     {
                         return approval.Error;

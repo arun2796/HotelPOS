@@ -59,7 +59,9 @@ public static class DependencyInjection
         services.AddScoped<RolePermissions>();
         services.AddScoped<IPasswordPolicySource, PasswordPolicySource>();
         services.AddScoped<ApprovalTokens>();
+        services.AddSingleton<ApprovalFailureCounter>();
         services.AddScoped<DeviceRegistry>();
+        services.AddScoped<DeviceLoginGate>();
         services.AddScoped<FloorSections>();
         services.AddScoped<FloorTables>();
         services.AddScoped<ChairLifecycle>();

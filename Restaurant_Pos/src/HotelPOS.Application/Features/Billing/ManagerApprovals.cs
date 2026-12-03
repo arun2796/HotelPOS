@@ -1,3 +1,4 @@
+using HotelPOS.Application.Common;
 using HotelPOS.Application.Common.Interfaces;
 using HotelPOS.Application.Common.Results;
 using HotelPOS.Application.Features.Security;
@@ -21,6 +22,7 @@ internal sealed class ManagerApprovals
     private readonly RolePermissions _permissions;
     private readonly IClock _clock;
     private readonly IServiceScopeFactory _scopes;
+    private readonly ApprovalFailureCounter _failures;
 
     public ManagerApprovals(
         IAppDbContext db,
@@ -29,7 +31,8 @@ internal sealed class ManagerApprovals
         ApprovalTokens approvalTokens,
         RolePermissions permissions,
         IClock clock,
-        IServiceScopeFactory scopes)
+        IServiceScopeFactory scopes,
+        ApprovalFailureCounter failures)
     {
         _db = db;
         _currentUser = currentUser;
@@ -38,10 +41,12 @@ internal sealed class ManagerApprovals
         _permissions = permissions;
         _clock = clock;
         _scopes = scopes;
+        _failures = failures;
     }
 
     // Returns the approver's user id. A caller who holds the action's permission (ApprovalRules) approves their own.
-    public async Task<Result<int>> ApproveAsync(ManagerApprovalDto? approval, string actionType, string description, CancellationToken cancellationToken = default)
+    // entityId (Phase 12, SEC-006): the entity the action is for; an approval token issued for an entity is valid for that entity only.
+    public async Task<Result<int>> ApproveAsync(ManagerApprovalDto? approval, string actionType, string description, CancellationToken cancellationToken = default, int? entityId = null)
     {
         if (ApprovalRules.CallerMayAct(_currentUser, actionType) && _currentUser.UserId is { } self)
         {
@@ -55,7 +60,7 @@ internal sealed class ManagerApprovals
 
         if (!string.IsNullOrWhiteSpace(approval.ApprovalToken))
         {
-            var tokenResult = await _approvalTokens.ValidateAsync(approval.ApprovalToken, actionType, cancellationToken);
+            var tokenResult = await _approvalTokens.ValidateAsync(approval.ApprovalToken, actionType, _currentUser.UserId, _currentUser.DeviceId, entityId, cancellationToken);
             if (tokenResult.IsSuccess)
             {
                 return tokenResult.Value;
@@ -77,15 +82,30 @@ internal sealed class ManagerApprovals
             .Include(u => u.UserRoles).ThenInclude(ur => ur.Role)
             .FirstOrDefaultAsync(u => u.NormalizedUsername == normalized, cancellationToken);
         var now = _clock.UtcNow;
+        if (_failures.IsLocked(normalized, now))
+        {
+            await RecordRejectionAsync(approver?.Id, wrongPasswordAt: null, new { Approver = normalized, Action = actionType, Reason = "ApprovalLocked" }, cancellationToken);
+            return AppErrors.AccountLocked();
+        }
+
         var canTry = approver is not null && !approver.IsLockedOut(now);
         var passwordOk = canTry && _hasher.Verify(approver!.PasswordHash, approval.ApproverPassword) != PasswordCheck.Failed;
         if (passwordOk && approver!.IsActive && await ApprovalRules.MayApproveAsync(approver, actionType, _permissions, cancellationToken))
         {
+            _failures.Reset(normalized);
             return approver.Id;
         }
 
-        // Any signed-in terminal can send credentials here, so wrong ones count towards the approver's lockout.
-        await RecordRejectionAsync(approver?.Id, canTry && !passwordOk ? now : null, new { Approver = normalized, Action = actionType }, cancellationToken);
+        // Any signed-in terminal can send credentials here, so wrong ones are counted - towards the APPROVAL pause only, never the
+        // approver's interactive login lockout (SEC-006).
+        if (canTry && !passwordOk)
+        {
+            var threshold = await _db.IntSettingAsync(HotelPOS.Contracts.Admin.SettingKeys.LockoutThreshold, 5, cancellationToken);
+            var minutes = await _db.IntSettingAsync(HotelPOS.Contracts.Admin.SettingKeys.LockoutMinutes, 15, cancellationToken);
+            _failures.RecordFailure(normalized, now, threshold, TimeSpan.FromMinutes(minutes));
+        }
+
+        await RecordRejectionAsync(approver?.Id, wrongPasswordAt: null, new { Approver = normalized, Action = actionType }, cancellationToken);
         return AppErrors.ApprovalInvalid();
     }
 

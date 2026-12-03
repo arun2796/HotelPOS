@@ -237,7 +237,7 @@ public sealed partial class ClosedBillsViewModel : ViewModelBase, INavigationAwa
             Approval = approval,
             RowVersion = detail.RowVersion,
             FoodDisposition = disposition,
-        }, Guid.NewGuid()));
+        }, Guid.NewGuid()), detail.Id);
 
         if (result.Success && result.Data is not null)
         {

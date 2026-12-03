@@ -103,6 +103,7 @@ public sealed class DbSeeder
         new Setting(SettingKeys.KitchenAllowCounterHandover, "true", SettingDataType.Bool, "A cashier or manager may hand over ready takeaway or delivery food at the counter.", true),
         new Setting(SettingKeys.KitchenRecallNeedsApproval, "false", SettingDataType.Bool, "Recalling a Ready ticket to the stove needs a manager approval (a reason is always required).", true),
         new Setting(SettingKeys.DefaultTaxId, "0", SettingDataType.Int, "Id of the tax a NEW menu item gets when an import row leaves Tax blank (0 = none set: such rows are refused instead of silently taxed at 0%).", true),
+        new Setting(SettingKeys.DeviceCredentialsEnforced, "false", SettingDataType.Bool, "Terminals must present their server-issued device secret to sign in (SEC-001). Off during the transition so terminals that predate device secrets still work; turn on once every terminal has signed in once.", false),
     };
 
     // Current Indian notes and coins; an admin can add, relabel or deactivate them in Billing setup.

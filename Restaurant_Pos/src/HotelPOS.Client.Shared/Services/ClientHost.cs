@@ -56,4 +56,9 @@ public interface ISecureTokenStore
     ValueTask<string?> GetRefreshTokenAsync();
 
     ValueTask SetRefreshTokenAsync(string? refreshToken);
+
+    /// <summary>Phase 12 (SEC-001): the id and server-issued secret of this terminal. Default no-op so a store that does not keep them still works (the server then enrols the terminal again).</summary>
+    ValueTask<(Guid? DeviceId, string? Secret)> GetDeviceCredentialAsync() => ValueTask.FromResult<(Guid? DeviceId, string? Secret)>((null, null));
+
+    ValueTask SetDeviceCredentialAsync(Guid? deviceId, string? secret) => ValueTask.CompletedTask;
 }

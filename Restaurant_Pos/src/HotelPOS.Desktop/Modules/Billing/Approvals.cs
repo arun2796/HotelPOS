@@ -17,7 +17,8 @@ public static class Approvals
         IBillingApi billingApi,
         string actionType,
         string action,
-        Func<ManagerApprovalDto?, Task<ApiResult<T>>> call)
+        Func<ManagerApprovalDto?, Task<ApiResult<T>>> call,
+        int? entityId = null)
     {
         var result = await call(null);
         var message = $"A manager must approve {action}.";
@@ -34,6 +35,7 @@ public static class Approvals
                 ApproverUsername = credentials.ApproverUsername ?? string.Empty,
                 ApproverPassword = credentials.ApproverPassword ?? string.Empty,
                 ActionType = actionType,
+                EntityId = entityId, // SEC-006: the token is good for this bill only
             });
             if (!token.Success)
             {

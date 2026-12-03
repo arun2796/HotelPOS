@@ -84,7 +84,7 @@ public sealed class TableEvents
             TableCode = table.Code,
             ChairIds = chairs.Select(c => c.Id).ToList(),
             ChairNumbers = chairs.Select(c => c.Number).OrderBy(n => n).ToList(),
-        }, RealtimeAudience.ForRoles(Roles.Admin, Roles.Manager, Roles.Cashier, Roles.Waiter), CancellationToken.None);
+        }, RealtimeAudience.ForPermissions(Permissions.TablesOperate), CancellationToken.None);
 
     // After the commit. Names no order (FLR-025); older clients keep listening to TableJoined, which is raised next to it.
     internal Task PublishGroupChangedAsync(GroupSnapshot group, bool active) =>

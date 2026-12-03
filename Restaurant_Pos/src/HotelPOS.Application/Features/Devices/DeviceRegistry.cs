@@ -55,6 +55,7 @@ internal sealed class DeviceRegistry
         StationId = device.StationId,
         IsActive = device.IsActive,
         IsOnline = false,
+        HasSecret = device.HasSecret,
         LastSeenAtUtc = device.LastSeenAt,
         RegisteredAtUtc = device.RegisteredAt,
     };
@@ -74,5 +75,6 @@ internal sealed class DeviceRegistry
         LastSeenAtUtc = device.LastSeenAt,
         RegisteredAtUtc = device.RegisteredAt,
         DeactivatedAtUtc = device.DeactivatedAt,
+        HasSecret = device.HasSecret,
     };
 }

@@ -115,4 +115,8 @@ public static class SettingKeys
 
     // Phase 11 (BD-22, STK-006): the tax a new menu item gets when an import row leaves Tax blank. 0 = none set, then such a row is refused.
     public const string DefaultTaxId = "Billing.DefaultTaxId";
+
+    // Phase 12 (SEC-001): false = transition (a terminal without a device secret still signs in once and is enrolled, a login without a
+    // terminal is allowed); true = enforced (a terminal must present its secret; new terminals are enrolled only when an administrator signs in on them).
+    public const string DeviceCredentialsEnforced = "Security.DeviceCredentialsEnforced";
 }

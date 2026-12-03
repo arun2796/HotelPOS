@@ -98,7 +98,7 @@ internal sealed class UpdateDeviceHandler : ICommandHandler<UpdateDeviceCommand>
                 IsActive = device.IsActive,
                 TimestampUtc = _clock.UtcNow,
             },
-            RealtimeAudience.ForRoles(Roles.Admin, Roles.Manager),
+            RealtimeAudience.ForPermissions(Permissions.DevicesManage),
             cancellationToken));
 
         return Result.Success();

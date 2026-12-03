@@ -13,6 +13,11 @@ public sealed record LoginRequest
     public DeviceType? DeviceType { get; init; }
     public string? MachineName { get; init; }
     public string? AppVersion { get; init; }
+
+    // Phase 12 (SEC-001): the terminal's own id and the secret the server issued when it was enrolled (stored by the client). With both,
+    // the device is identified by id (the name may change); a device that has a secret refuses a login without it.
+    public Guid? DeviceId { get; init; }
+    public string? DeviceSecret { get; init; }
 }
 
 public sealed record LoginResponse
@@ -24,6 +29,10 @@ public sealed record LoginResponse
     public CurrentUserDto User { get; init; } = new();
 
     public Guid? DeviceId { get; init; }
+
+    // Phase 12 (SEC-001): shown ONCE, when the server enrols the terminal (first login, or after an administrator reset). The client must
+    // store it and send it with every later login; the server keeps only its hash. Null on every other login.
+    public string? DeviceSecret { get; init; }
 }
 
 public sealed record CurrentUserDto
@@ -57,10 +66,15 @@ public sealed record ApprovalTokenRequest
     public string ApproverUsername { get; init; } = string.Empty;
     public string ApproverPassword { get; init; } = string.Empty;
     public string ActionType { get; init; } = string.Empty;
+
+    // Phase 12 (SEC-006): the entity the approval is for (the bill id for bill actions). When set, the token can be spent on that
+    // entity only. Null keeps the pre-Phase-12 behaviour (any entity of that action type, still bound to the requester and terminal).
+    public int? EntityId { get; init; }
 }
 
 public sealed record ApprovalTokenResponse
 {
+    public int? EntityId { get; init; }
     public string Token { get; init; } = string.Empty;
     public DateTime ExpiresAtUtc { get; init; }
     public int ApproverId { get; init; }

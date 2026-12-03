@@ -25,6 +25,11 @@ public sealed record DeviceDto
     public DateTime? LastSeenAtUtc { get; init; }
     public DateTime RegisteredAtUtc { get; init; }
     public DateTime? DeactivatedAtUtc { get; init; }
+
+    // Phase 12 (SEC-001): whether the terminal is enrolled (has a device secret). DeviceSecret is set only in the answer to the call that
+    // enrolled it (register) and is shown once.
+    public bool HasSecret { get; init; }
+    public string? DeviceSecret { get; init; }
 }
 
 public sealed record UpdateDeviceRequest
