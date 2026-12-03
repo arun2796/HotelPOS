@@ -21,16 +21,14 @@
       <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
 
-    <Grid Margin="0,0,0,16">
-      <TextBlock Text="A new rate applies to items ordered from then on; existing orders keep their rate."
-                 Style="{StaticResource Text.Caption}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,280,0" />
-      <Button Command="{Binding NewTaxCommand}" Style="{StaticResource Button.Primary}" HorizontalAlignment="Right">
+    <controls:PageHeader ShowTitle="False" Description="A new rate applies to items ordered from then on; existing orders keep their rate." Margin="0,0,0,16">
+      <Button Command="{Binding NewTaxCommand}" Style="{StaticResource Button.Primary}">
         <StackPanel Orientation="Horizontal">
           <TextBlock Text="&#xE710;" Style="{StaticResource Text.Icon}" FontSize="14" />
           <TextBlock Text="New tax" Margin="8,0,0,0" />
         </StackPanel>
       </Button>
-    </Grid>
+    </controls:PageHeader>
 
     <Border Grid.Row="1" Style="{StaticResource Banner.Error}" Margin="0,0,0,12"
             Visibility="{Binding ErrorMessage, Converter={StaticResource StringToVisibility}}">

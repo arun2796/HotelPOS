@@ -21,16 +21,14 @@
       <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
 
-    <Grid Margin="0,0,0,16">
-      <TextBlock Text="Kitchen tickets are routed to the station that prepares each item."
-                 Style="{StaticResource Text.Caption}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,280,0" />
-      <Button Command="{Binding NewStationCommand}" Style="{StaticResource Button.Primary}" HorizontalAlignment="Right">
+    <controls:PageHeader ShowTitle="False" Description="Kitchen tickets are routed to the station that prepares each item." Margin="0,0,0,16">
+      <Button Command="{Binding NewStationCommand}" Style="{StaticResource Button.Primary}">
         <StackPanel Orientation="Horizontal">
           <TextBlock Text="&#xE710;" Style="{StaticResource Text.Icon}" FontSize="14" />
           <TextBlock Text="New station" Margin="8,0,0,0" />
         </StackPanel>
       </Button>
-    </Grid>
+    </controls:PageHeader>
 
     <Border Grid.Row="1" Style="{StaticResource Banner.Error}" Margin="0,0,0,12"
             Visibility="{Binding ErrorMessage, Converter={StaticResource StringToVisibility}}">
