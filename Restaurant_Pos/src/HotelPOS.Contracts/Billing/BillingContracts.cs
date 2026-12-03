@@ -38,7 +38,12 @@ public static class ApprovalActions
     public const string ReopenShift = "reopen-shift";
     public const string ReopenDay = "reopen-day";
 
-    public static IReadOnlyList<string> All { get; } = new[] { Discount, Void, Refund, Reopen, CashVariance, PayOut, ReopenShift, ReopenDay };
+    // Phase 10: taking or refunding money with no open shift of the caller (BD-07), and reversing a payment on an
+    // unsettled invoice (BD-16). Held by the holders of shift.manage and billing.refund until the owner wants own permissions.
+    public const string NoShift = "no-shift";
+    public const string PaymentReverse = "payment-reverse";
+
+    public static IReadOnlyList<string> All { get; } = new[] { Discount, Void, Refund, Reopen, CashVariance, PayOut, ReopenShift, ReopenDay, NoShift, PaymentReverse };
 }
 
 public sealed record ManagerApprovalDto
@@ -242,6 +247,11 @@ public sealed record AddPaymentRequest
     public decimal? Tendered { get; init; }
     public string? Reference { get; init; }
     public string RowVersion { get; init; } = string.Empty;
+
+    // Phase 10 (BD-07): record the payment with no open shift of the signed-in cashier. Needs a manager (shift.manage) approval
+    // in NoShiftApproval - or a signed-in manager - and is audited. Older clients never send it and keep getting SHIFT_REQUIRED.
+    public bool WithoutShift { get; init; }
+    public ManagerApprovalDto? NoShiftApproval { get; init; }
 }
 
 public sealed record RefundRequest
@@ -254,6 +264,9 @@ public sealed record RefundRequest
 
     // Only used when this refund returns the whole bill: what happens to the food (see StockDisposition).
     public Enums.StockDisposition? FoodDisposition { get; init; }
+
+    // Phase 10: refund with no open shift (a manager, after day-end or at the back office); audited.
+    public bool WithoutShift { get; init; }
 }
 
 public sealed record VoidBillRequest

@@ -70,6 +70,9 @@ public static class AppErrors
     public static AppError ShiftRequired() =>
         new(ErrorCodes.ShiftRequired, "No cash shift is open on this terminal. Open a shift before taking or refunding cash.");
 
+    public static AppError ShiftBelongsToOtherCashier(string cashier) =>
+        new(ErrorCodes.ShiftBelongsToOtherCashier, $"The open shift on this terminal belongs to {cashier}. Hand it over or open your own shift before taking money.");
+
     public static AppError ShiftAlreadyOpen(string message, object? current = null) =>
         new(ErrorCodes.ShiftAlreadyOpen, message) { Data = current };
 

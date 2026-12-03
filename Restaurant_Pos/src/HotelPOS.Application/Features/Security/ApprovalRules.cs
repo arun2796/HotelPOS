@@ -19,6 +19,8 @@ internal static class ApprovalRules
         ApprovalActions.PayOut => Permissions.ShiftManage,
         ApprovalActions.ReopenShift => Permissions.ShiftManage,
         ApprovalActions.ReopenDay => Permissions.DayEndRun,
+        ApprovalActions.NoShift => Permissions.ShiftManage,
+        ApprovalActions.PaymentReverse => Permissions.BillingRefund,
         _ => null,
     };
 

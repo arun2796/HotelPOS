@@ -38,6 +38,7 @@ public static class ErrorStatusCodes
         [ErrorCodes.PaymentExceedsBalance] = StatusCodes.Status409Conflict,
         [ErrorCodes.ShiftRequired] = StatusCodes.Status409Conflict,
         [ErrorCodes.ShiftAlreadyOpen] = StatusCodes.Status409Conflict,
+        [ErrorCodes.ShiftBelongsToOtherCashier] = StatusCodes.Status409Conflict,
         [ErrorCodes.DayClosed] = StatusCodes.Status409Conflict,
         [ErrorCodes.PeriodClosed] = StatusCodes.Status409Conflict,
         [ErrorCodes.LicenseTerminalLimit] = StatusCodes.Status403Forbidden,

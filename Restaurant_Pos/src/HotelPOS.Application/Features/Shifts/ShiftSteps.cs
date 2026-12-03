@@ -12,6 +12,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HotelPOS.Application.Features.Shifts;
 
+internal sealed record ShiftAttribution(int? ShiftId, int? OnBehalfOfCashierId, int? NoShiftApprovedBy);
+
 // Loading, locking, counting and projection steps shared by the shift commands and queries.
 internal sealed class ShiftSteps
 {
@@ -52,6 +54,51 @@ internal sealed class ShiftSteps
     public Task<int?> LockOpenShiftOfDeviceAsync(Guid deviceId, CancellationToken cancellationToken) =>
         _locks.LockOpenShiftOfDeviceAsync(deviceId, cancellationToken);
 
+    // Which shift takes this payment or refund (BD-06, BD-07, SHF-002, SHF-003): the open shift of the signed-in cashier on this
+    // terminal. A manager (shift.manage) or a shared drawer may use the terminal's shift of another cashier, recorded as "on
+    // behalf of". With no usable shift the answer is an error, unless the caller asked to go without one and a manager approved
+    // it (the audit row records the exception). `needsShift` is false for a non-cash payment while Cash.RequireShiftForNonCash is off.
+    public async Task<Result<ShiftAttribution>> AttributeAsync(bool needsShift, bool withoutShift, ManagerApprovalDto? approval, CancellationToken cancellationToken)
+    {
+        var shared = await _db.BoolSettingAsync(SettingKeys.CashSharedDrawer, false, cancellationToken);
+        AppError? problem = null;
+        if (_currentUser.DeviceId is { } deviceId)
+        {
+            var open = await _locks.LockOpenShiftsOfDeviceAsync(deviceId, cancellationToken);
+            if (open.FirstOrDefault(s => s.CashierUserId == UserId) is { } own)
+            {
+                return new ShiftAttribution(own.Id, null, null);
+            }
+
+            if (open.Count > 0)
+            {
+                if (shared || IsManager)
+                {
+                    return new ShiftAttribution(open[0].Id, open[0].CashierUserId, null);
+                }
+
+                if (needsShift)
+                {
+                    var owner = await _db.Users.AsNoTracking().Where(u => u.Id == open[0].CashierUserId).Select(u => u.DisplayName).FirstOrDefaultAsync(cancellationToken);
+                    problem = AppErrors.ShiftBelongsToOtherCashier(owner ?? "another cashier");
+                }
+            }
+        }
+
+        if (!needsShift)
+        {
+            return new ShiftAttribution(null, null, null);
+        }
+
+        if (!withoutShift)
+        {
+            return problem ?? AppErrors.ShiftRequired();
+        }
+
+        var approved = await _approvals.ApproveAsync(approval, ApprovalActions.NoShift, "taking money without an open shift", cancellationToken);
+        return approved.IsSuccess ? new ShiftAttribution(null, null, approved.Value) : approved.Error!;
+    }
+
     // Terminals register at login, so the name is normally there; a shift keeps its device id even if it is not.
     public async Task<string> DeviceNameAsync(Guid deviceId, CancellationToken cancellationToken) =>
         await _db.Devices.AsNoTracking().Where(d => d.Id == deviceId).Select(d => d.Name).FirstOrDefaultAsync(cancellationToken)
@@ -91,8 +138,10 @@ internal sealed class ShiftSteps
     public async Task<CashBreakdown> BreakdownAsync(CashShift shift, CancellationToken cancellationToken)
     {
         // "Refunded" payments were still taken (their refund rows are negative); only a voided one never counted (SHF-001).
+        // Since Phase 10 every method carries its shift id, so only the cash method belongs in the drawer (SHF-003).
+        var cashMethodIds = await _db.PaymentMethods.AsNoTracking().Where(m => m.Code == PaymentMethodCodes.Cash).Select(m => m.Id).ToListAsync(cancellationToken);
         var payments = await _db.Payments.AsNoTracking()
-            .Where(p => p.CashShiftId == shift.Id && p.Status != PaymentRecordStatus.Voided)
+            .Where(p => p.CashShiftId == shift.Id && p.Status != PaymentRecordStatus.Voided && cashMethodIds.Contains(p.PaymentMethodId))
             .Select(p => p.Amount)
             .ToListAsync(cancellationToken);
         return ExpectedCash.Of(shift.FloatAmount, payments, shift.Movements);
@@ -287,11 +336,13 @@ internal sealed class ShiftSteps
         var maxUntil = shifts.Max(s => s.ClosedAt ?? now);
 
         var methods = await _db.PaymentMethods.AsNoTracking().ToDictionaryAsync(m => m.Id, cancellationToken);
+        // A payment without a shift id is matched to a shift by terminal and time only if it predates the Phase 10 cut-over (or none was set).
+        var cutover = await AttributionCutoverAsync(cancellationToken);
         // Same rule as BreakdownAsync: every payment except a voided one, so a fully refunded sale keeps its refund row balanced.
         var payments = await _db.Payments.AsNoTracking()
             .Where(p => p.Status != PaymentRecordStatus.Voided
                 && (shiftIds.Contains(p.CashShiftId ?? 0)
-                    || (p.CashShiftId == null && p.DeviceId != null && deviceIds.Contains(p.DeviceId.Value) && p.PaidAt >= minOpened && p.PaidAt <= maxUntil)))
+                    || (p.CashShiftId == null && p.DeviceId != null && deviceIds.Contains(p.DeviceId.Value) && p.PaidAt >= minOpened && p.PaidAt <= maxUntil && p.PaidAt < cutover)))
             .Select(p => new { p.CashShiftId, p.DeviceId, p.PaidAt, p.PaymentMethodId, p.Amount })
             .ToListAsync(cancellationToken);
 
@@ -301,7 +352,7 @@ internal sealed class ShiftSteps
             var until = shift.ClosedAt ?? now;
             var matched = payments.Where(p =>
                 p.CashShiftId == shift.Id
-                || (p.CashShiftId == null && p.DeviceId == shift.DeviceId && p.PaidAt >= shift.OpenedAt && p.PaidAt <= until));
+                || (p.CashShiftId == null && p.DeviceId == shift.DeviceId && p.PaidAt >= shift.OpenedAt && p.PaidAt <= until && p.PaidAt < cutover));
 
             result[shift.Id] = matched
                 .GroupBy(p => p.PaymentMethodId)
@@ -328,6 +379,12 @@ internal sealed class ShiftSteps
 
         return result;
     }
+
+    private async Task<DateTime> AttributionCutoverAsync(CancellationToken cancellationToken) =>
+        DateTime.TryParse(await _db.SettingAsync(SettingKeys.CashAttributionCutoverUtc, cancellationToken), System.Globalization.CultureInfo.InvariantCulture,
+            System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal, out var at)
+            ? at
+            : DateTime.MaxValue;
 
     private static IReadOnlyList<CountedDenominationDto> Counted(CashShift shift, CashCountPhase phase, IReadOnlyDictionary<int, string> labels) =>
         shift.Counts.Where(c => c.Phase == phase)

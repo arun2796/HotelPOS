@@ -44,6 +44,8 @@ public static class ErrorCodes
     public const string PaymentExceedsBalance = "PAYMENT_EXCEEDS_BALANCE";
     public const string ShiftRequired = "SHIFT_REQUIRED";
     public const string ShiftAlreadyOpen = "SHIFT_ALREADY_OPEN";
+    // Phase 10 (BD-06): the open shift on this terminal belongs to another cashier; hand it over or open your own.
+    public const string ShiftBelongsToOtherCashier = "SHIFT_BELONGS_TO_OTHER_CASHIER";
     public const string DayClosed = "DAY_CLOSED";
     public const string PeriodClosed = "PERIOD_CLOSED";
     public const string LicenseTerminalLimit = "LICENSE_TERMINAL_LIMIT";
