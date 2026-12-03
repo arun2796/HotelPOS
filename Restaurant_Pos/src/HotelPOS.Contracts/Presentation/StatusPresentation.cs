@@ -105,7 +105,7 @@ public static class StatusPresentation
         TableStatus.Ready => new("Ready", StatusTone.Success, "check", StatusFill.Solid),
         TableStatus.Billing => new("Bill requested", StatusTone.Warning, "receipt"),
         TableStatus.OutOfService => new("Out of service", StatusTone.Neutral, "ban"),
-        TableStatus.Cleaning => new("Cleaning", StatusTone.Neutral, "clock"),
+        TableStatus.Cleaning => new("Cleaning", StatusTone.Neutral, "sparkles"),
         _ => throw Unmapped(status),
     };
 
@@ -121,7 +121,7 @@ public static class StatusPresentation
     public static StatusDisplay For(PaymentStatus status) => status switch
     {
         PaymentStatus.Pending => new("Unpaid", StatusTone.Warning, "clock"),
-        PaymentStatus.PartiallyPaid => new("Partially paid", StatusTone.Warning, "clock"),
+        PaymentStatus.PartiallyPaid => new("Partially paid", StatusTone.Warning, "pie"),
         PaymentStatus.Paid => new("Paid", StatusTone.Success, "check"),
         PaymentStatus.Refunded => new("Refunded", StatusTone.Info, "undo"),
         PaymentStatus.Cancelled => new("Cancelled", StatusTone.Danger, "ban"),
