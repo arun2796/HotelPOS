@@ -319,7 +319,7 @@ else
                             }
                             @if (CanCancelLine(line))
                             {
-                                <button type="button" class="btn ghost danger-text" data-testid="cancel-line" aria-label="@($"Cancel {line.DisplayName}")" @onclick="() => { _cancelLine = line; _cancelLineReason = string.Empty; }" disabled="@_busy"><Icon Name="x" Size="18" /> Cancel line</button>
+                                <button type="button" class="btn ghost danger-text" data-testid="cancel-line" aria-label="@($"Cancel {line.DisplayName}")" @onclick="() => { _cancelLine = line; _cancelLineReason = string.Empty; _cancelLineDisposition = null; }" disabled="@_busy"><Icon Name="x" Size="18" /> Cancel line</button>
                             }
                         </div>
                     </div>
@@ -470,6 +470,9 @@ else
     <BottomSheet Open="true" Title="@($"Cancel order #{_order?.OrderNumber}")" OnClose="() => _cancelOpen = false">
         <label class="field"><span>Reason (required once the kitchen has started)</span>
             <textarea class="input" data-testid="cancel-reason" @bind="_cancelReason" maxlength="@OrderLimits.ReasonMaxLength"></textarea></label>
+        @* STK-001 (Phase 11 gap): the supervisor may say what happens to the portions; dishes the kitchen has started are never put back. *@
+        <div class="field" data-testid="cancel-disposition"><span>Food that was not started</span>
+            <Segmented Items="DispositionItems" Selected="@DispositionKey(_cancelDisposition)" SelectedChanged="v => _cancelDisposition = ParseDisposition(v)" /></div>
         <div class="actions">
             <button class="btn" @onclick="() => _cancelOpen = false">Keep order</button>
             <button class="btn danger" data-testid="confirm-cancel" @onclick="CancelOrderAsync" disabled="@_busy">Cancel order</button>
@@ -515,12 +518,21 @@ else
     <BottomSheet Open="true" Title="@($"Cancel {cancelLine.Quantity} × {cancelLine.DisplayName}?")" OnClose="() => _cancelLine = null">
         <label class="field"><span>Reason (required once the kitchen has started)</span>
             <textarea class="input" data-testid="cancel-line-reason" @bind="_cancelLineReason" maxlength="@OrderLimits.ReasonMaxLength"></textarea></label>
+        @if (!LineStarted(cancelLine))
+        {
+            <div class="field" data-testid="cancel-line-disposition"><span>The portions</span>
+                <Segmented Items="DispositionItems" Selected="@DispositionKey(_cancelLineDisposition)" SelectedChanged="v => _cancelLineDisposition = ParseDisposition(v)" /></div>
+        }
         <div class="actions">
             <button class="btn" @onclick="() => _cancelLine = null">Keep line</button>
             <button class="btn danger" data-testid="confirm-cancel-line" @onclick="CancelLineAsync" disabled="@_busy">Cancel line</button>
         </div>
     </BottomSheet>
 }
+
+@* B1: a started dish needs a manager to approve taking it off; the sheet appears when the server asks for it. *@
+<ManagerApprovalSheet Open="_approval is not null" ActionText="@_approval?.Action" Busy="_approvalBusy" Error="@_approvalError"
+                      OnClose="@(() => { _approval = null; _approvalError = null; })" OnSubmit="SubmitApprovalAsync" />
 
 @code {
     private const string DetailsTab = "details";
@@ -706,16 +718,16 @@ else
     private bool ShowOpenPrimary => OrderId is null && _detail is { Table.MergedIntoTableId: not null };
     private bool ShowAddItems => Allowed(OrderActions.AddItems, CanTakeOrders && _order is { CanModify: true, Status: OrderStatus.Submitted or OrderStatus.Accepted or OrderStatus.Preparing or OrderStatus.Ready or OrderStatus.Served });
     // AO3 (Phase 6): a bill request is taken back by the order's waiter or the counter (the server checks the same and a claimed bill).
-    private bool ShowWithdrawBill => CanTakeOrders && _order is { Status: OrderStatus.BillRequested } o && (o.WaiterId == Auth.User?.Id || Auth.Has(Permissions.BillingOperate));
+    private bool ShowWithdrawBill => Allowed(OrderActions.WithdrawBill, CanTakeOrders && _order is { Status: OrderStatus.BillRequested } o && (o.WaiterId == Auth.User?.Id || Auth.Has(Permissions.BillingOperate)));
     // A paid order is never changed: new items become a supplemental order ("Bill A+"); the builder sends them that way.
     // Only while the party is still here: chairs held (PaidSeated), or its table not free yet; a takeaway/delivery has no table. The server checks the same.
-    private bool ShowAddSupplemental => CanTakeOrders && _order is { Status: OrderStatus.Paid or OrderStatus.Completed } o
-        && (o.TableId is null || o.Chairs.Any(c => c.IsActive) || _detail is { Table.Status: not TableStatus.Available });
+    private bool ShowAddSupplemental => Allowed(OrderActions.AddSupplemental, CanTakeOrders && _order is { Status: OrderStatus.Paid or OrderStatus.Completed } o
+        && (o.TableId is null || o.Chairs.Any(c => c.IsActive) || _detail is { Table.Status: not TableStatus.Available }));
     private bool ShowServe => Allowed(OrderActions.Serve, CanConfirmPickup && _order is { } o && o.Tickets.Any(t => t.Status == KitchenOrderStatus.Ready));
     private bool ShowRequestBill => Allowed(OrderActions.RequestBill, _order is { Bill: null, Status: OrderStatus.Served or OrderStatus.Ready });
     // The group has paid and is still sitting (PaidSeated): its own waiter or a manager marks it gone, which frees only its chairs. The server checks the same.
-    private bool ShowMarkDeparted => CanTakeOrders && _order is { Status: OrderStatus.Paid or OrderStatus.Completed } o && o.Chairs.Any(c => c.IsActive)
-        && (o.WaiterId == Auth.User?.Id || Auth.IsInRole(Roles.Manager) || Auth.IsInRole(Roles.Admin) || Auth.Has(Permissions.OrdersEditAny));
+    private bool ShowMarkDeparted => Allowed(OrderActions.MarkDeparted, CanTakeOrders && _order is { Status: OrderStatus.Paid or OrderStatus.Completed } o && o.Chairs.Any(c => c.IsActive)
+        && (o.WaiterId == Auth.User?.Id || Auth.IsInRole(Roles.Manager) || Auth.IsInRole(Roles.Admin) || Auth.Has(Permissions.OrdersEditAny)));
     // One guest of a group of several leaves early: that chair goes free; a group keeps at least one chair (the server refuses the last).
     private bool ShowReleaseChair => Allowed(OrderActions.ReleaseChair, CanTakeOrders && _order is { CanModify: true } o && o.Chairs.Count(c => c.IsActive) > 1);
     // Chairs wiped after a group left (Floor.CleaningRequired) go back to Free; same permission as the server (tables.operate).
@@ -752,7 +764,7 @@ else
     }
 
     private bool ShowCancelOrder => Allowed(OrderActions.Cancel, CanTakeOrders && _order is { CanModify: true, Status: OrderStatus.Draft or OrderStatus.Submitted or OrderStatus.Accepted or OrderStatus.Preparing or OrderStatus.Ready });
-    private bool CanCancelLine(OrderItemDto item) => CanTakeOrders && _order is { CanModify: true, Status: OrderStatus.Submitted or OrderStatus.Accepted or OrderStatus.Preparing or OrderStatus.Ready }
+    private bool CanCancelLine(OrderItemDto item) => Allowed(OrderActions.CancelItem, CanTakeOrders && _order is { CanModify: true, Status: OrderStatus.Submitted or OrderStatus.Accepted or OrderStatus.Preparing or OrderStatus.Ready })
         && item.Status != OrderItemStatus.Cancelled && item.TicketStatus is null or KitchenOrderStatus.New or KitchenOrderStatus.Accepted or KitchenOrderStatus.Preparing;
 
     /// <summary>Only the actions valid now, destructive last (no Hold; Print KOT sits with the order's kitchen tickets, Phase 22 P6).</summary>
@@ -995,7 +1007,7 @@ else
                 _withdrawOpen = true;
                 break;
             case "cancel":
-                _cancelOpen = true;
+                _cancelOpen = true; _cancelDisposition = null;
                 break;
         }
 
@@ -1208,12 +1220,126 @@ else
 
     private async Task CancelOrderAsync()
     {
-        _cancelOpen = false;
-        await RunAsync(async () =>
+        var order = _order!;
+        var reason = OrderComposer.TrimNotes(_cancelReason);
+        var started = order.Status is OrderStatus.Preparing or OrderStatus.Ready;
+        if (started && string.IsNullOrWhiteSpace(reason))
         {
-            var result = await Api.CancelOrderAsync(_order!.Id, OrderComposer.TrimNotes(_cancelReason));
-            return (result.Success, result.Message, result.Success ? "Order cancelled." : null, result.IsConflict);
-        });
+            // The approval token is single use: ask for the reason first so it is not spent on a refusal.
+            Toasts.Error("Enter the reason for cancelling an order the kitchen has started.");
+            return;
+        }
+
+        _cancelOpen = false;
+        var disposition = _cancelDisposition;
+        await RunWithApprovalAsync($"cancelling order #{order.OrderNumber}", started, "Order cancelled.",
+            approval => Api.CancelOrderAsync(order.Id, new CancelOrderRequest { Reason = reason, Disposition = disposition, Approval = approval }));
+    }
+
+    // ---- B1 (Phase 8 gap) manager approval, B2 (Phase 11 gap) Restock / Waste choice ----
+    private StockDisposition? _cancelDisposition;
+    private StockDisposition? _cancelLineDisposition;
+
+    private static readonly IReadOnlyList<TabItem> DispositionItems = new[]
+    {
+        new TabItem("auto", "Automatic"),
+        new TabItem(nameof(StockDisposition.Restock), "Put back on stock"),
+        new TabItem(nameof(StockDisposition.Waste), "Write off"),
+    };
+
+    private static string DispositionKey(StockDisposition? value) => value?.ToString() ?? "auto";
+
+    private static StockDisposition? ParseDisposition(string key) => Enum.TryParse<StockDisposition>(key, out var value) ? value : null;
+
+    private static bool LineStarted(OrderItemDto line) => line.TicketStatus is KitchenOrderStatus.Preparing or KitchenOrderStatus.Ready;
+
+    private sealed record PendingApproval(string Action, Func<ManagerApprovalDto?, Task<ApiResult<OrderDetailDto>>> Call, string Success);
+
+    private PendingApproval? _approval;
+    private string? _approvalError;
+    private bool _approvalBusy;
+
+    // Tries without approval first (a manager approves their own action); when the server says a manager must approve a started
+    // dish, the approval sheet opens and the same call is repeated with the single-use token.
+    private async Task RunWithApprovalAsync(string action, bool started, string success, Func<ManagerApprovalDto?, Task<ApiResult<OrderDetailDto>>> call)
+    {
+        _busy = true;
+        try
+        {
+            var result = await call(null);
+            if (started && !result.Success && (result.ErrorCode is ErrorCodes.Forbidden or ErrorCodes.ApprovalRequired or ErrorCodes.ApprovalInvalid))
+            {
+                _approval = new PendingApproval(action, call, success);
+                _approvalError = null;
+                return;
+            }
+
+            Report(result, success);
+            await LoadAsync();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task SubmitApprovalAsync(ManagerApprovalSheet.Credentials credentials)
+    {
+        var pending = _approval;
+        if (pending is null)
+        {
+            return;
+        }
+
+        _approvalBusy = true;
+        _approvalError = null;
+        try
+        {
+            var token = await Api.RequestApprovalTokenAsync(new HotelPOS.Contracts.Auth.ApprovalTokenRequest
+            {
+                ApproverUsername = credentials.Username.Trim(),
+                ApproverPassword = credentials.Password,
+                ActionType = ApprovalActions.Void,
+            });
+            if (!token.Success || token.Data is null)
+            {
+                _approvalError = token.ErrorCode switch
+                {
+                    ErrorCodes.AccountLocked => "That manager account is locked after too many wrong passwords. Ask another manager.",
+                    ErrorCodes.RateLimited => "Too many attempts. Wait a minute and try again.",
+                    ErrorCodes.ConnectionUnavailable => token.Message,
+                    _ => "That approval was not accepted. Check the manager's username and password.",
+                };
+                return;
+            }
+
+            var result = await pending.Call(new ManagerApprovalDto { ApprovalToken = token.Data.Token });
+            if (!result.Success && result.ErrorCode is ErrorCodes.Forbidden or ErrorCodes.ApprovalRequired or ErrorCodes.ApprovalInvalid)
+            {
+                _approvalError = "That approval was not accepted for this action. Ask a manager who may approve it.";
+                return;
+            }
+
+            _approval = null;
+            Report(result, pending.Success);
+            await LoadAsync();
+        }
+        finally
+        {
+            _approvalBusy = false;
+        }
+    }
+
+    private void Report(ApiResult<OrderDetailDto> result, string success)
+    {
+        if (result.Success)
+        {
+            Toasts.Success(success);
+        }
+        else
+        {
+            Toasts.Error(result.IsConflict ? WaiterApi.ConflictMessage : result.Message);
+        }
     }
 
     private async Task WithdrawBillAsync()
@@ -1235,7 +1361,9 @@ else
     private string _amendReason = string.Empty;
     private readonly HashSet<int> _amendRemove = new();
 
-    private bool CanAmendLine(OrderItemDto item) => CanTakeOrders && _order is { CanModify: true, Status: OrderStatus.Submitted or OrderStatus.Accepted or OrderStatus.Preparing or OrderStatus.Ready }
+    // Phase 15 (SEC-008 on the line buttons): the server's order capabilities decide whether the order may have a line amended or
+    // cancelled at all; the dish-level state (what the kitchen did with this line) stays a local rule, because it is per line.
+    private bool CanAmendLine(OrderItemDto item) => Allowed(OrderActions.AmendItem, CanTakeOrders && _order is { CanModify: true, Status: OrderStatus.Submitted or OrderStatus.Accepted or OrderStatus.Preparing or OrderStatus.Ready })
         && item.Status == OrderItemStatus.Sent && item.TicketStatus is KitchenOrderStatus.New or KitchenOrderStatus.Accepted or KitchenOrderStatus.Preparing or KitchenOrderStatus.Ready;
 
     private IReadOnlyList<TabItem> AmendKinds(OrderItemDto item)
@@ -1273,6 +1401,15 @@ else
     private async Task AmendLineAsync()
     {
         var line = _amendLine!;
+        var removesFood = _amendKind is AmendKind.Cancel or AmendKind.QtyReduce;
+        var started = removesFood && LineStarted(line);
+        var reason = OrderComposer.TrimNotes(_amendReason);
+        if (LineStarted(line) && string.IsNullOrWhiteSpace(reason))
+        {
+            Toasts.Error("Enter the reason: the kitchen has already started this dish.");
+            return;
+        }
+
         _amendLine = null;
         var request = new AmendItemRequest
         {
@@ -1280,24 +1417,29 @@ else
             NewQuantity = _amendKind == AmendKind.QtyReduce ? _amendQuantity : null,
             NewNote = _amendKind == AmendKind.NoteFix ? OrderComposer.TrimNotes(_amendNote) : null,
             RemoveModifierIds = _amendKind == AmendKind.ModifierFix ? _amendRemove.ToList() : null,
-            Reason = OrderComposer.TrimNotes(_amendReason),
+            Reason = reason,
         };
-        await RunAsync(async () =>
-        {
-            var result = await Api.AmendItemAsync(_order!.Id, line.Id, request);
-            return (result.Success, result.Message, result.Success ? $"{line.DisplayName}: the kitchen has been told." : null, result.IsConflict);
-        });
+        var orderId = _order!.Id;
+        await RunWithApprovalAsync($"taking {line.DisplayName} off the order", started, $"{line.DisplayName}: the kitchen has been told.",
+            approval => Api.AmendItemAsync(orderId, line.Id, request with { Approval = approval }));
     }
 
     private async Task CancelLineAsync()
     {
         var line = _cancelLine!;
-        _cancelLine = null;
-        await RunAsync(async () =>
+        var reason = OrderComposer.TrimNotes(_cancelLineReason);
+        var started = LineStarted(line);
+        if (started && string.IsNullOrWhiteSpace(reason))
         {
-            var result = await Api.CancelItemAsync(_order!.Id, line.Id, OrderComposer.TrimNotes(_cancelLineReason));
-            return (result.Success, result.Message, result.Success ? $"{line.DisplayName} cancelled." : null, result.IsConflict);
-        });
+            Toasts.Error("Enter the reason for cancelling a dish that is being prepared.");
+            return;
+        }
+
+        _cancelLine = null;
+        var disposition = started ? null : _cancelLineDisposition;
+        var orderId = _order!.Id;
+        await RunWithApprovalAsync($"cancelling {line.DisplayName}", started, $"{line.DisplayName} cancelled.",
+            approval => Api.CancelItemAsync(orderId, line.Id, new CancelOrderItemRequest { Reason = reason, Disposition = disposition, Approval = approval }));
     }
 
     private async Task RunAsync(Func<Task<(bool Ok, string Message, string? Success, bool Conflict)>> action)

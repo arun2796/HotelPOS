@@ -206,6 +206,20 @@ public sealed class WaiterApi
     public Task<ApiResult<OrderDetailDto>> AmendItemAsync(int orderId, int itemId, AmendItemRequest request, CancellationToken ct = default) =>
         _api.PostAsync<OrderDetailDto>($"api/orders/{orderId}/items/{itemId}/amend", request, null, ct);
 
+    /// <summary>Phase 15: cancel with a manager approval token and/or an explicit Restock / Waste choice (STK-001/002).</summary>
+    public Task<ApiResult<OrderDetailDto>> CancelOrderAsync(int orderId, CancelOrderRequest request, CancellationToken ct = default) =>
+        _api.PostAsync<OrderDetailDto>($"api/orders/{orderId}/cancel", request, null, ct);
+
+    public Task<ApiResult<OrderDetailDto>> CancelItemAsync(int orderId, int itemId, CancelOrderItemRequest request, CancellationToken ct = default) =>
+        _api.PostAsync<OrderDetailDto>($"api/orders/{orderId}/items/{itemId}/cancel", request, null, ct);
+
+    /// <summary>
+    /// POST api/auth/approval (any signed-in user): a manager's username and password become a 2-minute single-use token for one
+    /// action type. Kitchen-line actions only on Android; the password is never part of the business request.
+    /// </summary>
+    public Task<ApiResult<HotelPOS.Contracts.Auth.ApprovalTokenResponse>> RequestApprovalTokenAsync(HotelPOS.Contracts.Auth.ApprovalTokenRequest request, CancellationToken ct = default) =>
+        _api.PostAsync<HotelPOS.Contracts.Auth.ApprovalTokenResponse>("api/auth/approval", request, null, ct);
+
     public Task<ApiResult<OrderDetailDto>> CancelItemAsync(int orderId, int itemId, string? reason, CancellationToken ct = default) =>
         _api.PostAsync<OrderDetailDto>($"api/orders/{orderId}/items/{itemId}/cancel", new CancelOrderItemRequest { Reason = reason }, null, ct);
 
