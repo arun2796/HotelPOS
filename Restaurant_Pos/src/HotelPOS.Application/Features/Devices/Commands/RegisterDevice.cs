@@ -68,7 +68,7 @@ internal sealed class RegisterDeviceHandler : ICommandHandler<RegisterDeviceComm
         }
 
         var enrolling = existing is null || !existing.HasSecret;
-        if (enrolling
+        if (enrolling && request.EnrolDevice
             && await _db.BoolSettingAsync(SettingKeys.DeviceCredentialsEnforced, false, cancellationToken)
             && !_currentUser.HasPermission(Permissions.DevicesManage))
         {
@@ -87,7 +87,7 @@ internal sealed class RegisterDeviceHandler : ICommandHandler<RegisterDeviceComm
         }
 
         string? secret = null;
-        if (!device.HasSecret)
+        if (!device.HasSecret && request.EnrolDevice)
         {
             secret = DeviceCredentials.Enrol(device, _clock.UtcNow);
         }

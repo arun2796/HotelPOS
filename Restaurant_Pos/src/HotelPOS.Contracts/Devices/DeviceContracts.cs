@@ -9,6 +9,9 @@ public sealed record RegisterDeviceRequest
     public string? MachineName { get; init; }
     public string? AppVersion { get; init; }
     public int? StationId { get; init; }
+
+    // Phase 12 (SEC-001): ask the server to enrol this terminal and return its device secret (shown once). Without it a terminal that has no secret stays unenrolled.
+    public bool EnrolDevice { get; init; }
 }
 
 public sealed record DeviceDto

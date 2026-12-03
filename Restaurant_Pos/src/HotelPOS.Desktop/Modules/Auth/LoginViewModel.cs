@@ -26,7 +26,7 @@ public sealed partial class LoginViewModel : ViewModelBase, INavigationAware
     private readonly IClientSettingsService _settings;
     private readonly IUserPreferences _preferences;
     private readonly IAppNavigator _navigator;
-    private readonly ISecureStore _secureStore;
+    private readonly ISecureStore? _secureStore;
 
     // SEC-001: the server-issued device secret lives in the DPAPI store (per Windows user), never in the settings file.
     public const string DeviceSecretKey = "device-secret";
@@ -38,7 +38,7 @@ public sealed partial class LoginViewModel : ViewModelBase, INavigationAware
         IClientSettingsService settings,
         IUserPreferences preferences,
         IAppNavigator navigator,
-        ISecureStore secureStore)
+        ISecureStore? secureStore = null)
     {
         _authApi = authApi;
         _systemApi = systemApi;
@@ -103,7 +103,8 @@ public sealed partial class LoginViewModel : ViewModelBase, INavigationAware
                 MachineName = Environment.MachineName,
                 AppVersion = AppInfo.Version,
                 DeviceId = settings.DeviceId,
-                DeviceSecret = _secureStore.Load(DeviceSecretKey),
+                EnrolDevice = true,
+                DeviceSecret = _secureStore?.Load(DeviceSecretKey),
             });
 
             if (!result.Success || result.Data is null)
@@ -146,7 +147,7 @@ public sealed partial class LoginViewModel : ViewModelBase, INavigationAware
             _session.Start(login);
             if (!string.IsNullOrEmpty(login.DeviceSecret))
             {
-                _secureStore.Save(DeviceSecretKey, login.DeviceSecret); // issued once, on enrolment
+                _secureStore?.Save(DeviceSecretKey, login.DeviceSecret); // issued once, on enrolment
             }
 
             _preferences.LastUsername = Username.Trim();

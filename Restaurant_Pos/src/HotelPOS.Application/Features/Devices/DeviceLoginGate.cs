@@ -18,7 +18,8 @@ namespace HotelPOS.Application.Features.Devices;
 //   * a terminal that was issued a device secret must present it (with its id); the name no longer identifies it, so renaming the client
 //     cannot shed a deactivation, and the licence count follows the registered device rows;
 //   * a terminal with no secret yet (a row from before Phase 12, a freshly seen name, or one an administrator reset) is enrolled by the
-//     server on its first sign-in and gets its secret in the response (shown once);
+//     server when its client asks (LoginRequest.EnrolDevice: it can store the secret) and gets the secret in the response (shown once). A client
+//     that does not ask is not enrolled while enforcement is off, so pre-Phase-12 clients keep working through the transition;
 //   * Security.DeviceCredentialsEnforced = true tightens the transition: no sign-in without a terminal (loopback administrator excepted)
 //     and enrolment only while an administrator (devices.manage) signs in on the terminal.
 internal sealed class DeviceLoginGate
@@ -43,7 +44,8 @@ internal sealed class DeviceLoginGate
     public async Task<Result<DeviceLogin>> ResolveAsync(LoginRequest request, User user, IReadOnlyList<string> permissions, CancellationToken cancellationToken)
     {
         var enforced = await _db.BoolSettingAsync(SettingKeys.DeviceCredentialsEnforced, false, cancellationToken);
-        var mayEnrol = !enforced || permissions.Contains(Permissions.DevicesManage);
+        // Enrolment (issuing the secret) happens only when the client asks for it (it can store the secret) and, in enforced mode, only for an administrator.
+        var enrolRequested = request.EnrolDevice;
         var hasName = !string.IsNullOrWhiteSpace(request.DeviceName);
 
         Device? device = null;
@@ -90,7 +92,7 @@ internal sealed class DeviceLoginGate
 
         // Not enrolled yet (new name, legacy row, admin reset).
         var enrolling = device is null || !device.HasSecret;
-        if (enrolling && !mayEnrol)
+        if (enrolling && enforced && !(enrolRequested && permissions.Contains(Permissions.DevicesManage)))
         {
             return Refuse(user, request, "NotEnrolled", AppErrors.DeviceNotEnrolled());
         }
@@ -115,7 +117,7 @@ internal sealed class DeviceLoginGate
         }
 
         string? secret = null;
-        if (!device.HasSecret)
+        if (!device.HasSecret && enrolRequested)
         {
             secret = DeviceCredentials.Enrol(device, _clock.UtcNow);
             _audit.Add(AuditActions.DeviceEnrolled, nameof(Device), device.Id.ToString(),

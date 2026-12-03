@@ -18,6 +18,10 @@ public sealed record LoginRequest
     // the device is identified by id (the name may change); a device that has a secret refuses a login without it.
     public Guid? DeviceId { get; init; }
     public string? DeviceSecret { get; init; }
+
+    // True from clients that can store the secret the server issues (Phase 12 clients). Only then is a terminal enrolled; an older client
+    // that would lose the secret is left without one while Security.DeviceCredentialsEnforced is off, so it keeps working during the transition.
+    public bool EnrolDevice { get; init; }
 }
 
 public sealed record LoginResponse

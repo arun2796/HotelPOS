@@ -21,7 +21,7 @@ public sealed class TokenSessionTransport : ISessionTransport
     public async Task<ApiResult<LoginResponse>> SignInAsync(LoginRequest request, CancellationToken cancellationToken)
     {
         var (storedId, storedSecret) = await _store.GetDeviceCredentialAsync();
-        request = request with { DeviceId = request.DeviceId ?? storedId, DeviceSecret = request.DeviceSecret ?? storedSecret };
+        request = request with { DeviceId = request.DeviceId ?? storedId, DeviceSecret = request.DeviceSecret ?? storedSecret, EnrolDevice = true };
         var message = new HttpRequestMessage(HttpMethod.Post, _host.Resolve("api/auth/login"))
         {
             Content = JsonContent.Create(request, options: PosJson.Options),
