@@ -150,7 +150,7 @@ else
                             @foreach (var table in unplaced)
                             {
                                 var t = table;
-                                <TableCard Table="t" Elapsed="@Elapsed(t)" HasDraft="@_draftTables.Contains(t.Id)" OnClick="() => Open(t)" />
+                                <TableCard Table="t" Selected="@(Split && _selectedId == t.Id)" Elapsed="@Elapsed(t)" HasDraft="@_draftTables.Contains(t.Id)" OnClick="() => Open(t)" />
                             }
                         </div>
                     }
@@ -165,7 +165,7 @@ else
                         @foreach (var table in active)
                         {
                             var t = table;
-                            <TableCard Table="t" Elapsed="@Elapsed(t)" HasDraft="@_draftTables.Contains(t.Id)" OnClick="() => Open(t)" />
+                            <TableCard Table="t" Selected="@(Split && _selectedId == t.Id)" Elapsed="@Elapsed(t)" HasDraft="@_draftTables.Contains(t.Id)" OnClick="() => Open(t)" />
                         }
                     </div>
                 }
@@ -177,7 +177,7 @@ else
                 @foreach (var table in VisibleSections.SelectMany(ActiveTables).OrderBy(SortRank).ThenBy(t => t.Code, StringComparer.OrdinalIgnoreCase))
                 {
                     var t = table;
-                    <TableCard Table="t" Elapsed="@Elapsed(t)" HasDraft="@_draftTables.Contains(t.Id)" OnClick="() => Open(t)" />
+                    <TableCard Table="t" Selected="@(Split && _selectedId == t.Id)" Elapsed="@Elapsed(t)" HasDraft="@_draftTables.Contains(t.Id)" OnClick="() => Open(t)" />
                 }
             </div>
         }
@@ -193,7 +193,7 @@ else
                     @foreach (var table in ActiveTables(sec))
                     {
                         var t = table;
-                        <TableCard Table="t" Elapsed="@Elapsed(t)" HasDraft="@_draftTables.Contains(t.Id)" OnClick="() => Open(t)" />
+                        <TableCard Table="t" Selected="@(Split && _selectedId == t.Id)" Elapsed="@Elapsed(t)" HasDraft="@_draftTables.Contains(t.Id)" OnClick="() => Open(t)" />
                     }
                 </div>
             }

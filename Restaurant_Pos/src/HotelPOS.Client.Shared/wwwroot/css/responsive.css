@@ -96,3 +96,11 @@ html, body { touch-action: manipulation; } /* pinch zoom stays on; double-tap zo
 
 /* ---- Text zoom: bars grow with the text instead of clipping it. ---- */
 .bottomnav a, .bottomnav .tabbtn { min-height: max(56px, 3.5rem); }
+
+/* ---- AND-005 follow-up: pinch zoom. viewport.js sets .vv-zoomed and the visual viewport's scale/offsets; the bars and the
+   sheet overlay are drawn at their normal size inside the visible part of the zoomed page. Unset at scale 1. ---- */
+@media (max-width: 599.98px) {
+  .vv-zoomed .shell > .topbar { position: relative; z-index: 30; transform-origin: 0 0; transform: translate(var(--vv-x, 0px), var(--vv-top, 0px)) scale(calc(1 / var(--vv-s, 1))); }
+  .vv-zoomed .shell.waiter > .bottomnav { position: relative; z-index: 30; transform-origin: 0 100%; transform: translate(var(--vv-x, 0px), var(--vv-bottom, 0px)) scale(calc(1 / var(--vv-s, 1))); }
+}
+.vv-zoomed .overlay { transform-origin: 0 0; transform: translate(var(--vv-x, 0px), var(--vv-top, 0px)) scale(calc(1 / var(--vv-s, 1))); }

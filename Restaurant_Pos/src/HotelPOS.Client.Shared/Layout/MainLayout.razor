@@ -55,7 +55,18 @@
     </header>
 
     <main class="page" id="main">
-        @Body
+        @if (RouteAllowed)
+        {
+            @Body
+        }
+        else
+        {
+            <div class="card route-denied" role="alert" data-testid="route-denied">
+                <h2>Not available for your role</h2>
+                <p class="muted">Your account does not have access to this screen. Ask a manager if you need it.</p>
+                <a class="btn primary" href="@(ShellModes.CanUse(Auth, ShellModes.For(Auth)) ? (ShellModes.For(Auth) == ShellMode.Kitchen ? "kitchen" : "home") : "settings")" data-testid="route-denied-home">Go to my start page</a>
+            </div>
+        }
     </main>
 
     @if (Auth.IsSignedIn && Mode == ShellMode.Waiter)
@@ -92,6 +103,10 @@
                 <NotificationPanel OnClose="() => _more = false" />
             </section>
             <NavLink class="btn block more-link" href="settings" @onclick="() => _more = false"><Icon Name="settings" /> Settings</NavLink>
+            @if (ShellModes.CanSwitchTo(Auth, ShellMode.Kitchen))
+            {
+                <NavLink class="btn block more-link" href="kitchen" data-testid="more-kitchen" @onclick="() => _more = false"><Icon Name="flame" /> Kitchen view</NavLink>
+            }
             @if (Auth.Has(Permissions.MenuManage) || Auth.Has(Permissions.ImportRun))
             {
                 <NavLink class="btn block more-link" href="menu-admin" data-testid="more-menu-admin" @onclick="() => _more = false"><Icon Name="utensils" /> Menu setup</NavLink>
@@ -123,7 +138,21 @@
     private DateTime _now = DateTime.Now;
     private Timer? _clock;
 
-    private ShellMode Mode => ShellModes.For(Auth);
+    // AND-006: the shell follows the screen shown (kitchen routes get the kitchen bar, floor routes the waiter bar); a neutral
+    // page keeps the shell the user came from. A route the user's permissions do not cover shows "not available for your role".
+    private string RelativePath => Navigation.ToBaseRelativePath(Navigation.Uri);
+
+    private ShellMode Mode
+    {
+        get
+        {
+            var mode = ShellModes.ForRoute(Auth, RelativePath, Shell.LastMode);
+            Shell.LastMode = mode;
+            return mode;
+        }
+    }
+
+    private bool RouteAllowed => !Auth.IsSignedIn || ShellModes.MayOpen(Auth, RelativePath);
 
     private string? Current(string path, bool exact = false)
     {

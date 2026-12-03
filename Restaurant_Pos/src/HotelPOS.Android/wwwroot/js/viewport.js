@@ -37,3 +37,26 @@ document.addEventListener('focusin', function (e) {
         try { t.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch { /* ignore */ }
     }, 320);
 });
+
+// AND-005 follow-up: while the staff member has pinch-zoomed, the fixed-height bars and the sheet overlay would scroll off
+// with the magnified page. The visual viewport's scale and position are published as CSS variables (responsive.css counter
+// scales the bars to it) so the top bar, bottom bar and open sheets stay on screen. Not set at scale 1: nothing changes.
+(function () {
+    var vv = window.visualViewport;
+    if (!vv) { return; }
+    var root = document.documentElement;
+    var apply = function () {
+        try {
+            var zoomed = vv.scale > 1.02;
+            root.classList.toggle('vv-zoomed', zoomed);
+            if (zoomed) {
+                root.style.setProperty('--vv-s', String(vv.scale));
+                root.style.setProperty('--vv-x', vv.offsetLeft + 'px');
+                root.style.setProperty('--vv-top', vv.offsetTop + 'px');
+                root.style.setProperty('--vv-bottom', (vv.offsetTop + vv.height - window.innerHeight) + 'px');
+            }
+        } catch { /* ignore */ }
+    };
+    vv.addEventListener('resize', apply);
+    vv.addEventListener('scroll', apply);
+})();

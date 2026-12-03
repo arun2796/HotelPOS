@@ -702,7 +702,9 @@ else
             return;
         }
 
-        var nums = string.Join(",", chairs.OrderBy(c => c.Number).Select(c => c.Number));
+        // Chairs of this table stay plain numbers; a chair of a joined table is "tableId:number" (numbers repeat across the group).
+        var nums = string.Join(",", chairs.OrderBy(c => c.TableId == table.Id ? 0 : 1).ThenBy(c => c.TableId).ThenBy(c => c.Number)
+            .Select(c => c.TableId == table.Id ? c.Number.ToString() : $"{c.TableId}:{c.Number}"));
         Navigation.NavigateTo($"tables/{table.Id}/order?chairs={nums}" + (string.IsNullOrWhiteSpace(_selectedBillLetter) ? string.Empty : $"&bill={Uri.EscapeDataString(_selectedBillLetter)}"));
     }
 
@@ -835,6 +837,12 @@ else
     {
         SetShell("Table", null, BackHref);
         await Realtime.StartAsync();
+        if (_disposed)
+        {
+            // Master-detail replaces this page with a new one while the connection starts: subscribing now would leak a second set of handlers.
+            return;
+        }
+
         foreach (var name in new[] { HubEvents.TableStatusChanged, HubEvents.ChairStatusChanged, HubEvents.TableJoined, HubEvents.TableGroupChanged, HubEvents.ReservationChanged,
                                      HubEvents.OrderUpdated, HubEvents.OrderCancelled, HubEvents.KitchenTicketUpdated, HubEvents.KitchenTicketRecalled, HubEvents.KitchenTicketAmended, HubEvents.KitchenTicketHandedOver,
                                      HubEvents.OrderReady, HubEvents.OrderAccepted, HubEvents.OrderPreparing, HubEvents.OrderServed, HubEvents.BillUpdated, HubEvents.PaymentCompleted })
@@ -843,6 +851,15 @@ else
         }
 
         Realtime.Reconnected += RequestLoad;
+
+        // Phase 17 gap (RT-005): a safety poll while the live connection is down; a connected page never polls.
+        _safetyPoll = new Timer(_ =>
+        {
+            if (!_disposed && !_busy && Realtime.Status != WebConnectionStatus.Connected)
+            {
+                _ = RequestLoad();
+            }
+        }, null, TimeSpan.FromSeconds(15), TimeSpan.FromSeconds(15));
     }
 
     // Phase 17 (RT-004): four events for one kitchen bump make one load, never overlapping, with a trailing run if one arrived mid-load.
@@ -850,6 +867,11 @@ else
 
     private Task RequestLoad()
     {
+        if (_disposed)
+        {
+            return Task.CompletedTask;
+        }
+
         _liveRefresh ??= new RefreshCoordinator(() => InvokeAsync(LoadAsync));
         return _liveRefresh.Request();
     }
@@ -1560,8 +1582,13 @@ else
         }
     }
 
+    private bool _disposed;
+    private Timer? _safetyPoll;
+
     public void Dispose()
     {
+        _disposed = true;
+        _safetyPoll?.Dispose();
         Realtime.Reconnected -= RequestLoad;
         _liveRefresh?.Dispose();
         foreach (var subscription in _subscriptions)
