@@ -77,6 +77,28 @@ public sealed class DayEndSummaryAndOutstandingTests
     }
 
     [Fact]
+    public async Task NoShiftPayments_FromTheSummaryExceptions_AreListedOnePerPayment_WithWhoApprovedThem()
+    {
+        var wizard = await OpenAsync(new DayEndSummaryDto
+        {
+            Bills = 5,
+            NetSales = 2_000m,
+            Exceptions = new[]
+            {
+                new DayEndExceptionRowDto { PaymentId = 11, BillId = 7, BillLabel = "T05", Method = "Cash", Amount = 800m, CashierName = "Priya", ApprovedByName = "Manager Mani", AtUtc = DateTime.UtcNow },
+                new DayEndExceptionRowDto { PaymentId = 12, BillId = 8, BillLabel = "INV-8", Method = "UPI", Amount = -150m, CashierName = "Ravi", ApprovedByName = null, AtUtc = DateTime.UtcNow },
+            },
+        });
+
+        wizard.HasExceptions.Should().BeTrue("a day with no-shift payments has something to look at even without a reconciliation block");
+        wizard.ExceptionLines.Should().HaveCount(2);
+        wizard.ExceptionLines[0].Label.Should().Contain("T05").And.Contain("Cash").And.Contain("Priya").And.Contain("Manager Mani");
+        wizard.ExceptionLines[0].Value.Should().Be(Money.Format(800m));
+        wizard.ExceptionLines[1].Label.Should().Contain("INV-8").And.Contain("UPI").And.Contain("Ravi");
+        wizard.ExceptionLines[1].Value.Should().Be(Money.Format(-150m), "money returned with no shift keeps its sign");
+    }
+
+    [Fact]
     public async Task ACleanDay_HasNoExceptionsAdjustmentsOrZeroLines()
     {
         var wizard = await OpenAsync(new DayEndSummaryDto

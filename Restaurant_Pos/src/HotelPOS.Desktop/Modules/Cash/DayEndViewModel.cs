@@ -233,6 +233,12 @@ public sealed partial class DayEndViewModel : ViewModelBase, INavigationAware, I
                 }
             }
 
+            // One line per no-shift payment the server listed (DayEndSummaryDto.Exceptions): which bill, how it was paid, who took it and who approved.
+            foreach (var p in s.Exceptions)
+            {
+                var approver = string.IsNullOrWhiteSpace(p.ApprovedByName) ? "no approver recorded" : $"approved by {p.ApprovedByName}";
+                lines.Add(new ReportLine($"No shift · {p.BillLabel} · {p.Method} · {p.CashierName} · {approver}", Money.Format(p.Amount)));
+            }
             foreach (var shift in s.Shifts.Where(x => x.Variance is { } v && v != 0m))
             {
                 var v = shift.Variance!.Value;

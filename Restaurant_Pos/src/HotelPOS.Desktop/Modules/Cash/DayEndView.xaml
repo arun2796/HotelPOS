@@ -137,7 +137,7 @@
             <Border Style="{StaticResource Banner.Warning}" Padding="20" Margin="0,0,0,16" Visibility="{Binding HasExceptions, Converter={StaticResource BoolToVisibility}}">
               <StackPanel>
                 <TextBlock Text="Exceptions to look at" Style="{StaticResource Text.Subtitle}" />
-                <TextBlock Text="Money outside its normal shift, and tills that closed with a difference. Nothing here blocks the day; each is in the audit log." Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="0,2,0,8" />
+                <TextBlock Text="Money outside its normal shift (payments taken with no shift are listed one by one), and tills that closed with a difference. Nothing here blocks the day; each is in the audit log." Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="0,2,0,8" />
                 <ItemsControl ItemsSource="{Binding ExceptionLines}" ItemTemplate="{StaticResource Line}" Focusable="False" />
               </StackPanel>
             </Border>
