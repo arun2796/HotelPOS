@@ -1,0 +1,53 @@
+Test run for C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\bin\Debug\net10.0\HotelPOS.Application.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:10.86]     HotelPOS.Application.Tests.Kitchen.KitchenFlowTests.AmendingFoodAlreadyBeingCooked_NeedsAReasonAndAManager_AndIsWrittenOffEvenIfRestockWasAsked [FAIL]
+  Failed HotelPOS.Application.Tests.Kitchen.KitchenFlowTests.AmendingFoodAlreadyBeingCooked_NeedsAReasonAndAManager_AndIsWrittenOffEvenIfRestockWasAsked [904 ms]
+  Error Message:
+   Expected (LedgerAsync(v)) 
+{
+    {
+        Item1 = StockMovementType.OrderReservation {value: 3}, 
+        Item2 = -3
+    }
+} to have an item matching ((Convert(m.Item1, Int32) == 7) AndAlso (m.Item2 == -3)).
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.Contain(Expression`1 predicate, String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Kitchen.KitchenFlowTests.AmendingFoodAlreadyBeingCooked_NeedsAReasonAndAManager_AndIsWrittenOffEvenIfRestockWasAsked() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Kitchen\KitchenFlowTests.cs:line 184
+--- End of stack trace from previous location ---
+[xUnit.net 00:01:15.09]     HotelPOS.Application.Tests.Billing.SettleKitchenTests.PickedHistoryForWaiter_ExcludesSettledHandovers [FAIL]
+  Failed HotelPOS.Application.Tests.Billing.SettleKitchenTests.PickedHistoryForWaiter_ExcludesSettledHandovers [1 s]
+  Error Message:
+   Expected field all.Select(t => (t.Id, t.PickupKind))[0].Item2 to equal PickupKind.WaiterPickup {value: 1} by value, but found PickupKind.ManagerOverride {value: 4}.
+
+With configuration:
+- Use declared types and members
+- Compare enums by value
+- Compare tuples by their properties
+- Compare anonymous types by their properties
+- Compare records by their members
+- Include non-browsable members
+- Include all non-private properties
+- Include all non-private fields
+- Match member by name (or throw)
+- Be strict about the order of items in byte arrays
+- Without automatic conversion.
+
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.CollectingAssertionStrategy.ThrowIfAny(IDictionary`2 context)
+   at FluentAssertions.Execution.AssertionScope.Dispose()
+   at FluentAssertions.Equivalency.EquivalencyValidator.AssertEquality(Comparands comparands, EquivalencyValidationContext context)
+   at FluentAssertions.Equivalency.EquivalencyValidator.AssertEquality(Comparands comparands, EquivalencyValidationContext context)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.BeEquivalentTo[TExpectation](IEnumerable`1 expectation, Func`2 config, String because, Object[] becauseArgs)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.BeEquivalentTo[TExpectation](IEnumerable`1 expectation, String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Billing.SettleKitchenTests.PickedHistoryForWaiter_ExcludesSettledHandovers() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Billing\SettleKitchenTests.cs:line 107
+--- End of stack trace from previous location ---
+
+Failed!  - Failed:     2, Passed:    36, Skipped:     0, Total:    38, Duration: 1 m 8 s - HotelPOS.Application.Tests.dll (net10.0)
