@@ -2,6 +2,7 @@ using System.Net;
 using System.Security.Claims;
 using System.Text;
 using System.Text.RegularExpressions;
+using HotelPOS.Api.Common;
 using HotelPOS.Api.Tests.Support;
 using HotelPOS.Contracts.Security;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -144,14 +145,23 @@ public class AuthorizationMatrixTests : IClassFixture<ApiFactory>
         action.ActionConstraints?.OfType<HttpMethodActionConstraint>().SelectMany(c => c.HttpMethods) ?? new[] { "GET" };
 
     // The fallback policy (authenticated user) applies when there is no [Authorize]; every role is signed in.
+    // Phase 12 (SEC-007): Admin has no bypass, so it is judged by its seeded permission set like every other role; "any:" policies are
+    // satisfied by one of their permissions, and kitchen.operate also opens kitchen.view (PermissionAuthorizationHandler).
     private static IReadOnlySet<string> AllowedRoles(IReadOnlyList<IAuthorizeData> authorizeData) =>
         RoleUsers.Select(r => r.Role)
             .Where(role => authorizeData.All(a =>
                 (string.IsNullOrEmpty(a.Roles) || a.Roles.Split(',').Select(r => r.Trim()).Contains(role))
-                && (string.IsNullOrEmpty(a.Policy)
-                    || (role == Roles.Admin && a.Policy != Permissions.KitchenOperate)
-                    || RolePermissionMap.For(new[] { role }).Contains(a.Policy))))
+                && (string.IsNullOrEmpty(a.Policy) || PolicyAllows(RolePermissionMap.For(new[] { role }), a.Policy))))
             .ToHashSet();
+
+    private static bool PolicyAllows(IReadOnlyList<string> held, string policy)
+    {
+        bool Has(string permission) => held.Contains(permission)
+            || (permission == Permissions.KitchenView && held.Contains(Permissions.KitchenOperate));
+
+        var any = PermissionPolicies.AnyOf.Where(p => p.Name == policy).Select(p => p.Permissions).FirstOrDefault();
+        return any is not null ? any.Any(Has) : Has(policy);
+    }
 
     private static string SampleUrl(string template) =>
         Regex.Replace(template, @"\{(?<name>[^}:?]+)(:(?<type>[^}?]+))?\??\}", m => m.Groups["type"].Value switch

@@ -139,7 +139,8 @@ public class TableBillLetterChairSeatingTests : IClassFixture<ApiFactory>
     {
         var waiter1 = await _factory.CreateAuthenticatedClientAsync("waiter1", ApiFactory.DemoPassword);
         var waiter2 = await _factory.CreateAuthenticatedClientAsync("waiter2", ApiFactory.DemoPassword);
-        var cashier = await _factory.CreateAuthenticatedClientAsync("cashier1", ApiFactory.DemoPassword);
+        // Phase 10: a UPI payment needs the cashier's open shift on a terminal (SHIFT_REQUIRED, BD-29); the helper opens one.
+        var cashier = await _factory.CreateTerminalClientAsync("cashier1", ApiFactory.DemoPassword, "BILLING-01");
         var manager = await _factory.CreateAuthenticatedClientAsync("manager1", ApiFactory.DemoPassword);
 
         var t01 = await FindTableAsync(waiter1, "01");

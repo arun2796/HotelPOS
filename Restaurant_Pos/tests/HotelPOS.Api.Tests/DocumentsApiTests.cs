@@ -54,7 +54,9 @@ public class DocumentsApiTests : IClassFixture<ApiFactory>
         var admin = await _factory.CreateAuthenticatedClientAsync("admin", ApiFactory.AdminPassword);
 
         var list = await (await admin.GetAsync("/api/templates")).ReadEnvelopeAsync<List<DocumentTemplateDto>>();
-        list.Data.Should().HaveCount(3).And.OnlyContain(t => t.IsActive && t.Version == 1);
+        // Phase 8 (PRN): a fourth template type (KotAmendment) is seeded with the invoice, receipt and KOT templates.
+        list.Data.Should().HaveCount(4).And.OnlyContain(t => t.IsActive && t.Version == 1);
+        list.Data!.Select(t => t.DocumentType).Should().Contain(PrintDocumentType.KotAmendment);
 
         var unknownColumn = await admin.PostAsync("/api/templates/invoice", new StringContent(
             """{"name":"Bad","layout":{"columns":["Item","Quantity","Amount","Barcode"]}}""", Encoding.UTF8, "application/json"));
