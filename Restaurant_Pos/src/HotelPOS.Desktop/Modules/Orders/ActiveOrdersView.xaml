@@ -127,7 +127,7 @@
           <DataGridTextColumn Header="ITEMS" Binding="{Binding Order.ItemCount}" Width="64" ElementStyle="{StaticResource Text.GridNumber}" />
           <DataGridTextColumn Header="TOTAL" Binding="{Binding TotalText}" Width="104" ElementStyle="{StaticResource Text.GridNumber}"
                               HeaderStyle="{StaticResource DataGrid.NumberHeader}" />
-          <controls:StatusBadgeColumn Header="STATUS" Binding="{Binding Display}" Width="1.3*" MinWidth="140" />
+          <controls:StatusChipColumn Header="STATUS" Binding="{Binding Display}" Width="1.3*" MinWidth="140" />
           <DataGridTextColumn Header="CREATED" Binding="{Binding CreatedText}" Width="96" />
           <DataGridTextColumn Header="ELAPSED" Binding="{Binding ElapsedText}" Width="112" />
           <DataGridTemplateColumn Header="" Width="80">

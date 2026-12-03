@@ -241,7 +241,7 @@
             <DataGridTextColumn Header="SECTION" Binding="{Binding SectionName}" Width="1*" MinWidth="96" />
             <DataGridTextColumn Header="GUESTS" Binding="{Binding GuestsText}" Width="Auto" MinWidth="72" />
             <DataGridTextColumn Header="ORDERS" Binding="{Binding OrdersText}" Width="Auto" MinWidth="92" />
-            <controls:StatusBadgeColumn Header="STATUS" Binding="{Binding OrderDisplay}" Width="Auto" MinWidth="116" />
+            <controls:StatusChipColumn Header="STATUS" Binding="{Binding OrderDisplay}" Width="Auto" MinWidth="116" />
             <DataGridTextColumn Header="READY ITEMS" Binding="{Binding ReadyText}" Width="Auto" MinWidth="92" />
             <DataGridTextColumn Header="BILL STATUS" Binding="{Binding BillRequestStatus}" Width="Auto" MinWidth="96" />
             <DataGridTextColumn Header="LAST ACTIVITY" Binding="{Binding LastActivityText}" Width="Auto" MinWidth="104" />
@@ -385,7 +385,7 @@
                         <TextBlock Text="{Binding MergeNote}" Style="{StaticResource Text.Caption}" Foreground="{DynamicResource Brush.InfoText}"
                                    Visibility="{Binding HasMergeNote, Converter={StaticResource BoolToVisibility}}" />
                       </StackPanel>
-                      <controls:StatusBadge Grid.Column="2" Display="{Binding StatusDisplay}" HorizontalAlignment="Left" VerticalAlignment="Center" />
+                      <controls:StatusChip Grid.Column="2" Display="{Binding StatusDisplay}" HorizontalAlignment="Left" VerticalAlignment="Center" />
                       <StackPanel Grid.Column="3" VerticalAlignment="Center">
                         <TextBlock Text="{Binding GuestCount, StringFormat='{}{0} guests'}" FontWeight="SemiBold" />
                         <TextBlock Text="{Binding ActiveOrderCount, StringFormat='{}{0} orders'}" Style="{StaticResource Text.Caption}" />
@@ -436,7 +436,7 @@
                               <Grid Margin="0,0,0,6">
                                 <StackPanel Orientation="Horizontal">
                                   <TextBlock Text="{Binding Title}" FontWeight="Bold" Margin="0,0,10,0" VerticalAlignment="Center" />
-                                  <controls:StatusBadge Display="{Binding OrderDisplay}" Margin="0,0,10,0" VerticalAlignment="Center" />
+                                  <controls:StatusChip Display="{Binding OrderDisplay}" Margin="0,0,10,0" VerticalAlignment="Center" />
                                   <TextBlock Style="{StaticResource Text.Caption}" VerticalAlignment="Center">
                                     <Run Text="{Binding GuestText, Mode=OneWay}" />
                                     <Run Text=" · Duration " /><Run Text="{Binding DurationText, Mode=OneWay}" />
@@ -487,7 +487,7 @@
                                       <TextBlock Grid.Column="2" Text="{Binding SeatText}" Style="{StaticResource Text.Caption}" />
                                       <TextBlock Grid.Column="3" Text="{Binding QuantityText, StringFormat='x{0}'}" Typography.NumeralAlignment="Tabular" />
                                       <TextBlock Grid.Column="4" Text="{Binding UnitPriceText}" Style="{StaticResource Text.Caption}" Typography.NumeralAlignment="Tabular" TextAlignment="Right" />
-                                      <controls:StatusBadge Grid.Column="5" Display="{Binding KitchenDisplay}" HorizontalAlignment="Center" />
+                                      <controls:StatusChip Grid.Column="5" Display="{Binding KitchenDisplay}" HorizontalAlignment="Center" />
                                       <TextBlock Grid.Column="6" Text="{Binding LineTotalText}" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" TextAlignment="Right" />
                                     </Grid>
                                   </DataTemplate>
