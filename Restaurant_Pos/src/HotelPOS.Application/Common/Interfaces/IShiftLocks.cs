@@ -8,4 +8,9 @@ public interface IShiftLocks
     Task<bool> LockForUpdateAsync(int shiftId, CancellationToken cancellationToken = default);
 
     Task<int?> LockOpenShiftOfDeviceAsync(Guid deviceId, CancellationToken cancellationToken = default);
+
+    // Every open shift of the terminal with its cashier (at most one is expected; share-locked like the single form).
+    Task<IReadOnlyList<LockedShift>> LockOpenShiftsOfDeviceAsync(Guid deviceId, CancellationToken cancellationToken = default);
 }
+
+public sealed record LockedShift(int Id, int CashierUserId);

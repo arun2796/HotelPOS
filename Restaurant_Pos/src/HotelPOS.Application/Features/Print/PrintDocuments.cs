@@ -281,6 +281,12 @@ internal sealed class PrintDocuments
             : 1;
         var items = bill.Items.OrderBy(i => i.Id).ToList();
 
+        // Seller block and supply type as issued (BIL-007, BIL-006); an older bill without a snapshot reads the live settings.
+        var seller = SellerSnapshots.Read(bill.SellerSnapshotJson);
+        var sellerGstin = seller is not null ? seller.Gstin : PrintSources.Blank(settings.GetValueOrDefault(SettingKeys.Gstin));
+        var interState = HotelPOS.Domain.Gst.GstSupply.IsInterState(
+            seller is not null ? seller.StateCode : Contracts.Gst.Gstin.StateCode(sellerGstin), bill.PlaceOfSupply);
+
         var document = new InvoiceDocument
         {
             BillId = bill.Id,
@@ -288,10 +294,10 @@ internal sealed class PrintDocuments
             InvoiceNumber = bill.InvoiceNumber,
             IssuedAtUtc = bill.FinalizedAt ?? bill.CreatedAt,
             PrintedAtUtc = _clock.UtcNow,
-            RestaurantName = settings.GetValueOrDefault(SettingKeys.RestaurantName) ?? string.Empty,
-            Address = PrintSources.Blank(settings.GetValueOrDefault(SettingKeys.Address)),
-            Phone = PrintSources.Blank(settings.GetValueOrDefault(SettingKeys.Phone)),
-            Gstin = PrintSources.Blank(settings.GetValueOrDefault(SettingKeys.Gstin)),
+            RestaurantName = (seller is not null ? seller.Name : settings.GetValueOrDefault(SettingKeys.RestaurantName)) ?? string.Empty,
+            Address = seller is not null ? PrintSources.Blank(seller.Address) : PrintSources.Blank(settings.GetValueOrDefault(SettingKeys.Address)),
+            Phone = seller is not null ? PrintSources.Blank(seller.Phone) : PrintSources.Blank(settings.GetValueOrDefault(SettingKeys.Phone)),
+            Gstin = sellerGstin,
             CurrencySymbol = settings.GetValueOrDefault(SettingKeys.CurrencySymbol) ?? string.Empty,
             TableCode = bill.TableCode,
             BillLetter = billLetter,
@@ -312,17 +318,18 @@ internal sealed class PrintDocuments
                 PortionName = i.PortionName,
                 PortionQuantity = i.PortionQuantity,
                 PortionUnit = i.PortionUnit,
+                HsnSac = i.HsnSac,
                 LineSubtotal = i.LineSubtotal,
                 TaxRatePercent = i.TaxRatePercent,
                 DiscountAmount = i.DiscountShare,
                 TaxAmount = i.TaxAmount,
             }).ToList(),
             Subtotal = bill.Subtotal,
-            DiscountLabel = bill.DiscountAmount > 0 ? DiscountLabel(bill, discountName) : null,
-            DiscountAmount = bill.DiscountAmount,
+            DiscountLabel = bill.DiscountAmount > 0 ? DiscountLabel(bill, discountName) : bill.ItemDiscountAmount > 0 ? "Item discount" : null,
+            DiscountAmount = bill.DiscountAmount + bill.ItemDiscountAmount,
             TaxableAmount = bill.TaxableAmount,
-            TaxRows = TaxRows(items, bill, template.Layout.GstBreakup, settings.GetValueOrDefault(SettingKeys.TaxSplitDisplay)),
-            TaxRates = TaxRates(items),
+            TaxRows = TaxRows(items, bill, template.Layout.GstBreakup, settings.GetValueOrDefault(SettingKeys.TaxSplitDisplay), interState),
+            TaxRates = interState ? Array.Empty<TaxRateRow>() : TaxRates(items),
             TaxAmount = bill.TaxAmount,
             RoundOff = bill.RoundOff,
             GrandTotal = bill.GrandTotal,
@@ -382,7 +389,7 @@ internal sealed class PrintDocuments
             PaymentId = payment.Id,
             BillId = bill.Id,
             InvoiceNumber = bill.InvoiceNumber,
-            RestaurantName = settings.GetValueOrDefault(SettingKeys.RestaurantName) ?? string.Empty,
+            RestaurantName = (SellerSnapshots.Read(bill.SellerSnapshotJson)?.Name ?? settings.GetValueOrDefault(SettingKeys.RestaurantName)) ?? string.Empty,
             CurrencySymbol = settings.GetValueOrDefault(SettingKeys.CurrencySymbol) ?? string.Empty,
             TableCode = bill.TableCode,
             BillLetter = billLetter,
@@ -580,7 +587,7 @@ internal sealed class PrintDocuments
     private byte[]? Logo(TemplateLayout layout, IReadOnlyDictionary<string, string> settings) =>
         layout.ShowLogo ? _logos.Read(PrintSources.Blank(settings.GetValueOrDefault(SettingKeys.LogoFile))) : null;
 
-    private static IReadOnlyList<TaxRow> TaxRows(IReadOnlyList<BillItem> items, Bill bill, GstBreakupStyle style, string? splitSetting)
+    private static IReadOnlyList<TaxRow> TaxRows(IReadOnlyList<BillItem> items, Bill bill, GstBreakupStyle style, string? splitSetting, bool interState)
     {
         if (style == GstBreakupStyle.SingleLine)
         {
@@ -590,7 +597,7 @@ internal sealed class PrintDocuments
         }
 
         var mode = style is GstBreakupStyle.SplitRows or GstBreakupStyle.RateTable ? "CGST_SGST" : splitSetting;
-        return BillTaxBreakup.For(items, mode)
+        return BillTaxBreakup.For(items, mode, interState)
             .Select(t => new TaxRow { Label = t.Label, RatePercent = t.RatePercent, TaxableAmount = t.TaxableAmount, TaxAmount = t.TaxAmount })
             .ToList();
     }

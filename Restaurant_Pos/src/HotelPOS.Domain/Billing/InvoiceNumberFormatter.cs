@@ -8,10 +8,13 @@ public static class InvoiceNumberFormatter
     public const int MaxPrefixLength = 20;
 
     // The counter restarts per period. The number always carries year and month, so it stays unique whatever the policy.
-    public static string PeriodKey(string? resetPolicy, DateTime localDate) => resetPolicy?.Trim().ToUpperInvariant() switch
+    // yearlyPeriod "FinancialYear" (BD-11, BIL-008) makes Yearly restart in April and key the counter FY2026 for April 2026 to March 2027.
+    public static string PeriodKey(string? resetPolicy, DateTime localDate, string? yearlyPeriod = null) => resetPolicy?.Trim().ToUpperInvariant() switch
     {
         "MONTHLY" => localDate.ToString("yyyyMM", CultureInfo.InvariantCulture),
         "NEVER" => "ALL",
+        _ when string.Equals(yearlyPeriod?.Trim(), "FinancialYear", StringComparison.OrdinalIgnoreCase) =>
+            "FY" + (localDate.Month >= 4 ? localDate.Year : localDate.Year - 1).ToString(CultureInfo.InvariantCulture),
         _ => localDate.ToString("yyyy", CultureInfo.InvariantCulture),
     };
 

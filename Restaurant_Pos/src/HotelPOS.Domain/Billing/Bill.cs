@@ -72,6 +72,15 @@ public sealed class Bill : BaseEntity, IHasRowVersion
     public decimal PaidAmount { get; private set; }
     public decimal RefundedAmount { get; private set; }
 
+    // Seller name, address, GSTIN and state as they were when the invoice was issued (BIL-007, RPT-006); null before Phase 10.
+    public string? SellerSnapshotJson { get; private set; }
+
+    // The grand total of the bill this one was split from, kept for the audit trail (BD-12); null when never split.
+    public decimal? SplitOriginalGrandTotal { get; private set; }
+
+    // Discount given on single lines (BD-13); it is inside each line DiscountShare, not in DiscountAmount.
+    public decimal ItemDiscountAmount => _items.Sum(i => i.ItemDiscountAmount);
+
     // Reserved for a later service-charge feature, so adding it needs no migration.
     public decimal? ServiceChargeAmount { get; private set; }
 
@@ -140,7 +149,12 @@ public sealed class Bill : BaseEntity, IHasRowVersion
     // Moves the chosen lines to a new bill for the same order (a guest or seat group paying on their own). The new bill
     // starts Open with the same customer and discount rules; a fixed-amount discount is shared by subtotal so the parts
     // add up to the original. Only an Open, unpaid bill can be split, and at least one line must stay behind.
-    public Bill SplitOff(IReadOnlyCollection<int> billItemIds, int splitIndex, bool roundOff)
+    public Bill SplitOff(IReadOnlyCollection<int> billItemIds, int splitIndex, bool roundOff) =>
+        SplitOff(billItemIds.Select(id => (id, (int?)null)).ToList(), splitIndex, roundOff);
+
+    // Same, with a quantity per line (BIL-004): 2 of 3 naans move, 1 stays. A line moved whole needs no quantity. The part
+    // keeps the line snapshot (price, tax rate, HSN, portion), so the parts add up to the original before rounding.
+    public Bill SplitOff(IReadOnlyCollection<(int BillItemId, int? Quantity)> lines, int splitIndex, bool roundOff)
     {
         EnsureOpen("split");
         if (PaidAmount > 0)
@@ -148,10 +162,30 @@ public sealed class Bill : BaseEntity, IHasRowVersion
             throw new DomainException("Payments were already taken on this bill. It cannot be split.", ErrorCodes.InvalidStateTransition);
         }
 
-        var moving = _items.Where(i => billItemIds.Contains(i.Id)).ToList();
-        if (moving.Count == 0 || moving.Count != billItemIds.Distinct().Count())
+        var ids = lines.Select(l => l.BillItemId).ToList();
+        var chosen = _items.Where(i => ids.Contains(i.Id)).ToList();
+        if (chosen.Count == 0 || chosen.Count != ids.Distinct().Count() || ids.Count != chosen.Count)
         {
             throw new DomainException("Choose the bill lines to move to the new bill.", ErrorCodes.ValidationError);
+        }
+
+        var partial = new List<(BillItem Line, int Quantity)>();
+        var moving = new List<BillItem>();
+        foreach (var (billItemId, quantity) in lines)
+        {
+            var line = chosen.First(i => i.Id == billItemId);
+            if (quantity is null || quantity == line.Quantity)
+            {
+                moving.Add(line);
+            }
+            else if (quantity is { } q && q > 0 && q < line.Quantity)
+            {
+                partial.Add((line, q));
+            }
+            else
+            {
+                throw new DomainException($"Choose between 1 and {line.Quantity} of {line.DisplayName}.", ErrorCodes.ValidationError);
+            }
         }
 
         if (moving.Count == _items.Count)
@@ -159,8 +193,14 @@ public sealed class Bill : BaseEntity, IHasRowVersion
             throw new DomainException("At least one line must stay on this bill.", ErrorCodes.ValidationError);
         }
 
-        var movedSubtotal = moving.Sum(i => i.LineSubtotal);
-        var keptSubtotal = _items.Where(i => !moving.Contains(i)).Sum(i => i.LineSubtotal);
+        SplitOriginalGrandTotal ??= GrandTotal;
+        var movedSubtotal = moving.Sum(i => i.LineSubtotal) + partial.Sum(p => p.Line.LineSubtotal * p.Quantity / p.Line.Quantity);
+        var keptSubtotal = _items.Sum(i => i.LineSubtotal) - movedSubtotal;
+        foreach (var (line, quantity) in partial)
+        {
+            moving.Add(line.SplitQuantity(quantity));
+        }
+
         var sibling = new Bill
         {
             OrderId = OrderId,
@@ -169,6 +209,8 @@ public sealed class Bill : BaseEntity, IHasRowVersion
             Status = BillStatus.Open,
             PaymentStatus = PaymentStatus.Pending,
             SplitIndex = splitIndex,
+            SplitOriginalGrandTotal = SplitOriginalGrandTotal,
+            SellerSnapshotJson = SellerSnapshotJson,
             CustomerName = CustomerName,
             CustomerPhone = CustomerPhone,
             CustomerGstin = CustomerGstin,
@@ -207,9 +249,9 @@ public sealed class Bill : BaseEntity, IHasRowVersion
     {
         EnsureOpen("discounted");
         Discount.CheckValue(type, value);
-        if (type == Contracts.Enums.DiscountType.FixedAmount && value > Subtotal)
+        if (type == Contracts.Enums.DiscountType.FixedAmount && value > Subtotal - ItemDiscountAmount)
         {
-            throw new DomainException($"A fixed discount of {value:0.00} is more than the bill subtotal of {Subtotal:0.00}.", ErrorCodes.ValidationError);
+            throw new DomainException($"A fixed discount of {value:0.00} is more than the bill subtotal of {Subtotal - ItemDiscountAmount:0.00}.", ErrorCodes.ValidationError);
         }
 
         DiscountId = discountId;
@@ -218,6 +260,30 @@ public sealed class Bill : BaseEntity, IHasRowVersion
         DiscountReason = Clean(reason);
         DiscountApprovedBy = approvedBy;
         Recalculate(roundOff);
+    }
+
+    // A discount on one line (BD-13). Percentage or fixed amount off the line subtotal; value 0 removes it.
+    public void SetItemDiscount(int billItemId, DiscountType type, decimal value, string? reason, bool roundOff)
+    {
+        EnsureOpen("discounted");
+        var line = _items.FirstOrDefault(i => i.Id == billItemId)
+            ?? throw new DomainException("That line is not on this bill.", ErrorCodes.NotFound);
+        Discount.CheckValue(type, value);
+        var amount = type == Contracts.Enums.DiscountType.Percentage
+            ? BillCalculator.Money(line.LineGross * value / 100m)
+            : value;
+        if (amount > line.LineGross)
+        {
+            throw new DomainException($"A discount of {amount:0.00} is more than the line of {line.LineGross:0.00}.", ErrorCodes.ValidationError);
+        }
+
+        line.SetItemDiscount(amount, Clean(reason));
+        Recalculate(roundOff);
+    }
+
+    public void StampSeller(string snapshotJson)
+    {
+        SellerSnapshotJson ??= snapshotJson;
     }
 
     public void ClearDiscount(bool roundOff)
@@ -411,6 +477,40 @@ public sealed class Bill : BaseEntity, IHasRowVersion
         CancelUnpaid(reason, nowUtc);
     }
 
+    // Takes a payment back off an invoice that is not yet paid in full (BIL-002, BD-16): money taken by mistake (wrong
+    // method, wrong amount). A negative row is added, PaidAmount drops, and the invoice can be paid again, reopened or voided.
+    // The original stays in the list as Refunded so reports still see both rows. A settled bill is refunded instead.
+    public Payment ReversePayment(int paymentId, string reason, int userId, Guid? deviceId, Guid idempotencyKey, DateTime nowUtc)
+    {
+        if (Status != BillStatus.Finalized)
+        {
+            throw new DomainException(
+                Status == BillStatus.Settled
+                    ? "The bill is settled. Refund the payment instead."
+                    : $"Bill {BillNumber} is {Status}; only a finalized invoice can have a payment reversed.",
+                ErrorCodes.PaymentNotReversible);
+        }
+
+        var original = _payments.FirstOrDefault(p => p.Id == paymentId && !p.IsRefund)
+            ?? throw new DomainException("That payment does not belong to this bill.", ErrorCodes.NotFound);
+        var remaining = RefundableAmount(original);
+        if (remaining <= 0)
+        {
+            throw new DomainException("That payment was already returned.", ErrorCodes.PaymentNotReversible);
+        }
+
+        var cleanReason = Clean(reason) ?? throw new DomainException("Enter the reason for the reversal.", ErrorCodes.ValidationError);
+        var reversal = Payment.ReversalOf(original, remaining, cleanReason, userId, deviceId, idempotencyKey, nowUtc);
+        _payments.Add(reversal);
+        original.MarkRefunded();
+        PaidAmount -= remaining;
+        PaymentStatus = PaidAmount > 0 ? PaymentStatus.PartiallyPaid : PaymentStatus.Pending;
+        return reversal;
+    }
+
+    // The payment can be reversed with ReversePayment (invoice Finalized, nothing returned of it yet).
+    public bool CanReverse(Payment payment) => Status == BillStatus.Finalized && !payment.IsRefund && RefundableAmount(payment) > 0;
+
     public Payment Refund(int paymentId, decimal amount, string reason, int userId, Guid? deviceId, Guid idempotencyKey, DateTime nowUtc)
     {
         if (Status != BillStatus.Settled)
@@ -535,6 +635,42 @@ public sealed class BillItem
         IsParcel = line.IsParcel;
         PackagingCharge = line.PackagingCharge;
         ModifiersSummary = line.ModifiersSummary;
+        HsnSac = line.HsnSac;
+        ItemDiscountAmount = line.ItemDiscountAmount;
+        ItemDiscountReason = line.ItemDiscountReason;
+    }
+
+    internal void SetItemDiscount(decimal amount, string? reason)
+    {
+        ItemDiscountAmount = amount;
+        ItemDiscountReason = amount > 0 ? reason : null;
+    }
+
+    // Moves `quantity` units to a new line with the same snapshot; this line keeps the rest. A line discount follows the units.
+    internal BillItem SplitQuantity(int quantity)
+    {
+        var moved = new BillItem
+        {
+            OrderItemId = OrderItemId,
+            ItemName = ItemName,
+            Quantity = quantity,
+            UnitPrice = UnitPrice,
+            ModifiersAmount = ModifiersAmount,
+            TaxRatePercent = TaxRatePercent,
+            SeatCode = SeatCode,
+            PortionName = PortionName,
+            PortionQuantity = PortionQuantity,
+            PortionUnit = PortionUnit,
+            IsParcel = IsParcel,
+            PackagingCharge = PackagingCharge,
+            ModifiersSummary = ModifiersSummary,
+            HsnSac = HsnSac,
+            ItemDiscountReason = ItemDiscountReason,
+            ItemDiscountAmount = BillCalculator.Money(ItemDiscountAmount * quantity / Quantity),
+        };
+        ItemDiscountAmount -= moved.ItemDiscountAmount;
+        Quantity -= quantity;
+        return moved;
     }
 
     public int Id { get; private set; }
@@ -547,6 +683,16 @@ public sealed class BillItem
     public bool IsParcel { get; private set; }
     public decimal PackagingCharge { get; private set; }
     public string? ModifiersSummary { get; private set; }
+
+    // HSN/SAC of the menu item when the bill was requested (BIL-007, RPT-006); null on older bills.
+    public string? HsnSac { get; private set; }
+
+    // Discount on this line alone, taken before the bill discount (BD-13, BIL-005).
+    public decimal ItemDiscountAmount { get; private set; }
+    public string? ItemDiscountReason { get; private set; }
+
+    // Price of the line before any discount; the base a line discount is taken from.
+    public decimal LineGross => BillCalculator.Money((UnitPrice + ModifiersAmount) * Quantity);
 
     public string DisplayName => HotelPOS.Contracts.Menu.ItemDisplayName.Compose(ItemName, PortionName);
 
@@ -580,7 +726,10 @@ public sealed class BillItem
         PortionUnit,
         IsParcel,
         PackagingCharge,
-        ModifiersSummary);
+        ModifiersSummary,
+        HsnSac,
+        ItemDiscountAmount,
+        ItemDiscountReason);
 
     internal void Apply(BillLineResult result)
     {
@@ -655,6 +804,17 @@ public sealed class Payment : BaseEntity
         }
 
         CashShiftId = cashShiftId;
+    }
+
+    // Phase 10 (BIL-002): a reversal of a payment on an invoice not yet paid in full. Counts as money returned in reports
+    // (a negative payment row) but never as a refund of a sale.
+    public bool IsReversal { get; private set; }
+
+    internal static Payment ReversalOf(Payment original, decimal amount, string reason, int userId, Guid? deviceId, Guid idempotencyKey, DateTime nowUtc)
+    {
+        var reversal = RefundOf(original, amount, reason, userId, deviceId, idempotencyKey, nowUtc);
+        reversal.IsReversal = true;
+        return reversal;
     }
 
     internal static Payment RefundOf(Payment original, decimal amount, string reason, int userId, Guid? deviceId, Guid idempotencyKey, DateTime nowUtc) =>

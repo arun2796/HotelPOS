@@ -129,6 +129,21 @@ public sealed class BillingController : ApiControllerBase
     public async Task<IActionResult> Combine(CombineBillsRequest request, CancellationToken cancellationToken) =>
         FromResult(await Sender.Send(new CombineBillsCommand(request), cancellationToken), message: "Bills combined.");
 
+    // Phase 10 (BIL-002): takes a mistaken payment back off a finalized invoice. The caller needs a manager approval unless they are one.
+    [Authorize(Policy = Permissions.BillingOperate)]
+    [HttpPost("{id:int}/payments/reverse")]
+    [Idempotent]
+    [ProducesResponseType<ApiResponse<BillDetailDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> ReversePayment(int id, ReversePaymentRequest request, CancellationToken cancellationToken) =>
+        FromResult(await Sender.Send(new ReversePaymentCommand(id, request, IdempotencyKey), cancellationToken), message: "Payment reversed.");
+
+    // Phase 10 (BIL-005): a discount on one line of an open bill.
+    [Authorize(Policy = Permissions.BillingOperate)]
+    [HttpPut("{id:int}/items/discount")]
+    [ProducesResponseType<ApiResponse<BillDetailDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> SetItemDiscount(int id, SetItemDiscountRequest request, CancellationToken cancellationToken) =>
+        FromResult(await Sender.Send(new SetItemDiscountCommand(id, request), cancellationToken), message: "Line discount saved.");
+
     private Guid IdempotencyKey => Guid.Parse(Request.Headers[PosHeaders.IdempotencyKey].ToString());
 }
 

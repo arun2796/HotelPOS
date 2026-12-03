@@ -9,6 +9,7 @@ namespace HotelPOS.Infrastructure.Persistence;
 public sealed class ReportQueries : IReportQueries
 {
     private const int BillSettled = 3;
+    private const int VoidedPayment = 3;
     private const int OrderCancelled = 11;
 
     private readonly AppDbContext _db;
@@ -21,8 +22,12 @@ public sealed class ReportQueries : IReportQueries
     public async Task<DashboardFigures> DashboardAsync(ReportWindow today, CancellationToken cancellationToken) =>
         (await _db.Database.SqlQuery<DashboardFigures>($"""
             SELECT
-              (SELECT COALESCE(SUM("GrandTotal" - "RefundedAmount"), 0) FROM "Bills"
-                 WHERE "Status" = {BillSettled} AND "SettledAt" >= {today.FromUtc} AND "SettledAt" < {today.ToUtc}) AS "TodaySales",
+              -- Refunds count on the day they were paid back (SHF-005); reversals of a mistaken payment are not refunds of a sale.
+              ((SELECT COALESCE(SUM("GrandTotal"), 0) FROM "Bills"
+                 WHERE "Status" = {BillSettled} AND "SettledAt" >= {today.FromUtc} AND "SettledAt" < {today.ToUtc})
+               + (SELECT COALESCE(SUM("Amount"), 0) FROM "Payments"
+                 WHERE "RefundOfPaymentId" IS NOT NULL AND NOT "IsReversal" AND "Status" <> {VoidedPayment}
+                   AND "PaidAt" >= {today.FromUtc} AND "PaidAt" < {today.ToUtc})) AS "TodaySales",
               (SELECT COUNT(*) FROM "Bills"
                  WHERE "Status" = {BillSettled} AND "SettledAt" >= {today.FromUtc} AND "SettledAt" < {today.ToUtc})::int AS "BillsToday",
               (SELECT COUNT(*) FROM "Orders" WHERE "SubmittedAt" >= {today.FromUtc} AND "SubmittedAt" < {today.ToUtc})::int AS "OrdersToday",
@@ -87,38 +92,63 @@ public sealed class ReportQueries : IReportQueries
 
     public async Task<IReadOnlyList<DailySalesRowDto>> DailySalesAsync(ReportWindow window, CancellationToken cancellationToken) =>
         await _db.Database.SqlQuery<DailySalesRowDto>($"""
-            SELECT ((b."SettledAt" + make_interval(mins => {window.ShiftMinutes})) AT TIME ZONE 'UTC')::date AS "Day",
-                   COUNT(*)::int AS "Bills",
-                   COALESCE(SUM(CASE WHEN b."SplitIndex" = 0 THEN o."GuestCount" ELSE 0 END), 0)::int AS "Covers",
-                   COALESCE(SUM(b."Subtotal"), 0) AS "Subtotal",
-                   COALESCE(SUM(b."DiscountAmount"), 0) AS "Discounts",
-                   COALESCE(SUM(b."TaxAmount"), 0) AS "Tax",
-                   COALESCE(SUM(b."GrandTotal"), 0) AS "GrossSales",
-                   COALESCE(SUM(b."RefundedAmount"), 0) AS "Refunds",
-                   COALESCE(SUM(b."GrandTotal" - b."RefundedAmount"), 0) AS "NetSales"
-            FROM "Bills" b
-            JOIN "Orders" o ON o."Id" = b."OrderId"
-            WHERE b."Status" = {BillSettled} AND b."SettledAt" >= {window.FromUtc} AND b."SettledAt" < {window.ToUtc}
-            GROUP BY 1
+            WITH s AS (
+              SELECT ((b."SettledAt" + make_interval(mins => {window.ShiftMinutes})) AT TIME ZONE 'UTC')::date AS k,
+                     COUNT(*)::int AS bills,
+                     COALESCE(SUM(CASE WHEN b."SplitIndex" = 0 THEN o."GuestCount" ELSE 0 END), 0)::int AS covers,
+                     COALESCE(SUM(b."Subtotal"), 0) AS subtotal,
+                     COALESCE(SUM(b."DiscountAmount"), 0) AS discounts,
+                     COALESCE(SUM(b."TaxAmount"), 0) AS tax,
+                     COALESCE(SUM(b."GrandTotal"), 0) AS gross
+              FROM "Bills" b
+              JOIN "Orders" o ON o."Id" = b."OrderId"
+              WHERE b."Status" = {BillSettled} AND b."SettledAt" >= {window.FromUtc} AND b."SettledAt" < {window.ToUtc}
+              GROUP BY 1),
+            r AS (
+              -- A refund belongs to the day it was paid back, not to the day of the sale (SHF-005, BD-08); reversals are not refunds of a sale.
+              SELECT ((p."PaidAt" + make_interval(mins => {window.ShiftMinutes})) AT TIME ZONE 'UTC')::date AS k,
+                     COALESCE(-SUM(p."Amount"), 0) AS refunds
+              FROM "Payments" p
+              WHERE p."RefundOfPaymentId" IS NOT NULL AND NOT p."IsReversal" AND p."Status" <> {VoidedPayment}
+                AND p."PaidAt" >= {window.FromUtc} AND p."PaidAt" < {window.ToUtc}
+              GROUP BY 1)
+            SELECT COALESCE(s.k, r.k) AS "Day",
+                   COALESCE(s.bills, 0) AS "Bills", COALESCE(s.covers, 0) AS "Covers",
+                   COALESCE(s.subtotal, 0) AS "Subtotal", COALESCE(s.discounts, 0) AS "Discounts", COALESCE(s.tax, 0) AS "Tax",
+                   COALESCE(s.gross, 0) AS "GrossSales", COALESCE(r.refunds, 0) AS "Refunds",
+                   COALESCE(s.gross, 0) - COALESCE(r.refunds, 0) AS "NetSales"
+            FROM s FULL OUTER JOIN r ON r.k = s.k
             ORDER BY 1
             """).ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<HourlySalesRowDto>> HourlySalesAsync(ReportWindow window, CancellationToken cancellationToken)
     {
         var rows = await _db.Database.SqlQuery<HourlySalesRowDto>($"""
-            SELECT to_char((b."SettledAt" + make_interval(mins => {window.ShiftMinutes})) AT TIME ZONE 'UTC', 'HH24:00') AS "Hour",
-                   COUNT(*)::int AS "Bills",
-                   COALESCE(SUM(CASE WHEN b."SplitIndex" = 0 THEN o."GuestCount" ELSE 0 END), 0)::int AS "Covers",
-                   COALESCE(SUM(b."Subtotal"), 0) AS "Subtotal",
-                   COALESCE(SUM(b."DiscountAmount"), 0) AS "Discounts",
-                   COALESCE(SUM(b."TaxAmount"), 0) AS "Tax",
-                   COALESCE(SUM(b."GrandTotal"), 0) AS "GrossSales",
-                   COALESCE(SUM(b."RefundedAmount"), 0) AS "Refunds",
-                   COALESCE(SUM(b."GrandTotal" - b."RefundedAmount"), 0) AS "NetSales"
-            FROM "Bills" b
-            JOIN "Orders" o ON o."Id" = b."OrderId"
-            WHERE b."Status" = {BillSettled} AND b."SettledAt" >= {window.FromUtc} AND b."SettledAt" < {window.ToUtc}
-            GROUP BY 1
+            WITH s AS (
+              SELECT to_char((b."SettledAt" + make_interval(mins => {window.ShiftMinutes})) AT TIME ZONE 'UTC', 'HH24:00') AS k,
+                     COUNT(*)::int AS bills,
+                     COALESCE(SUM(CASE WHEN b."SplitIndex" = 0 THEN o."GuestCount" ELSE 0 END), 0)::int AS covers,
+                     COALESCE(SUM(b."Subtotal"), 0) AS subtotal,
+                     COALESCE(SUM(b."DiscountAmount"), 0) AS discounts,
+                     COALESCE(SUM(b."TaxAmount"), 0) AS tax,
+                     COALESCE(SUM(b."GrandTotal"), 0) AS gross
+              FROM "Bills" b
+              JOIN "Orders" o ON o."Id" = b."OrderId"
+              WHERE b."Status" = {BillSettled} AND b."SettledAt" >= {window.FromUtc} AND b."SettledAt" < {window.ToUtc}
+              GROUP BY 1),
+            r AS (
+              SELECT to_char((p."PaidAt" + make_interval(mins => {window.ShiftMinutes})) AT TIME ZONE 'UTC', 'HH24:00') AS k,
+                     COALESCE(-SUM(p."Amount"), 0) AS refunds
+              FROM "Payments" p
+              WHERE p."RefundOfPaymentId" IS NOT NULL AND NOT p."IsReversal" AND p."Status" <> {VoidedPayment}
+                AND p."PaidAt" >= {window.FromUtc} AND p."PaidAt" < {window.ToUtc}
+              GROUP BY 1)
+            SELECT COALESCE(s.k, r.k) AS "Hour",
+                   COALESCE(s.bills, 0) AS "Bills", COALESCE(s.covers, 0) AS "Covers",
+                   COALESCE(s.subtotal, 0) AS "Subtotal", COALESCE(s.discounts, 0) AS "Discounts", COALESCE(s.tax, 0) AS "Tax",
+                   COALESCE(s.gross, 0) AS "GrossSales", COALESCE(r.refunds, 0) AS "Refunds",
+                   COALESCE(s.gross, 0) - COALESCE(r.refunds, 0) AS "NetSales"
+            FROM s FULL OUTER JOIN r ON r.k = s.k
             ORDER BY 1
             """).ToListAsync(cancellationToken);
 
@@ -153,18 +183,30 @@ public sealed class ReportQueries : IReportQueries
 
     public async Task<IReadOnlyList<MonthlySalesRowDto>> MonthlySalesAsync(ReportWindow window, CancellationToken cancellationToken) =>
         await _db.Database.SqlQuery<MonthlySalesRowDto>($"""
-            SELECT to_char((b."SettledAt" + make_interval(mins => {window.ShiftMinutes})) AT TIME ZONE 'UTC', 'YYYY-MM') AS "Month",
-                   COUNT(*)::int AS "Bills",
-                   COALESCE(SUM(CASE WHEN b."SplitIndex" = 0 THEN o."GuestCount" ELSE 0 END), 0)::int AS "Covers",
-                   COALESCE(SUM(b."DiscountAmount"), 0) AS "Discounts",
-                   COALESCE(SUM(b."TaxAmount"), 0) AS "Tax",
-                   COALESCE(SUM(b."GrandTotal"), 0) AS "GrossSales",
-                   COALESCE(SUM(b."RefundedAmount"), 0) AS "Refunds",
-                   COALESCE(SUM(b."GrandTotal" - b."RefundedAmount"), 0) AS "NetSales"
-            FROM "Bills" b
-            JOIN "Orders" o ON o."Id" = b."OrderId"
-            WHERE b."Status" = {BillSettled} AND b."SettledAt" >= {window.FromUtc} AND b."SettledAt" < {window.ToUtc}
-            GROUP BY 1
+            WITH s AS (
+              SELECT to_char((b."SettledAt" + make_interval(mins => {window.ShiftMinutes})) AT TIME ZONE 'UTC', 'YYYY-MM') AS k,
+                     COUNT(*)::int AS bills,
+                     COALESCE(SUM(CASE WHEN b."SplitIndex" = 0 THEN o."GuestCount" ELSE 0 END), 0)::int AS covers,
+                     COALESCE(SUM(b."DiscountAmount"), 0) AS discounts,
+                     COALESCE(SUM(b."TaxAmount"), 0) AS tax,
+                     COALESCE(SUM(b."GrandTotal"), 0) AS gross
+              FROM "Bills" b
+              JOIN "Orders" o ON o."Id" = b."OrderId"
+              WHERE b."Status" = {BillSettled} AND b."SettledAt" >= {window.FromUtc} AND b."SettledAt" < {window.ToUtc}
+              GROUP BY 1),
+            r AS (
+              SELECT to_char((p."PaidAt" + make_interval(mins => {window.ShiftMinutes})) AT TIME ZONE 'UTC', 'YYYY-MM') AS k,
+                     COALESCE(-SUM(p."Amount"), 0) AS refunds
+              FROM "Payments" p
+              WHERE p."RefundOfPaymentId" IS NOT NULL AND NOT p."IsReversal" AND p."Status" <> {VoidedPayment}
+                AND p."PaidAt" >= {window.FromUtc} AND p."PaidAt" < {window.ToUtc}
+              GROUP BY 1)
+            SELECT COALESCE(s.k, r.k) AS "Month",
+                   COALESCE(s.bills, 0) AS "Bills", COALESCE(s.covers, 0) AS "Covers",
+                   COALESCE(s.discounts, 0) AS "Discounts", COALESCE(s.tax, 0) AS "Tax",
+                   COALESCE(s.gross, 0) AS "GrossSales", COALESCE(r.refunds, 0) AS "Refunds",
+                   COALESCE(s.gross, 0) - COALESCE(r.refunds, 0) AS "NetSales"
+            FROM s FULL OUTER JOIN r ON r.k = s.k
             ORDER BY 1
             """).ToListAsync(cancellationToken);
 

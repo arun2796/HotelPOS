@@ -67,6 +67,9 @@ public interface IAppDbContext
     DbSet<CashShift> CashShifts { get; }
     DbSet<CashShiftCount> CashShiftCounts { get; }
     DbSet<CashMovement> CashMovements { get; }
+    DbSet<CashShiftRevision> CashShiftRevisions { get; }
+    DbSet<CashAdjustment> CashAdjustments { get; }
+    DbSet<CashShiftMethodCount> CashShiftMethodCounts { get; }
     DbSet<NonTillCollection> NonTillCollections { get; }
     DbSet<BusinessDayClose> BusinessDayCloses { get; }
     DbSet<PeriodClose> PeriodCloses { get; }

@@ -45,6 +45,7 @@ internal sealed class CreatePaymentMethodHandler : ICommandHandler<CreatePayment
         try
         {
             method = new PaymentMethod(request.Name, request.Code, request.RequiresReference, request.SortOrder);
+            method.SetVerification(request.Verification ?? Contracts.Enums.PaymentVerification.Manual);
         }
         catch (DomainException ex)
         {

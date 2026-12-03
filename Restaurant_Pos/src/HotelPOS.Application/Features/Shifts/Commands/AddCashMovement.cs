@@ -13,6 +13,7 @@ using HotelPOS.Contracts.Realtime;
 using HotelPOS.Contracts.Security;
 using HotelPOS.Domain.Cash;
 using HotelPOS.Domain.Common;
+using Microsoft.EntityFrameworkCore;
 
 namespace HotelPOS.Application.Features.Shifts.Commands;
 
@@ -78,6 +79,13 @@ internal sealed class AddCashMovementHandler : ICommandHandler<AddCashMovementCo
         if (!shift.IsOpen)
         {
             return AppErrors.InvalidState($"This shift is {shift.Status}; cash movements go on an open shift.");
+        }
+
+        // Pay-ins and pay-outs are the accountability of the cashier whose drawer it is (BD-06, SHF-002).
+        if (shift.CashierUserId != _shifts.UserId && !_shifts.IsManager && !await _db.BoolSettingAsync(SettingKeys.CashSharedDrawer, false, cancellationToken))
+        {
+            var owner = await _db.Users.AsNoTracking().Where(u => u.Id == shift.CashierUserId).Select(u => u.DisplayName).FirstOrDefaultAsync(cancellationToken);
+            return AppErrors.ShiftBelongsToOtherCashier(owner ?? "another cashier");
         }
 
         int? approvedBy = null;
