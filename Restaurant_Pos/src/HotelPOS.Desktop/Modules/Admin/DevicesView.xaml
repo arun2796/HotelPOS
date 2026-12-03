@@ -32,7 +32,7 @@
       <DataGrid ItemsSource="{Binding Devices}" SelectedItem="{Binding SelectedDevice}" HorizontalScrollBarVisibility="Auto">
         <DataGrid.Columns>
           <!-- Online status -->
-          <DataGridTemplateColumn Header="LIVE" Width="100" MinWidth="100">
+          <DataGridTemplateColumn Header="LIVE" Width="120" MinWidth="120">
             <DataGridTemplateColumn.CellTemplate>
               <DataTemplate>
                 <!-- Phase 13 gap: the live pill is a StatusChip from the one presentation map (Connected / Offline). -->
@@ -68,8 +68,8 @@
           <DataGridTextColumn Header="NAME" Binding="{Binding Name}" Width="1.5*" MinWidth="130" />
           <DataGridTextColumn Header="TYPE" Binding="{Binding Type}" Width="1*" MinWidth="90" />
           <DataGridTextColumn Header="STATION" Binding="{Binding StationName, TargetNullValue='—'}" Width="1.2*" MinWidth="100" />
-          <DataGridTextColumn Header="MACHINE" Binding="{Binding MachineName}" Width="1.2*" MinWidth="100" />
-          <DataGridTextColumn Header="VERSION" Binding="{Binding AppVersion}" Width="0.8*" MinWidth="70" />
+          <DataGridTextColumn Header="MACHINE" Binding="{Binding MachineName}" Width="1.2*" MinWidth="130" />
+          <DataGridTextColumn Header="VERSION" Binding="{Binding AppVersion}" Width="0.8*" MinWidth="86" />
           <DataGridTemplateColumn Header="STATUS" Width="0.9*" MinWidth="112">
             <DataGridTemplateColumn.CellTemplate>
               <DataTemplate>
@@ -92,7 +92,7 @@
               </DataTemplate>
             </DataGridTemplateColumn.CellTemplate>
           </DataGridTemplateColumn>
-          <DataGridTemplateColumn Header="ENROLMENT" Width="0.9*" MinWidth="112" SortMemberPath="HasSecret">
+          <DataGridTemplateColumn Header="ENROLMENT" Width="0.9*" MinWidth="132" SortMemberPath="HasSecret">
             <DataGridTemplateColumn.CellTemplate>
               <DataTemplate>
                 <controls:StatusBadge ToolTip="A terminal with a secret proves who it is at every sign-in (Phase 12). Not enrolled: it enrols at its next sign-in.">
@@ -114,7 +114,7 @@
               </DataTemplate>
             </DataGridTemplateColumn.CellTemplate>
           </DataGridTemplateColumn>
-          <DataGridTextColumn Header="LAST SEEN" Binding="{Binding LastSeenAtUtc, Converter={StaticResource UtcToLocal}}" Width="1.3*" MinWidth="130" />
+          <DataGridTextColumn Header="LAST SEEN" Binding="{Binding LastSeenAtUtc, Converter={StaticResource UtcToLocal}}" Width="1.3*" MinWidth="150" />
         </DataGrid.Columns>
       </DataGrid>
     </controls:DataPage>

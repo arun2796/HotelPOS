@@ -1250,6 +1250,17 @@
         </ControlTemplate>
       </Setter.Value>
     </Setter>
+    <!-- Phase 20: the tile text takes its colour from the Button (the content's logical parent is the Button, not the surface Border), so the
+         tone text colours are repeated here; before, the labels were system black on the dark theme's dark tile fills. -->
+    <Setter Property="Foreground" Value="{DynamicResource Brush.SuccessText}" />
+    <Style.Triggers>
+      <DataTrigger Binding="{Binding Status}" Value="Occupied"><Setter Property="Foreground" Value="{DynamicResource Brush.InfoText}" /></DataTrigger>
+      <DataTrigger Binding="{Binding Status}" Value="Ordering"><Setter Property="Foreground" Value="{DynamicResource Brush.InfoText}" /></DataTrigger>
+      <DataTrigger Binding="{Binding Status}" Value="Preparing"><Setter Property="Foreground" Value="{DynamicResource Brush.WarningText}" /></DataTrigger>
+      <DataTrigger Binding="{Binding Status}" Value="Ready"><Setter Property="Foreground" Value="{DynamicResource Brush.PrimaryText}" /></DataTrigger>
+      <DataTrigger Binding="{Binding Status}" Value="Billing"><Setter Property="Foreground" Value="{DynamicResource Brush.BillingFluorText}" /></DataTrigger>
+      <DataTrigger Binding="{Binding Status}" Value="OutOfService"><Setter Property="Foreground" Value="{DynamicResource Brush.NeutralText}" /></DataTrigger>
+    </Style.Triggers>
   </Style>
 
   <!-- Status of a table as a badge (table details header): soft tone fill and tone text, Ready solid. -->

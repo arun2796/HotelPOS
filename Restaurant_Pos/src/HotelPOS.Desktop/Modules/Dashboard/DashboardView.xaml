@@ -404,7 +404,7 @@
                 <DataGridTextColumn Header="TABLE" Binding="{Binding Order.TableCode}" Width="72" />
                 <DataGridTextColumn Header="WAITER" Binding="{Binding Order.WaiterName}" Width="1*" MinWidth="70" ElementStyle="{StaticResource Text.GridTrim}" />
                 <DataGridTextColumn Header="ITEMS" Binding="{Binding Order.ItemCount}" Width="68" ElementStyle="{StaticResource Text.GridNumber}" />
-                <DataGridTextColumn Header="TOTAL" Binding="{Binding TotalText}" Width="84" ElementStyle="{StaticResource Text.GridNumber}" HeaderStyle="{StaticResource DataGrid.NumberHeader}" />
+                <DataGridTextColumn Header="TOTAL" Binding="{Binding TotalText}" Width="100" ElementStyle="{StaticResource Text.GridNumber}" HeaderStyle="{StaticResource DataGrid.NumberHeader}" />
                 <controls:StatusChipColumn Header="STATUS" Binding="{Binding Display}" Width="1.4*" MinWidth="104" />
                 <DataGridTextColumn Header="ELAPSED" Binding="{Binding ElapsedText}" Width="84" />
                 <DataGridTemplateColumn Header="" Width="72">
