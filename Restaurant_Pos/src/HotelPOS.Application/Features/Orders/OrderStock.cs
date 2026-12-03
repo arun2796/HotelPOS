@@ -1,3 +1,4 @@
+using HotelPOS.Application.Features.Menu;
 using HotelPOS.Application.Common.Cqrs;
 using HotelPOS.Application.Common.Interfaces;
 using HotelPOS.Application.Common.Results;
@@ -28,6 +29,9 @@ internal sealed class OrderStock
 
     // Ledger rows written before their order exists (a new order has no id yet): LinkPending ties them to it.
     private readonly List<StockMovement> _unlinked = new();
+
+    // Dishes whose count changed in this command: their new state is sent as the live StockChanged event.
+    private readonly HashSet<int> _touched = new();
 
     public OrderStock(IAppDbContext db, IMenuVersionStore versions, IRealtimeNotifier realtime, IClock clock, IAfterCommit afterCommit)
     {
@@ -80,6 +84,7 @@ internal sealed class OrderStock
             if (taken is not null)
             {
                 changed = true;
+                _touched.Add(id);
                 Record(id, StockMovementType.OrderReservation, taken.Previous, taken.Remaining - taken.Previous, taken.Remaining, orderId, null);
                 continue;
             }
@@ -141,6 +146,7 @@ internal sealed class OrderStock
                     .SetProperty(m => m.IsAvailable, m => !m.ManuallyUnavailable)
                     .SetProperty(m => m.StockRemaining, m => m.StockRemaining + quantity), cancellationToken);
             changed |= rows > 0;
+            if (rows > 0) { _touched.Add(id); }
             if (rows > 0)
             {
                 var after = await _db.MenuItems.AsNoTracking().Where(m => m.Id == id).Select(m => m.StockRemaining ?? 0).FirstAsync(cancellationToken);
@@ -191,6 +197,7 @@ internal sealed class OrderStock
             if (rows > 0)
             {
                 changed = true;
+                _touched.Add(id);
                 var after = await _db.MenuItems.AsNoTracking().Where(m => m.Id == id).Select(m => m.StockRemaining ?? 0).FirstAsync(cancellationToken);
                 Record(id, StockMovementType.OrderRelease, after - quantity, quantity, after, orderId, $"Returned to stock: {reason}");
             }
@@ -278,6 +285,12 @@ internal sealed class OrderStock
     public async Task PublishMenuChangeAsync(CancellationToken cancellationToken)
     {
         var version = await _versions.BumpAsync(cancellationToken);
+        if (_touched.Count > 0)
+        {
+            StockEvents.Enqueue(_afterCommit, _realtime, _clock, version, await StockEvents.ReadAsync(_db, _touched.ToList(), cancellationToken));
+            _touched.Clear();
+        }
+
         _afterCommit.Enqueue(() => _realtime.PublishAsync(HubEvents.MenuChanged, new MenuChangedEvent
         {
             OccurredAtUtc = _clock.UtcNow,

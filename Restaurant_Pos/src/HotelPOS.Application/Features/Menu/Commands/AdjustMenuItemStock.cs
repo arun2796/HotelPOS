@@ -81,7 +81,7 @@ internal sealed class AdjustMenuItemStockHandler : ICommandHandler<AdjustMenuIte
         _db.StockMovements.Add(new StockMovement(id, request.Kind, after - delta, delta, after, null, request.Reason));
         _audit.Add(AuditActions.MenuItemStockAdjusted, nameof(MenuItem), id.ToString(CultureInfo.InvariantCulture),
             new { Remaining = after - delta }, new { Remaining = after, request.Kind, request.Reason });
-        await _changes.SaveAsync(cancellationToken);
+        await _changes.SaveAsync(cancellationToken, new[] { id });
         return await _items.GetAsync(id, cancellationToken);
     }
 }

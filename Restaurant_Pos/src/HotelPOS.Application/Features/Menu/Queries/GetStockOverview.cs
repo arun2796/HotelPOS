@@ -42,6 +42,7 @@ internal sealed class GetStockOverviewHandler : IQueryHandler<GetStockOverviewQu
                 i.StockOpening,
                 i.StockRemaining,
                 i.IsAvailable,
+                i.ManuallyUnavailable,
                 i.ReorderLevel,
             })
             .ToListAsync(cancellationToken);
@@ -95,6 +96,7 @@ internal sealed class GetStockOverviewHandler : IQueryHandler<GetStockOverviewQu
                 Available = i.StockRemaining ?? 0,
                 ReorderLevel = i.ReorderLevel,
                 Status = StockStatusRules.For(i.StockMode, i.StockRemaining, i.IsAvailable, i.ReorderLevel),
+                ManuallyUnavailable = i.ManuallyUnavailable,
                 LastUpdatedUtc = movement?.CreatedAt,
                 UpdatedBy = movement?.CreatedBy is { } uid && users.TryGetValue(uid, out var name) ? name : null,
             };

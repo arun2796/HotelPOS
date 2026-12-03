@@ -9,6 +9,9 @@ public static class HubEvents
 {
     public const string TableStatusChanged = "TableStatusChanged";
     public const string MenuChanged = "MenuChanged";
+
+    // Phase 11: the live stock of the dishes whose count or switch just changed (sent just before MenuChanged for the same menu version).
+    public const string StockChanged = "StockChanged";
     public const string OrderCreated = "OrderCreated";
     public const string OrderUpdated = "OrderUpdated";
     public const string OrderCancelled = "OrderCancelled";

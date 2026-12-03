@@ -91,7 +91,7 @@ internal sealed class SetMenuItemStockHandler : ICommandHandler<SetMenuItemStock
             new { item.StockMode, item.StockOpening, item.StockRemaining, item.IsAvailable });
         try
         {
-            await _changes.SaveAsync(cancellationToken);
+            await _changes.SaveAsync(cancellationToken, new[] { item.Id });
         }
         catch (DbUpdateConcurrencyException)
         {

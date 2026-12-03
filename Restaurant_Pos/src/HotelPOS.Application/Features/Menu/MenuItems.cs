@@ -32,11 +32,12 @@ internal sealed class MenuItems
         return item is null ? AppErrors.NotFound("Menu item", id) : MenuMapping.ToDto(item);
     }
 
-    public async Task<Result<MenuItemDto>> SaveAsync(int id, CancellationToken cancellationToken)
+    // stockChanged: the write changed this dish's count or sold-out switch (also sent as the live StockChanged event).
+    public async Task<Result<MenuItemDto>> SaveAsync(int id, CancellationToken cancellationToken, bool stockChanged = false)
     {
         try
         {
-            await _changes.SaveAsync(cancellationToken);
+            await _changes.SaveAsync(cancellationToken, stockChanged ? new[] { id } : null);
         }
         catch (DbUpdateConcurrencyException)
         {

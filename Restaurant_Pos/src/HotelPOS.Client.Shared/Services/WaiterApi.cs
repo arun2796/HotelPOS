@@ -4,6 +4,7 @@ using HotelPOS.Contracts.Floor;
 using HotelPOS.Contracts.Kitchen;
 using HotelPOS.Contracts.Menu;
 using HotelPOS.Contracts.Orders;
+using HotelPOS.Contracts.Realtime;
 
 namespace HotelPOS.Client.Services;
 
@@ -67,6 +68,22 @@ public sealed class WaiterApi
     }
 
     public void InvalidateMenu() => _menu = null;
+
+    /// <summary>The menu version held in the cache (null when nothing is cached).</summary>
+    public int? CachedMenuVersion => _menu?.Version;
+
+    /// <summary>Live stock: patches the cached menu in place from a StockChanged event. False when the cache is not exactly one version behind (reload it).</summary>
+    public bool ApplyStock(StockChangedEvent change)
+    {
+        var next = MenuStockPatch.Apply(_menu, change.MenuVersion, change.Levels);
+        if (next is null)
+        {
+            return false;
+        }
+
+        _menu = next;
+        return true;
+    }
 
     public Task<ApiResult<OrderDetailDto>> GetOrderAsync(int orderId, CancellationToken ct = default) =>
         _api.GetAsync<OrderDetailDto>($"api/orders/{orderId}", ct);

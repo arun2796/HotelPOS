@@ -57,7 +57,11 @@ else
                         <div class="stock-head">
                             <b class="stock-name">@i.Name</b>
                             <span class="chip lg @StockChip(i)" data-testid="stock-status">@StockText(i)</span>
-                            @if (!i.IsAvailable)
+                            @if (i.ManuallyUnavailable)
+                            {
+                                <span class="chip danger" data-testid="stock-switched-off">Switched off</span>
+                            }
+                            else if (!i.IsAvailable)
                             {
                                 <span class="chip danger">Sold out</span>
                             }
@@ -75,6 +79,7 @@ else
                                 <button type="button" class="btn" data-testid="stock-approx" @onclick="() => ApplyAsync(i, StockTrackingMode.Approximate, false)" disabled="@(busy || !valid)">Approx.</button>
                                 <button type="button" class="btn" data-testid="stock-add" @onclick="() => ApplyAsync(i, i.StockMode == StockTrackingMode.None ? StockTrackingMode.Exact : i.StockMode, true)" disabled="@(busy || !valid)">Add</button>
                                 <button type="button" class="btn" data-testid="stock-clear" @onclick="() => ClearCountAsync(i)" disabled="@(busy || i.StockMode == StockTrackingMode.None)">Clear</button>
+                                <button type="button" class="btn @(i.ManuallyUnavailable ? "primary" : null)" data-testid="stock-switch" @onclick="() => SwitchAsync(i)" disabled="@(busy || (!i.ManuallyUnavailable && !i.IsAvailable))">@(i.ManuallyUnavailable ? "Switch on" : "Switch off")</button>
                             </div>
                         }
                     </li>
@@ -124,7 +129,23 @@ else
     {
         Shell.Set("Stock", "Counts of dishes left");
         await Realtime.StartAsync();
-        _subscriptions.Add(Realtime.Subscribe<MenuChangedEvent>(HubEvents.MenuChanged, _ => ScheduleRefresh()));
+        // Live stock: a StockChanged patches the counts on screen at once; the MenuChanged of the same version then needs no reload.
+        _subscriptions.Add(Realtime.Subscribe<StockChangedEvent>(HubEvents.StockChanged, change =>
+        {
+            var next = MenuStockPatch.Apply(_menu, change.MenuVersion, change.Levels);
+            if (next is null)
+            {
+                ScheduleRefresh();
+                return;
+            }
+
+            _menu = next;
+            _ = InvokeAsync(StateHasChanged);
+        }));
+        _subscriptions.Add(Realtime.Subscribe<MenuChangedEvent>(HubEvents.MenuChanged, change =>
+        {
+            if (_menu?.Version != change.MenuVersion) { ScheduleRefresh(); }
+        }));
         Realtime.Reconnected += LoadAsync;
         await LoadAsync();
     }
@@ -215,6 +236,34 @@ else
 
         await SendAsync(item, new SetStockRequest { Mode = mode, Quantity = count, Add = add },
             add ? $"Added {count:N0} to {item.Name}." : mode == StockTrackingMode.Exact ? $"{item.Name}: {count:N0} left." : $"{item.Name}: approx. {count:N0} left.");
+    }
+
+    // The sold-out switch (STK-004): independent of the count. A refill or a correction never switches a switched-off dish back on.
+    private async Task SwitchAsync(MenuEntryDto item)
+    {
+        if (_busyId is not null)
+        {
+            return;
+        }
+
+        _busyId = item.Id;
+        try
+        {
+            var result = await Api.SetAvailabilityAsync(item.Id, item.ManuallyUnavailable);
+            if (result.Success)
+            {
+                Toasts.Success(item.ManuallyUnavailable ? $"{item.Name} is back on." : $"{item.Name} switched off.");
+                await LoadAsync();
+            }
+            else
+            {
+                Toasts.Error(result.Message);
+            }
+        }
+        finally
+        {
+            _busyId = null;
+        }
     }
 
     private Task ClearCountAsync(MenuEntryDto item) =>

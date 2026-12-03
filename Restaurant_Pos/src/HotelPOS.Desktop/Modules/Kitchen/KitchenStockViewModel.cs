@@ -34,7 +34,7 @@ public sealed class StockRowViewModel
     public int Wasted => Row.Wasted;
     public int Available => Row.Available;
     public string LowAtText => (Row.ReorderLevel ?? StockStatusRules.DefaultLowLevel).ToString(CultureInfo.CurrentCulture);
-    public string StatusText => StockStatusRules.Text(Row.Status) + (Row.Mode == StockTrackingMode.Approximate ? " (approx.)" : string.Empty);
+    public string StatusText => (Row.ManuallyUnavailable ? "Switched off" : StockStatusRules.Text(Row.Status)) + (Row.Mode == StockTrackingMode.Approximate ? " (approx.)" : string.Empty);
     public bool IsLow => Row.Status == StockStatus.Low;
     public bool IsOut => Row.Status is StockStatus.Out or StockStatus.Unavailable;
 
@@ -58,6 +58,7 @@ public sealed partial class KitchenStockViewModel : ViewModelBase, INavigationAw
     {
         ("All movements", null), ("Waste", StockMovementType.Waste), ("Corrections", StockMovementType.Adjustment),
         ("Refills", StockMovementType.Refill), ("Orders", StockMovementType.OrderReservation), ("Returned", StockMovementType.OrderRelease),
+        ("Cancelled after cooking", StockMovementType.PreparedCancelled),
     };
 
     private readonly IMenuApi _menuApi;

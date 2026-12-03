@@ -18,6 +18,7 @@ public sealed class StockHistoryRow
             StockMovementType.OrderReservation => "Order",
             StockMovementType.OrderRelease => "Order cancelled",
             StockMovementType.Waste => "Waste",
+            StockMovementType.PreparedCancelled => "Cancelled after cooking",
             _ => "Adjustment",
         };
         ChangeText = (movement.QuantityChanged > 0 ? "+" : string.Empty) + movement.QuantityChanged.ToString(CultureInfo.CurrentCulture);

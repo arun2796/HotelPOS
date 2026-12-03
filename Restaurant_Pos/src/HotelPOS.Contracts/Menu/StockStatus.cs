@@ -69,6 +69,9 @@ public sealed record StockOverviewRowDto
     public int Available { get; init; }
     public int? ReorderLevel { get; init; }
     public StockStatus Status { get; init; }
+
+    // STK-004: the dish is switched off by hand (shown as "Switched off"), whatever the count.
+    public bool ManuallyUnavailable { get; init; }
     public DateTime? LastUpdatedUtc { get; init; }
     public string? UpdatedBy { get; init; }
 }

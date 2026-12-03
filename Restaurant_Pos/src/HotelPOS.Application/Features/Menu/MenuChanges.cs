@@ -23,10 +23,15 @@ internal sealed class MenuChanges
         _afterCommit = afterCommit;
     }
 
-    public async Task<int> SaveAsync(CancellationToken cancellationToken)
+    // stockItemIds: dishes whose count or switch this write changed; their new state also goes out as StockChanged (live stock).
+    public async Task<int> SaveAsync(CancellationToken cancellationToken, IReadOnlyCollection<int>? stockItemIds = null)
     {
         await _db.SaveChangesAsync(cancellationToken);
         var version = await _versions.BumpAsync(cancellationToken);
+        if (stockItemIds is { Count: > 0 })
+        {
+            StockEvents.Enqueue(_afterCommit, _realtime, _clock, version, await StockEvents.ReadAsync(_db, stockItemIds, cancellationToken));
+        }
 
         // Not tied to the request: a client that hung up must not stop others from being notified.
         _afterCommit.Enqueue(() => _realtime.PublishAsync(HubEvents.MenuChanged, new MenuChangedEvent

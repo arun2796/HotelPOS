@@ -57,6 +57,10 @@ public sealed class KitchenApi
     public Task<ApiResult<MenuItemDto>> SetStockAsync(int menuItemId, SetStockRequest request, CancellationToken ct = default) =>
         _api.SendAsync<MenuItemDto>(HttpMethod.Patch, $"api/menu-items/{menuItemId}/stock", request, null, ct);
 
+    /// <summary>PATCH api/menu-items/{id}/availability (permission menu.availability): the sold-out switch, independent of the count (STK-004). A dish that has run out by count cannot be switched back on until it is refilled.</summary>
+    public Task<ApiResult<MenuItemDto>> SetAvailabilityAsync(int menuItemId, bool isAvailable, CancellationToken ct = default) =>
+        _api.SendAsync<MenuItemDto>(HttpMethod.Patch, $"api/menu-items/{menuItemId}/availability", new SetAvailabilityRequest { IsAvailable = isAvailable }, null, ct);
+
     public async ValueTask<int?> GetStationPreferenceAsync() =>
         int.TryParse(await _storage.GetAsync(StationKey), out var id) ? id : null;
 

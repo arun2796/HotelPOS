@@ -52,6 +52,6 @@ internal sealed class SetMenuItemAvailabilityHandler : ICommandHandler<SetMenuIt
         item.SetAvailability(isAvailable);
         _audit.Add(AuditActions.MenuItemAvailabilityChanged, nameof(MenuItem), item.Id.ToString(),
             new { IsAvailable = wasAvailable, ManuallyUnavailable = wasManual }, new { IsAvailable = isAvailable, ManuallyUnavailable = !isAvailable });
-        return await _items.SaveAsync(command.Id, cancellationToken);
+        return await _items.SaveAsync(command.Id, cancellationToken, stockChanged: true);
     }
 }
