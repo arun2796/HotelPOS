@@ -88,6 +88,7 @@ AM-K-  GET    api/kitchen/orders
 AM-K-  GET    api/kitchen/orders/completed
 AMWK-  GET    api/kitchen/orders/{ticketId:int}
 -M-K-  POST   api/kitchen/orders/{ticketId:int}/accept
+AMWK-  GET    api/kitchen/orders/{ticketId:int}/amendments
 -MW--  POST   api/kitchen/orders/{ticketId:int}/complete
 -M--C  POST   api/kitchen/orders/{ticketId:int}/handover
 -MW--  POST   api/kitchen/orders/{ticketId:int}/pickup

@@ -37,6 +37,7 @@ public sealed class AmendItemRequestValidator : AbstractValidator<AmendItemReque
         RuleFor(x => x.Reason).MaximumLength(OrderLimits.ReasonMaxLength);
         RuleFor(x => x.NewQuantity).NotNull().GreaterThanOrEqualTo(1).When(x => x.Kind == AmendKind.QtyReduce)
             .WithMessage("Enter the new, smaller quantity.");
+        RuleFor(x => x.Disposition).IsInEnum().When(x => x.Disposition is not null);
         RuleFor(x => x.NewNote).MaximumLength(500);
         RuleFor(x => x.RemoveModifierIds).NotEmpty().When(x => x.Kind == AmendKind.ModifierFix)
             .WithMessage("Choose the options to remove.");
@@ -157,7 +158,9 @@ internal sealed class AmendOrderItemHandler : ICommandHandler<AmendOrderItemComm
         var oldNote = item.Notes;
         var newQuantity = oldQuantity;
         var newNote = oldNote;
-        var waste = removesFood && started;
+        // STK-001: Disposition = Waste writes the removed portion off even when the kitchen has not started; Restock never puts cooked food back.
+        var wasteChoice = removesFood && request.Disposition == StockDisposition.Waste;
+        var waste = removesFood && (started || wasteChoice);
         var changeType = OrderChangeTypes.ItemAmended;
         try
         {
@@ -167,6 +170,10 @@ internal sealed class AmendOrderItemHandler : ICommandHandler<AmendOrderItemComm
                     if (!waste)
                     {
                         await _stock.RestoreAsync(new[] { item }, cancellationToken, order.Id);
+                    }
+                    else if (wasteChoice)
+                    {
+                        await _stock.WritePartOffAsync(item, item.Quantity, request.Reason, order.Id, cancellationToken);
                     }
 
                     item.CancelSent(userId, request.Reason);
@@ -179,6 +186,10 @@ internal sealed class AmendOrderItemHandler : ICommandHandler<AmendOrderItemComm
                     if (!waste)
                     {
                         await _stock.RestorePartAsync(item, oldQuantity - newQuantity, cancellationToken, order.Id);
+                    }
+                    else if (wasteChoice)
+                    {
+                        await _stock.WritePartOffAsync(item, oldQuantity - newQuantity, request.Reason, order.Id, cancellationToken);
                     }
 
                     item.ReduceQuantity(newQuantity);

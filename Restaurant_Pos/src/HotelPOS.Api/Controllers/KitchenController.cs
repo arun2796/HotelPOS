@@ -32,6 +32,13 @@ public sealed class KitchenController : ApiControllerBase
     public async Task<IActionResult> Get(int ticketId, CancellationToken cancellationToken) =>
         FromResult(await Sender.Send(new GetKitchenTicketQuery(ticketId), cancellationToken));
 
+    // KIT-006: the CANCEL / AMEND slips of the ticket (same audience as the ticket read).
+    [HttpGet("{ticketId:int}/amendments")]
+    [Authorize(Policy = PermissionPolicies.KitchenTicketRead)]
+    [ProducesResponseType<ApiResponse<List<KitchenAmendmentDto>>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Amendments(int ticketId, CancellationToken cancellationToken) =>
+        FromResult(await Sender.Send(new GetKitchenTicketAmendmentsQuery(ticketId), cancellationToken));
+
     [HttpPost("{ticketId:int}/accept")]
     [Authorize(Policy = Permissions.KitchenOperate)]
     public async Task<IActionResult> Accept(int ticketId, CancellationToken cancellationToken) =>

@@ -45,6 +45,37 @@ internal sealed class KitchenTickets
         return ticket is null ? AppErrors.NotFound("Ticket", id) : (await ToDtosAsync(new[] { ticket }, cancellationToken))[0];
     }
 
+    // Phase 49 / KIT-006: one CANCEL / AMEND slip row as the ticket DTO and the amendments read both show it (needs KitchenVoidTicket loaded).
+    internal static KitchenAmendmentDto ToAmendmentDto(KitchenOrderAmendment a) => new()
+    {
+        Id = a.Id,
+        VoidTicketId = a.KitchenVoidTicketId,
+        SlipNumber = a.KitchenVoidTicket?.SlipNumber ?? string.Empty,
+        KitchenOrderId = a.KitchenOrderId,
+        OrderItemId = a.OrderItemId,
+        Kind = a.Kind,
+        ItemName = a.ItemName,
+        OldQuantity = a.OldQuantity,
+        NewQuantity = a.NewQuantity,
+        OldNote = a.OldNote,
+        NewNote = a.NewNote,
+        Reason = a.Reason,
+        WasteRecorded = a.WasteRecorded,
+        CreatedAtUtc = a.CreatedAt,
+    };
+
+    public async Task<Result<List<KitchenAmendmentDto>>> GetAmendmentsAsync(int ticketId, CancellationToken cancellationToken)
+    {
+        if (!await _db.KitchenOrders.AsNoTracking().AnyAsync(k => k.Id == ticketId, cancellationToken))
+        {
+            return AppErrors.NotFound("Ticket", ticketId);
+        }
+
+        var rows = await _db.KitchenOrderAmendments.AsNoTracking().Include(a => a.KitchenVoidTicket)
+            .Where(a => a.KitchenOrderId == ticketId).OrderBy(a => a.Id).ToListAsync(cancellationToken);
+        return rows.Select(ToAmendmentDto).ToList();
+    }
+
     public async Task<List<KitchenTicketDto>> ToDtosAsync(IReadOnlyCollection<KitchenOrder> tickets, CancellationToken cancellationToken)
     {
         var waiterIds = tickets.Select(t => t.Order!.WaiterId).Distinct().ToList();
@@ -77,24 +108,7 @@ internal sealed class KitchenTickets
             ? new List<KitchenOrderAmendment>()
             : await _db.KitchenOrderAmendments.AsNoTracking().Include(a => a.KitchenVoidTicket)
                 .Where(a => amended.Contains(a.KitchenOrderId)).OrderBy(a => a.Id).ToListAsync(cancellationToken);
-        var amendmentsByTicket = amendmentRows.GroupBy(a => a.KitchenOrderId).ToDictionary(g => g.Key, g => (IReadOnlyList<KitchenAmendmentDto>)g.Select(a => new KitchenAmendmentDto
-        {
-            Id = a.Id,
-            VoidTicketId = a.KitchenVoidTicketId,
-            SlipNumber = a.KitchenVoidTicket?.SlipNumber ?? string.Empty,
-            KitchenOrderId = a.KitchenOrderId,
-            OrderItemId = a.OrderItemId,
-            Kind = a.Kind,
-            ItemName = a.ItemName,
-            OldQuantity = a.OldQuantity,
-            NewQuantity = a.NewQuantity,
-            OldNote = a.OldNote,
-            NewNote = a.NewNote,
-            Reason = a.Reason,
-            WasteRecorded = a.WasteRecorded,
-            CreatedAtUtc = a.CreatedAt,
-        }).ToList());
-        var completerIds = tickets.Where(t => t.CompletedBy != null).Select(t => t.CompletedBy!.Value).Distinct().ToList();
+        var amendmentsByTicket = amendmentRows.GroupBy(a => a.KitchenOrderId).ToDictionary(g => g.Key, g => (IReadOnlyList<KitchenAmendmentDto>)g.Select(ToAmendmentDto).ToList());        var completerIds = tickets.Where(t => t.CompletedBy != null).Select(t => t.CompletedBy!.Value).Distinct().ToList();
         var completers = completerIds.Count == 0
             ? new Dictionary<int, string>()
             : await _db.Users.AsNoTracking().Where(u => completerIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.DisplayName, cancellationToken);

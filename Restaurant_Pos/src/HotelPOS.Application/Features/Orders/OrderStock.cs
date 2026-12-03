@@ -230,6 +230,30 @@ internal sealed class OrderStock
         }
     }
 
+    // ORD-007 / STK-001: part (or all) of a line is written off instead of going back on the count: the ledger shows the release and
+    // a Waste row, so the count stays as it is. Used by an amend with Disposition = Waste; the default paths do not call it.
+    public async Task WritePartOffAsync(OrderItem item, int quantity, string? reason, int orderId, CancellationToken cancellationToken)
+    {
+        if (item.IsShareLine || quantity <= 0)
+        {
+            return;
+        }
+
+        var why = string.IsNullOrWhiteSpace(reason) ? "amended" : reason.Trim();
+        foreach (var (id, units) in await QuantitiesAsync(new[] { item }, cancellationToken, quantity))
+        {
+            var menuItem = await _db.MenuItems.AsNoTracking().FirstOrDefaultAsync(m => m.Id == id, cancellationToken);
+            if (menuItem is null || menuItem.StockMode == StockTrackingMode.None || menuItem.StockRemaining is null)
+            {
+                continue;
+            }
+
+            var now = menuItem.StockRemaining.Value;
+            Record(id, StockMovementType.OrderRelease, now, units, now + units, orderId, "Dish amended");
+            Record(id, StockMovementType.Waste, now + units, -units, now, orderId, $"Written off: {why}");
+        }
+    }
+
     // An order or a dish was cancelled (STK-001/002, BD-21). Food the kitchen had NOT started goes back on the count;
     // food it had started (ticket Preparing, Ready or Completed) is never put back: the ledger shows the release and a
     // PreparedCancelled row (or Waste when the supervisor chose "Write off"), so the count stays as it is.

@@ -138,6 +138,10 @@ public sealed record AmendItemRequest
     public IReadOnlyList<int>? RemoveModifierIds { get; init; }
     public string? Reason { get; init; }
     public Billing.ManagerApprovalDto? Approval { get; init; }
+
+    // STK-001: Cancel / QtyReduce only. null = by kitchen progress (unstarted goes back on the count, started is written off); Waste writes the
+    // removed portion off; Restock never puts a dish the kitchen has started back. Ignored for NoteFix / ModifierFix.
+    public Enums.StockDisposition? Disposition { get; init; }
 }
 
 public sealed record KitchenAmendmentDto
