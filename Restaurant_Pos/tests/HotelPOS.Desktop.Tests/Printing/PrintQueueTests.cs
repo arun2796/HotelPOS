@@ -30,13 +30,13 @@ public sealed class PrintQueueTests
 
         queue.Enqueue(jam);
         queue.Enqueue(next);
-        await WaitUntilAsync(() => queue.FailedCount == 1 && _printer.ReceivedCalls().Count() == 4);
+        await WaitUntilAsync(() => queue.FailedCount == 1 && _printer.ReceivedCalls().Count() == 4 && changed == 2);
 
         await _printer.Received(3).PrintAsync(jam, Arg.Any<CancellationToken>());
         await _printer.Received(1).PrintAsync(next, Arg.Any<CancellationToken>());
         queue.Failed.Single().Error.Should().Contain("did not answer");
         _notifications.Received(1).Error(Arg.Is<string>(m => m.Contains("KOT 1025-1 was not printed")), "Retry", Arg.Any<Action>());
-        changed.Should().Be(1);
+        changed.Should().Be(2, "Phase 8: Changed fires for the failed job and again for the job that printed (the print log shows the outcome inline)");
     }
 
     [Fact]
@@ -105,14 +105,14 @@ public sealed class PrintQueueTests
         var settings = new InMemorySettings(new ClientSettings { DeviceType = deviceType, AutoPrintKot = autoPrint, StationId = stationId });
         var printer = Substitute.For<IDocumentPrinter>();
         printer.CanPrint(PrintDocumentType.Kot).Returns(hasPrinter);
-        printer.PrintAsync(PrintDocumentType.Kot, 42, true).Returns(true);
+        printer.PrintAsync(PrintDocumentType.Kot, 42, true, true).Returns(true); // PRN-002 (Phase 8): auto-print says so (autoPrint: true)
         var auto = new KotAutoPrinter(realtime, settings, printer, NullLogger<KotAutoPrinter>.Instance);
         auto.Start();
 
         realtime.Publish(HubEvents.KitchenTicketCreated, new KitchenTicketCreatedEvent { TicketId = 42, StationId = ticketStation });
         await Task.Delay(20);
 
-        await printer.Received(expected ? 1 : 0).PrintAsync(PrintDocumentType.Kot, 42, true);
+        await printer.Received(expected ? 1 : 0).PrintAsync(PrintDocumentType.Kot, 42, true, true);
         auto.Stop();
     }
 

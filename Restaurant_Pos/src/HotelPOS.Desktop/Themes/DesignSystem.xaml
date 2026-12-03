@@ -866,7 +866,7 @@
                  with reduced motion an indeterminate bar is a calm full bar at half strength. -->
             <MultiDataTrigger>
               <MultiDataTrigger.Conditions>
-                <Condition Binding="{Binding IsIndeterminate, RelativeSource={RelativeSource TemplatedParent}}" Value="True" />
+                <Condition Binding="{Binding IsIndeterminate, RelativeSource={RelativeSource Self}}" Value="True" />
                 <Condition Binding="{Binding Source={x:Static ui:MotionPolicy.AnimationsAllowed}}" Value="True" />
               </MultiDataTrigger.Conditions>
               <Setter TargetName="PART_Indicator" Property="Visibility" Value="Collapsed" />
@@ -886,7 +886,7 @@
             </MultiDataTrigger>
             <MultiDataTrigger>
               <MultiDataTrigger.Conditions>
-                <Condition Binding="{Binding IsIndeterminate, RelativeSource={RelativeSource TemplatedParent}}" Value="True" />
+                <Condition Binding="{Binding IsIndeterminate, RelativeSource={RelativeSource Self}}" Value="True" />
                 <Condition Binding="{Binding Source={x:Static ui:MotionPolicy.AnimationsAllowed}}" Value="False" />
               </MultiDataTrigger.Conditions>
               <Setter TargetName="PART_Indicator" Property="Opacity" Value="0.5" />

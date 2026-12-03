@@ -22,7 +22,7 @@ public class NavigationGroupTests
         Keys(groups, "Reports & Tax").Should().Equal("reports", "gst", "period-close");
         Keys(groups, "Set-up").Should().Equal("menu", "floor", "floor-plan", "discounts", "import");
         Keys(groups, "People").Should().Equal("users", "roles");
-        Keys(groups, "Devices").Should().Equal("devices", "printers", "stations", "this-device", "print-log");
+        Keys(groups, "Devices").Should().Equal("devices", "printers", "this-device", "print-log"); // Phase 14 (UIX-007): "Kitchen stations" is ShowInNav:false (palette only), no duplicate row
         Keys(groups, "System").Should().Equal("settings", "backup", "server", "license", "audit");
     }
 
@@ -33,7 +33,7 @@ public class NavigationGroupTests
 
         customers.Should().NotBeNull();
         customers!.ShowInNav.Should().BeFalse();
-        ModuleRegistry.All.Where(m => m.Key != ModuleRegistry.Customers).Should().OnlyContain(m => m.ShowInNav);
+        ModuleRegistry.All.Where(m => m.Key != ModuleRegistry.Customers && m.Key != ModuleRegistry.Stations).Should().OnlyContain(m => m.ShowInNav); // Phase 14: Stations is palette-only too
 
         var admin = new[] { Roles.Admin };
         var permissions = RolePermissionMap.For(admin);
