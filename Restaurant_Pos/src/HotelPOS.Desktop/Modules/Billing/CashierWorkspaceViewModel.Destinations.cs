@@ -84,11 +84,11 @@ public sealed partial class CashierWorkspaceViewModel
 
     public string CombineText => $"Combine {_marked.Count} bills";
 
-    public bool CanOpenShift => Session?.User?.Roles.Contains(Roles.Cashier) == true;
+    public bool CanOpenShift => Session?.User?.Permissions.Contains(Permissions.ShiftOperate) == true;
 
     private IAuthSession? Session => _services.GetService<IAuthSession>();
 
-    private bool CanTakePayment => Session?.User?.Roles.Any(r => r is Roles.Cashier or Roles.Manager or Roles.Admin) ?? true;
+    private bool CanTakePayment => Session?.User?.Permissions.Contains(Permissions.BillingOperate) ?? true;
 
     private bool CanHandover => Session?.User is not { } user || user.Permissions.Contains(Permissions.KitchenHandover);
 

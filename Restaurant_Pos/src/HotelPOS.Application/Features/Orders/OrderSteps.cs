@@ -39,10 +39,7 @@ internal sealed class OrderSteps
 
     private bool MayEditAny => _currentUser.HasPermission(Permissions.OrdersEditAny);
 
-    public bool IsWaiterOnly => _currentUser.IsInRole(Roles.Waiter)
-        && !_currentUser.IsInRole(Roles.Cashier)
-        && !_currentUser.IsInRole(Roles.Manager)
-        && !_currentUser.IsInRole(Roles.Admin);
+    public bool IsWaiterOnly => HotelPOS.Application.Features.Security.StaffScope.IsWaiterOnly(_currentUser);
 
     // Another waiter has the order open for editing (taken in the last 5 minutes): changes to it wait. Every change goes through
     // LoadForChangeAsync, so the lock holds for all of them (SEC-004). A user who may edit any order (a manager) goes ahead, and the
@@ -233,7 +230,7 @@ internal sealed class OrderSteps
 
     private async Task<bool> AnyWaiterMayEditAsync(CancellationToken cancellationToken)
     {
-        if (!_currentUser.IsInRole(Roles.Waiter))
+        if (!IsWaiterOnly)
         {
             return false;
         }

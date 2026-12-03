@@ -18,7 +18,6 @@ namespace HotelPOS.Api.Controllers;
 [Authorize]
 public sealed class ReportsController : ApiControllerBase
 {
-    private const string Managers = Roles.Admin + "," + Roles.Manager;
 
     [HttpGet("dashboard")]
     [Authorize(Policy = Permissions.ReportsView)]

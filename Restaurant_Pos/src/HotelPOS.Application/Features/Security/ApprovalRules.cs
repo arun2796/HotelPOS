@@ -27,7 +27,7 @@ internal static class ApprovalRules
     public static bool CallerMayAct(ICurrentUser caller, string actionType) =>
         PermissionFor(actionType) is { } permission
             ? caller.HasPermission(permission)
-            : caller.IsInRole(Roles.Manager) || caller.IsInRole(Roles.Admin);
+            : caller.HasPermission(Permissions.BillingDiscountsManage);
 
     public static async Task<bool> MayApproveAsync(
         User approver,
@@ -35,16 +35,7 @@ internal static class ApprovalRules
         RolePermissions permissions,
         CancellationToken cancellationToken)
     {
-        if (approver.HasRole(Roles.Admin))
-        {
-            return true;
-        }
-
-        if (PermissionFor(actionType) is not { } permission)
-        {
-            return approver.HasRole(Roles.Manager);
-        }
-
+        var permission = PermissionFor(actionType) ?? Permissions.BillingDiscountsManage;
         var granted = await permissions.ForRolesAsync(approver.RoleNames, cancellationToken);
         return granted.Contains(permission, StringComparer.Ordinal);
     }

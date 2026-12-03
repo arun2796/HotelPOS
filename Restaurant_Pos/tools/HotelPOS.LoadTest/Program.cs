@@ -275,6 +275,7 @@ static async Task<T?> SendAsync<T>(HttpClient http, string token, HttpMethod met
     var envelope = await response.Content.ReadFromJsonAsync<ApiResponse<T>>(PosJson.Options);
     watch.Stop();
     stats.Record(step, watch.Elapsed.TotalMilliseconds);
+    stats.RecordServerTiming(step, response);
 
     if (response.IsSuccessStatusCode && envelope?.Success == true)
     {
@@ -346,11 +347,53 @@ internal sealed record LoadOptions(
 internal sealed class Stats
 {
     private readonly ConcurrentDictionary<string, ConcurrentBag<double>> _timings = new();
+    private readonly ConcurrentDictionary<string, ConcurrentBag<double>> _serverTotals = new();
+    private readonly ConcurrentDictionary<string, ConcurrentBag<double>> _serverDb = new();
     private readonly ConcurrentDictionary<string, int> _conflicts = new();
     private readonly ConcurrentDictionary<string, int> _errors = new();
     private readonly ConcurrentQueue<string> _firstErrors = new();
 
     public void Record(string step, double milliseconds) => _timings.GetOrAdd(step, _ => new()).Add(milliseconds);
+
+    // Phase 16 gap: the API (Development only) answers with Server-Timing: total;dur=..., db;dur=...;desc="N queries". Split the client time into
+    // server total and database time per step so a slow step shows whether the database or the rest of the request is to blame.
+    public void RecordServerTiming(string step, HttpResponseMessage response)
+    {
+        if (!response.Headers.TryGetValues("Server-Timing", out var values))
+        {
+            return;
+        }
+
+        foreach (var metric in string.Join(",", values).Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+        {
+            var parts = metric.Split(';', StringSplitOptions.TrimEntries);
+            var duration = parts.FirstOrDefault(p => p.StartsWith("dur=", StringComparison.Ordinal));
+            if (duration is null || !double.TryParse(duration.AsSpan(4), NumberStyles.Float, CultureInfo.InvariantCulture, out var ms))
+            {
+                continue;
+            }
+
+            if (parts[0] == "total")
+            {
+                _serverTotals.GetOrAdd(step, _ => new()).Add(ms);
+            }
+            else if (parts[0] == "db")
+            {
+                _serverDb.GetOrAdd(step, _ => new()).Add(ms);
+            }
+        }
+    }
+
+    private static double? P95Of(ConcurrentDictionary<string, ConcurrentBag<double>> source, string step)
+    {
+        if (!source.TryGetValue(step, out var bag) || bag.IsEmpty)
+        {
+            return null;
+        }
+
+        var sorted = bag.Order().ToArray();
+        return Math.Round(sorted[Math.Min(sorted.Length - 1, (int)Math.Ceiling(0.95 * sorted.Length) - 1)], 1);
+    }
 
     public void Conflict(string step) => _conflicts.AddOrUpdate(step, 1, (_, n) => n + 1);
 
@@ -369,7 +412,7 @@ internal sealed class Stats
         var sorted = t.Value.Order().ToArray();
         double Percentile(double p) => sorted[Math.Min(sorted.Length - 1, (int)Math.Ceiling(p * sorted.Length) - 1)];
         return new StepResult(t.Key, sorted.Length, Math.Round(Percentile(0.5), 1), Math.Round(Percentile(0.95), 1), Math.Round(Percentile(0.99), 1),
-            Math.Round(sorted[^1], 1), _conflicts.GetValueOrDefault(t.Key), _errors.GetValueOrDefault(t.Key));
+            Math.Round(sorted[^1], 1), _conflicts.GetValueOrDefault(t.Key), _errors.GetValueOrDefault(t.Key), P95Of(_serverTotals, t.Key), P95Of(_serverDb, t.Key));
     }).ToList();
 
     public int TotalErrors => _errors.Values.Sum();
@@ -385,6 +428,10 @@ internal sealed class Stats
             passed &= row.P95 <= p95Budget;
             lines.Add($"{row.Step,-14} {row.Calls,7} {row.P50,8:N0} {row.P95,8:N0} {row.P99,8:N0} {row.Max,8:N0} {row.Conflicts,9} {row.Errors,7}"
                 + (row.P95 > p95Budget ? "  <-- over budget" : string.Empty));
+            if (row.ServerP95 is { } server)
+            {
+                lines.Add($"{string.Empty,-14}   server p95 {server,6:N0} ms, database p95 {row.DbP95 ?? 0,6:N0} ms");
+            }
         }
 
         lines.Add(string.Empty);
@@ -397,7 +444,7 @@ internal sealed class Stats
     }
 }
 
-internal sealed record StepResult(string Step, int Calls, double P50, double P95, double P99, double Max, int Conflicts, int Errors);
+internal sealed record StepResult(string Step, int Calls, double P50, double P95, double P99, double Max, int Conflicts, int Errors, double? ServerP95 = null, double? DbP95 = null);
 
 // One endpoint measured alone, sequentially: the first call after the API started (cold: JIT, caches, connection pool)
 // against the next calls (warm), so the two are never mixed (spec 22.1).

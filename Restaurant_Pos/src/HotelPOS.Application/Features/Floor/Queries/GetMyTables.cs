@@ -37,14 +37,10 @@ internal sealed class GetMyTablesHandler : IQueryHandler<GetMyTablesQuery, Waite
 
         var showOrderAmounts = _currentUser.HasPermission(Permissions.OrdersCreate)
             || _currentUser.HasPermission(Permissions.BillingOperate)
-            || _currentUser.HasPermission(Permissions.ReportsView)
-            || _currentUser.IsInRole(Roles.Waiter)
-            || _currentUser.IsInRole(Roles.Manager)
-            || _currentUser.IsInRole(Roles.Admin);
+            || _currentUser.HasPermission(Permissions.ReportsView);
 
         var activeOrders = await _db.Orders.AsNoTracking()
-            .Include(o => o.Items)
-            .ThenInclude(i => i.Modifiers)
+            // PERF (Phase 16): no Items / Modifiers here; the order amount is summed in SQL below for the waiter's own orders only.
             .Where(o => o.TableId != null
                 && o.Status != OrderStatus.Paid
                 && o.Status != OrderStatus.Completed
@@ -111,6 +107,21 @@ internal sealed class GetMyTablesHandler : IQueryHandler<GetMyTablesQuery, Waite
                 .ToListAsync(cancellationToken))
             .ToLookup(b => b.OrderId);
 
+        // Same figure as Order.ApproxSubtotal (non-cancelled lines, modifiers included), computed by the database for orders with no bill.
+        var approxByOrder = new Dictionary<int, decimal>();
+        if (showOrderAmounts)
+        {
+            var unbilled = myOrderIds.Where(id => !billsByOrder.Contains(id)).ToList();
+            if (unbilled.Count > 0)
+            {
+                var lines = await _db.OrderItems.AsNoTracking()
+                    .Where(i => unbilled.Contains(i.OrderId) && i.Status != OrderItemStatus.Cancelled)
+                    .Select(i => new { i.OrderId, Total = (i.UnitPrice + i.Modifiers.Sum(m => m.PriceDelta)) * i.Quantity })
+                    .ToListAsync(cancellationToken);
+                approxByOrder = lines.GroupBy(l => l.OrderId).ToDictionary(g => g.Key, g => g.Sum(l => l.Total));
+            }
+        }
+
         var rows = new List<MyTableDto>(ownedEntries.Count);
         foreach (var (tableId, allOrdersOnTable) in ownedEntries)
         {
@@ -135,7 +146,7 @@ internal sealed class GetMyTablesHandler : IQueryHandler<GetMyTablesQuery, Waite
                 ? myOrders.Sum(o =>
                 {
                     var orderBills = billsByOrder[o.Id].ToList();
-                    return orderBills.Count > 0 ? orderBills.Sum(b => b.GrandTotal) : o.ApproxSubtotal;
+                    return orderBills.Count > 0 ? orderBills.Sum(b => b.GrandTotal) : approxByOrder.GetValueOrDefault(o.Id);
                 })
                 : null;
 

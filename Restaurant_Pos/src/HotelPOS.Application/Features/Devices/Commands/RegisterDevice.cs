@@ -89,7 +89,11 @@ internal sealed class RegisterDeviceHandler : ICommandHandler<RegisterDeviceComm
         string? secret = null;
         if (!device.HasSecret && request.EnrolDevice)
         {
-            secret = DeviceCredentials.Enrol(device, _clock.UtcNow);
+            secret = await DeviceCredentials.TryEnrolAsync(_db, device, _clock.UtcNow, cancellationToken);
+            if (secret is null)
+            {
+                return AppErrors.DeviceSecretInvalid();
+            }
         }
 
         device.Touch(_clock.UtcNow);

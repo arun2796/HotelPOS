@@ -135,8 +135,7 @@ public sealed partial class BillDetailViewModel : ViewModelBase, INavigationAwar
         _navigation = navigation;
         _dialogs = dialogs;
         _notifications = notifications;
-        var roles = session.User?.Roles ?? Array.Empty<string>();
-        _isManager = roles.Contains(Roles.Manager) || roles.Contains(Roles.Admin);
+        _isManager = session.User?.Permissions.Contains(Permissions.BillingVoid) ?? false;
     }
 
     [ObservableProperty]

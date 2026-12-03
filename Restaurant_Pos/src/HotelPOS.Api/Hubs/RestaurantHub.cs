@@ -3,6 +3,7 @@ using System.Security.Claims;
 using HotelPOS.Application.Common.Interfaces;
 using HotelPOS.Application.Common.Security;
 using HotelPOS.Application.Features.Devices.Commands;
+using HotelPOS.Contracts.Common;
 using HotelPOS.Contracts.Realtime;
 using HotelPOS.Contracts.Security;
 using MediatR;
@@ -63,10 +64,25 @@ public sealed class RestaurantHub : Hub
                 DateTime.UtcNow),
             Context);
 
-        if (deviceId is { } device && await _db.Devices.FirstOrDefaultAsync(d => d.Id == device) is { IsActive: false })
+        var deviceRow = deviceId is { } deviceKey ? await _db.Devices.FirstOrDefaultAsync(d => d.Id == deviceKey) : null;
+        if (deviceRow is { IsActive: false })
         {
+            var device = deviceRow.Id;
             _tracker.Remove(Context.ConnectionId);
             _logger.LogWarning("Deactivated device {DeviceId} attempted to connect to the hub; connection refused", device);
+            Context.Abort();
+            return;
+        }
+
+        // Phase 12 gap (SEC-001): a client that sends X-Device-Secret on the handshake must send the one its terminal was enrolled
+        // with. A missing header is still accepted (the Android realtime client does not send it yet); the token's device claim was
+        // itself issued only against id + secret at sign-in.
+        if (deviceRow is { HasSecret: true } enrolled
+            && Context.GetHttpContext()?.Request.Headers[PosHeaders.DeviceSecret].ToString() is { Length: > 0 } presented
+            && !HotelPOS.Application.Features.Devices.DeviceSecrets.Matches(enrolled, presented))
+        {
+            _tracker.Remove(Context.ConnectionId);
+            _logger.LogWarning("Device {DeviceId} presented a wrong device secret on the hub; connection refused", enrolled.Id);
             Context.Abort();
             return;
         }

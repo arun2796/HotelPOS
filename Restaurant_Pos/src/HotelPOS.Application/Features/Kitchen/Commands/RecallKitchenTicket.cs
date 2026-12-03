@@ -56,7 +56,7 @@ internal sealed class RecallKitchenTicketHandler : ICommandHandler<RecallKitchen
     public async Task<Result<KitchenTicketDto>> Handle(RecallKitchenTicketCommand command, CancellationToken cancellationToken)
     {
         int? approverId = null;
-        if (await _db.BoolSettingAsync(SettingKeys.KitchenRecallNeedsApproval, false, cancellationToken) && !_currentUser.IsInRole(Roles.Manager))
+        if (await _db.BoolSettingAsync(SettingKeys.KitchenRecallNeedsApproval, false, cancellationToken) && !HotelPOS.Application.Features.Security.ApprovalRules.CallerMayAct(_currentUser, ApprovalActions.Void))
         {
             if (command.Input.Approval is null)
             {

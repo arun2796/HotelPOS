@@ -119,7 +119,13 @@ internal sealed class DeviceLoginGate
         string? secret = null;
         if (!device.HasSecret && enrolRequested)
         {
-            secret = DeviceCredentials.Enrol(device, _clock.UtcNow);
+            secret = await DeviceCredentials.TryEnrolAsync(_db, device, _clock.UtcNow, cancellationToken);
+            if (secret is null)
+            {
+                // Another sign-in enrolled this terminal a moment ago: it holds the secret, this one does not.
+                return Refuse(user, request, "EnrolRace", AppErrors.DeviceSecretInvalid());
+            }
+
             _audit.Add(AuditActions.DeviceEnrolled, nameof(Device), device.Id.ToString(),
                 newValues: new { device.Name, EnrolledBy = user.Username, Enforced = enforced },
                 actor: new AuditActor(user.Id, user.Username));

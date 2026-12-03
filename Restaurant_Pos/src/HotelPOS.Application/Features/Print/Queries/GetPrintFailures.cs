@@ -30,7 +30,7 @@ internal sealed class GetPrintFailuresHandler : IQueryHandler<GetPrintFailuresQu
 
     public async Task<Result<IReadOnlyList<PrintFailureDto>>> Handle(GetPrintFailuresQuery request, CancellationToken cancellationToken)
     {
-        var isManager = _currentUser.IsInRole(Roles.Admin) || _currentUser.IsInRole(Roles.Manager);
+        var isManager = HotelPOS.Application.Features.Security.StaffScope.IsPrintSupervisor(_currentUser);
         if ((request.AllDevices || (request.DeviceId is { } other && other != _currentUser.DeviceId)) && !isManager)
         {
             return AppErrors.Forbidden("Only a manager can see the failed prints of other terminals.");

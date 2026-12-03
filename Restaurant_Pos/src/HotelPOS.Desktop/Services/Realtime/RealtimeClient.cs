@@ -70,9 +70,16 @@ public sealed class RealtimeClient : IRealtimeClient, IAsyncDisposable
     private int? _stationId;
     private readonly SequenceGapDetector _gaps = new();
     private IDictionary<string, string>? _headers;
+    private readonly HotelPOS.Desktop.Services.Configuration.ISecureStore? _secureStore;
 
-    public RealtimeClient(IClientSettingsService settings, ITokenRefresher tokens, IUiDispatcher dispatcher, ILogger<RealtimeClient> logger)
+    public RealtimeClient(
+        IClientSettingsService settings,
+        ITokenRefresher tokens,
+        IUiDispatcher dispatcher,
+        ILogger<RealtimeClient> logger,
+        HotelPOS.Desktop.Services.Configuration.ISecureStore? secureStore = null)
     {
+        _secureStore = secureStore;
         _settings = settings;
         _tokens = tokens;
         _dispatcher = dispatcher;
@@ -210,6 +217,12 @@ public sealed class RealtimeClient : IRealtimeClient, IAsyncDisposable
                 if (_settings.Current.DeviceId is { } deviceId)
                 {
                     options.Headers[PosHeaders.DeviceId] = deviceId.ToString();
+                }
+
+                // Phase 12 gap (SEC-001): the hub checks it against the terminal's enrolled secret (DPAPI, stored by the sign-in).
+                if (_secureStore?.Load(HotelPOS.Desktop.Modules.Auth.LoginViewModel.DeviceSecretKey) is { Length: > 0 } secret)
+                {
+                    options.Headers[PosHeaders.DeviceSecret] = secret;
                 }
             })
             .WithAutomaticReconnect(new ForeverRetryPolicy())

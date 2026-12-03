@@ -111,7 +111,7 @@ public sealed partial class ShiftBarViewModel : ObservableObject, ICashDrawer, I
         get
         {
             var user = _session.User;
-            var operate = user is not null && (user.Roles.Contains(Roles.Admin) || user.Permissions.Contains(Permissions.ShiftOperate));
+            var operate = user is not null && user.Permissions.Contains(Permissions.ShiftOperate);
             return operate && _settings.Current.DeviceType == DeviceType.Billing;
         }
     }

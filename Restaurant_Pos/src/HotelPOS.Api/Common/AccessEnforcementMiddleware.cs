@@ -3,7 +3,10 @@ using System.Security.Claims;
 using HotelPOS.Application.Common.Interfaces;
 using HotelPOS.Application.Common.Security;
 using HotelPOS.Application.Security;
+using HotelPOS.Application.Common;
+using HotelPOS.Contracts.Admin;
 using HotelPOS.Contracts.Common;
+using HotelPOS.Contracts.Security;
 using Microsoft.EntityFrameworkCore;
 
 namespace HotelPOS.Api.Common;
@@ -57,6 +60,18 @@ public sealed class AccessEnforcementMiddleware
 
                 ApplyCurrentAccess(context.User, state);
             }
+
+            // SEC-001(a): once the owner turns enforcement on, a token without a terminal (issued in transition mode, or a script) is refused.
+            if (!context.User.HasClaim(c => c.Type == PosClaimTypes.DeviceId)
+                && RequiresDeviceClaim(context.Request.Path)
+                && await db.BoolSettingAsync(SettingKeys.DeviceCredentialsEnforced, false, context.RequestAborted)
+                && !IsLoopbackDeviceAdmin(context))
+            {
+                await ApiResponseWriter.WriteErrorAsync(
+                    context, StatusCodes.Status401Unauthorized, ErrorCodes.DeviceNotEnrolled,
+                    "This terminal is not registered. Sign in again from a registered terminal.");
+                return;
+            }
         }
 
         await _next(context);
@@ -100,6 +115,16 @@ public sealed class AccessEnforcementMiddleware
         path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase)
         && !path.StartsWithSegments("/api/auth", StringComparison.OrdinalIgnoreCase)
         && !path.StartsWithSegments("/api/system/info", StringComparison.OrdinalIgnoreCase);
+
+    // The API proper and the hub; sign-in, renewal and the version check stay open (same exemptions as the password rule).
+    public static bool RequiresDeviceClaim(PathString path) =>
+        RequiresCurrentPassword(path) || path.StartsWithSegments("/hubs", StringComparison.OrdinalIgnoreCase);
+
+    // The only deviceless token an enforced server accepts: a devices.manage holder on the server machine itself (mirrors DeviceLoginGate).
+    private static bool IsLoopbackDeviceAdmin(HttpContext context) =>
+        context.Connection.RemoteIpAddress is { } address
+        && System.Net.IPAddress.IsLoopback(address)
+        && context.User.HasClaim(PosClaimTypes.Permission, Permissions.DevicesManage);
 
     private static async Task<bool> IsDeviceDeactivatedAsync(IAppDbContext db, IDeviceAccessCache cache, Guid deviceId, CancellationToken cancellationToken)
     {
