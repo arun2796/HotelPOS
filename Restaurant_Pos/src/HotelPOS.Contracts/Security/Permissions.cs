@@ -57,8 +57,19 @@ public static class Permissions
     public const string LicenseManage = "license.manage";
     public const string ImportRun = "import.run";
 
+    // Phase 12 (SEC-003): permissions that replace role-name gates. Each default grant reproduces exactly the role set that used to
+    // pass the old [Authorize(Roles = ...)] gate, so default behaviour is unchanged while custom roles now work.
+    public const string BillsView = "bills.view";                         // read one bill (was Admin/Manager/Cashier/Waiter)
+    public const string PrintKot = "print.kot";                           // kitchen ticket documents and copies (was Admin/Manager/Kitchen/Waiter)
+    public const string PrintInvoice = "print.invoice";                   // invoice documents and copies (was Admin/Manager/Cashier/Waiter)
+    public const string KitchenPickup = "kitchen.pickup";                 // confirm collection / serve (was Manager/Waiter; never Admin)
+    public const string BillingSetupManage = "billing.setup.manage";      // payment methods and taxes (was Admin)
+    public const string BillingDiscountsManage = "billing.discounts.manage"; // discount definitions (was Admin/Manager)
+    public const string MenuStationsManage = "menu.stations.manage";      // preparation stations (was Admin)
+    public const string WaiterWorkspace = "waiter.workspace";             // waiter home / frequent items (was Admin/Manager/Waiter)
+
     // Permissions Admin never holds implicitly (kitchen workflow mutations); a user needs another role that grants them.
-    public static IReadOnlySet<string> NotForAdmin { get; } = new HashSet<string>(StringComparer.Ordinal) { KitchenOperate, KitchenHandover, KitchenRecall };
+    public static IReadOnlySet<string> NotForAdmin { get; } = new HashSet<string>(StringComparer.Ordinal) { KitchenOperate, KitchenHandover, KitchenRecall, KitchenPickup };
 
     public static IReadOnlyList<string> All { get; } = new[]
     {
@@ -74,6 +85,13 @@ public static class Permissions
         ShiftOperate, ShiftManage, DayEndRun,
         GstView, PeriodClose,
         LicenseManage, ImportRun,
+        BillsView, PrintKot, PrintInvoice, KitchenPickup, BillingSetupManage, BillingDiscountsManage, MenuStationsManage, WaiterWorkspace,
+    };
+
+    // Added in Phase 12: the seeder grants these to the default roles once (while no role holds them yet), and always to Admin.
+    public static IReadOnlyList<string> AddedInPhase12 { get; } = new[]
+    {
+        BillsView, PrintKot, PrintInvoice, KitchenPickup, BillingSetupManage, BillingDiscountsManage, MenuStationsManage, WaiterWorkspace,
     };
 }
 

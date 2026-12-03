@@ -160,6 +160,10 @@ public sealed partial class RolesViewModel : ViewModelBase, INavigationAware, IR
 
         (Permissions.KitchenView, "Kitchen", "View Kitchen Display (read-only monitoring)"),
         (Permissions.KitchenOperate, "Kitchen", "Manage tickets on Kitchen Display"),
+        (Permissions.KitchenHandover, "Kitchen", "Hand over ready takeaway or delivery food at the counter"),
+        (Permissions.KitchenRecall, "Kitchen", "Recall a Ready ticket back to the stove (with a reason)"),
+        (Permissions.KitchenPickup, "Kitchen", "Confirm that ready food was collected and mark an order served"),
+        (Permissions.PrintKot, "Kitchen", "Open and print kitchen tickets"),
         (Permissions.StockAdjust, "Kitchen", "Record kitchen waste and correct the stock count (with a reason)"),
 
         // Phase 22. A permission missing here is invisible on this page and is stripped from a role on save.
@@ -193,6 +197,14 @@ public sealed partial class RolesViewModel : ViewModelBase, INavigationAware, IR
 
         (Permissions.GstView, "GST", "View GST reports"),
         (Permissions.PeriodClose, "GST", "Close and reopen GST periods"),
+
+        // Phase 12 (SEC-003): these replace role-name gates.
+        (Permissions.BillsView, "Billing", "Open a bill and see its lines and payments"),
+        (Permissions.PrintInvoice, "Billing", "Open and print invoices"),
+        (Permissions.BillingDiscountsManage, "Billing", "Create and edit discount definitions"),
+        (Permissions.BillingSetupManage, "Billing", "Manage payment methods and taxes"),
+        (Permissions.MenuStationsManage, "Menu", "Manage preparation stations"),
+        (Permissions.WaiterWorkspace, "Orders", "Waiter home and frequent items"),
     };
 }
 

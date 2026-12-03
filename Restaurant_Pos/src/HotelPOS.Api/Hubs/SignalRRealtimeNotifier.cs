@@ -25,6 +25,7 @@ public sealed class SignalRRealtimeNotifier : IRealtimeNotifier
             }
 
             var groups = audience.Roles.Select(HubGroups.Role)
+                .Concat(audience.Permissions.Select(HubGroups.Permission))
                 .Concat(audience.UserIds.Select(HubGroups.User))
                 .Concat(audience.StationIds.Select(HubGroups.Station))
                 .Concat(audience.DeviceIds.Select(HubGroups.Device))

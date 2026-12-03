@@ -215,6 +215,42 @@ public sealed class DbSeeder
             }
         }
 
+        // Phase 12 (SEC-003): the permissions that replaced role-name gates are granted once, to exactly the roles that used to pass the
+        // old gate (Admin is handled below). Same rule as above: only while no role holds the permission yet, so later removals stand.
+        foreach (var permission in Permissions.AddedInPhase12)
+        {
+            if (await _db.RolePermissions.AnyAsync(rp => rp.Permission == permission, cancellationToken))
+            {
+                continue;
+            }
+
+            var holders = RoleNames
+                .Where(r => r != Roles.Admin && RolePermissionMap.For(new[] { r }).Contains(permission))
+                .ToList();
+            var targets = await _db.Roles.Where(r => holders.Contains(r.Name)).Select(r => r.Id).ToListAsync(cancellationToken);
+            foreach (var roleId in targets)
+            {
+                _db.RolePermissions.Add(new RolePermission(roleId, permission));
+                updated = true;
+            }
+        }
+
+        // SEC-007: there is no Admin role bypass any more, so Admin must hold every permission it may have as ordinary rows. Admin's
+        // permissions are protected (cannot be edited), so this only ever adds what a newer build introduced.
+        var adminRole = monitorRoles.FirstOrDefault(r => r.Name == Roles.Admin);
+        if (adminRole is not null)
+        {
+            foreach (var permission in Permissions.All.Where(p => !Permissions.NotForAdmin.Contains(p)))
+            {
+                if (adminRole.Permissions.All(p => p.Permission != permission)
+                    && !_db.RolePermissions.Local.Any(rp => rp.RoleId == adminRole.Id && rp.Permission == permission))
+                {
+                    _db.RolePermissions.Add(new RolePermission(adminRole.Id, permission));
+                    updated = true;
+                }
+            }
+        }
+
         if (updated)
         {
             await _db.SaveChangesAsync(cancellationToken);

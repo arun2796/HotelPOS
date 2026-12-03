@@ -5,12 +5,14 @@ namespace HotelPOS.Application.Features.Security;
 
 internal static class RoleMapping
 {
-    // The Admin role always shows every permission, whatever rows it has.
+    // SEC-007: every role, Admin included, shows the rows it actually has (the seeder keeps Admin's complete).
     public static RolePermissionsDto ToPermissionsDto(Role role)
     {
-        var permissions = string.Equals(role.Name, Roles.Admin, StringComparison.OrdinalIgnoreCase)
-            ? Permissions.All
-            : role.Permissions.Select(p => p.Permission).OrderBy(p => p).ToList();
+        var permissions = role.Permissions
+            .Select(p => p.Permission)
+            .Where(p => !(string.Equals(role.Name, Roles.Admin, StringComparison.OrdinalIgnoreCase) && Permissions.NotForAdmin.Contains(p)))
+            .OrderBy(p => p, StringComparer.Ordinal)
+            .ToList();
 
         return new RolePermissionsDto
         {

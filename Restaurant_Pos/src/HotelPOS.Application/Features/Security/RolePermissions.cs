@@ -17,29 +17,23 @@ internal sealed class RolePermissions
     public async Task<IReadOnlyList<string>> ForRolesAsync(IEnumerable<string> roles, CancellationToken cancellationToken)
     {
         var roleList = roles.ToList();
-        if (roleList.Contains(Roles.Admin, StringComparer.OrdinalIgnoreCase))
-        {
-            // HPOS-F002: Admin monitoring mode does NOT implicitly grant kitchen workflow mutations unless
-            // the user also carries another role (e.g. Kitchen or Manager) that explicitly holds KitchenOperate.
-            var notForAdmin = Permissions.NotForAdmin.ToArray();
-            var extraKitchenOperate = roleList.Any(r => !string.Equals(r, Roles.Admin, StringComparison.OrdinalIgnoreCase))
-                && await _db.RolePermissions.AnyAsync(
-                    rp => roleList.Contains(rp.Role!.Name)
-                        && rp.Role!.Name != Roles.Admin
-                        && notForAdmin.Contains(rp.Permission),
-                    cancellationToken);
+        var notForAdmin = Permissions.NotForAdmin.ToArray();
 
-            return extraKitchenOperate
-                ? Permissions.All
-                : Permissions.All.Where(p => !Permissions.NotForAdmin.Contains(p)).ToList();
-        }
+        // SEC-007: Admin is no longer special-cased here or in the authorization handler. Its permissions are rows like any other
+        // role's, kept complete by the seeder on every start. The only rule kept is HPOS-F002: kitchen workflow mutations are never
+        // Admin's own, so a stale Admin row for one of them is ignored (the seeder deletes it); another role of the same user
+        // can still grant it.
+        var rows = await _db.RolePermissions
+            .Where(rp => roleList.Contains(rp.Role!.Name))
+            .Select(rp => new { Role = rp.Role!.Name, rp.Permission })
+            .ToListAsync(cancellationToken);
 
         // No fallback to the default map: a role an admin emptied must stay empty.
-        return await _db.RolePermissions
-            .Where(rp => roleList.Contains(rp.Role!.Name))
-            .Select(rp => rp.Permission)
-            .Distinct()
-            .OrderBy(p => p)
-            .ToListAsync(cancellationToken);
+        return rows
+            .Where(r => !(string.Equals(r.Role, Roles.Admin, StringComparison.OrdinalIgnoreCase) && notForAdmin.Contains(r.Permission)))
+            .Select(r => r.Permission)
+            .Distinct(StringComparer.Ordinal)
+            .OrderBy(p => p, StringComparer.Ordinal)
+            .ToList();
     }
 }
