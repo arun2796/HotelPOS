@@ -255,6 +255,10 @@
                             Visibility="{Binding IsSoldOut, Converter={StaticResource BoolToVisibility}}">
                       <TextBlock Text="SOLD OUT" />
                     </Border>
+                    <Border Style="{StaticResource Chip.Neutral}" Margin="8" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                            Visibility="{Binding ShowNoKitchen, Converter={StaticResource BoolToVisibility}}" ToolTip="Served straight away: no kitchen ticket">
+                      <TextBlock Text="No kitchen" />
+                    </Border>
                     <Border Style="{StaticResource Chip.Warning}" Margin="8" HorizontalAlignment="Left" VerticalAlignment="Bottom"
                             Visibility="{Binding ShowLowStock, Converter={StaticResource BoolToVisibility}}">
                       <TextBlock Text="{Binding StockCountText}" />

@@ -4,6 +4,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:kitchen="clr-namespace:HotelPOS.Desktop.Modules.Kitchen"
+             xmlns:ui="clr-namespace:HotelPOS.Desktop.Services.Ui"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance kitchen:KitchenDisplayViewModel}"
              d:DesignWidth="1100" d:DesignHeight="700">
@@ -143,6 +144,29 @@
           <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource Brush.Primary}" />
           <Setter TargetName="Card" Property="Background" Value="{DynamicResource Brush.PrimarySoft}" />
         </DataTrigger>
+        <!-- KIT-008: uncollected ready food flashes the card (amber frame); with animation effects off the frame stays steady. -->
+        <DataTrigger Binding="{Binding IsUncollectedFlash}" Value="True">
+          <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource Brush.Warning}" />
+          <Setter TargetName="Card" Property="BorderThickness" Value="4" />
+          <Setter TargetName="Card" Property="Background" Value="{DynamicResource Brush.WarningSoft}" />
+        </DataTrigger>
+        <MultiDataTrigger>
+          <MultiDataTrigger.Conditions>
+            <Condition Binding="{Binding IsUncollectedFlash}" Value="True" />
+            <Condition Binding="{Binding Source={x:Static ui:MotionPolicy.AnimationsAllowed}}" Value="True" />
+          </MultiDataTrigger.Conditions>
+          <MultiDataTrigger.EnterActions>
+            <BeginStoryboard x:Name="Flash">
+              <Storyboard>
+                <DoubleAnimation Storyboard.TargetName="Card" Storyboard.TargetProperty="Opacity" From="1" To="0.45" Duration="0:0:0.45"
+                                 AutoReverse="True" RepeatBehavior="8x" />
+              </Storyboard>
+            </BeginStoryboard>
+          </MultiDataTrigger.EnterActions>
+          <MultiDataTrigger.ExitActions>
+            <StopStoryboard BeginStoryboardName="Flash" />
+          </MultiDataTrigger.ExitActions>
+        </MultiDataTrigger>
       </DataTemplate.Triggers>
     </DataTemplate>
 

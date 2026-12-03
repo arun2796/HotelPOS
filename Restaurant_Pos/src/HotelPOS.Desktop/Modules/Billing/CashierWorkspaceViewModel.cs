@@ -212,14 +212,45 @@ public sealed partial class CashierWorkspaceViewModel : ViewModelBase, INavigati
         _subscriptions.Add(_realtime.Subscribe<BillUpdatedEvent>(HubEvents.BillUpdated, notice => _ = RefreshAsync()));
         _subscriptions.Add(_realtime.Subscribe<PaymentCompletedEvent>(HubEvents.PaymentCompleted, notice => _ = RefreshAsync()));
         _subscriptions.Add(_realtime.Subscribe<KitchenTicketHandedOverEvent>(HubEvents.KitchenTicketHandedOver, notice => _ = RefreshAsync()));
-        _subscriptions.Add(_realtime.Subscribe<KitchenTicketUncollectedEvent>(HubEvents.KitchenTicketUncollected, notice => _ = RefreshAsync()));
+        _subscriptions.Add(_realtime.Subscribe<KitchenTicketUncollectedEvent>(HubEvents.KitchenTicketUncollected, notice =>
+        {
+            RecordKitchenEvent($"Ticket {notice.TicketNumber} for {(string.IsNullOrWhiteSpace(notice.TableCode) ? $"order #{notice.OrderNumber}" : "table " + notice.TableCode)} is ready and uncollected", $"Waiting {notice.WaitingMinutes} min", "Uncollected");
+            _ = RefreshAsync();
+        }));
+        // Phase 9 gap (monitoring): the cashier role now hears about new tickets going Ready, recalls, amendments and order changes without waiting for the 60 s refresh.
+        _subscriptions.Add(_realtime.Subscribe<KitchenTicketUpdatedEvent>(HubEvents.KitchenTicketUpdated, notice =>
+        {
+            if (notice.Status == KitchenOrderStatus.Ready)
+            {
+                RecordKitchenEvent($"Ticket {notice.TicketNumber} is ready", string.IsNullOrWhiteSpace(notice.TableCode) ? string.Empty : "Table " + notice.TableCode, "Ready");
+            }
+
+            ScheduleRefresh();
+        }));
+        _subscriptions.Add(_realtime.Subscribe<KitchenTicketRecalledEvent>(HubEvents.KitchenTicketRecalled, notice =>
+        {
+            RecordKitchenEvent($"Ticket {notice.TicketNumber} was recalled to the kitchen", notice.Reason, "Recalled");
+            ScheduleRefresh();
+        }));
+        _subscriptions.Add(_realtime.Subscribe<KitchenTicketAmendedEvent>(HubEvents.KitchenTicketAmended, notice =>
+        {
+            RecordKitchenEvent($"{(notice.Kind == AmendKind.Cancel ? "CANCEL" : "AMEND")} slip {notice.SlipNumber} on ticket {notice.TicketNumber}", string.IsNullOrWhiteSpace(notice.TableCode) ? string.Empty : "Table " + notice.TableCode, "Changed");
+            ScheduleRefresh();
+        }));
+        _subscriptions.Add(_realtime.Subscribe<OrderCreatedEvent>(HubEvents.OrderCreated, notice => ScheduleRefresh()));
+        _subscriptions.Add(_realtime.Subscribe<OrderCancelledEvent>(HubEvents.OrderCancelled, notice => ScheduleRefresh()));
         if (ShiftBar is { } shiftBar)
         {
             shiftBar.PropertyChanged += OnShiftBarChanged;
         }
 
         await RefreshAsync();
-        if (parameter is int billId)
+        if (parameter is QueueFilter requested)
+        {
+            // A notification for ready counter food opens the workspace on its Hand over list.
+            await SelectFilterAsync(requested);
+        }
+        else if (parameter is int billId)
         {
             // Opened with a bill (command palette, a notification): select it, loading it even when it is not in the queue.
             await SelectAsync(Bills.FirstOrDefault(b => b.Id == billId) ?? _pending.FirstOrDefault(b => b.Id == billId), billId);
@@ -245,6 +276,9 @@ public sealed partial class CashierWorkspaceViewModel : ViewModelBase, INavigati
 
         _subscriptions.Clear();
         _timer?.Cancel();
+        _refreshDelay?.Cancel();
+        _refreshDelay?.Dispose();
+        _refreshDelay = null;
         _timer?.Dispose();
         _timer = null;
         Detail?.Dispose();

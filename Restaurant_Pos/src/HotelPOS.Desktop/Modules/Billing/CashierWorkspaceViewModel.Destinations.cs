@@ -24,6 +24,7 @@ public enum WorkspaceRowKind
     HeldOrder,
     Pickup,
     Shift,
+    KitchenEvent,
 }
 
 /// <summary>One row of the Active orders, Held or Hand over list of the cashier workspace (BIL-011).</summary>
@@ -153,6 +154,7 @@ public sealed partial class CashierWorkspaceViewModel
                     rows.AddRange(extras.HeldOrders.Where(MatchesOrder).Select(o => OrderRow(WorkspaceRowKind.HeldOrder, o, now)));
                     break;
                 case QueueFilter.Pickups:
+                    rows.AddRange(_kitchenEvents);
                     rows.AddRange(extras.CounterTickets.Where(MatchesTicket).Select(t => PickupRow(t, now)));
                     break;
             }
@@ -171,6 +173,43 @@ public sealed partial class CashierWorkspaceViewModel
 
         UpdateExtraCounts();
     }
+
+    // ---- kitchen events strip (Phase 9 gap: cashier monitoring of the Phase 8 events) ----
+
+    private readonly List<WorkspaceRowViewModel> _kitchenEvents = new();
+    private CancellationTokenSource? _refreshDelay;
+
+    private void RecordKitchenEvent(string title, string detail, string badge)
+    {
+        var row = new WorkspaceRowViewModel(WorkspaceRowKind.KitchenEvent, title, detail, DateTime.Now.ToString("HH:mm", System.Globalization.CultureInfo.CurrentCulture), badge, string.Empty, canAct: false);
+        _kitchenEvents.Insert(0, row);
+        if (_kitchenEvents.Count > 6)
+        {
+            _kitchenEvents.RemoveRange(6, _kitchenEvents.Count - 6);
+        }
+    }
+
+    // A burst of events (one order sends several tickets) becomes one reload.
+    private void ScheduleRefresh()
+    {
+        _refreshDelay?.Cancel();
+        _refreshDelay?.Dispose();
+        var delay = _refreshDelay = new CancellationTokenSource();
+        _ = DelayedRefreshAsync(delay.Token);
+    }
+
+    private async Task DelayedRefreshAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(500), cancellationToken);
+            await RefreshAsync();
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
 
     // ---- Shift tab (Phase 14 leftover): the shift controls of the top-bar chip, as rows of the workspace ----
 
