@@ -151,7 +151,16 @@ public sealed class QuestPdfRenderer : IPdfRenderer
             page.Content().Column(column =>
             {
                 column.Spacing(roll ? 4 : 6);
-                column.Item().AlignCenter().Text("KITCHEN TICKET").Bold().FontSize(roll ? 10 : 12).LetterSpacing(0.05f);
+                // PRN-005: a CANCEL / AMEND slip says so in red above everything else.
+                if (document.SlipKind is { } slipKind)
+                {
+                    column.Item().AlignCenter().Text($"*** {slipKind} ***").Bold().FontSize(roll ? 16 : 20).FontColor(Danger);
+                    column.Item().AlignCenter().Text(document.SlipNumber ?? string.Empty).Bold().FontSize(roll ? 10 : 12);
+                }
+                else
+                {
+                    column.Item().AlignCenter().Text("KITCHEN TICKET").Bold().FontSize(roll ? 10 : 12).LetterSpacing(0.05f);
+                }
                 if (layout.KotStationHeading && !string.IsNullOrWhiteSpace(document.StationName))
                 {
                     column.Item().AlignCenter().Text(document.StationName).Bold().FontSize(roll ? 14 : 18).FontColor(Accent);
@@ -196,10 +205,23 @@ public sealed class QuestPdfRenderer : IPdfRenderer
                     facts.Add(("Guests", document.GuestCount.ToString(CultureInfo.InvariantCulture)));
                 }
 
+                if (!string.IsNullOrWhiteSpace(document.NowAtTableCode))
+                {
+                    facts.Add(("Now at", document.NowAtTableCode));
+                }
+
                 facts.Add(("Station", document.StationCode));
                 facts.Add(("Time", Local(document.CreatedAtUtc)));
                 column.Item().Element(c => Facts(c, roll, facts));
                 column.Item().BorderTop(1).BorderColor(Rule);
+                foreach (var change in document.AmendmentLines)
+                {
+                    column.Item().Text(KotAmendmentText.Describe(change)).Bold().FontSize(itemSize);
+                    if (!string.IsNullOrWhiteSpace(change.Reason))
+                    {
+                        column.Item().PaddingLeft(indent).Text("Reason: " + change.Reason).FontSize(itemSize - 2);
+                    }
+                }
                 foreach (var item in document.Items)
                 {
                     column.Item().Column(line =>

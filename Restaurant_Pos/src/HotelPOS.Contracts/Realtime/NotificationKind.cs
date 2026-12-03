@@ -1,4 +1,5 @@
 using HotelPOS.Contracts.Admin;
+using HotelPOS.Contracts.Enums;
 using HotelPOS.Contracts.Security;
 
 namespace HotelPOS.Contracts.Realtime;
@@ -21,6 +22,10 @@ public enum NotificationKind
     DayEndWarning,
     PrintFailed,
     PaymentFailed,
+    // Phase 8 (append only): a Ready ticket went back to the stove; cooked food nobody collected; a CANCEL / AMEND slip for the kitchen.
+    TicketRecalled,
+    TicketUncollected,
+    TicketAmended,
 }
 
 public enum NotificationTargetType
@@ -184,6 +189,30 @@ public static class NotificationMapper
             : null;
 
     /// <summary>Raised on the client when a kitchen ticket first crosses the late threshold; kitchen staff and managers hear it.</summary>
+    /// <summary>KIT-005: the kitchen took a Ready ticket back. The order's waiter (and managers) are told why.</summary>
+    public static NotificationDraft? TicketRecalled(KitchenTicketRecalledEvent e, NotificationAudience who) =>
+        (who.Is(Roles.Waiter) && e.WaiterId == who.UserId) || who.IsManagement
+            ? new NotificationDraft(NotificationKind.TicketRecalled, NoticeLevel.Warning,
+                $"Table {e.TableCode.ToUpperInvariant()} - ticket {e.TicketNumber} is back on the stove", e.Reason,
+                $"ticket-recalled:{e.TicketId}", new NotificationTarget(NotificationTargetType.Ticket, e.TicketId.ToString()))
+            : null;
+
+    /// <summary>KIT-008: cooked food is waiting at the pass. The waiter, managers and (for counter food) cashiers hear it again every reminder interval.</summary>
+    public static NotificationDraft? TicketUncollected(KitchenTicketUncollectedEvent e, NotificationAudience who) =>
+        (who.Is(Roles.Waiter) && e.WaiterId == who.UserId) || who.IsManagement || who.Is(Roles.Cashier)
+            ? new NotificationDraft(NotificationKind.TicketUncollected, NoticeLevel.Warning,
+                $"Table {e.TableCode.ToUpperInvariant()} - ticket {e.TicketNumber} waiting {e.WaitingMinutes} min", "Ready, not collected",
+                $"ticket-uncollected:{e.TicketId}", new NotificationTarget(NotificationTargetType.Ticket, e.TicketId.ToString()))
+            : null;
+
+    /// <summary>ORD-006: a line already with the kitchen was cancelled or changed; the kitchen and managers see the slip number.</summary>
+    public static NotificationDraft? TicketAmended(KitchenTicketAmendedEvent e, NotificationAudience who) =>
+        who.Is(Roles.Kitchen) || who.IsManagement
+            ? new NotificationDraft(NotificationKind.TicketAmended, NoticeLevel.Warning,
+                $"Table {e.TableCode.ToUpperInvariant()} - {(e.Kind == AmendKind.Cancel ? "CANCEL" : "AMEND")} on ticket {e.TicketNumber}", e.SlipNumber,
+                $"ticket-amended:{e.VoidTicketId}", new NotificationTarget(NotificationTargetType.Ticket, e.TicketId.ToString()))
+            : null;
+
     public static NotificationDraft? TicketDelayed(int ticketId, string ticketNumber, string tableCode, NotificationAudience who) =>
         who.Is(Roles.Kitchen) || who.IsManagement
             ? new NotificationDraft(NotificationKind.TicketDelayed, NoticeLevel.Warning,

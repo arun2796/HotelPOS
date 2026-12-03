@@ -68,6 +68,8 @@ public sealed partial class TicketCardViewModel : ObservableObject
 {
     private readonly Func<string?, Task<string?>>? _imageLoader;
     private readonly bool _isReadOnly;
+    private readonly bool _canRecall;
+    private readonly bool _canHandover;
     private bool _showPictures;
     private IReadOnlyList<TicketLine> _lines = Array.Empty<TicketLine>();
 
@@ -75,8 +77,12 @@ public sealed partial class TicketCardViewModel : ObservableObject
         KitchenTicketDto ticket,
         bool showPictures = false,
         Func<string?, Task<string?>>? imageLoader = null,
-        bool isReadOnly = false)
+        bool isReadOnly = false,
+        bool canRecall = true,
+        bool canHandover = false)
     {
+        _canRecall = canRecall;
+        _canHandover = canHandover;
         _ticket = ticket;
         _showPictures = showPictures;
         _imageLoader = imageLoader;
@@ -85,8 +91,8 @@ public sealed partial class TicketCardViewModel : ObservableObject
     }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Lines), nameof(ShowAccept), nameof(ShowReady), nameof(ShowDone), nameof(ShowRecall),
-        nameof(ShowWaitingForPickup), nameof(WaitingPickupText), nameof(IsAddBatch), nameof(StatusText))]
+    [NotifyPropertyChangedFor(nameof(Lines), nameof(ShowAccept), nameof(ShowReady), nameof(ShowDone), nameof(ShowRecall), nameof(ShowHandover), nameof(DetailText), nameof(NowAtText), nameof(HasNowAt), nameof(ShowDelayed),
+        nameof(ShowAmended), nameof(AmendedText), nameof(ShowWaitingForPickup), nameof(WaitingPickupText), nameof(IsAddBatch), nameof(StatusText))]
     private KitchenTicketDto _ticket;
 
     [ObservableProperty]
@@ -134,7 +140,51 @@ public sealed partial class TicketCardViewModel : ObservableObject
 
     public bool ShowWaitingForPickup => Ticket.Status == KitchenOrderStatus.Ready;
 
-    public string WaitingPickupText => Ticket.Status == KitchenOrderStatus.Ready ? "Waiting for waiter pickup" : string.Empty;
+    public string WaitingPickupText => Ticket.Status != KitchenOrderStatus.Ready ? string.Empty
+        : Ticket.OrderType == OrderType.DineIn ? "Waiting for waiter pickup" : "Waiting for counter handover";
+
+    // Phase 8 (KT2, KIT-008, KIT-010): KOT number, batch, bill, chairs and cook time on the card; the header is the one frozen at creation.
+    public string DetailText
+    {
+        get
+        {
+            var parts = new List<string> { "KOT " + Ticket.TicketNumber };
+            if (Ticket.BatchNumber > 1)
+            {
+                parts.Add("B" + Ticket.BatchNumber.ToString(CultureInfo.InvariantCulture));
+            }
+
+            if (!string.IsNullOrWhiteSpace(Ticket.BillLetter))
+            {
+                parts.Add("Bill " + Ticket.BillLetter);
+            }
+
+            if (!string.IsNullOrWhiteSpace(Ticket.ChairsLabel))
+            {
+                parts.Add("Chairs " + Ticket.ChairsLabel);
+            }
+
+            if (Ticket.PrepSeconds is { } seconds)
+            {
+                parts.Add(string.Create(CultureInfo.CurrentCulture, $"{Math.Max(1, (seconds + 30) / 60)} min cook"));
+            }
+
+            return string.Join(" · ", parts);
+        }
+    }
+
+    public bool HasNowAt => !string.IsNullOrWhiteSpace(Ticket.NowAtTableCode);
+
+    public string NowAtText => HasNowAt ? "now at " + Ticket.NowAtTableCode : string.Empty;
+
+    public bool ShowDelayed => Ticket.IsDelayed;
+
+    public bool ShowAmended => Ticket.AmendmentCount > 0;
+
+    public string AmendedText => string.Create(CultureInfo.CurrentCulture, $"CHANGED {Ticket.AmendmentCount}x");
+
+    // BD-05: takeaway/delivery food is handed over at the counter by someone holding kitchen.handover.
+    public bool ShowHandover => !_isReadOnly && _canHandover && Ticket.Status == KitchenOrderStatus.Ready && Ticket.OrderType != OrderType.DineIn;
 
     public bool ShowAccept => !_isReadOnly && Ticket.Status == KitchenOrderStatus.New;
 
@@ -143,7 +193,7 @@ public sealed partial class TicketCardViewModel : ObservableObject
 
     public bool ShowDone => false;
 
-    public bool ShowRecall => !_isReadOnly && Ticket.Status == KitchenOrderStatus.Ready;
+    public bool ShowRecall => !_isReadOnly && _canRecall && Ticket.Status == KitchenOrderStatus.Ready;
 
     public IReadOnlyList<TicketLine> Lines => _lines;
 
@@ -308,6 +358,7 @@ public sealed partial class KitchenDisplayViewModel : ViewModelBase, INavigation
     private readonly INotificationRouter _router;
     private readonly INotificationService _notifications;
     private readonly IAuthSession? _session;
+    private readonly IDialogService? _dialogs;
     private readonly List<IDisposable> _subscriptions = new();
     private CancellationTokenSource? _timer;
     private TimeSpan _serverClockOffset;
@@ -325,8 +376,10 @@ public sealed partial class KitchenDisplayViewModel : ViewModelBase, INavigation
         IClientSettingsService settings,
         INotificationRouter router,
         INotificationService notifications,
-        IAuthSession? session = null)
+        IAuthSession? session = null,
+        IDialogService? dialogs = null)
     {
+        _dialogs = dialogs;
         _kitchenApi = kitchenApi;
         _menuApi = menuApi;
         _menuCache = menuCache;
@@ -346,6 +399,11 @@ public sealed partial class KitchenDisplayViewModel : ViewModelBase, INavigation
                     || (!user.Roles.Contains(Roles.Kitchen) && !user.Roles.Contains(Roles.Manager)))));
 
     public bool IsReadOnlyMonitoring => !CanMutateTickets;
+
+    // SEC-005 / KIT-005 / KIT-004: the buttons follow the permissions the server checks (Admin never holds them implicitly).
+    public bool CanRecall => _session?.User is not { } user || user.Permissions.Contains(Permissions.KitchenRecall);
+
+    public bool CanHandover => _session?.User is not { } user || user.Permissions.Contains(Permissions.KitchenHandover);
 
     public ObservableCollection<TicketCardViewModel> NewTickets { get; } = new();
 
@@ -390,7 +448,7 @@ public sealed partial class KitchenDisplayViewModel : ViewModelBase, INavigation
     }
 
     private TicketCardViewModel NewCard(KitchenTicketDto ticket) =>
-        new(ticket, _showPictures, _menuCache.GetImageFileAsync, IsReadOnlyMonitoring);
+        new(ticket, _showPictures, _menuCache.GetImageFileAsync, IsReadOnlyMonitoring, CanRecall, CanHandover);
 
     public int WarnMinutes { get; private set; } = DefaultWarnMinutes;
 
@@ -419,6 +477,11 @@ public sealed partial class KitchenDisplayViewModel : ViewModelBase, INavigation
         await LoadStationsAsync();
         _subscriptions.Add(_realtime.Subscribe<KitchenTicketCreatedEvent>(HubEvents.KitchenTicketCreated, e => _ = OnTicketEventAsync(e.TicketId, e.StationId, isNew: true)));
         _subscriptions.Add(_realtime.Subscribe<KitchenTicketUpdatedEvent>(HubEvents.KitchenTicketUpdated, e => _ = OnTicketEventAsync(e.TicketId, e.StationId, isNew: false)));
+        // Phase 8: a recall, a CANCEL / AMEND slip, a counter handover or an uncollected reminder changes what the card shows.
+        _subscriptions.Add(_realtime.Subscribe<KitchenTicketRecalledEvent>(HubEvents.KitchenTicketRecalled, e => _ = OnTicketEventAsync(e.TicketId, e.StationId, isNew: false)));
+        _subscriptions.Add(_realtime.Subscribe<KitchenTicketAmendedEvent>(HubEvents.KitchenTicketAmended, e => _ = OnTicketEventAsync(e.TicketId, e.StationId, isNew: false)));
+        _subscriptions.Add(_realtime.Subscribe<KitchenTicketHandedOverEvent>(HubEvents.KitchenTicketHandedOver, e => _ = OnTicketEventAsync(e.TicketId, e.StationId, isNew: false)));
+        _subscriptions.Add(_realtime.Subscribe<KitchenTicketUncollectedEvent>(HubEvents.KitchenTicketUncollected, e => _ = OnTicketEventAsync(e.TicketId, e.StationId, isNew: false)));
         await _realtime.SetStationAsync(SelectedStation?.Id);
         await RefreshAsync();
 
@@ -550,8 +613,43 @@ public sealed partial class KitchenDisplayViewModel : ViewModelBase, INavigation
     [RelayCommand(CanExecute = nameof(CanActOnTicket))]
     private Task DoneAsync(TicketCardViewModel? card) => Task.CompletedTask;
 
+    // KIT-005: a recall needs a reason, which the waiter is shown.
     [RelayCommand(CanExecute = nameof(CanActOnTicket))]
-    private Task RecallAsync(TicketCardViewModel? card) => ActAsync(card, KitchenActions.Recall);
+    private async Task RecallAsync(TicketCardViewModel? card)
+    {
+        if (card is null || _dialogs is null)
+        {
+            return;
+        }
+
+        var reason = await _dialogs.PromptAsync("Recall ticket",
+            $"Send {card.Ticket.TicketNumber} (table {card.Ticket.TableCode}) back to the stove? The waiter is told why. Reason:", "Recall");
+        if (string.IsNullOrWhiteSpace(reason))
+        {
+            return;
+        }
+
+        await ActAsync(card, () => _kitchenApi.RecallAsync(card.Id, reason));
+    }
+
+    // KIT-004: takeaway/delivery food leaves at the counter, recorded as a counter handover.
+    [RelayCommand(CanExecute = nameof(CanActOnTicket))]
+    private async Task HandoverAsync(TicketCardViewModel? card)
+    {
+        if (card is null || _dialogs is null)
+        {
+            return;
+        }
+
+        var who = await _dialogs.PromptAsync("Hand over",
+            $"Hand over {card.Ticket.TicketNumber} at the counter. Collected by (optional):", "Hand over");
+        if (who is null)
+        {
+            return;
+        }
+
+        await ActAsync(card, () => _kitchenApi.HandoverAsync(card.Id, who));
+    }
 
     [RelayCommand]
     private async Task OpenSoldOutAsync()
@@ -815,7 +913,9 @@ public sealed partial class KitchenDisplayViewModel : ViewModelBase, INavigation
         }
     }
 
-    private async Task ActAsync(TicketCardViewModel? card, string action)
+    private Task ActAsync(TicketCardViewModel? card, string action) => ActAsync(card, () => _kitchenApi.ActAsync(card!.Id, action));
+
+    private async Task ActAsync(TicketCardViewModel? card, Func<Task<ApiResult<KitchenTicketDto>>> call)
     {
         if (!CanMutateTickets || card is null || card.IsBusy)
         {
@@ -825,7 +925,7 @@ public sealed partial class KitchenDisplayViewModel : ViewModelBase, INavigation
         card.IsBusy = true;
         try
         {
-            var result = await _kitchenApi.ActAsync(card.Id, action);
+            var result = await call();
             if (result.Success && result.Data is not null)
             {
                 Upsert(result.Data, isNew: false);

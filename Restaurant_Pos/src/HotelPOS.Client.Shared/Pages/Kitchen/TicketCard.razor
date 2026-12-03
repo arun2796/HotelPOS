@@ -14,6 +14,10 @@
                 <span class="chip warning ticket-channel">Delivery</span>
             }
             <span class="ticket-table">@Ticket.TableCode</span>
+            @if (!string.IsNullOrWhiteSpace(Ticket.NowAtTableCode))
+            {
+                <span class="chip warning" data-testid="ticket-now-at">now at @Ticket.NowAtTableCode</span>
+            }
             @if (ShowStation && !string.IsNullOrEmpty(Ticket.StationCode))
             {
                 @* One order makes one ticket per station; the station tells two "T05" tickets apart at a glance. *@
@@ -23,10 +27,22 @@
             {
                 <span class="chip primary">+ADD</span>
             }
+            @if (Ticket.IsDelayed)
+            {
+                <span class="chip danger" data-testid="ticket-delayed">Delayed</span>
+            }
+            @if (Ticket.AmendmentCount > 0)
+            {
+                <span class="chip warning" data-testid="ticket-amended">Changed @Ticket.AmendmentCount x</span>
+            }
         </div>
         <span class="chip ticket-elapsed @(Timing == TicketTiming.Late ? "danger" : Timing == TicketTiming.Warn ? "warning" : null)" data-testid="elapsed"><Icon Name="clock" Size="16" /> @ElapsedLabel</span>
     </div>
-    <div class="ticket-meta muted">#@Ticket.OrderNumber · @Ticket.WaiterName · @ItemCount @(ItemCount == 1 ? "item" : "items")</div>
+    <div class="ticket-meta muted">
+        KOT @Ticket.TicketNumber@(KitchenRules.BatchLabel(Ticket) is { } batch ? " · " + batch : null) · #@Ticket.OrderNumber@(string.IsNullOrWhiteSpace(Ticket.BillLetter) ? null : " · Bill " + Ticket.BillLetter) · @Ticket.WaiterName · @ItemCount @(ItemCount == 1 ? "item" : "items")
+        @if (!string.IsNullOrWhiteSpace(Ticket.ChairsLabel)) { <span data-testid="ticket-chairs"> · Chairs @Ticket.ChairsLabel</span> }
+        @if (KitchenRules.PrepText(Ticket) is { } prep) { <span data-testid="ticket-prep"> · @prep</span> }
+    </div>
     <ul class="ticket-lines">
         @foreach (var line in Ticket.Items)
         {
@@ -62,10 +78,10 @@
     @if (Ticket.Status == KitchenOrderStatus.Ready)
     {
         <div class="ticket-pickup-note" data-testid="waiting-pickup">
-            <span class="chip warning">Waiting for waiter pickup</span>
+            <span class="chip warning">@(Ticket.OrderType == OrderType.DineIn ? "Waiting for waiter pickup" : "Waiting for counter handover")</span>
         </div>
     }
-    @{ var actions = ReadOnly ? Array.Empty<string>() : KitchenRules.ActionsFor(Ticket.Status); }
+    @{ var actions = KitchenRules.ActionsFor(Ticket, !ReadOnly, CanRecall, CanHandover); }
     @if (actions.Count > 0)
     {
         <div class="ticket-actions">
@@ -88,6 +104,9 @@
     [Parameter] public bool Busy { get; set; }
     [Parameter] public bool Selected { get; set; }
     [Parameter] public bool ReadOnly { get; set; }
+    // Phase 8: recall needs kitchen.recall (KIT-005); hand over needs kitchen.handover and takeaway/delivery food (BD-05).
+    [Parameter] public bool CanRecall { get; set; } = true;
+    [Parameter] public bool CanHandover { get; set; }
     [Parameter] public EventCallback<KitchenTicketDto> OnOpen { get; set; }
     [Parameter] public EventCallback<(KitchenTicketDto Ticket, string Action)> OnAct { get; set; }
 
@@ -106,6 +125,7 @@
     private static string ButtonClass(string action, bool first) => action switch
     {
         KitchenRules.Ready => "warning",
+        KitchenRules.Recall => "outline",
         _ when first => "primary",
         _ => "outline",
     };

@@ -15,6 +15,9 @@ public static class OrderChangeTypes
     public const string BillReopened = "BillReopened";
     public const string BillVoided = "BillVoided";
     public const string WaiterChanged = "WaiterChanged";
+
+    // Phase 8 (ORD-007): a line already with the kitchen had its quantity, note or options changed.
+    public const string ItemAmended = "ItemAmended";
 }
 
 public sealed record OrderCreatedEvent : RealtimeEvent

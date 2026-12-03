@@ -65,7 +65,7 @@ public sealed class HttpCurrentUser : ICurrentUser
 
     public bool HasPermission(string permission)
     {
-        if (string.Equals(permission, Permissions.KitchenOperate, StringComparison.Ordinal))
+        if (Permissions.NotForAdmin.Contains(permission))
         {
             // HPOS-F002: Never bypass KitchenOperate via Admin role; require an explicit claim from Kitchen/Manager.
             return Principal?.HasClaim(c => c.Type == PosClaimTypes.Permission && string.Equals(c.Value, permission, StringComparison.Ordinal)) == true;

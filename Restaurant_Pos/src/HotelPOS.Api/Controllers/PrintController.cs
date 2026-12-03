@@ -50,6 +50,33 @@ public sealed class PrintController : ApiControllerBase
     public Task<IActionResult> KotCopy(int ticketId, ReserveCopyRequest request, CancellationToken cancellationToken) =>
         ReserveAsync(PrintDocumentType.Kot, ticketId, request, cancellationToken);
 
+    // Phase 8 (PRN-001): open tickets and CANCEL / AMEND slips of the station that have no printed copy yet.
+    [HttpGet("kot/pending")]
+    [Authorize(Policy = Permissions.KitchenView)]
+    [ProducesResponseType<ApiResponse<IReadOnlyList<PendingKotDto>>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> PendingKots([FromQuery] int? stationId, [FromQuery] DateTime? since, CancellationToken cancellationToken) =>
+        FromResult(await Sender.Send(new GetPendingKotsQuery(stationId, since), cancellationToken));
+
+    // Phase 8 (PRN-005): the CANCEL / AMEND slip of a void ticket: preview, printed copy and PDF.
+    [HttpGet("kot-amendment/{voidTicketId:int}")]
+    [Authorize(Roles = KotReaders)]
+    [ProducesResponseType<ApiResponse<KitchenTicketDocument>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> KotAmendment(int voidTicketId, CancellationToken cancellationToken) =>
+        FromResult(await Sender.Send(new GetKotAmendmentDocumentQuery(voidTicketId), cancellationToken));
+
+    [HttpPost("kot-amendment/{voidTicketId:int}/copies")]
+    [Authorize(Roles = KotReaders)]
+    [Idempotent]
+    [ProducesResponseType<ApiResponse<KitchenTicketDocument>>(StatusCodes.Status200OK)]
+    public Task<IActionResult> KotAmendmentCopy(int voidTicketId, ReserveCopyRequest request, CancellationToken cancellationToken) =>
+        ReserveAsync(PrintDocumentType.KotAmendment, voidTicketId, request, cancellationToken);
+
+    [HttpGet("kot-amendment/{voidTicketId:int}.pdf")]
+    [Authorize(Roles = KotReaders)]
+    [Produces("application/pdf", "application/json")]
+    public Task<IActionResult> KotAmendmentPdf(int voidTicketId, [FromQuery] string? paper, [FromQuery] long? logId, CancellationToken cancellationToken) =>
+        PdfAsync(PrintDocumentType.KotAmendment, voidTicketId, paper, cancellationToken, logId);
+
     [HttpPost("invoice/{billId:int}/copies")]
     [Authorize(Roles = InvoiceReaders)]
     [Idempotent]
