@@ -33,6 +33,7 @@ public sealed class StockRowViewModel
     public int Refilled => Row.Refilled;
     public int Wasted => Row.Wasted;
     public int Available => Row.Available;
+    public int LowAt => Row.ReorderLevel ?? StockStatusRules.DefaultLowLevel;
     public string LowAtText => (Row.ReorderLevel ?? StockStatusRules.DefaultLowLevel).ToString(CultureInfo.CurrentCulture);
     public string StatusText => (Row.ManuallyUnavailable ? "Switched off" : StockStatusRules.Text(Row.Status)) + (Row.Mode == StockTrackingMode.Approximate ? " (approx.)" : string.Empty);
     public bool IsLow => Row.Status == StockStatus.Low;
@@ -96,11 +97,22 @@ public sealed partial class KitchenStockViewModel : ViewModelBase, INavigationAw
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowStock))]
+    [NotifyPropertyChangedFor(nameof(ListCount))]
+    [NotifyPropertyChangedFor(nameof(EmptyTitle))]
+    [NotifyPropertyChangedFor(nameof(EmptyText))]
     private bool _showMovements;
 
     public bool ShowStock => !ShowMovements;
 
+    /// <summary>Row count of whichever list is showing (stock or today's movements); feeds the DataPage empty state.</summary>
+    public int ListCount => ShowMovements ? Movements.Count : Rows.Count;
+
+    public string EmptyTitle => ShowMovements ? "No movements" : "No counted items";
+
+    public string EmptyText => ShowMovements ? "Nothing moved in the stock today for this filter." : SummaryText;
+
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(EmptyText))]
     private string _summaryText = string.Empty;
 
     [ObservableProperty]
@@ -215,6 +227,7 @@ public sealed partial class KitchenStockViewModel : ViewModelBase, INavigationAw
             ? "No item has a stock count yet. Set one on the Kitchen Display (Item availability)."
             : $"{_all.Count} counted items · {low} low · {outOf} out or unavailable";
         OnPropertyChanged(nameof(IsEmpty));
+        OnPropertyChanged(nameof(ListCount));
     }
 
     private async Task LoadMovementsAsync()
@@ -237,5 +250,6 @@ public sealed partial class KitchenStockViewModel : ViewModelBase, INavigationAw
         {
             Movements.Add(new StockHistoryRow(movement));
         }
+        OnPropertyChanged(nameof(ListCount));
     }
 }

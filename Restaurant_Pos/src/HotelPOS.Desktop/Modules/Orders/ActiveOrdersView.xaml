@@ -99,33 +99,28 @@
       </ListBox>
     </StackPanel>
 
-    <Border Grid.Row="2" Style="{StaticResource Banner.Error}" Margin="0,0,0,12"
-            Visibility="{Binding ErrorMessage, Converter={StaticResource StringToVisibility}}">
-      <TextBlock Text="{Binding ErrorMessage}" Style="{StaticResource Text.Error}" />
-    </Border>
-
     <Grid Grid.Row="3">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="*" />
         <ColumnDefinition Width="Auto" />
       </Grid.ColumnDefinitions>
 
-      <controls:EmptyState Icon="utensils" Title="No active orders" Message="Orders appear here as soon as a waiter opens one. Try another status or clear the search."
-                           Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}" />
-
+      <!-- Phase 14 UIX-010: loading, empty and error come from the one DataPage. -->
+      <controls:DataPage ItemCount="{Binding Rows.Count}" IsBusy="{Binding IsBusy}" ErrorMessage="{Binding ErrorMessage}"
+                         BusyMessage="Loading orders…" EmptyIcon="utensils" EmptyTitle="No active orders"
+                         EmptyMessage="Orders appear here as soon as a waiter opens one. Try another status or clear the search.">
       <DataGrid ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}" controls:SelectorBehaviors.ScrollSelectedIntoView="True"
-                HorizontalScrollBarVisibility="Disabled" Visibility="{Binding IsEmpty, Converter={StaticResource InverseBoolToVisibility}}"
-                AutomationProperties.Name="Active orders">
+                HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Active orders">
         <DataGrid.InputBindings>
           <MouseBinding Gesture="LeftDoubleClick" Command="{Binding OpenSelectedTableCommand}" />
         </DataGrid.InputBindings>
         <DataGrid.Columns>
-          <DataGridTextColumn Header="#" Binding="{Binding Order.OrderNumber}" Width="64" ElementStyle="{StaticResource Text.GridNumber}" />
+          <DataGridTextColumn Header="#" Binding="{Binding Order.OrderNumber}" Width="64" ElementStyle="{StaticResource Text.GridNumber}" HeaderStyle="{StaticResource DataGrid.NumberHeader}" />
           <DataGridTextColumn Header="TABLE" Binding="{Binding Order.TableCode}" Width="72" />
           <DataGridTextColumn Header="CHANNEL" Binding="{Binding ChannelText}" Width="80" />
           <DataGridTextColumn Header="WAITER" Binding="{Binding Order.WaiterName}" Width="1.2*" MinWidth="100" ElementStyle="{StaticResource Text.GridTrim}" />
-          <DataGridTextColumn Header="ITEMS" Binding="{Binding Order.ItemCount}" Width="64" ElementStyle="{StaticResource Text.GridNumber}" />
-          <DataGridTextColumn Header="TOTAL" Binding="{Binding TotalText}" Width="104" ElementStyle="{StaticResource Text.GridNumber}"
+          <DataGridTextColumn Header="ITEMS" Binding="{Binding Order.ItemCount}" Width="64" ElementStyle="{StaticResource Text.GridNumber}" HeaderStyle="{StaticResource DataGrid.NumberHeader}" />
+          <DataGridTextColumn Header="TOTAL" Binding="{Binding TotalText}" SortMemberPath="Order.ApproxTotal" Width="104" ElementStyle="{StaticResource Text.GridNumber}"
                               HeaderStyle="{StaticResource DataGrid.NumberHeader}" />
           <controls:StatusChipColumn Header="STATUS" Binding="{Binding Display}" Width="1.3*" MinWidth="140" />
           <DataGridTextColumn Header="CREATED" Binding="{Binding CreatedText}" Width="96" />
@@ -141,6 +136,7 @@
           </DataGridTemplateColumn>
         </DataGrid.Columns>
       </DataGrid>
+      </controls:DataPage>
 
       <controls:DetailPane Grid.Column="1" Margin="16,0,0,0" PaneWidth="340" Title="{Binding DetailTitle}" Subtitle="{Binding DetailSubtitle}"
                            CloseCommand="{Binding CloseDetailCommand}"

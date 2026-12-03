@@ -87,6 +87,8 @@ public sealed partial class ReportsViewModel : ViewModelBase, INavigationAware, 
     private int _year;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasNoRows))]
+    [NotifyPropertyChangedFor(nameof(RowCount))]
     private DataTable? _table;
 
     [ObservableProperty]
@@ -348,6 +350,9 @@ public sealed partial class ReportsViewModel : ViewModelBase, INavigationAware, 
     public IReadOnlySet<string> NumericColumns { get; private set; } = new HashSet<string>();
 
     public bool HasNoRows => Table is { Rows.Count: 0 };
+
+    /// <summary>Rows in the table showing; -1 until a report has run (DataPage reads that as "unknown, not empty").</summary>
+    public int RowCount => Table?.Rows.Count ?? -1;
 
     public static string Display(object? value) => Display(value, null);
 

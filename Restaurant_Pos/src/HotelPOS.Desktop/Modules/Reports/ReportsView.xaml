@@ -68,20 +68,13 @@
         </controls:ReportFilterBar.Filters>
       </controls:ReportFilterBar>
 
-      <Border Grid.Row="2" Style="{StaticResource Banner.Error}" Margin="0,0,0,12"
-              Visibility="{Binding ErrorMessage, Converter={StaticResource StringToVisibility}}">
-        <TextBlock Text="{Binding ErrorMessage}" Style="{StaticResource Text.Error}" />
-      </Border>
-
-      <controls:BusyOverlay Grid.Row="3" IsBusy="{Binding IsBusy}" Message="Running the report…">
-        <Grid>
-          <DataGrid ItemsSource="{Binding Table}" AutoGenerateColumns="True" IsReadOnly="True" CanUserAddRows="False"
-                    HorizontalScrollBarVisibility="Auto" AutoGeneratingColumn="OnAutoGeneratingColumn" />
-          <controls:EmptyState Glyph="&#xE9D2;" Title="No rows for this period"
-                               Message="Nothing was recorded in the selected period. Choose another period or report."
-                               Visibility="{Binding HasNoRows, Converter={StaticResource BoolToVisibility}}" />
-        </Grid>
-      </controls:BusyOverlay>
+      <!-- Phase 14 UIX-010: loading, empty and error come from the one DataPage. -->
+      <controls:DataPage Grid.Row="3" ItemCount="{Binding RowCount}" IsBusy="{Binding IsBusy}" ErrorMessage="{Binding ErrorMessage}"
+                         BusyMessage="Running the report…" EmptyIcon="search" EmptyTitle="No rows for this period"
+                         EmptyMessage="Nothing was recorded in the selected period. Choose another period or report.">
+        <DataGrid ItemsSource="{Binding Table}" AutoGenerateColumns="True" IsReadOnly="True" CanUserAddRows="False"
+                  HorizontalScrollBarVisibility="Auto" AutoGeneratingColumn="OnAutoGeneratingColumn" />
+      </controls:DataPage>
 
       <Grid Grid.Row="4" Margin="0,12,0,0">
         <Grid.ColumnDefinitions>

@@ -1144,21 +1144,34 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
             return;
         }
 
-        var reason = await _dialogs.PromptAsync("Cancel item", $"Cancel {line.Text}? Enter the reason for the kitchen.", "Cancel item", cancelText: "Keep item");
-        if (reason is null)
-        {
-            return;
-        }
-
         if (line.StartedInKitchen)
         {
-            await AmendAsync(order, line, new AmendItemRequest { Kind = AmendKind.Cancel, Reason = reason.Trim() }, $"{line.Text} cancelled.");
+            // A dish the kitchen has started is always written off (BD-21), so there is nothing to choose.
+            var startedReason = await _dialogs.PromptAsync("Cancel item", $"Cancel {line.Text}? Enter the reason for the kitchen.", "Cancel item", cancelText: "Keep item");
+            if (startedReason is null)
+            {
+                return;
+            }
+
+            await AmendAsync(order, line, new AmendItemRequest { Kind = AmendKind.Cancel, Reason = startedReason.Trim() }, $"{line.Text} cancelled.");
             return;
         }
 
+        // STK-002: not started yet, so the portion can go back on the kitchen count or be written off. The server ignores the choice for a
+        // dish that is not counted, so one prompt serves every line (the order line does not say whether its dish is counted).
+        var answer = await _dialogs.PromptTwoWayAsync("Cancel item",
+            $"Cancel {line.Text}? Enter the reason for the kitchen. If this dish is counted in the kitchen stock, say what happens to the portion.",
+            "Return to kitchen stock", "Waste", cancelText: "Keep item");
+        if (answer is not { } choice)
+        {
+            return;
+        }
+
+        var reason = choice.Reason;
+        var disposition = choice.Second ? StockDisposition.Waste : StockDisposition.Restock;
         await ExecuteAsync(async () =>
         {
-            var result = await _ordersApi.CancelItemAsync(order.Id, line.ItemId, new CancelOrderItemRequest { Reason = reason });
+            var result = await _ordersApi.CancelItemAsync(order.Id, line.ItemId, new CancelOrderItemRequest { Reason = reason, Disposition = disposition });
             if (result.Success)
             {
                 _notifications.Success($"{line.Text} cancelled.");
