@@ -67,6 +67,14 @@ internal sealed class OrderSteps
         return null;
     }
 
+    // Phase 12 (SEC-008): a plain read of the same lock rule as EditLockErrorAsync (no audit row, no override), for the capabilities query.
+    public async Task<bool> IsLockedByOtherAsync(int orderId, CancellationToken cancellationToken)
+    {
+        var cutoff = _clock.UtcNow - LockTtl;
+        return await _db.Orders.AsNoTracking()
+            .AnyAsync(o => o.Id == orderId && o.LockedByUserId != null && o.LockedByUserId != UserId && o.LockedAtUtc != null && o.LockedAtUtc > cutoff, cancellationToken);
+    }
+
     // How the order stands, for the client of an append that was refused (ORD-010).
     public AppendConflictDto AppendConflict(Order order, string reason) => new()
     {

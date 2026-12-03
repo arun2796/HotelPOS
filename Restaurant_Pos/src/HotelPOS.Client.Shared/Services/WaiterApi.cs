@@ -5,6 +5,7 @@ using HotelPOS.Contracts.Kitchen;
 using HotelPOS.Contracts.Menu;
 using HotelPOS.Contracts.Orders;
 using HotelPOS.Contracts.Realtime;
+using HotelPOS.Contracts.Security;
 
 namespace HotelPOS.Client.Services;
 
@@ -140,6 +141,13 @@ public sealed class WaiterApi
 
     public Task<ApiResult<BillDetailDto>> RequestBillAsync(int orderId, Guid key, CancellationToken ct = default) =>
         _api.PostAsync<BillDetailDto>($"api/orders/{orderId}/request-bill", null, key, ct);
+
+    // Phase 12 (SEC-008): what this user may do with the order / bill now; the pages render their buttons from it.
+    public Task<ApiResult<CapabilitiesDto>> GetOrderCapabilitiesAsync(int orderId, CancellationToken ct = default) =>
+        _api.GetAsync<CapabilitiesDto>($"api/orders/{orderId}/capabilities", ct);
+
+    public Task<ApiResult<CapabilitiesDto>> GetBillCapabilitiesAsync(int billId, CancellationToken ct = default) =>
+        _api.GetAsync<CapabilitiesDto>($"api/bills/{billId}/capabilities", ct);
 
     public Task<ApiResult<BillDetailDto>> GetBillAsync(int billId, CancellationToken ct = default) =>
         _api.GetAsync<BillDetailDto>($"api/billing/{billId}", ct);
