@@ -132,3 +132,10 @@
   .kds-kpis .kpi { padding: 10px; gap: 8px; }
   .kds-kpis .kpi-icon { width: 32px; height: 32px; }
 }
+
+/* KIT-008: food waiting for collection. The outline stays; the flash runs a few times when the reminder arrives and is a
+   plain thicker outline under reduced motion. Colours come from tokens only. */
+.ticket.uncollected { box-shadow: 0 0 0 3px var(--warning); }
+.ticket.uncollected.flash { animation: kds-uncollected-flash 0.9s ease-in-out 6; }
+@keyframes kds-uncollected-flash { 0%, 100% { box-shadow: 0 0 0 3px var(--warning); } 50% { box-shadow: 0 0 0 8px var(--warning-soft), 0 0 0 3px var(--warning); } }
+@media (prefers-reduced-motion: reduce) { .ticket.uncollected.flash { animation: none; box-shadow: 0 0 0 5px var(--warning); } }

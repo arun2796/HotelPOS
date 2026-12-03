@@ -198,6 +198,9 @@
     --st-offline-text: #CBD5E1;
     --st-error-soft: #2B0A10;
     --st-error-text: #FB7185;
+    /* Dark theme accents lifted to >= 3:1 on the dark surface (dot, border, icon): Completed was 2.6:1, Offline 3.5:1 on the lighter card fill. */
+    --st-completed: #818CF8;
+    --st-offline: #94A3B8;
   }
 }
 
@@ -263,6 +266,9 @@
   --st-offline-text: #CBD5E1;
   --st-error-soft: #2B0A10;
   --st-error-text: #FB7185;
+  /* Dark theme accents lifted to >= 3:1 on the dark surface (dot, border, icon): Completed was 2.6:1, Offline 3.5:1 on the lighter card fill. */
+  --st-completed: #818CF8;
+  --st-offline: #94A3B8;
 }
 
 /* Focus (UIX-006): a visible ring for every control that has no ring of its own. Zero specificity (:where), so any component rule

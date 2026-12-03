@@ -15,10 +15,15 @@ public sealed class WaiterApi
     private readonly WebApiClient _api;
     private MenuDto? _menu;
     private MenuDto? _stale;
+    private readonly IMenuCacheStore _diskCache;
+    private readonly string _serverKey;
+    private bool _diskTried;
 
-    public WaiterApi(WebApiClient api)
+    public WaiterApi(WebApiClient api, IMenuCacheStore? diskCache = null, IClientHost? host = null)
     {
         _api = api;
+        _diskCache = diskCache ?? new NoMenuCacheStore();
+        _serverKey = host?.ServerBase.ToString() ?? string.Empty;
     }
 
     /// <summary>Shown when the server answers 409 CONCURRENCY_CONFLICT (<see cref="ApiResult{T}.IsConflict"/>).</summary>
@@ -62,6 +67,13 @@ public sealed class WaiterApi
 
         // PF5: an invalidated menu is asked for with the version still held; "not modified" (the usual answer when the event was
         // only a stock patch that could not be applied, or a duplicate) costs a few bytes instead of the whole menu.
+        // After a restart nothing is in memory: the copy kept on the device supplies the version to revalidate with.
+        if (!_diskTried && _stale is null)
+        {
+            _diskTried = true;
+            _stale = await _diskCache.LoadAsync(_serverKey);
+        }
+
         var stale = _stale;
         var result = await _api.GetAsync<MenuDto>(stale is null ? "api/menu" : $"api/menu?version={stale.Version}", ct);
         if (result.Success && result.Data is { } menu)
@@ -75,6 +87,7 @@ public sealed class WaiterApi
             if (!menu.NotModified)
             {
                 _menu = menu;
+                _ = _diskCache.SaveAsync(_serverKey, menu);
             }
         }
 
@@ -205,6 +218,25 @@ public sealed class WaiterApi
     /// <summary>ORD-006 / ORD-007: cancel, reduce, re-note or drop options on a line already with the kitchen; the station prints a CANCEL / AMEND slip.</summary>
     public Task<ApiResult<OrderDetailDto>> AmendItemAsync(int orderId, int itemId, AmendItemRequest request, CancellationToken ct = default) =>
         _api.PostAsync<OrderDetailDto>($"api/orders/{orderId}/items/{itemId}/amend", request, null, ct);
+
+    /// <summary>
+    /// The amend call with the Restock / Waste choice for food taken off before the kitchen started it (STK-001/002). The server's
+    /// AmendItemRequest has no such field yet (dependency on the server wave), so it travels as an extra JSON property that an
+    /// older server ignores; with no choice the plain request is sent unchanged.
+    /// </summary>
+    public Task<ApiResult<OrderDetailDto>> AmendItemAsync(int orderId, int itemId, AmendItemRequest request, HotelPOS.Contracts.Enums.StockDisposition? disposition, CancellationToken ct = default) =>
+        disposition is null
+            ? AmendItemAsync(orderId, itemId, request, ct)
+            : _api.PostAsync<OrderDetailDto>($"api/orders/{orderId}/items/{itemId}/amend", new AmendWithDisposition(request.Kind, request.NewQuantity, request.NewNote, request.RemoveModifierIds, request.Reason, request.Approval, disposition), null, ct);
+
+    private sealed record AmendWithDisposition(
+        HotelPOS.Contracts.Enums.AmendKind Kind,
+        int? NewQuantity,
+        string? NewNote,
+        IReadOnlyList<int>? RemoveModifierIds,
+        string? Reason,
+        HotelPOS.Contracts.Billing.ManagerApprovalDto? Approval,
+        HotelPOS.Contracts.Enums.StockDisposition? Disposition);
 
     /// <summary>Phase 15: cancel with a manager approval token and/or an explicit Restock / Waste choice (STK-001/002).</summary>
     public Task<ApiResult<OrderDetailDto>> CancelOrderAsync(int orderId, CancelOrderRequest request, CancellationToken ct = default) =>

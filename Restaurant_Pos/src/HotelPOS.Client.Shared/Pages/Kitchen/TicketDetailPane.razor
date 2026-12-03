@@ -79,6 +79,30 @@
             }
         </ul>
         <div style="margin: 8px 0;"><PrintKotButton TicketId="Ticket.Id" Label="@Ticket.TicketNumber" /></div>
+        @if (Ticket.PickupKind is { } pickup && KitchenRules.PickupText(pickup) is { Length: > 0 } pickupText)
+        {
+            <div class="banner info" data-testid="pickup-kind"><Icon Name="check" Size="18" /> Collected: @pickupText</div>
+        }
+        @if (Ticket.AmendmentCount > 0)
+        {
+            <h3 class="kds-detail-h">Changes after it was sent (@Ticket.AmendmentCount)</h3>
+            @if (_amendments.Count == 0)
+            {
+                <div class="muted small" data-testid="amend-count">Changed @Ticket.AmendmentCount @(Ticket.AmendmentCount == 1 ? "time" : "times") since it was sent.</div>
+            }
+            else
+            {
+                <ul class="detail-list amend-history" data-testid="amend-history" style="list-style:none;padding:0">
+                    @foreach (var change in _amendments)
+                    {
+                        <li>
+                            <b>@KitchenRules.AmendmentText(change)</b>
+                            <span class="muted small num-tab"> · @change.SlipNumber · @change.CreatedAtUtc.ToLocalTime().ToString("HH:mm")@(string.IsNullOrWhiteSpace(change.Reason) ? null : " · " + change.Reason)</span>
+                        </li>
+                    }
+                </ul>
+            }
+        }
         <h3 class="kds-detail-h">Progress</h3>
         <OrderTimeline Status="TimelineStatus" Delayed="Late" ReceivedAtUtc="Ticket.CreatedAtUtc" PreparingAtUtc="Ticket.StartedAtUtc"
                        ReadyAtUtc="Ticket.ReadyAtUtc" ServedAtUtc="Ticket.CompletedAtUtc" />
@@ -88,6 +112,9 @@
 @code {
     private OrderDetailDto? _order;
     private int _loadedFor;
+    private IReadOnlyList<KitchenAmendmentDto> _amendments = Array.Empty<KitchenAmendmentDto>();
+    private int _amendmentsFor;
+    private int _amendmentsCount;
 
     [Parameter, EditorRequired] public KitchenTicketDto Ticket { get; set; } = default!;
     [Parameter] public DateTime Now { get; set; } = DateTime.UtcNow;
@@ -107,6 +134,15 @@
 
     protected override async Task OnParametersSetAsync()
     {
+        // The slip list is read again whenever the ticket's change count moves (a live amendment while the pane is open).
+        if ((_amendmentsFor != Ticket.Id || _amendmentsCount != Ticket.AmendmentCount) && Ticket.AmendmentCount > 0)
+        {
+            _amendmentsFor = Ticket.Id;
+            _amendmentsCount = Ticket.AmendmentCount;
+            var amendments = await Api.GetAmendmentsAsync(Ticket.Id);
+            _amendments = amendments.Success && amendments.Data is { } list ? list : Array.Empty<KitchenAmendmentDto>();
+        }
+
         if (_loadedFor == Ticket.OrderId)
         {
             return;

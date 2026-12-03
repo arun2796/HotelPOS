@@ -289,11 +289,14 @@ else
                         <div><dt><b>Outstanding</b></dt><dd class="num-tab"><b>@bill.CurrencySymbol@bill.BalanceDue.ToString("0.00")</b></dd></div>
                     </dl>
 
+                    @if (_billCaps is null || _billCaps.Has(BillActions.Print))
+                    {
                     <div class="row" style="justify-content:flex-end;margin-top:10px">
                         <button type="button" class="btn outline sm" data-testid="print-prepayment-bill" disabled="@_printingBill" @onclick="PrintPrePaymentBillAsync">
                             <Icon Name="receipt" Size="16" /> @(_printingBill ? "Preparing…" : "Preview / Print bill")
                         </button>
                     </div>
+                    }
                 </section>
             }
             else if (order.Bill is not null)
@@ -543,6 +546,11 @@ else
                 }
             </div>
         }
+        @if (_amendKind is AmendKind.Cancel or AmendKind.QtyReduce && !LineStarted(amendLine))
+        {
+            <div class="field" data-testid="amend-disposition"><span>The portions taken off</span>
+                <Segmented Items="DispositionItems" Selected="@DispositionKey(_amendDisposition)" SelectedChanged="v => _amendDisposition = ParseDisposition(v)" /></div>
+        }
         <label class="field"><span>Reason @(_amendKind == AmendKind.Cancel || _amendKind == AmendKind.QtyReduce ? "(required once the kitchen has started)" : "(optional)")</span>
             <textarea class="input" data-testid="amend-reason" @bind="_amendReason" maxlength="@OrderLimits.ReasonMaxLength"></textarea></label>
         <div class="actions">
@@ -600,6 +608,9 @@ else
     private TableDetailDto? _detail;
     private OrderDetailDto? _order;
     private BillDetailDto? _bill;
+
+    // Phase 12 (SEC-008): what the server lets this user do with the shown bill; null (older server, load failed) keeps the local rule.
+    private CapabilitiesDto? _billCaps;
     private bool _printingBill;
     private string? _error;
     private bool _busy;
@@ -702,7 +713,9 @@ else
             return;
         }
 
-        var nums = string.Join(",", chairs.OrderBy(c => c.Number).Select(c => c.Number));
+        // Chairs of this table stay plain numbers; a chair of a joined table is "tableId:number" (numbers repeat across the group).
+        var nums = string.Join(",", chairs.OrderBy(c => c.TableId == table.Id ? 0 : 1).ThenBy(c => c.TableId).ThenBy(c => c.Number)
+            .Select(c => c.TableId == table.Id ? c.Number.ToString() : $"{c.TableId}:{c.Number}"));
         Navigation.NavigateTo($"tables/{table.Id}/order?chairs={nums}" + (string.IsNullOrWhiteSpace(_selectedBillLetter) ? string.Empty : $"&bill={Uri.EscapeDataString(_selectedBillLetter)}"));
     }
 
@@ -835,6 +848,12 @@ else
     {
         SetShell("Table", null, BackHref);
         await Realtime.StartAsync();
+        if (_disposed)
+        {
+            // Master-detail replaces this page with a new one while the connection starts: subscribing now would leak a second set of handlers.
+            return;
+        }
+
         foreach (var name in new[] { HubEvents.TableStatusChanged, HubEvents.ChairStatusChanged, HubEvents.TableJoined, HubEvents.TableGroupChanged, HubEvents.ReservationChanged,
                                      HubEvents.OrderUpdated, HubEvents.OrderCancelled, HubEvents.KitchenTicketUpdated, HubEvents.KitchenTicketRecalled, HubEvents.KitchenTicketAmended, HubEvents.KitchenTicketHandedOver,
                                      HubEvents.OrderReady, HubEvents.OrderAccepted, HubEvents.OrderPreparing, HubEvents.OrderServed, HubEvents.BillUpdated, HubEvents.PaymentCompleted })
@@ -843,6 +862,15 @@ else
         }
 
         Realtime.Reconnected += RequestLoad;
+
+        // Phase 17 gap (RT-005): a safety poll while the live connection is down; a connected page never polls.
+        _safetyPoll = new Timer(_ =>
+        {
+            if (!_disposed && !_busy && Realtime.Status != WebConnectionStatus.Connected)
+            {
+                _ = RequestLoad();
+            }
+        }, null, TimeSpan.FromSeconds(15), TimeSpan.FromSeconds(15));
     }
 
     // Phase 17 (RT-004): four events for one kitchen bump make one load, never overlapping, with a trailing run if one arrived mid-load.
@@ -850,6 +878,11 @@ else
 
     private Task RequestLoad()
     {
+        if (_disposed)
+        {
+            return Task.CompletedTask;
+        }
+
         _liveRefresh ??= new RefreshCoordinator(() => InvokeAsync(LoadAsync));
         return _liveRefresh.Request();
     }
@@ -1256,6 +1289,7 @@ else
         if (billId is not { } id)
         {
             _bill = null;
+            _billCaps = null;
             return;
         }
 
@@ -1263,6 +1297,8 @@ else
         if (billResult.Success && billResult.Data is { } detail)
         {
             _bill = detail;
+            var caps = await Api.GetBillCapabilitiesAsync(id);
+            _billCaps = caps.Success ? caps.Data : null;
         }
     }
 
@@ -1451,6 +1487,7 @@ else
     private int _amendQuantity = 1;
     private string _amendNote = string.Empty;
     private string _amendReason = string.Empty;
+    private StockDisposition? _amendDisposition;
     private readonly HashSet<int> _amendRemove = new();
 
     // Phase 15 (SEC-008 on the line buttons): the server's order capabilities decide whether the order may have a line amended or
@@ -1480,6 +1517,7 @@ else
         _amendQuantity = Math.Max(1, line.Quantity - 1);
         _amendNote = line.Notes ?? string.Empty;
         _amendReason = string.Empty;
+        _amendDisposition = null;
         _amendRemove.Clear();
     }
 
@@ -1503,6 +1541,7 @@ else
         }
 
         _amendLine = null;
+        var disposition = removesFood && !started && !LineStarted(line) ? _amendDisposition : null;
         var request = new AmendItemRequest
         {
             Kind = _amendKind,
@@ -1513,7 +1552,7 @@ else
         };
         var orderId = _order!.Id;
         await RunWithApprovalAsync($"taking {line.DisplayName} off the order", started, $"{line.DisplayName}: the kitchen has been told.",
-            approval => Api.AmendItemAsync(orderId, line.Id, request with { Approval = approval }));
+            approval => Api.AmendItemAsync(orderId, line.Id, request with { Approval = approval }, disposition));
     }
 
     private async Task CancelLineAsync()
@@ -1560,8 +1599,13 @@ else
         }
     }
 
+    private bool _disposed;
+    private Timer? _safetyPoll;
+
     public void Dispose()
     {
+        _disposed = true;
+        _safetyPoll?.Dispose();
         Realtime.Reconnected -= RequestLoad;
         _liveRefresh?.Dispose();
         foreach (var subscription in _subscriptions)

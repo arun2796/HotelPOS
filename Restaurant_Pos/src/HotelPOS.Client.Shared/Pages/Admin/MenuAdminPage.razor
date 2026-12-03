@@ -7,6 +7,7 @@
 @inject KitchenApi Kitchen
 @inject IFileHost Files
 @inject ShellState Shell
+@inject IClientHost Host
 @inject ToastService Toasts
 
 @* Phase 15 (Phase 11 gap): menu admin and menu import on the phone / tablet. Dishes: find one, change its name, category, price,
@@ -25,8 +26,9 @@ else
 
     @if (_tab == DishesTab && CanManage)
     {
-        <div class="menu-admin-tools" style="margin-top: 12px;">
-            <SearchBox @bind-Value="Search" Placeholder="Search dishes (name or code)" AriaLabel="Search dishes" />
+        <div class="menu-admin-tools row" style="margin-top: 12px; gap: 8px;">
+            <div class="grow"><SearchBox @bind-Value="Search" Placeholder="Search dishes (name or code)" AriaLabel="Search dishes" /></div>
+            <button type="button" class="btn primary" data-testid="menu-new" @onclick="OpenNew" disabled="@(_items is null)"><Icon Name="plus" /> New dish</button>
         </div>
         @if (_error is not null)
         {
@@ -154,32 +156,134 @@ else
     }
 }
 
-@if (_edit is { } edit)
+@if (_formOpen)
 {
-    <BottomSheet Open="true" Title="@edit.Name" OnClose="CloseEdit">
+    <BottomSheet Open="true" Title="@(_editItem is null ? "New dish" : _editItem.Name)" OnClose="CloseEdit">
         <label class="field"><span>Dish name</span>
-            <input class="input" type="text" data-testid="menu-edit-name" @bind="_editName" maxlength="120" /></label>
+            <input class="input" type="text" data-testid="menu-edit-name" @bind="_fName" maxlength="@MenuLimits.NameMaxLength" /></label>
         <label class="field"><span>Category</span>
-            <select class="input" data-testid="menu-edit-category" @bind="_editCategory">
+            <select class="input" data-testid="menu-edit-category" @bind="_fCategory">
                 @foreach (var category in _categories)
                 {
                     <option value="@category.Id">@category.Name</option>
                 }
             </select></label>
-        <label class="field"><span>Price @(edit.Portions.Count > 1 ? "(default portion)" : null)</span>
-            <input class="input num" type="text" inputmode="decimal" data-testid="menu-edit-price" @bind="_editPrice" /></label>
+        <div class="row" style="gap: 8px;">
+            <label class="field grow"><span>Code (optional)</span>
+                <input class="input" type="text" data-testid="menu-edit-code" @bind="_fCode" maxlength="20" /></label>
+            <label class="field grow"><span>Kitchen station</span>
+                <select class="input" data-testid="menu-edit-station" @bind="_fStation">
+                    @foreach (var station in _stations)
+                    {
+                        <option value="@station.Id">@station.Name</option>
+                    }
+                </select></label>
+        </div>
+        <label class="field"><span>Tax</span>
+            <select class="input" data-testid="menu-edit-tax" @bind="_fTax">
+                <option value="0">No tax</option>
+                @foreach (var tax in _taxes)
+                {
+                    <option value="@tax.Id">@tax.Name (@tax.RatePercent.ToString("0.##")%)</option>
+                }
+            </select></label>
+        <label class="field"><span>Description (optional)</span>
+            <textarea class="input" data-testid="menu-edit-description" @bind="_fDescription" maxlength="500"></textarea></label>
+
+        <label class="row toggle" style="gap: 8px;"><input type="checkbox" checked="@_fPortionsOn" @onchange="e => TogglePortions(e.Value is true)" data-testid="menu-edit-portions-on" /> Sold in several portions (Half, Full ...)</label>
+        @if (!_fPortionsOn)
+        {
+            <label class="field"><span>Price</span>
+                <input class="input num" type="text" inputmode="decimal" data-testid="menu-edit-price" @bind="_fPrice" /></label>
+        }
+        else
+        {
+            <div class="stack" data-testid="menu-edit-portions" style="gap: 8px;">
+                @for (var i = 0; i < _fPortions.Count; i++)
+                {
+                    var row = _fPortions[i];
+                    var index = i;
+                    <div class="card" style="padding: 8px;" data-testid="menu-edit-portion">
+                        <div class="row" style="gap: 8px;">
+                            <label class="field grow"><span>Portion name</span>
+                                <input class="input" type="text" @bind="row.Name" maxlength="@MenuLimits.PortionNameMaxLength" data-testid="portion-name" /></label>
+                            <label class="field" style="max-width: 7rem;"><span>Price</span>
+                                <input class="input num" type="text" inputmode="decimal" @bind="row.Price" data-testid="portion-price" /></label>
+                        </div>
+                        <div class="row" style="gap: 8px; align-items: flex-end;">
+                            <label class="field" style="max-width: 6rem;"><span>Amount</span>
+                                <input class="input num" type="text" inputmode="decimal" @bind="row.Quantity" data-testid="portion-qty" /></label>
+                            <label class="field" style="max-width: 6rem;"><span>Unit</span>
+                                <input class="input" type="text" @bind="row.Unit" maxlength="10" data-testid="portion-unit" /></label>
+                            <label class="row toggle" style="gap: 6px;"><input type="radio" name="portion-default" checked="@row.IsDefault" @onchange="() => SetDefaultPortion(index)" data-testid="portion-default" /> Default</label>
+                            <label class="row toggle" style="gap: 6px;"><input type="checkbox" checked="@row.IsActive" @onchange="e => row.IsActive = e.Value is true" data-testid="portion-active" /> On</label>
+                        </div>
+                    </div>
+                }
+                @if (_fPortions.Count < MenuLimits.MaxPortions)
+                {
+                    <button type="button" class="btn" data-testid="portion-add" @onclick="AddPortion"><Icon Name="plus" /> Add a portion</button>
+                }
+            </div>
+        }
+
+        <div class="row" style="gap: 8px;">
+            <label class="field grow"><span>Packaging charge</span>
+                <input class="input num" type="text" inputmode="decimal" data-testid="menu-edit-packaging" @bind="_fPackaging" /></label>
+        </div>
+        <label class="row toggle" style="gap: 8px;"><input type="checkbox" checked="@_fPrep" @onchange="e => _fPrep = e.Value is true" data-testid="menu-edit-prep" /> Goes to the kitchen (off = counter sale, no ticket)</label>
+
+        @if (_groups.Count > 0)
+        {
+            <div class="field" data-testid="menu-edit-groups"><span>Options offered with this dish</span>
+                @foreach (var group in _groups)
+                {
+                    var g = group;
+                    <label class="row toggle" style="gap: 8px;"><input type="checkbox" checked="@_fGroups.Contains(g.Id)" @onchange="e => ToggleGroup(g.Id, e.Value is true)" /> @g.Name <span class="muted small">(@g.Options.Count)</span></label>
+                }
+            </div>
+        }
+
+        @if (_editItem is { } existing)
+        {
+            <div class="field" data-testid="menu-edit-image"><span>Picture</span>
+                <div class="row" style="gap: 8px; align-items: center;">
+                    @if (Host.ImageUrl(existing.ImageUrl) is { } src)
+                    {
+                        <img src="@src" alt="" width="56" height="56" style="object-fit: cover; border-radius: 8px;" onerror="this.style.display='none'" />
+                    }
+                    <button type="button" class="btn" data-testid="menu-image-pick" @onclick="PickImageAsync" disabled="@_busy"><Icon Name="plus" /> @(existing.ImageUrl is null ? "Add picture" : "Change picture")</button>
+                    @if (existing.ImageUrl is not null)
+                    {
+                        <button type="button" class="btn danger-outline" data-testid="menu-image-remove" @onclick="RemoveImageAsync" disabled="@_busy"><Icon Name="x" /> Remove</button>
+                    }
+                </div>
+            </div>
+            <label class="row toggle" style="gap: 8px;"><input type="checkbox" checked="@_fActive" @onchange="e => _fActive = e.Value is true" data-testid="menu-edit-active" /> On the menu</label>
+            <label class="row toggle" style="gap: 8px;"><input type="checkbox" checked="@_fAvailable" @onchange="e => _fAvailable = e.Value is true" data-testid="menu-edit-available" /> Available (off = sold out by hand)</label>
+        }
         @if (_editError is not null)
         {
             <div class="banner error" role="alert" data-testid="menu-edit-error">@_editError</div>
         }
-        <label class="row toggle" style="gap: 8px;"><input type="checkbox" checked="@_editActive" @onchange="e => _editActive = e.Value is true" data-testid="menu-edit-active" /> On the menu</label>
-        <label class="row toggle" style="gap: 8px;"><input type="checkbox" checked="@_editAvailable" @onchange="e => _editAvailable = e.Value is true" data-testid="menu-edit-available" /> Available (off = sold out by hand)</label>
         <div class="actions">
+            @if (_editItem is not null && _editItem.IsActive)
+            {
+                <button class="btn danger-outline" data-testid="menu-edit-delete" @onclick="() => _confirmDelete = true" disabled="@_busy"><Icon Name="trash" /> Remove from menu</button>
+            }
             <button class="btn" @onclick="CloseEdit">Close</button>
-            <button class="btn primary" data-testid="menu-edit-save" @onclick="SaveEditAsync" disabled="@_busy">Save</button>
+            <button class="btn primary" data-testid="menu-edit-save" @onclick="SaveEditAsync" disabled="@_busy">@(_editItem is null ? "Create dish" : "Save")</button>
         </div>
     </BottomSheet>
 }
+
+<BottomSheet Open="_confirmDelete" Title="Remove this dish from the menu?" OnClose="() => _confirmDelete = false">
+    <p class="muted">The dish stops appearing for waiters. Past orders and reports keep it. You can switch it on again later.</p>
+    <div class="actions">
+        <button class="btn" @onclick="() => _confirmDelete = false">Keep it</button>
+        <button class="btn danger" data-testid="menu-delete-confirm" @onclick="DeleteAsync" disabled="@_busy">Remove</button>
+    </div>
+</BottomSheet>
 
 <BottomSheet Open="_confirmUndo" Title="Undo the last import?" OnClose="() => _confirmUndo = false">
     <p class="muted">Dishes the import created are switched off the menu; changes it made to existing dishes are taken back. Sales made since stay counted.</p>
@@ -201,14 +305,41 @@ else
     private int? _categoryId;
     private bool _busy;
 
-    // Edit sheet
-    private MenuItemDto? _edit;
-    private string _editName = string.Empty;
-    private int _editCategory;
-    private string _editPrice = string.Empty;
-    private bool _editActive = true;
-    private bool _editAvailable = true;
+    // Dish form (create and edit)
+    private bool _formOpen;
+    private MenuItemDto? _editItem; // null while creating
+    private string _fName = string.Empty;
+    private int _fCategory;
+    private string _fCode = string.Empty;
+    private string _fDescription = string.Empty;
+    private string _fPrice = string.Empty;
+    private int _fTax;
+    private int _fStation;
+    private bool _fActive = true;
+    private bool _fAvailable = true;
+    private bool _fPrep = true;
+    private string _fPackaging = "0";
+    private readonly HashSet<int> _fGroups = new();
+    private bool _fPortionsOn;
+    private List<PortionRow> _fPortions = new();
     private string? _editError;
+    private bool _confirmDelete;
+    private List<TaxDto> _taxes = new();
+    private List<StationDto> _stations = new();
+    private List<ModifierGroupDto> _groups = new();
+    private bool _lookupsLoaded;
+
+    private sealed class PortionRow
+    {
+        public int? Id { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public string Quantity { get; set; } = string.Empty;
+        public string Unit { get; set; } = string.Empty;
+        public string Price { get; set; } = string.Empty;
+        public bool IsDefault { get; set; }
+        public bool IsActive { get; set; } = true;
+        public int SortOrder { get; set; }
+    }
 
     // Import
     private PickedFile? _file;
@@ -272,45 +403,253 @@ else
     }
 
     // ---- Dishes ----
+    // Taxes, stations and option groups are read once, when the first dish form opens.
+    private async Task EnsureLookupsAsync()
+    {
+        if (_lookupsLoaded)
+        {
+            return;
+        }
+
+        var taxes = await Api.GetTaxesAsync();
+        var stations = await Api.GetStationsAsync();
+        var groups = await Api.GetModifierGroupsAsync();
+        _taxes = (taxes.Data ?? new List<TaxDto>()).Where(t => t.IsActive).OrderBy(t => t.Name).ToList();
+        _stations = (stations.Data ?? new List<StationDto>()).Where(s => s.IsActive).OrderBy(s => s.SortOrder).ThenBy(s => s.Name).ToList();
+        _groups = (groups.Data ?? new List<ModifierGroupDto>()).Where(g => g.IsActive).OrderBy(g => g.Name).ToList();
+        _lookupsLoaded = taxes.Success && stations.Success && groups.Success;
+    }
+
+    private static string Money(decimal value) => value.ToString("0.##", System.Globalization.CultureInfo.CurrentCulture);
+
+    private async Task OpenNew()
+    {
+        await EnsureLookupsAsync();
+        _editItem = null;
+        _fName = string.Empty;
+        _fCategory = _categoryId ?? _categories.FirstOrDefault()?.Id ?? 0;
+        _fCode = string.Empty;
+        _fDescription = string.Empty;
+        _fPrice = string.Empty;
+        _fTax = _taxes.FirstOrDefault()?.Id ?? 0;
+        _fStation = _stations.FirstOrDefault()?.Id ?? 0;
+        _fActive = true;
+        _fAvailable = true;
+        _fPrep = true;
+        _fPackaging = "0";
+        _fGroups.Clear();
+        _fPortionsOn = false;
+        _fPortions = new List<PortionRow>();
+        _editError = null;
+        _formOpen = true;
+    }
+
     private async Task OpenEdit(MenuItemDto item)
     {
+        await EnsureLookupsAsync();
         // Read the dish again so the row version is current.
         var fresh = await Api.GetItemAsync(item.Id);
         var dish = fresh.Success && fresh.Data is not null ? fresh.Data : item;
-        _edit = dish;
-        _editName = dish.Name;
-        _editCategory = dish.CategoryId;
-        _editPrice = dish.Price.ToString("0.##", System.Globalization.CultureInfo.CurrentCulture);
-        _editActive = dish.IsActive;
-        _editAvailable = !dish.ManuallyUnavailable;
+        LoadForm(dish);
+        _formOpen = true;
+    }
+
+    private void LoadForm(MenuItemDto dish)
+    {
+        _editItem = dish;
+        _fName = dish.Name;
+        _fCategory = dish.CategoryId;
+        _fCode = dish.Code ?? string.Empty;
+        _fDescription = dish.Description ?? string.Empty;
+        _fPrice = Money(dish.Price);
+        _fTax = dish.TaxId ?? 0;
+        _fStation = dish.PreparationStationId;
+        _fActive = dish.IsActive;
+        _fAvailable = !dish.ManuallyUnavailable;
+        _fPrep = dish.RequiresPreparation;
+        _fPackaging = Money(dish.PackagingCharge);
+        _fGroups.Clear();
+        foreach (var id in dish.ModifierGroupIds)
+        {
+            _fGroups.Add(id);
+        }
+
+        _fPortions = dish.Portions.OrderBy(p => p.SortOrder).Select(p => new PortionRow
+        {
+            Id = p.Id,
+            Name = p.Name,
+            Quantity = p.Quantity is { } q ? Money(q) : string.Empty,
+            Unit = p.Unit ?? string.Empty,
+            Price = Money(p.Price),
+            IsDefault = p.IsDefault,
+            IsActive = p.IsActive,
+            SortOrder = p.SortOrder,
+        }).ToList();
+        _fPortionsOn = dish.Portions.Count(p => p.IsActive) > 1;
         _editError = null;
     }
 
     private void CloseEdit()
     {
-        _edit = null;
+        _formOpen = false;
+        _editItem = null;
         _editError = null;
+    }
+
+    private void TogglePortions(bool on)
+    {
+        _fPortionsOn = on;
+        if (on && _fPortions.Count == 0)
+        {
+            // Start from what the single price already says: one default portion plus an empty second row.
+            _fPortions.Add(new PortionRow { Name = "Regular", Price = _fPrice, IsDefault = true });
+            _fPortions.Add(new PortionRow { SortOrder = 1 });
+        }
+    }
+
+    private void AddPortion() => _fPortions.Add(new PortionRow { SortOrder = _fPortions.Count });
+
+    private void SetDefaultPortion(int index)
+    {
+        for (var i = 0; i < _fPortions.Count; i++)
+        {
+            _fPortions[i].IsDefault = i == index;
+        }
+    }
+
+    private void ToggleGroup(int id, bool on)
+    {
+        if (on) { _fGroups.Add(id); } else { _fGroups.Remove(id); }
+    }
+
+    private static bool TryMoney(string text, out decimal value) =>
+        decimal.TryParse(text.Trim(), System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.CurrentCulture, out value) && value >= 0 && decimal.Round(value, 2) == value;
+
+    // Turns the form into a request; sets _editError and returns null when something is missing.
+    private MenuItemForm? ReadForm()
+    {
+        if (string.IsNullOrWhiteSpace(_fName))
+        {
+            _editError = "Enter the dish name.";
+            return null;
+        }
+
+        if (_fCategory == 0)
+        {
+            _editError = "Choose a category.";
+            return null;
+        }
+
+        if (_fStation == 0)
+        {
+            _editError = "Choose the kitchen station.";
+            return null;
+        }
+
+        if (!TryMoney(_fPackaging, out var packaging))
+        {
+            _editError = "Enter the packaging charge with at most two decimals (0 for none).";
+            return null;
+        }
+
+        decimal price = 0;
+        IReadOnlyList<SaveMenuItemPortionRequest>? portions = null;
+        if (_fPortionsOn)
+        {
+            var rows = new List<SaveMenuItemPortionRequest>();
+            foreach (var row in _fPortions.Where(r => !string.IsNullOrWhiteSpace(r.Name) || !string.IsNullOrWhiteSpace(r.Price)))
+            {
+                if (string.IsNullOrWhiteSpace(row.Name) || !TryMoney(row.Price, out var portionPrice))
+                {
+                    _editError = "Every portion needs a name and a price with at most two decimals.";
+                    return null;
+                }
+
+                decimal? quantity = null;
+                if (!string.IsNullOrWhiteSpace(row.Quantity))
+                {
+                    if (!decimal.TryParse(row.Quantity.Trim(), System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.CurrentCulture, out var q) || q <= 0)
+                    {
+                        _editError = "A portion's amount must be a number above zero, or empty.";
+                        return null;
+                    }
+
+                    quantity = q;
+                }
+
+                rows.Add(new SaveMenuItemPortionRequest
+                {
+                    Id = row.Id,
+                    Name = row.Name.Trim(),
+                    Quantity = quantity,
+                    Unit = string.IsNullOrWhiteSpace(row.Unit) ? null : row.Unit.Trim(),
+                    Price = portionPrice,
+                    IsDefault = row.IsDefault,
+                    IsActive = row.IsActive,
+                    SortOrder = rows.Count,
+                });
+            }
+
+            if (rows.Count == 0 || !rows.Any(r => r.IsDefault && r.IsActive))
+            {
+                _editError = "Add at least one active portion and mark one as the default.";
+                return null;
+            }
+
+            portions = rows;
+            price = rows.First(r => r.IsDefault).Price;
+        }
+        else if (!TryMoney(_fPrice, out price))
+        {
+            _editError = "Enter the price with at most two decimals, for example 120 or 99.50.";
+            return null;
+        }
+
+        return new MenuItemForm
+        {
+            Name = _fName.Trim(),
+            CategoryId = _fCategory,
+            Code = _fCode,
+            Description = _fDescription,
+            Price = price,
+            TaxId = _fTax == 0 ? null : _fTax,
+            StationId = _fStation,
+            IsActive = _fActive,
+            RequiresPreparation = _fPrep,
+            PackagingCharge = packaging,
+            ModifierGroupIds = _fGroups.OrderBy(i => i).ToList(),
+            Portions = portions,
+        };
     }
 
     private async Task SaveEditAsync()
     {
-        var dish = _edit!;
-        if (string.IsNullOrWhiteSpace(_editName))
+        _editError = null;
+        if (ReadForm() is not { } form)
         {
-            _editError = "Enter the dish name.";
-            return;
-        }
-
-        if (!decimal.TryParse(_editPrice.Trim(), System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.CurrentCulture, out var price) || price < 0 || decimal.Round(price, 2) != price)
-        {
-            _editError = "Enter the price with at most two decimals, for example 120 or 99.50.";
             return;
         }
 
         _busy = true;
         try
         {
-            var result = await Api.UpdateItemAsync(dish.Id, MenuAdminApi.ToUpdate(dish, _editName.Trim(), _editCategory, price, _editActive, dish.IsAvailable));
+            if (_editItem is null)
+            {
+                var created = await Api.CreateItemAsync(MenuAdminApi.ToCreate(form));
+                if (!created.Success)
+                {
+                    _editError = created.Message;
+                    return;
+                }
+
+                Toasts.Success($"{form.Name} added to the menu.");
+                CloseEdit();
+                await LoadAsync();
+                return;
+            }
+
+            var dish = _editItem;
+            var result = await Api.UpdateItemAsync(dish.Id, MenuAdminApi.ToUpdate(dish, form));
             if (!result.Success)
             {
                 _editError = result.IsConflict ? WaiterApi.ConflictMessage : result.Message;
@@ -318,8 +657,8 @@ else
             }
 
             // The sold-out switch is its own endpoint (menu.availability, STK-004); only call it when it changed.
-            var wantsAvailable = _editAvailable;
-            if (_editActive && wantsAvailable == dish.ManuallyUnavailable)
+            var wantsAvailable = _fAvailable;
+            if (_fActive && wantsAvailable == dish.ManuallyUnavailable)
             {
                 var availability = await Kitchen.SetAvailabilityAsync(dish.Id, wantsAvailable);
                 if (!availability.Success)
@@ -328,9 +667,102 @@ else
                 }
             }
 
-            Toasts.Success($"{_editName.Trim()} saved.");
-            _edit = null;
+            Toasts.Success($"{form.Name} saved.");
+            CloseEdit();
             await LoadAsync();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        _confirmDelete = false;
+        if (_editItem is not { } dish)
+        {
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            var result = await Api.DeactivateItemAsync(dish.Id);
+            if (!result.Success)
+            {
+                _editError = result.Message;
+                return;
+            }
+
+            Toasts.Success($"{dish.Name} removed from the menu.");
+            CloseEdit();
+            await LoadAsync();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    // The picture is saved at once (its own endpoint); the form then continues with the dish's new row version.
+    private async Task PickImageAsync()
+    {
+        if (_editItem is not { } dish)
+        {
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            var file = await Files.PickImageAsync();
+            if (file is null)
+            {
+                return;
+            }
+
+            if (file.Content.Length > MenuLimits.MaxImageBytes)
+            {
+                _editError = $"The picture must be at most {MenuLimits.MaxImageBytes / (1024 * 1024)} MB.";
+                return;
+            }
+
+            var result = await Api.UploadImageAsync(dish.Id, file);
+            if (!result.Success || result.Data is null)
+            {
+                _editError = result.Message;
+                return;
+            }
+
+            _editItem = result.Data;
+            _editError = null;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task RemoveImageAsync()
+    {
+        if (_editItem is not { } dish)
+        {
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            var result = await Api.RemoveImageAsync(dish.Id);
+            if (!result.Success || result.Data is null)
+            {
+                _editError = result.Message;
+                return;
+            }
+
+            _editItem = result.Data;
+            _editError = null;
         }
         finally
         {

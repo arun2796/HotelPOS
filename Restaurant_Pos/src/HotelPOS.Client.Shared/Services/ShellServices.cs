@@ -15,6 +15,9 @@ public sealed class ShellState
 
     public event Action? Changed;
 
+    /// <summary>The shell the user was last in (AND-006): neutral pages such as Settings keep that chrome.</summary>
+    public ShellMode LastMode { get; set; }
+
     /// <summary>Raised when a page wants the shell's More sheet (notifications, settings, profile) opened.</summary>
     public event Action? MoreRequested;
 

@@ -5,7 +5,7 @@
    state (Draft, Cancelled, ...) keeps its tone colours. It renders the same markup as StatusBadge plus the state class, so StatusBadge is now a thin
    wrapper around it and every existing badge picks the state colours up without a page edit. *@
 
-<span class="status-badge status-chip @ToneClass @FillClass @StateClass" data-testid="status-badge" data-state="@StateSlug"><Icon Name="@_shown.Icon" Size="14" /><span>@_shown.Label</span></span>
+<span class="status-badge status-chip @ToneClass @FillClass @StateClass @(Compact ? "compact" : null)" data-testid="status-badge" data-state="@StateSlug" title="@(Compact ? _shown.Label : null)"><Icon Name="@_shown.Icon" Size="14" /><span>@_shown.Label</span></span>
 
 @code {
     /// <summary>A domain status enum value (TableStatus, ChairStatus, OrderStatus, KitchenOrderStatus, PaymentStatus, ...). Wins over Display.</summary>
@@ -16,6 +16,9 @@
 
     /// <summary>Forces the semantic state. With no Status and no Display it also supplies the default label and icon.</summary>
     [Parameter] public StatusState? State { get; set; }
+
+    /// <summary>Icon only on screen (the words stay for screen readers and as the tooltip): chair nodes and floor-map tiles are too small for a label.</summary>
+    [Parameter] public bool Compact { get; set; }
 
     private StatusDisplay _shown;
     private StatusState? _state;

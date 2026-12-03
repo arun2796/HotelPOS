@@ -600,6 +600,11 @@ else
 
         SetTitle();
         await Realtime.StartAsync();
+        if (_disposed)
+        {
+            return;
+        }
+
         // Live stock: StockChanged patches the cached menu in place; the MenuChanged of the same version then needs no reload.
         _subscriptions.Add(Realtime.Subscribe<StockChangedEvent>(HubEvents.StockChanged, change =>
         {
@@ -618,6 +623,15 @@ else
         }
 
         Realtime.Reconnected += OnResyncAsync;
+
+        // Phase 17 gap (RT-005): safety poll of the table / chairs while the live connection is down (the cart is never touched).
+        _safetyPoll = new Timer(_ =>
+        {
+            if (!_disposed && !_sending && TableId.HasValue && Realtime.Status != WebConnectionStatus.Connected)
+            {
+                _ = RequestLive(menu: false);
+            }
+        }, null, TimeSpan.FromSeconds(15), TimeSpan.FromSeconds(15));
 
         await Favourites.LoadAsync();
         if (await Api.GetFrequentItemsAsync() is { Success: true, Data: { } frequent })
@@ -770,6 +784,8 @@ else
     // no repeated chair toasts); a reconnect also re-reads the menu and stock. The cart is never touched.
     private RefreshCoordinator? _liveRefresh;
     private volatile bool _liveMenu;
+    private volatile bool _disposed;
+    private Timer? _safetyPoll;
 
     private Task RequestLive(bool menu)
     {
@@ -816,11 +832,19 @@ else
 
             if (applyQueryChairs && !string.IsNullOrWhiteSpace(Chairs))
             {
-                var requestedNumbers = Chairs.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                    .Select(s => int.TryParse(s, out var n) ? n : 0)
-                    .Where(n => n > 0)
+                var primaryId = detail.Table.Id;
+                // "3" is chair 3 of this table; "7:3" is chair 3 of joined table 7 (chair numbers repeat across a group).
+                var requested = Chairs.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .Select(token =>
+                    {
+                        var parts = token.Split(':', 2);
+                        var number = int.TryParse(parts[^1], out var n) ? n : 0;
+                        var tableId = parts.Length == 2 && int.TryParse(parts[0], out var t) ? t : primaryId;
+                        return (tableId, number);
+                    })
+                    .Where(r => r.number > 0)
                     .ToHashSet();
-                foreach (var chair in _table.Chairs.Where(c => requestedNumbers.Contains(c.Number) && c.Status == ChairStatus.Free))
+                foreach (var chair in GroupChairs.Where(c => requested.Contains((c.TableId, c.Number)) && c.Status == ChairStatus.Free))
                 {
                     _selectedChairIds.Add(chair.Id);
                 }
@@ -1866,6 +1890,8 @@ else
 
     public void Dispose()
     {
+        _disposed = true;
+        _safetyPoll?.Dispose();
         Realtime.Reconnected -= OnResyncAsync;
         if (Viewport is { } viewport)
         {

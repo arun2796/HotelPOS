@@ -58,7 +58,7 @@
             @foreach (var order in VisibleOrders)
             {
                 var o = order;
-                <OrderCard Order="o" Elapsed="@Elapsed(o)" OnClick="() => Open(o)" />
+                <OrderCard Order="o" Selected="@IsSelected(o)" Elapsed="@Elapsed(o)" OnClick="() => Open(o)" />
             }
         </div>
     }
@@ -125,7 +125,7 @@ else
             @foreach (var order in VisibleCompleted)
             {
                 var o = order;
-                <OrderCard Order="o" Elapsed="@null" ShowProgress="false" OnClick="() => OpenCompleted(o)" />
+                <OrderCard Order="o" Selected="@(Split && _selOrder == o.Id)" Elapsed="@null" ShowProgress="false" OnClick="() => OpenCompleted(o)" />
             }
         </div>
     }
@@ -308,6 +308,9 @@ else
 
     private int? _selTable;
     private int? _selOrder;
+
+    // Active orders open their table in the pane, so the row of that table is the selected one.
+    private bool IsSelected(OrderSummaryDto o) => Split && (_selOrder == o.Id || (_selOrder is null && _selTable is not null && _selTable == o.TableId));
 
     private ViewportState? Viewport => Services.GetService(typeof(ViewportState)) as ViewportState;
 

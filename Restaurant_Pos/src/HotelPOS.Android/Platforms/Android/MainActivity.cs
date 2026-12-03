@@ -9,7 +9,7 @@ using AndroidX.Core.View;
 
 namespace HotelPOS.Android;
 
-[Activity(Theme = "@style/Maui.SplashTheme", MainLauncher = true, LaunchMode = LaunchMode.SingleTask,
+[Activity(Theme = "@style/Maui.SplashTheme", MainLauncher = true, LaunchMode = LaunchMode.SingleTask, WindowSoftInputMode = SoftInput.AdjustResize,
     ConfigurationChanges = ConfigChanges.ScreenSize | ConfigChanges.Orientation | ConfigChanges.UiMode | ConfigChanges.ScreenLayout | ConfigChanges.SmallestScreenSize | ConfigChanges.Density)]
 public class MainActivity : MauiAppCompatActivity
 {
@@ -160,7 +160,9 @@ public class MainActivity : MauiAppCompatActivity
             // AND-004: the on-screen keyboard is an inset too. While it is up the bottom padding is the keyboard's height
             // (it already covers the gesture bar), so the web view shrinks above it and the focused field and the sheet's
             // primary button stay visible; the page scrolls the focused field into view (viewport.js).
-            var ime = insets.GetInsets(WindowInsetsCompat.Type.Ime());
+            // Older Android (before 15, which forces edge to edge) shrinks the window itself for the keyboard (adjustResize), so
+            // adding the keyboard height again would leave a gap above it: the inset is applied only where the system does not.
+            var ime = (int)global::Android.OS.Build.VERSION.SdkInt >= 35 ? insets.GetInsets(WindowInsetsCompat.Type.Ime()) : null;
             if (bars is not null)
             {
                 view.SetPadding(bars.Left, bars.Top, bars.Right, Math.Max(bars.Bottom, ime?.Bottom ?? 0));

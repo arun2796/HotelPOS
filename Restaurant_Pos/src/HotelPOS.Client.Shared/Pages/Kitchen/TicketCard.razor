@@ -2,7 +2,7 @@
 @using HotelPOS.Contracts.Kitchen
 @inject IClientHost Host
 @* Phase 21.2 K3: one kitchen ticket. No prices; pictures only when this device turned them on (Phase 22 P5). Tapping the card opens the detail; the big buttons never do. *@
-<article class="ticket @TimingClass @(Selected ? "selected" : null)" data-ticket="@Ticket.Id" data-status="@Ticket.Status">
+<article class="ticket @TimingClass @(Selected ? "selected" : null) @(Uncollected ? "uncollected" : null) @(Flash ? "flash" : null)" data-ticket="@Ticket.Id" data-status="@Ticket.Status">
     <div class="ticket-top" role="button" tabindex="0" aria-label="@($"Details of {Ticket.TableCode}, order {Ticket.OrderNumber}")" @onclick="() => OnOpen.InvokeAsync(Ticket)" @onkeydown="OnKey">
         <div class="ticket-id">
             @if (Ticket.OrderType == OrderType.Takeaway)
@@ -103,6 +103,9 @@
     [Parameter] public bool ShowPictures { get; set; }
     [Parameter] public bool Busy { get; set; }
     [Parameter] public bool Selected { get; set; }
+    // KIT-008: cooked food nobody has collected (outlined) and, for a few seconds after the reminder arrives, flashing.
+    [Parameter] public bool Uncollected { get; set; }
+    [Parameter] public bool Flash { get; set; }
     [Parameter] public bool ReadOnly { get; set; }
     // Phase 8: recall needs kitchen.recall (KIT-005); hand over needs kitchen.handover and takeaway/delivery food (BD-05).
     [Parameter] public bool CanRecall { get; set; } = true;

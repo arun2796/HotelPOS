@@ -3,7 +3,7 @@
    green, Ready solid green). *@
 @using HotelPOS.Contracts.Floor
 
-<button type="button" class="table-card st-@StatusLabels.TableClass(Table.Status)" data-testid="table-card" data-status="@Table.Status" @onclick="OnClick">
+<button type="button" class="table-card st-@StatusLabels.TableClass(Table.Status) @(Selected ? "selected" : null)" aria-current="@(Selected ? "true" : null)" data-testid="table-card" data-status="@Table.Status" @onclick="OnClick">
     <div class="table-card-head">
         <span class="table-code" data-testid="table-occupancy">@(Table.Chairs.Count > 0 ? Table.OccupancyLabel : Table.Code)</span>
         @if (!string.IsNullOrEmpty(Elapsed))
@@ -58,6 +58,9 @@
     [Parameter] public string? Elapsed { get; set; }
 
     [Parameter] public bool HasDraft { get; set; }
+
+    /// <summary>The table shown in the master-detail pane beside the list (tablet).</summary>
+    [Parameter] public bool Selected { get; set; }
 
     [Parameter] public EventCallback OnClick { get; set; }
 
