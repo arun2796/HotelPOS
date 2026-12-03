@@ -17,7 +17,7 @@
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
-    <controls:PageHeader Title="Kitchen stock"
+    <controls:PageHeader Title="Kitchen stock" ShowTitle="False"
                          Description="What the kitchen has prepared, what is promised to open orders, what was sold, refilled and wasted today, and what is left. Every screen shows these same numbers.">
       <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
         <TextBlock Text="{Binding ConnectionText}" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" Margin="0,0,12,0" />

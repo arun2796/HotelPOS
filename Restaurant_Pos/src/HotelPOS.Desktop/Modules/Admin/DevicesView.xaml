@@ -38,7 +38,7 @@
     </Border>
 
     <Grid Grid.Row="2">
-      <DataGrid ItemsSource="{Binding Devices}" SelectedItem="{Binding SelectedDevice}" HorizontalScrollBarVisibility="Disabled">
+      <DataGrid ItemsSource="{Binding Devices}" SelectedItem="{Binding SelectedDevice}" HorizontalScrollBarVisibility="Auto">
         <DataGrid.Columns>
           <!-- Online status -->
           <DataGridTemplateColumn Header="LIVE" Width="100" MinWidth="100">

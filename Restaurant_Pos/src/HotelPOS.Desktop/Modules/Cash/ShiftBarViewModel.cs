@@ -64,7 +64,7 @@ public sealed partial class ShiftBarViewModel : ObservableObject, ICashDrawer, I
     }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasShift), nameof(HasNoShift), nameof(StatusText), nameof(ExpectedText))]
+    [NotifyPropertyChangedFor(nameof(HasShift), nameof(HasNoShift), nameof(StatusText), nameof(ExpectedText), nameof(ChipText), nameof(BusinessDayText))]
     private CashShiftDto? _shift;
 
     [ObservableProperty]
@@ -84,6 +84,14 @@ public sealed partial class ShiftBarViewModel : ObservableObject, ICashDrawer, I
     public bool HasShift => Shift is not null;
 
     public bool HasNoShift => Shift is null;
+
+    /// <summary>UIX-004: the short shift state for the top-bar chip (the full sentence stays in StatusText and the chip tooltip).</summary>
+    public string ChipText => Shift is { } shift
+        ? $"Shift open {shift.OpenedAtUtc.ToLocalTime().ToString("HH:mm", CultureInfo.CurrentCulture)}"
+        : "No shift";
+
+    /// <summary>The business day of the open shift ("Mon 02 Dec"), or null when no shift is open (the shell then shows the calendar date).</summary>
+    public string? BusinessDayText => Shift is { } shift ? shift.BusinessDay.ToString("ddd dd MMM", CultureInfo.CurrentCulture) : null;
 
     public bool IsPanelOpen => Panel is not null;
 

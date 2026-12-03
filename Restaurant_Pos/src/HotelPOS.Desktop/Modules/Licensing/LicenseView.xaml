@@ -11,7 +11,7 @@
 
   <ScrollViewer VerticalScrollBarVisibility="Auto">
     <StackPanel Margin="24" MaxWidth="860" HorizontalAlignment="Left">
-      <controls:PageHeader Title="Licence"
+      <controls:PageHeader Title="Licence" ShowTitle="False"
                            Description="HotelPOS runs on a licence tied to this server PC. A new server starts with a 7-day trial." />
 
       <Border Style="{StaticResource Banner.Error}" Margin="0,0,0,12"

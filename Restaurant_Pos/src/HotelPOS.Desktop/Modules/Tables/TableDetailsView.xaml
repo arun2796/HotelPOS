@@ -182,10 +182,8 @@
                           CommandParameter="{Binding}" AutomationProperties.Name="{Binding Caption}">
                     <StackPanel>
                       <TextBlock Text="{Binding Caption}" FontWeight="SemiBold" />
-                      <StackPanel Orientation="Horizontal">
-                        <controls:Icon Kind="{Binding Icon}" Width="12" Height="12" Margin="0,0,4,0" Visibility="{Binding HasIcon, Converter={StaticResource BoolToVisibility}}" />
-                        <TextBlock Text="{Binding StatusText}" Style="{StaticResource Text.Caption}" />
-                      </StackPanel>
+                      <!-- UIX-012 / UX9: the chair state is the shared chip (icon + label + state colour). -->
+                      <controls:StatusChip Status="{Binding Chair.Status}" HorizontalAlignment="Left" Margin="0,2,0,0" />
                     </StackPanel>
                   </Button>
                   <Button Content="Release" Style="{StaticResource Button.Base}" MinHeight="32" Margin="0,2,0,0"

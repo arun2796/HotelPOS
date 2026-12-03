@@ -1,6 +1,7 @@
 <UserControl x:Class="HotelPOS.Desktop.Modules.Billing.BillingSetupView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:HotelPOS.Desktop.Controls"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:billing="clr-namespace:HotelPOS.Desktop.Modules.Billing"
@@ -57,17 +58,19 @@
           </Button>
         </StackPanel>
       </Grid>
-      <DataGrid ItemsSource="{Binding Discounts}" SelectedItem="{Binding SelectedDiscount}" HorizontalScrollBarVisibility="Disabled">
+      <controls:DataPage  ItemCount="{Binding Discounts.Count}" IsBusy="{Binding IsBusy}">
+      <DataGrid ItemsSource="{Binding Discounts}" SelectedItem="{Binding SelectedDiscount}" HorizontalScrollBarVisibility="Auto">
         <DataGrid.InputBindings>
           <MouseBinding Gesture="LeftDoubleClick" Command="{Binding EditDiscountCommand}" />
         </DataGrid.InputBindings>
         <DataGrid.Columns>
           <DataGridTextColumn Header="NAME" Binding="{Binding Discount.Name}" Width="2*" MinWidth="140" />
-          <DataGridTextColumn Header="VALUE" Binding="{Binding ValueText}" Width="0.8*" MinWidth="90" />
+          <DataGridTextColumn Header="VALUE" Binding="{Binding ValueText}" Width="0.8*" MinWidth="90" SortMemberPath="Discount.Value" HeaderStyle="{StaticResource DataGrid.NumberHeader}" ElementStyle="{StaticResource Text.GridNumber}" />
           <DataGridTextColumn Header="APPROVAL" Binding="{Binding ApprovalText}" Width="0.8*" MinWidth="90" />
           <DataGridTextColumn Header="STATUS" Binding="{Binding Discount.IsActive, Converter={StaticResource ActiveText}}" Width="0.8*" MinWidth="80" />
         </DataGrid.Columns>
       </DataGrid>
+      </controls:DataPage>
     </DockPanel>
 
     <Grid Grid.Row="2" Margin="0,24,0,10">
@@ -90,7 +93,8 @@
         </Button>
       </StackPanel>
     </Grid>
-    <DataGrid Grid.Row="3" ItemsSource="{Binding Methods}" SelectedItem="{Binding SelectedMethod}" HorizontalScrollBarVisibility="Disabled">
+    <controls:DataPage Grid.Row="3" ItemCount="{Binding Methods.Count}" IsBusy="{Binding IsBusy}">
+      <DataGrid ItemsSource="{Binding Methods}" SelectedItem="{Binding SelectedMethod}" HorizontalScrollBarVisibility="Auto">
       <DataGrid.InputBindings>
         <MouseBinding Gesture="LeftDoubleClick" Command="{Binding EditMethodCommand}" />
       </DataGrid.InputBindings>
@@ -98,10 +102,11 @@
         <DataGridTextColumn Header="NAME" Binding="{Binding Name}" Width="2*" MinWidth="140" />
         <DataGridTextColumn Header="CODE" Binding="{Binding Code}" Width="1*" MinWidth="90" />
         <DataGridCheckBoxColumn Header="REFERENCE" Binding="{Binding RequiresReference}" Width="0.8*" MinWidth="90" />
-        <DataGridTextColumn Header="ORDER" Binding="{Binding SortOrder}" Width="0.6*" MinWidth="70" />
+        <DataGridTextColumn Header="ORDER" Binding="{Binding SortOrder}" Width="0.6*" MinWidth="70" HeaderStyle="{StaticResource DataGrid.NumberHeader}" ElementStyle="{StaticResource Text.GridNumber}" />
         <DataGridTextColumn Header="STATUS" Binding="{Binding IsActive, Converter={StaticResource ActiveText}}" Width="0.8*" MinWidth="80" />
       </DataGrid.Columns>
     </DataGrid>
+      </controls:DataPage>
 
     <Border Grid.Column="1" Grid.RowSpan="4" Style="{StaticResource Card}" Width="360" Margin="20,0,0,0"
             Visibility="{Binding IsEditorOpen, Converter={StaticResource BoolToVisibility}}">

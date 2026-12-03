@@ -16,7 +16,7 @@
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
-    <controls:PageHeader Title="Import"
+    <controls:PageHeader Title="Import" ShowTitle="False"
                          Description="Bring the menu or customers in from an Excel or CSV file. Nothing changes until you choose Import, and the last import can be undone.">
       <TextBlock Style="{StaticResource Text.Caption}" VerticalAlignment="Center">
         <Run Text="Step " /><Run Text="{Binding StepNumber, Mode=OneWay}" /><Run Text=" of 4" />
@@ -104,7 +104,7 @@
         <TextBlock Text="3. Check the rows" Style="{StaticResource Text.Subtitle}" />
         <TextBlock Text="{Binding Summary}" Style="{StaticResource Text.Body}" Margin="0,4,0,12" />
       </StackPanel>
-      <DataGrid Grid.Row="1" ItemsSource="{Binding Errors}" HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Rows with errors"
+      <DataGrid Grid.Row="1" ItemsSource="{Binding Errors}" HorizontalScrollBarVisibility="Auto" AutomationProperties.Name="Rows with errors"
                 Visibility="{Binding HasErrors, Converter={StaticResource BoolToVisibility}}">
         <DataGrid.Columns>
           <DataGridTextColumn Header="ROW" Binding="{Binding Row}" Width="70" />

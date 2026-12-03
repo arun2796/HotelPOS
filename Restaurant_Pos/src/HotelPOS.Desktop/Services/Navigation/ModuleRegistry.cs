@@ -148,7 +148,7 @@ public static class ModuleRegistry
         // The Stations tab of the Menu hub, reachable from the Devices group as the prompt lists it (Phase 21 A1). Role-based like the
         // tab itself (MenuAdminViewModel adds Stations for administrators only), so it is not in ModulePermissions.
         new(Stations, "Kitchen stations", "", "Devices", AdminOnly, 21,
-            "Preparation stations the kitchen tickets are routed to.", typeof(MenuAdminViewModel), DefaultParameter: MenuAdminViewModel.StationsTab),
+            "Preparation stations the kitchen tickets are routed to.", typeof(MenuAdminViewModel), ShowInNav: false, DefaultParameter: MenuAdminViewModel.StationsTab),
         new(ThisDevice, "This Terminal", "", "Devices", Management, 1,
             "Server address and identity of this terminal.", typeof(ConfigurationViewModel)),
         new(PrintLog, "Print Log", "", "Devices", new[] { Roles.Admin, Roles.Manager, Roles.Cashier }, 20,

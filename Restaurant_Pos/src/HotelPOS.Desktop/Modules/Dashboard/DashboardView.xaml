@@ -42,7 +42,7 @@
         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
           <ProgressBar IsIndeterminate="True" Width="80" Margin="0,0,12,0" VerticalAlignment="Center"
                        Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
-          <controls:StatusBadge Display="{Binding ConnectionDisplay}" Margin="0,0,8,0" AutomationProperties.Name="Connection" />
+          <controls:StatusChip Display="{Binding ConnectionDisplay}" Margin="0,0,8,0" AutomationProperties.Name="Connection" />
           <Button Style="{StaticResource Button.Icon}" Command="{Binding RefreshNowCommand}" ToolTip="Reload from the server">
             <controls:Icon Kind="refresh" />
           </Button>
