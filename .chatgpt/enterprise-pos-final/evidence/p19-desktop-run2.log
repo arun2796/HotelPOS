@@ -1,0 +1,118 @@
+Test run for C:\a-personal\Project\HotelPOS-t-desktop\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\bin\Debug\net10.0-windows\HotelPOS.Desktop.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:01.54]     HotelPOS.Desktop.Tests.Rendering.LiveFlowScreenshots.CashierAndAdminFlow_AgainstTheRunningApi [SKIP]
+  Skipped HotelPOS.Desktop.Tests.Rendering.LiveFlowScreenshots.CashierAndAdminFlow_AgainstTheRunningApi [1 ms]
+[xUnit.net 00:00:01.56]     HotelPOS.Desktop.Tests.EndToEnd.ConnectionResilienceTests.ServerOutage_ClientReportsIt_ReconnectsAutomatically_AndResyncs [SKIP]
+  Skipped HotelPOS.Desktop.Tests.EndToEnd.ConnectionResilienceTests.ServerOutage_ClientReportsIt_ReconnectsAutomatically_AndResyncs [1 ms]
+[xUnit.net 00:02:58.99]     HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.AllScreens_RenderWithoutXamlOrBindingErrors [FAIL]
+  Failed HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.AllScreens_RenderWithoutXamlOrBindingErrors [1 m 33 s]
+  Error Message:
+   Expected rendered to contain 88 item(s), but found 92: {"C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\01-first-run-configuration.png", "C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\02-login.png", "C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\03-change-password.png", "C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\04-admin-dashboard.png", "C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\05-admin-users.png", "C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\52-admin-users-comfort.png", "C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\06-admin-settings.png", "C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\53-print-templates.png", "C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\07-this-terminal.png", "C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\11-admin-floor-tables.png", "C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\12-admin-floor-sections.png", "C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\56-admin-floor-plan.png", "C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\15-admin-menu-items.png", "C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\16-admin-menu-categories.png", "C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\17-admin-menu-modifiers.png", "C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\18-admin-menu-taxes.png", "C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\19-admin-menu-preview.png", "C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\54-admin-kitchen-stations.png", "C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\55-admin-orders.png", "C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\08-dialog-and-toasts.png", "C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\48-command-palette.png", "C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\49-notices.png", "C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\50-sidebar-collapsed.png", "C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\09-admin-users-dark.png", "C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\55-primitives.png", "C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\55-primitives-dark.png", "C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\10-waiter-home-table-map.png", "C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\51-waiter-table-map-compact.png", "C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\57-table-map-floor-plan.png", "C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\13-waiter-table-details.png", "C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\14-waiter-table-details-occupied-dark.png", "C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\20-waiter-table-with-order.png", …60 more…}.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.HaveCount(Int32 expected, String because, Object[] becauseArgs)
+   at HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.AllScreens_RenderWithoutXamlOrBindingErrors() in C:\a-personal\Project\HotelPOS-t-desktop\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\Rendering\ScreenRenderingTests.cs:line 605
+   at System.RuntimeMethodHandle.InvokeMethod(ObjectHandleOnStack target, Void** arguments, ObjectHandleOnStack sig, BOOL isConstructor, ObjectHandleOnStack result)
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.RuntimeMethodInfo.Invoke(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+  Standard Output Messages:
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\01-first-run-configuration.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\02-login.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\03-change-password.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\04-admin-dashboard.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\05-admin-users.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\52-admin-users-comfort.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\06-admin-settings.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\53-print-templates.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\07-this-terminal.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\11-admin-floor-tables.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\12-admin-floor-sections.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\56-admin-floor-plan.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\15-admin-menu-items.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\16-admin-menu-categories.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\17-admin-menu-modifiers.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\18-admin-menu-taxes.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\19-admin-menu-preview.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\54-admin-kitchen-stations.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\55-admin-orders.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\08-dialog-and-toasts.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\48-command-palette.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\49-notices.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\50-sidebar-collapsed.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\09-admin-users-dark.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\55-primitives.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\55-primitives-dark.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\10-waiter-home-table-map.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\51-waiter-table-map-compact.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\57-table-map-floor-plan.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\13-waiter-table-details.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\14-waiter-table-details-occupied-dark.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\20-waiter-table-with-order.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\26-waiter-request-bill.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\27-waiter-bill-at-counter.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\21-order-builder.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\22-order-builder-modifiers.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\23-waiter-my-orders.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\24-kitchen-display.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\24b-kitchen-stock-counts.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\25-kitchen-completed.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\75-notification-preferences.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\74-cashier-home.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\76-print-log.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\28-cashier-workspace.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\29-cashier-bill-cash.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\30-cashier-split-payment.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\32-bill-discount.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\33-manager-approval.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\71-bill-customer-picker.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\72-bill-customer-picked.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\34-invoice-preview.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\35-cashier-paid.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\37-cashier-paid-filter.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\37b-cashier-refunds-filter.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\37c-cashier-shift-tab.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\37d-cashier-handover-tab.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\38-cashier-workspace-1366-collapsed.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\36-closed-bills.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\53-shift-bar.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\54-shift-close-count.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\55-shift-x-report.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\56-shift-pay-out.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\57-shift-open.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\37-discounts-and-payment-methods.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\58-billing-setup-denominations.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\59-cash-shifts.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\60-cash-shifts-z-report.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\60b-force-close-shift.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\61-day-end-checks.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\62-day-end-summary.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\63-day-end-done.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\64-day-end-history.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\64b-outstanding.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\66-gst-returns.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\67-period-close.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\68-license.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\69-import-columns.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\70-import-preview.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\73-customers.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\77-expenses.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\78-reservations.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\79-reservation-form.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\40-reports-daily-sales.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\41-reports-item-sales.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\42-roles-and-permissions.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\43-devices.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\44-audit-log.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\45-backup.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\46-server.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\47-update-required.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\38-printer-settings.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\39-print-preview.png
+ Slowest renders: 60d-force-close-shift-1920=756ms, 57-shift-open-dark=730ms, 60b-force-close-shift-dark=712ms, 06-admin-settings=700ms, 57-shift-open=693ms, 60b-force-close-shift=676ms, 54-shift-close-count=675ms, 32-bill-discount=671ms, 54-shift-close-count-dark=671ms, 60c-force-close-shift-1092=665ms
+
+
+
+Failed!  - Failed:     1, Passed:   708, Skipped:     2, Total:   711, Duration: 2 m 58 s - HotelPOS.Desktop.Tests.dll (net10.0)
