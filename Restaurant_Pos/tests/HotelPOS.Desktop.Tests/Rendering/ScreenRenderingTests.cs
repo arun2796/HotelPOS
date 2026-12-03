@@ -62,12 +62,12 @@ using Xunit.Abstractions;
 
 namespace HotelPOS.Desktop.Tests.Rendering;
 
-public class ScreenRenderingTests
+public partial class ScreenRenderingTests
 {
     private const int Width = 1366;
     private const int Height = 800;
 
-    private static readonly string OutputDirectory = Path.Combine(Path.GetTempPath(), "hotelpos-screens");
+    private static readonly string OutputDirectory = System.Environment.GetEnvironmentVariable("HOTELPOS_SCREENS_DIR") is { Length: > 0 } screensDir ? screensDir : Path.Combine(Path.GetTempPath(), "hotelpos-screens");
     private readonly ITestOutputHelper _output;
 
     public ScreenRenderingTests(ITestOutputHelper output)

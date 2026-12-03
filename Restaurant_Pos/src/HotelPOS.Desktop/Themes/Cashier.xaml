@@ -210,10 +210,10 @@
             <ColumnDefinition Width="Auto" />
           </Grid.ColumnDefinitions>
           <StackPanel>
-            <StackPanel Orientation="Horizontal">
+            <WrapPanel>
               <TextBlock Text="{Binding Title}" Style="{StaticResource Text.Title}" VerticalAlignment="Center" />
-              <controls:StatusBadge Display="{Binding Display}" Margin="12,0,0,0" VerticalAlignment="Center" />
-            </StackPanel>
+              <controls:StatusBadge Display="{Binding Display}" Margin="12,0,0,4" VerticalAlignment="Center" />
+            </WrapPanel>
             <WrapPanel Margin="0,8,0,0">
               <Border Style="{StaticResource Chip.Neutral}" Margin="0,0,6,4">
                 <TextBlock Text="{Binding InvoiceTitle}" />
@@ -354,8 +354,15 @@
               </Grid.ColumnDefinitions>
               <Button Content="{Binding FinalizeText}" Command="{Binding FinalizeCommand}" Style="{StaticResource Button.PrimaryOutline}" MinHeight="44"
                       IsEnabled="{Binding CanFinalize}" />
+              <!-- Phase 20: the caption wraps to two lines in a narrow bill pane instead of being cut ("Reopen for wai"). -->
               <Button Grid.Column="2" Content="Reopen for waiter" Command="{Binding ReopenCommand}" Style="{StaticResource Button.Secondary}" MinHeight="44"
-                      IsEnabled="{Binding CanReopen}" />
+                      IsEnabled="{Binding CanReopen}" Padding="6,4">
+                <Button.ContentTemplate>
+                  <DataTemplate>
+                    <TextBlock Text="{Binding}" TextWrapping="Wrap" TextAlignment="Center" />
+                  </DataTemplate>
+                </Button.ContentTemplate>
+              </Button>
               <Button Grid.Column="4" Content="Void" Command="{Binding VoidCommand}" Style="{StaticResource Button.Secondary}" MinHeight="44"
                       Foreground="{DynamicResource Brush.DangerText}" BorderBrush="{DynamicResource Brush.Danger}"
                       IsEnabled="{Binding CanVoid}" />
@@ -488,9 +495,15 @@
                           </ItemsControl.ItemsPanel>
                           <ItemsControl.ItemTemplate>
                             <DataTemplate DataType="{x:Type billing:QuickTenderOption}">
-                              <Button Content="{Binding Label}" Style="{StaticResource PaymentPanel.QuickAmount}" MinHeight="44" Margin="0,0,8,4" Padding="4,0" FontSize="14"
+                              <!-- Phase 20: a narrow pane (340 DIP, five buttons) shrinks the amount to fit instead of cutting it ("1,150.0"). -->
+                              <Button Style="{StaticResource PaymentPanel.QuickAmount}" MinHeight="44" Margin="0,0,8,4" Padding="4,0" FontSize="14"
+                                      AutomationProperties.Name="{Binding Label}"
                                       Command="{Binding DataContext.QuickTenderCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                      CommandParameter="{Binding}" />
+                                      CommandParameter="{Binding}">
+                                <Viewbox StretchDirection="DownOnly" Stretch="Uniform">
+                                  <TextBlock Text="{Binding Label}" />
+                                </Viewbox>
+                              </Button>
                             </DataTemplate>
                           </ItemsControl.ItemTemplate>
                         </ItemsControl>
