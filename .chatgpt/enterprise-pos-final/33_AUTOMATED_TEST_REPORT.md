@@ -362,3 +362,50 @@ Test debt for Phases 19-20:
 - A new CSS contract test should cover `responsive.css` (no `:has(`, token-only colours, the three breakpoints).
 - Android MAUI build is part of the solution; nothing in tests references `MainActivity`.
 
+
+## Code-completion wave (2026-12-03): NO TESTS WRITTEN OR RUN
+Code-only mode. Each worktree built the solution with 0 errors (existing tests compile only); the merged result was not rebuilt by the docs step. Nothing was rendered, run on a device or applied to a database (`Phase49_CodeGaps` never applied). Test debt for Phases 19-20 on top of the earlier sections:
+- **To ADD (server):** payment verification (Gateway payment Pending, not in paid amount/shift/report; verify true/false; settle/void/reopen fail the pending rows), payment plan (Equal with extra paise, ByAmount, covers-balance flag), item discount approver column, GSTR-1 seller snapshot + `SELLER_GSTIN_CHANGED`, day-end exceptions, combine of split orders (all Open/unpaid/unheld, at least two orders, one transaction rollback text), import `StockChanged`, stock overview with a switched-off dish, `Category.ParentId` (create/update null/0), export extra columns, weight-based `OrderStock` rounding, per-station reminder, kitchen DTO fields, `GET api/kitchen/monitoring`.
+- **To ADD (fix):** amend Waste on unstarted Cancel and QtyReduce (count unchanged, `Waste` ledger row), Restock on started (no restore), GET amendments (200 ordered, 404 unknown ticket, waiter allowed).
+- **To ADD (secperf):** `StaffScope` mapping per role and custom role, approval without Admin shortcut, `DEVICE_NOT_ENROLLED` for a token without `device_id` when enforced (and the exemptions), `TryEnrolAsync` race (real relational provider), hub `X-Device-Secret` mismatch, settings snapshot invalidation on `Setting` save, `GetMyTables` unbilled amount, `GetTableMap` without duplicate rows, `SafetyPoller` tick rule, builder auto key lookup.
+- **To ADD (clients):** Android `ShellModes.ForRoute` / `MayOpen`, `BackLayer`, `IMenuCacheStore`, `MenuItemForm`, recall approval flow, amend Restock/Waste; Desktop Outstanding screen, day-end exceptions/bridge, tolerant decimal parsing, high-contrast theme swap.
+
+### Existing tests expected to break (copied from the notes; none touched or run)
+**Server business (`pcg-server-notes.md`)**
+- Application: `BillingTests` that count `Payments` with `Status` of a Gateway method (none exist today); tests that construct `PortionSpec`/`StationDto`/`MenuCategoryDto` positionally (new trailing optional members, still compile); `DayEndTests`/`GstTests` that compare full DTOs (new `Exceptions` list, new warnings); combine tests expecting refusal for split orders or "bills stay withdrawn" text.
+- Api: authorization matrix gets three lines (verify, payment-plan, kitchen/monitoring); JSON snapshot tests of `PaymentDto`, `BillItemDto`, `CategoryDto`, `MenuItemPortionDto`, `KitchenTicketDto`, `StationDto`; model/migration tests until the migration is applied (`has-pending-model-changes` is clean).
+- Stock: `OrderStock` tests with portions whose `StockUnitsPerPortion` != 1 (default 1 keeps old behaviour); `GetStockOverview` row counts when a dish is switched off without a count.
+- Menu export tests that compare the CSV header row (two extra trailing columns).
+
+**Fix (`pcg-fix-notes.md`)**
+- `AuthorizationMatrixTests`: snapshot already updated with the new GET line.
+- Any route-count / OpenAPI snapshot may need a refresh.
+- Existing amend tests should not change (null = old behaviour).
+
+**Security, perf, realtime (`pcg-secperf-notes.md`)**
+- Any test that builds a custom role or token with only a role claim and expects a handler-internal rule by role name (Application: `OrderTests`/`BillingTests` waiter-vs-cashier ownership, `PickupPolicy`, print-failure visibility, approval tests that approve as Admin without the permission row) - the doubles' `ICurrentUser.HasPermission` must now return the real permission set; a double whose `HasPermission` is "true for Admin only by role" fails.
+- Tests asserting `ApprovalRules.MayApproveAsync` returns true for an Admin user with no seeded `RolePermissions` rows.
+- `DeviceLoginGate` / `RegisterDevice` tests that use a mocked `IAppDbContext` without a relational provider: `ExecuteUpdateAsync` needs a real provider (the in-memory provider throws).
+- Hub tests that connect with an enrolled device and an arbitrary `X-Device-Secret`.
+- Desktop `DashboardViewModel`, `ShiftBarViewModel`, `ExpensesViewModel`, `BillDetailViewModel`, `CashierWorkspaceViewModel` tests that give the session roles only (no permissions): the visible panels/buttons now follow permissions. `KitchenDisplayViewModel` tests that count reloads while the fake realtime is Disconnected. `RealtimeClient` ctor gained an optional argument (source compatible).
+- Application tests that count settings queries or change a setting through a second context in the same scope and read it again.
+
+**Desktop UI (`pcg-desktop-notes.md`)**
+- `ScreenRenderingTests` (every changed XAML: Devices, Backup, Roles, Sections, Categories, Taxes, Stations, Completed orders, Day-end, Outstanding (new, must be added to the screen list), cashier workspace, Table map, KDS, order builder, theme dictionaries incl. new `Tokens.HighContrast.xaml`).
+- View-model tests: `CashierWorkspaceViewModel` (new tabs/destinations, constructor if dependencies changed), `DayEndViewModel` (exceptions/adjustments/bridge lines, tolerant decimal parsing), `DayEndHistoryViewModel`, `ShiftsViewModel`, `CompletedOrdersViewModel` (new `IKitchenApi` call and constructor), `KitchenDisplayViewModel`, `OrderBuilderViewModel` (no-kitchen badge), `TableTileViewModel`, `NotificationRouter`, `BillDetailViewModel`, `ShiftCountPanelViewModel`, `DashboardViewModel`, `ThemeService`.
+- Any test that mocks `IKitchenApi` with a strict fake now needs `GetAmendmentsAsync`.
+- Tests that reference `ShiftBarView` or `DeviceStatusCard` (deleted).
+- `PrimitivesTests` / StatusChip lookups for table tiles and the device live pill.
+
+**Android + shared client UI (`pcg-android-notes.md`)**
+- `WebPolishTests` / CSS contract tests that read `app.css` / `waiter.css` for exact `.conn.*`, `.table-card.st-*`, `.floor-tile.st-*` declarations (now `--st-*` tokens, `st-preparing` and `st-billing` split into two rules); `WebTokenContractTests` if it pins the dark `--st-completed` / `--st-offline` values.
+- bUnit `KitchenPage` / `TicketCard` tests: recall for a user without a token now may open `ManagerApprovalSheet`; card markup has extra classes `uncollected` / `flash`; `TicketDetailPane` renders a pickup banner for Completed tickets and an extra `GET api/kitchen/orders/{id}/amendments` when `AmendmentCount > 0` (the fake handler must answer or fail).
+- bUnit `ChairPicker` tests that assert the exact `.chair-status-label` text: it now wraps a `StatusChip` (icon + label from `StatusPresentation`; "Free" vs the old `ChairDto.StatusLabel` wording may differ).
+- bUnit `FloorMap`: each tile has a compact `StatusChip` (extra `data-testid="status-badge"`).
+- bUnit `TableDetailsPage`: one more GET `api/bills/{id}/capabilities` per bill load; the "Preview / Print bill" button hides when the answer lacks `bill.print`; chairs query token `tableId:number`; the 15 s timer needs a cancellable clock only if a test sets `Reconnecting`.
+- bUnit `MainLayout` / shell tests: `Mode` is now route-derived; a user without `kitchen.operate` on `/kitchen` sees the denied card instead of the page; More sheet has a "Kitchen view" link for `kitchen.operate` holders; `NotificationBell` / `KitchenHeader` need an `IServiceProvider` (always present in bUnit).
+- bUnit `SignIn`: DEVICE_SECRET_INVALID / DEVICE_NOT_ENROLLED messages.
+- bUnit `MenuAdminPage`: the edit sheet markup changed (`menu-edit-*` ids kept, new ones for tax/station/portions); needs GET `api/taxes`, `api/stations`, `api/modifier-groups` stubs.
+- `ConflictHandlingTests` and other code calling `new WaiterApi(new WebApiClient(...))`: still compile (new parameters are optional).
+- Any test that registers the client services and resolves `IFileHost` mocks: `PickImageAsync` is a default interface member.
+- Android MAUI build: `MauiFileHost`, `MauiMenuCacheStore` (new), `MainActivity`.

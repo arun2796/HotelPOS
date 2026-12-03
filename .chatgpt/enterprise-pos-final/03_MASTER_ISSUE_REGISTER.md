@@ -28,7 +28,7 @@ collapse to 6 distinct defects. Phase column = plan in 30.
 | STK-003 | P1 | Merge into held draft then submit deducts twice → ORD-004 | 2B | Fixed (2B-T4) |
 | KIT-002 | P1 | → BIL-001 | 2B | Fixed (2B-T2) |
 | FLR-007 | P1 | MergeOrders destroys kitchen state, no preview (preview part → Phase 5) | 2B/5 | Fixed (2B-T4 kept tickets; 5-T5 preview, reason, versions, OrderConsolidations) |
-| KIT-004 | P1 | No real Picked/handover model; Completed conflates pickup, bulk serve, settle | 3 | Part-fixed (Phase 3 T3: PickupKind recorded + exposed); Coded (untested, P8): HandoverCommand `POST api/kitchen/orders/{id}/handover`; cashier consumer coded in P9 |
+| KIT-004 | P1 | No real Picked/handover model; Completed conflates pickup, bulk serve, settle | 3 | Part-fixed (Phase 3 T3: PickupKind recorded + exposed); Coded (untested, P8): HandoverCommand `POST api/kitchen/orders/{id}/handover`; cashier consumer coded in P9; code-completion wave (Coded, untested): ticket DTO carries `PickupKind`, `CollectedBy`, `CompletedByName`; Desktop Completed list and Android ticket pane show them |
 | KIT-009 | P3 | Legacy intermediate state/buttons; pickup button shown to rejected roles | 3 | Fixed (Phase 3 T2 server + T5 clients) |
 | FLR-013 | P2 | Table status + guest count driven by one pointer order | 3 | Fixed (Phase 3 T4) |
 | FLR-002 | P1 | Occupancy without chair allocation (desktop, Occupy, reservation seat) | 4 | Part-fixed (Phase 4 T4: chairless orders, reservation and waitlist seating allocate chairs). REMAINDER, not in any Phase 4 task: the desktop keypad "Occupy" (POST api/tables/{id}/occupy) still seats a party with no chairs on a table that has chairs, so a later chair lock on that table can double-seat. The Android Occupy button is only shown for tables without chairs. Fix = point the desktop keypad at POST api/tables/{id}/seat (Phase 7/14 screens) and drop table-level Occupy for chaired tables |
@@ -69,32 +69,32 @@ collapse to 6 distinct defects. Phase column = plan in 30.
 | SEC-004 | P2 | Order edit lock enforced only on append | 6 | Fixed (6-T4) |
 | KIT-003 | P1 | `/orders/{id}/serve` bypasses pickup authz (Admin/Cashier, all tickets) | 8 | Coded (untested, P8) |
 | SEC-005 | P2 | Any waiter can pick up any waiter's ticket | 8 | Coded (untested, P8) |
-| KIT-005 | P2 | Recall: single tap, no reason/authz, waiter not told | 8 | Coded (untested, P8) |
-| KIT-006 | P2 | Amendments = whole-line cancel only; prepared/wasted not modelled | 8 | Coded (untested, P8) |
-| KIT-007 | P2 | Monitoring boards not live for Manager/Admin; Android no poll (= RT-005) | 8 | Coded (untested, P8) |
-| RT-005 | P2 | Android kitchen board has no safety-net reload → KIT-007 | 8 | Coded (untested, P8) |
-| KIT-008 | P2 | KDS card missing required fields; uncollected ready food never escalated | 8 | Coded (untested, P8) |
+| KIT-005 | P2 | Recall: single tap, no reason/authz, waiter not told | 8 | Coded (untested, P8); code-completion wave (Coded, untested): Android recall approval sheet; ticket DTO carries `RecallCount`, `LastRecallReason` |
+| KIT-006 | P2 | Amendments = whole-line cancel only; prepared/wasted not modelled | 8 | Coded (untested, P8); code-completion wave (Coded, untested): `AmendItemRequest.Disposition` (Restock or Waste) + `GET api/kitchen/orders/{ticketId}/amendments`; amendment history in the ticket DTO, Desktop Completed list and Android ticket pane. Desktop has no Restock/Waste prompt for a not-yet-started line (not reached) |
+| KIT-007 | P2 | Monitoring boards not live for Manager/Admin; Android no poll (= RT-005) | 8 | Coded (untested, P8); code-completion wave (Coded, untested): `GET api/kitchen/monitoring` (`reports.view`); cashier holders of `billing.operate` hear `KitchenTicketUpdated`; Desktop KDS and Kitchen Stock poll while the hub is down |
+| RT-005 | P2 | Android kitchen board has no safety-net reload → KIT-007 | 8 | Coded (untested, P8); code-completion wave (Coded, untested): Android Table details and Order builder 15 s down-poll while not connected (`SafetyPoller` helper shared); Android Home page timer not reached |
+| KIT-008 | P2 | KDS card missing required fields; uncollected ready food never escalated | 8 | Coded (untested, P8); code-completion wave (Coded, untested): per-station `PreparationStation.PickupReminderMinutes` (null = setting, 0 = off); KDS card flash for uncollected food on Desktop and Android |
 | KIT-010 | P3 | KOT header rebuilt from live data (not immutable) | 8 | Coded (untested, P8) |
 | ORD-006 | P1 | Cancellation never prints a cancellation slip; original ticket mutated (= PRN-005) | 8 | Coded (untested, P8) |
 | PRN-005 | P2 | Cancellations/amendments never print at station → ORD-006 | 8 | Coded (untested, P8) |
 | PRN-001 | P1 | KOT auto-print depends on live SignalR; offline kitchen never prints; double print | 8 | Coded (untested, P8) |
 | PRN-002 | P1 | Failed first print consumes copy 1 → real first copy says DUPLICATE | 8 | Coded (untested, P8) |
 | RT-008 | P3 | Station-bound kitchen screens get all stations after reconnect | 8 | Coded (untested, P17) |
-| BIL-009 | P2 | No "no-kitchen" items | 9 | Coded (untested, P9) |
+| BIL-009 | P2 | No "no-kitchen" items | 9 | Coded (untested, P9); code-completion wave (Coded, untested): Desktop no-kitchen badge on order builder tiles |
 | BIL-010 | P1 | Android has no cashier workspace (scope per BD-17) | 9 | Open - by decision BD-17 (no Android cashier surface; P9 coded nothing; owner to confirm closure) |
-| BIL-011 | P2 | Cashier workspace missing destinations; overlapping nav | 9 | Coded (untested, P9) |
-| BIL-012 | P2 | Combined billing impossible once any bill is requested | 9 | Coded (untested, P9) |
+| BIL-011 | P2 | Cashier workspace missing destinations; overlapping nav | 9 | Coded (untested, P9); code-completion wave (Coded, untested): Refunds and Shift tabs inside the Desktop cashier workspace, stacked layout chosen before the first measure, kitchen-event strip + live refresh, Ready counter food notice opens Hand over |
+| BIL-012 | P2 | Combined billing impossible once any bill is requested | 9 | Coded (untested, P9); code-completion wave (Coded, untested): combine accepts split orders (split is undone, one bill) and is one transaction; error hint now says "Nothing was changed." |
 | PAY-004 | P2 | "Payment successful — receipt not printed" not first-class | 9 | Coded (untested, P9) |
 | BIL-002 | P1 | Partly paid bill cannot be corrected/voided/refunded | 10 | Coded (untested, P10) |
 | BIL-003 | P2 | Reopening an invoiced bill needs no reason | 10 | Coded (untested, P10) |
-| BIL-004 | P1 | Split moves whole lines only; parts can drift from payable | 10 | Coded (untested, P10) |
-| BIL-005 | P2 | One bill discount; predefined discounts bypass cashier cap | 10 | Coded (untested, P10) |
+| BIL-004 | P1 | Split moves whole lines only; parts can drift from payable | 10 | Coded (untested, P10); code-completion wave (Coded, untested): `GET api/billing/{id}/payment-plan` (Equal / ByAmount, read-only, nothing stored) |
+| BIL-005 | P2 | One bill discount; predefined discounts bypass cashier cap | 10 | Coded (untested, P10); code-completion wave (Coded, untested): `BillItem.ItemDiscountApprovedBy` records the manager who approved a line discount above the cap (old lines not back-filled) |
 | BIL-006 | P2 | Invoice never shows IGST; GSTR-1 does | 10 | Coded (untested, P10) |
-| BIL-007 | P2 | Seller identity + HSN read live, not snapshotted (= RPT-006) | 10 | Coded (untested, P10) |
+| BIL-007 | P2 | Seller identity + HSN read live, not snapshotted (= RPT-006) | 10 | Coded (untested, P10); code-completion wave (Coded, untested): GSTR-1 reads `Bill.SellerSnapshotJson` for intra/inter-state and place of supply, warning `SELLER_GSTIN_CHANGED` |
 | BIL-008 | P3 | Invoice period uses server local time + calendar year | 10 | Coded (untested, P10) |
 | PAY-001 | P1 | Non-cash payments need no shift, carry no shift id (= SHF-003) | 10 | Coded (untested, P10) |
 | PAY-002 | P1 | Cash goes to device's shift whoever is signed in (= SHF-002) | 10 | Coded (untested, P10) |
-| PAY-003 | P2 | Manual UPI/card indistinguishable from verified gateway | 10 | Coded (untested, P10) - flag only: `PaymentMethod.Verification`; no gateway, no verified-only rule |
+| PAY-003 | P2 | Manual UPI/card indistinguishable from verified gateway | 10 | Coded (untested, P10 + code-completion wave): `Payment.VerificationStatus` + `ExternalTxnId`; a Gateway-method payment is recorded Pending and is not counted in paid amount, shifts or reports until `POST api/billing/{id}/payments/{paymentId}/verify` (verified-only rule). No gateway or webhook exists: only a cashier/manager verifies by hand |
 | PAY-005 | P3 | Non-cash reconciliation hard-codes UPI and CARD | 10 | Coded (untested, P10) |
 | SHF-002 | P1 | → PAY-002 | 10 | Coded (untested, P10) |
 | SHF-003 | P1 | → PAY-001 | 10 | Coded (untested, P10) |
@@ -106,27 +106,27 @@ collapse to 6 distinct defects. Phase column = plan in 30.
 | STK-001 | P1 | Cancelling an order restocks cooked/served food | 11 | Coded (untested, P11) |
 | STK-002 | P1 | Cancelling an item restocks while ticket Preparing | 11 | Coded (untested, P11) |
 | STK-006 | P1 | Import "blank tax uses default" — no default → 0% GST | 11 | Coded (untested, P11) |
-| STK-004 | P2 | Sold-out switch and stock count share one flag | 11 | Coded (untested, P11) |
+| STK-004 | P2 | Sold-out switch and stock count share one flag | 11 | Coded (untested, P11); code-completion wave (Coded, untested): stock overview also lists active dishes switched off without a count |
 | STK-005 | P2 | Import undo deletes ledger rows, overwrites live count | 11 | Coded (untested, P11) |
 | STK-007 | P2 | Re-import with stock columns resets live counts mid-service | 11 | Coded (untested, P11) |
 | STK-008 | P3 | Tracking-off writes no ledger row | 11 | Coded (untested, P11) |
 | STK-009 | P3 | Non-deterministic reservation order (deadlock), stale approx ledger, first shortage only | 11 | Coded (untested, P11) |
 | STK-010 | P3 | Docs contradict code/template | 11 | Coded (untested, P11) |
 | STK-011 | P3 | Equal-split share lines carry real MenuItemId → phantom restock (→ FLR-009) | 5 | Fixed (5-T7) |
-| STK-012 | P3 | Menu export / template round-trip missing; no image/subcategory columns | 11 | Coded (untested, P11) |
-| SEC-001 | P1 | Device identity client-asserted + optional → revocation/licence bypass | 12 | Coded (untested, P12; server secret + hash, enrolment, id+secret login, admin reset, Desktop Devices column/Reset; transition mode by default, no mandatory device claim middleware) |
+| STK-012 | P3 | Menu export / template round-trip missing; no image/subcategory columns | 11 | Coded (untested, P11); code-completion wave (Coded, untested): `Category.ParentId` (one level); export adds `Parent category` and `Image file` columns (the importer does not read them back); weight-based portion stock units; import publishes `StockChanged` |
+| SEC-001 | P1 | Device identity client-asserted + optional → revocation/licence bypass | 12 | Coded (untested, P12 + code-completion wave; server secret + hash, enrolment, id+secret login, admin reset, Desktop Devices column/Reset; wave: mandatory `device_id` claim (401 `DEVICE_NOT_ENROLLED`) when `Security.DeviceCredentialsEnforced` is on, atomic enrolment (`TryEnrolAsync`), device secret verified on the hub when present (Desktop sends it, Android realtime client does not yet). Enforcement stays OFF until the owner flips it) |
 | SEC-002 | P2 | Permission revocation takes ≤60 min; hub groups never re-evaluated | 12 | Coded (untested, P12; claims replaced per request from a 30 s cache, hub groups re-evaluated) |
-| SEC-003 | P2 | ~30 endpoints + all realtime audiences use role names | 12 | Coded (untested, P12; every [Authorize(Roles)] gone, perm: hub audiences; ~30 handler-internal role checks remain) |
+| SEC-003 | P2 | ~30 endpoints + all realtime audiences use role names | 12 | Coded (untested, P12 + code-completion wave; every [Authorize(Roles)] gone, perm: hub audiences; wave: every handler-internal `IsInRole` in Application now reads permissions except `UserAdministration` line 28 (only an Admin may touch an Admin account, kept on purpose), `ApprovalRules` Admin shortcut removed, Desktop view-model role checks read permissions) |
 | SEC-006 | P3 | Approval tokens unbound; anonymous approval endpoint → manager lockout | 12 | Coded (untested, P12; approval endpoint authenticated, token bound to requester + terminal + optional entity) |
 | SEC-007 | P3 | Admin passes every policy by role | 12 | Coded (untested, P12; Admin bypass removed, permissions are seeded rows) |
 | SEC-008 | P3 | No server-provided action capabilities | 12 | Coded (untested, P12; order + bill capabilities endpoints; order buttons on Android and Desktop, bill buttons on Desktop) |
 | SEC-010 | P2 | `.tokcache.json` in history (expired tokens; rotation needs owner OK) | 12 | Part-coded (P12; rotation runbook docs/ops/13 written, NOT executed - history purge and key rotation need owner approval) |
 | SEC-011 | P3 | Android cleartext + user CAs trusted (document LAN exception / tighten) | 12 | Coded (untested, P12; Android release no longer trusts user CAs, LAN cleartext documented) |
-| SEC-012 | P3 | CI dependency scan covers only Api + Client.Shared | 12 | Coded (untested, P12; CI scan covers every project, never run outside CI) |
+| SEC-012 | P3 | CI dependency scan covers only Api + Client.Shared | 12 | Coded (untested, P12; CI scan covers every project, never run outside CI); code-completion wave (Coded, untested): `.github/dependabot.yml` for NuGet and GitHub Actions (weekly, grouped, PRs only) |
 | SEC-013 | P3 | Android release keystore password handling | 21 | Open |
-| UIX-012 | P3 | Status tokens incomplete; two pairs indistinguishable | 13 | Coded (untested, P13; 12 state tokens; Available = Ready and Occupied = Ordering still share a hue by ruling, told apart by fill/icon/label) |
+| UIX-012 | P3 | Status tokens incomplete; two pairs indistinguishable | 13 | Coded (untested, P13 + code-completion wave; 12 state tokens; wave: StatusChip on Desktop table tiles, legend and device live pill and on Android chair nodes and floor tiles, semantic `--st-*` colours on Android table cards and connection pill, dark accents lifted to 3:1 in CSS; Available = Ready and Occupied = Ordering still share a hue by ruling, told apart by fill/icon/label) |
 | UIX-006 | P3 | Nav focus state, fill-only active indicator, focus ring overlap | 13 | Coded (untested, P13) |
-| AND-008 | P3 | Reduced-motion coverage partial | 13 | Coded (untested, P13; web CSS + Desktop MotionPolicy; Android WebView setting unverified; progress bar/busy fade keep animating) |
+| AND-008 | P3 | Reduced-motion coverage partial | 13 | Coded (untested, P13 + code-completion wave; web CSS + Desktop MotionPolicy; wave: Desktop progress bar and BusyOverlay honour reduced motion, high-contrast tokens `Tokens.HighContrast.xaml`; Android WebView setting unverified) |
 | UIX-001 | P1 | Window minimum 1024×680 exceeds effective screen at 125 %/200 % | 14 | Coded (untested, P14) |
 | UIX-002 | P2 | Sidebar never collapses; dead collapse code | 14 | Coded (untested, P14) |
 | UIX-003 | P2 | Connection/terminal/version shown 2–3×; duplicate bells | 14 | Coded (untested, P14) |
@@ -134,28 +134,28 @@ collapse to 6 distinct defects. Phase column = plan in 30.
 | UIX-005 | P3 | Shell overlays not modal to whole window | 14 | Coded (untested, P14) |
 | UIX-007 | P2 | Admin nav flat 35 items; footer ~200 DIP | 14 | Coded (untested, P14) |
 | UIX-008 | P2 | Money/time columns left-aligned, sorted as strings | 14 | Coded (untested, P14) |
-| UIX-009 | P2 | Grids clip columns at 1024 | 14 | Part-coded (P14; horizontal scrollbar Auto on every grid; overlay drawer below 1200 DIP and column MinWidth trims NOT done) |
-| UIX-010 | P3 | Inconsistent loading/empty/error states | 14 | Part-coded (P14; DataPage on 20 of 30 grid views; 8 keep their own handling, others not wrapped; generic empty text) |
-| UIX-011 | P3 | Page headers hand-rolled on 30/40 pages | 14 | Part-coded (P14; PageHeader.ShowTitle on the 7 static-title headers; ~30 hand-rolled headers not converted) |
+| UIX-009 | P2 | Grids clip columns at 1024 | 14 | Part-coded (P14 + code-completion wave; horizontal scrollbar Auto on every grid; wave: editor side panel becomes an overlay drawer below 1200 DIP (`EditorDrawer.Enabled`), Coded untested; column MinWidth trims NOT done) |
+| UIX-010 | P3 | Inconsistent loading/empty/error states | 14 | Part-coded (P14 + code-completion wave; DataPage on 24 grid views (wave added audit log, day-end history, shifts, print log) with specific empty texts; not on Users, Devices, Active orders, Kitchen stock (own handling, by ruling), Denominations, Dashboard/Table map widgets, Gst hub, Reports, Import error grid) |
+| UIX-011 | P3 | Page headers hand-rolled on 30/40 pages | 14 | Part-coded (P14 + code-completion wave; PageHeader.ShowTitle on the 7 static-title headers, wave added Sections, Categories, Taxes, Stations, Devices, Backup, Roles; filter-toolbar headers (Users, Customers, Tables, Expenses, Reservations, ExpenseCategories, DayEndHistory) left by ruling; other hand-rolled headers not converted) |
 | AND-001 | P2 | No nav rail on tablets; bottom bar stretched | 15 | Coded (untested, P15) |
 | AND-002 | P2 | Order builder single-column on tablets | 15 | Coded (untested, P15; master-detail from 720 px, two-pane builder from 1024 px) |
 | AND-003 | P2 | Kitchen/waiter top bar overflow at 320/360 px | 15 | Coded (untested, P15) |
-| AND-004 | P2 | IME insets ignored under edge-to-edge (UNCONFIRMED) | 15 | Coded (untested, P15; assumes edge-to-edge IME insets, UNCONFIRMED on older Android) |
-| AND-005 | P3 | px-only type; pinch zoom disabled (UNCONFIRMED) | 15 | Coded (untested, P15) |
-| AND-006 | P3 | Role/multi-role coverage of Android shell | 15 | Part-coded (P15; More sheet lists all roles; waiter/kitchen mode switch and route guards NOT done) |
-| AND-007 | P3 | Hardware Back ignores open sheets | 15 | Coded (untested, P15; kitchen overflow menu and notification dropdown not on the back stack) |
+| AND-004 | P2 | IME insets ignored under edge-to-edge (UNCONFIRMED) | 15 | Coded (untested, P15; assumes edge-to-edge IME insets, UNCONFIRMED on older Android); code-completion wave (Coded, untested): IME inset added only on API 35+, `AdjustResize` below; still UNCONFIRMED on a device |
+| AND-005 | P3 | px-only type; pinch zoom disabled (UNCONFIRMED) | 15 | Coded (untested, P15); code-completion wave (Coded, untested): `viewport.js` + `responsive.css` counter-scale top bar, bottom bar and sheets while pinch-zoomed (phone width only) |
+| AND-006 | P3 | Role/multi-role coverage of Android shell | 15 | Coded (untested, P15 + code-completion wave; wave: shell mode follows the route (`ShellModes.ForRoute`), route guard `ShellModes.MayOpen` shows "Not available for your role", Kitchen view / Waiter view links, selected-row highlight) |
+| AND-007 | P3 | Hardware Back ignores open sheets | 15 | Coded (untested, P15 + code-completion wave; wave: kitchen overflow menu and notification drop-down are on the back stack (`BackLayer`)) |
 | RT-003 | P2 | Desktop table map full reload per event; drop-if-busy without trailing refresh | 17 | Coded (untested, P17) |
 | RT-004 | P2 | Android pages: concurrent reloads, last-response-wins | 17 | Coded (untested, P17) |
 | RT-006 | P2 | No gap detection for dropped events | 17 | Coded (untested, P17) |
-| RT-007 | P2 | Desktop reconnect refresh skips non-IRefreshable pages (order builder) | 17 | Coded (untested, P17) |
+| RT-007 | P2 | Desktop reconnect refresh skips non-IRefreshable pages (order builder) | 17 | Coded (untested, P17); code-completion wave (Coded, untested): Desktop order builder auto key lookup after restoring a draft with an unconfirmed key |
 | RT-009 | P3 | Reconnected multicast awaits only last handler | 17 | Coded (untested, P17) |
 | RPT-002 | P1 | Sales vs collections use different clocks | 18 | Coded (untested, P18) |
 | RPT-003 | P1 | GST return dates invoices by settlement; omits unpaid invoices | 18 | Coded (untested, P18) |
 | RPT-004 | P2 | Cancellations report drops takeaway/delivery; misstates value | 18 | Coded (untested, P18) |
 | RPT-005 | P2 | Floor performance "Orders" not limited to window | 18 | Coded (untested, P18) |
 | RPT-006 | P2 | Historical documents read live master data → BIL-007 | 10 | Open |
-| RPT-007 | P2 | No outstanding/receivables report | 18 | Coded (untested, P18) |
-| RPT-008 | P2 | Day-end mixes shift business day and payment window | 18 | Coded (untested, P18) |
+| RPT-007 | P2 | No outstanding/receivables report | 18 | Coded (untested, P18); code-completion wave (Coded, untested): Desktop Outstanding report screen (`Modules/Reports/Outstanding*`) |
+| RPT-008 | P2 | Day-end mixes shift business day and payment window | 18 | Coded (untested, P18); code-completion wave (Coded, untested): Desktop day-end exceptions (no-shift payments, BD-30), adjustments and bridge cards; server `DayEndSummaryDto.Exceptions` |
 | RPT-009 | P3 | Waiter AOV mixes gross and split parts | 18 | Coded (untested, P18) |
 | RPT-010 | P2 | Receipt business date / invoice period ignore cut-off | 18 | Coded (untested, P18) |
 | PRN-003 | P2 | One serial print queue per terminal; dead printer delays all | 18 | Coded (untested, P18; per-printer lanes + breaker) |
@@ -197,3 +197,9 @@ UIX-012 keeps Available = Ready and Occupied = Ordering on one hue (ruling); AND
 Also coded untested: BD-23 (adaptive 232/68 sidebar, remembered toggle), UX9 (shared tokens + StatusChip on both clients), and the earlier-phase gaps closed in P14/P15: WT2/WT3 (Desktop waiter home held/drafts/free tables, Frequent chip), BIL-002/BIL-005/PAY-005/SHF-008 Desktop UI (reversal rows, line discount, other-method reconciliation, shift warnings),
 BIL-009/BD-18 Quick bill, BIL-011 stacked cashier layout, PRN-008 kitchen printer per station + drawer pin UI, Android manager approval sheet, Restock/Waste choice, seat change "Moved", builder chairs across joined tables, Android menu setup + import (`/menu-admin`).
 Evidence: `evidence/p12-notes.md`, `p13-notes.md`, `p14-notes.md`, `p15-notes.md`.
+
+## Code-completion wave status note (2026-12-03, code-only integration)
+Gaps left by Phases 7-18 were coded in four worktrees (`c-server`, `c-secperf`, `c-desktop`, `c-android`) plus one small server fix (`c-fix`) and merged into `feature/enterprise-restaurant-pos-final` (head dd46d8d). Rows touched carry "code-completion wave" in their status cell.
+**No test was written or run, no screenshot, no device, no database: migration `Phase49_CodeGaps` was never applied.** Every wave item is **Coded (untested)**, never Fixed or Verified, until Phases 19-20.
+Still Open or Part-coded after the wave: BIL-010 (decision BD-17), RPT-006, SEC-010 (runbook only, owner approval), UIX-009 (column MinWidth trims), UIX-010 (DataPage not on Users, Devices, Active orders, Kitchen stock, Denominations, Dashboard/Table map, Gst hub, Reports, Import error grid), UIX-011 (filter-toolbar and other hand-rolled headers), UIX-012 (Available = Ready, Occupied = Ordering share a hue by ruling). Items not reached by any agent are listed in 39 ("Consolidated list of NOT-REACHED code gaps"). PERF-005 (settings snapshot, `GetMyTables`/`GetTableMap` query shape) has no row here: Coded (untested) under Phase 16 in `evidence/pcg-secperf-notes.md`.
+Evidence: `evidence/pcg-server-notes.md`, `pcg-secperf-notes.md`, `pcg-desktop-notes.md`, `pcg-android-notes.md`, `pcg-fix-notes.md`.
