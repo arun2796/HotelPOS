@@ -44,7 +44,7 @@ public sealed partial class MethodCountRow : ObservableObject
     [ObservableProperty]
     private string _input = string.Empty;
 
-    public decimal? Amount => decimal.TryParse(Input, NumberStyles.Number, CultureInfo.CurrentCulture, out var v) && v >= 0 ? v : null;
+    public decimal? Amount => Modules.Billing.Money.TryParseTolerant(Input, out var v) && v >= 0 ? v : null;
 }
 
 public sealed partial class ReasonPillOption : ObservableObject
@@ -235,7 +235,7 @@ public sealed partial class ShiftCountPanelViewModel : ObservableObject
     public decimal? CardReconciledAmount => TryMoney(CardReconciledInput);
 
     private static decimal? TryMoney(string? text) =>
-        decimal.TryParse(text?.Trim(), NumberStyles.Number, CultureInfo.CurrentCulture, out var val) && val >= 0
+        Modules.Billing.Money.TryParseTolerant(text, out var val) && val >= 0
             ? val
             : null;
 

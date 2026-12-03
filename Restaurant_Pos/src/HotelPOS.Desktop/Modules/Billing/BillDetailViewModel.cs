@@ -993,9 +993,10 @@ public sealed partial class BillDetailViewModel : ViewModelBase, INavigationAwar
 
     // PAY-004: the newest payment was taken but its receipt did not come out ("Payment successful - receipt not printed").
     // The flag is the server's; reprinting changes only that flag, never the invoice or the payment.
+    // A reversal row (Phase 10) is money going back, not a receipt to print: it never raises the banner.
     public bool ReceiptNotPrinted => LastReceiptPayment is { ReceiptPrintStatus: ReceiptPrintStatus.Failed };
 
-    private PaymentDto? LastReceiptPayment => Bill?.Payments.Where(p => p.RefundOfPaymentId is null).MaxBy(p => p.Id);
+    private PaymentDto? LastReceiptPayment => Bill?.Payments.Where(p => p.RefundOfPaymentId is null && !p.IsReversal).MaxBy(p => p.Id);
 
     private void OnReceiptReported(int paymentId, ReceiptPrintStatus status)
     {

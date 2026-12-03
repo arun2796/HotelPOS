@@ -176,6 +176,9 @@
       <DataTemplate DataType="{x:Type dashboard:DashboardViewModel}">
         <dashboard:DashboardView />
       </DataTemplate>
+      <DataTemplate DataType="{x:Type reports:OutstandingViewModel}">
+        <reports:OutstandingView />
+      </DataTemplate>
       <DataTemplate DataType="{x:Type reports:ReportsViewModel}">
         <reports:ReportsView />
       </DataTemplate>
