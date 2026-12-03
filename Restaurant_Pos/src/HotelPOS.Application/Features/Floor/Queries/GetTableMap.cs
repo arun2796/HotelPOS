@@ -28,7 +28,7 @@ internal sealed class GetTableMapHandler : IQueryHandler<GetTableMapQuery, Table
     public async Task<Result<TableMapDto>> Handle(GetTableMapQuery request, CancellationToken cancellationToken)
     {
         var includeInactive = request.IncludeInactive;
-        if (includeInactive && !(_currentUser.IsInRole(Roles.Admin) || _currentUser.IsInRole(Roles.Manager)))
+        if (includeInactive && !_currentUser.HasPermission(Permissions.TablesManage))
         {
             return AppErrors.Forbidden("Only managers can list inactive tables.");
         }
@@ -41,10 +41,17 @@ internal sealed class GetTableMapHandler : IQueryHandler<GetTableMapQuery, Table
             .OrderBy(s => s.SortOrder)
             .ThenBy(s => s.Name)
             .ToListAsync(cancellationToken);
-        var tables = await _db.Tables.AsNoTracking()
-            .Include(t => t.CurrentOrder).Include(t => t.MergedInto).Include(t => t.MergedTables).Include(t => t.Chairs)
+        // PERF (Phase 16): one joined include of MergedTables x Chairs repeated a table per merged table x chair. MergedTables is loaded by
+        // a second query instead and EF fixes it up (so these two queries are tracked: the context is request-scoped and this handler never saves).
+        var tables = await _db.Tables
+            .Include(t => t.CurrentOrder).Include(t => t.MergedInto).Include(t => t.Chairs)
             .Where(t => includeInactive || t.IsActive)
             .ToListAsync(cancellationToken);
+        var primaryIds = tables.Select(t => t.Id).ToList();
+        if (primaryIds.Count > 0)
+        {
+            await _db.Tables.Where(t => t.MergedIntoTableId != null && primaryIds.Contains(t.MergedIntoTableId.Value)).LoadAsync(cancellationToken);
+        }
 
         var viewerId = _currentUser.UserId;
         var isPrivileged = BillLetterHelper.IsPrivilegedViewer(_currentUser);

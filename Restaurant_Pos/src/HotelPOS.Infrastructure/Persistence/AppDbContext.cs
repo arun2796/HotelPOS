@@ -19,8 +19,11 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace HotelPOS.Infrastructure.Persistence;
 
-public sealed class AppDbContext : DbContext, IAppDbContext
+public sealed class AppDbContext : DbContext, IAppDbContext, ISettingSnapshot
 {
+    // One copy of the settings table per context (= per request or background iteration); see ISettingSnapshot.
+    private Dictionary<string, string>? _settingSnapshot;
+
     public AppDbContext(DbContextOptions<AppDbContext> options)
         : base(options)
     {
@@ -124,6 +127,32 @@ public sealed class AppDbContext : DbContext, IAppDbContext
 
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         return await reader.ReadAsync(cancellationToken) ? new StockTake(reader.GetInt32(0), reader.GetInt32(1)) : null;
+    }
+
+    public async Task<string?> GetSettingAsync(string key, CancellationToken cancellationToken)
+    {
+        _settingSnapshot ??= await Settings.AsNoTracking().ToDictionaryAsync(s => s.Key, s => s.Value, cancellationToken);
+        return _settingSnapshot.TryGetValue(key, out var value) ? value : null;
+    }
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        DropSettingSnapshotIfSettingsChanged();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        DropSettingSnapshotIfSettingsChanged();
+        return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    private void DropSettingSnapshotIfSettingsChanged()
+    {
+        if (_settingSnapshot is not null && ChangeTracker.Entries<Setting>().Any(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted))
+        {
+            _settingSnapshot = null;
+        }
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

@@ -8,7 +8,9 @@ namespace HotelPOS.Application.Common;
 public static class SettingReader
 {
     public static Task<string?> SettingAsync(this IAppDbContext db, string key, CancellationToken cancellationToken) =>
-        db.Settings.AsNoTracking().Where(s => s.Key == key).Select(s => s.Value).FirstOrDefaultAsync(cancellationToken);
+        db is ISettingSnapshot snapshot
+            ? snapshot.GetSettingAsync(key, cancellationToken)
+            : db.Settings.AsNoTracking().Where(s => s.Key == key).Select(s => s.Value).FirstOrDefaultAsync(cancellationToken);
 
     public static async Task<bool> BoolSettingAsync(this IAppDbContext db, string key, bool fallback, CancellationToken cancellationToken) =>
         bool.TryParse(await db.SettingAsync(key, cancellationToken), out var value) ? value : fallback;
