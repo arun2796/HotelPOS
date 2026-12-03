@@ -75,6 +75,7 @@ public static class ApiServiceRegistration
         services.AddHostedService<PaidSeatedReleaseService>();
         services.AddHostedService<DraftHoldExpiryService>();
         services.AddHostedService<UncollectedTicketReminderService>();
+        services.AddHostedService<ApiWarmUpService>(); // PF3/PF7: JIT, EF model and pool warm-up after start
         services.Configure<LoginRateLimitOptions>(configuration.GetSection(LoginRateLimitOptions.SectionName));
         services.AddSingleton<LoginRateLimiter>();
         services.AddSingleton<IAuthorizationHandler, PermissionAuthorizationHandler>();
