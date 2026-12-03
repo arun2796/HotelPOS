@@ -109,7 +109,7 @@ internal sealed class ManagerApprovals
         return AppErrors.ApprovalInvalid();
     }
 
-    public static bool IsManager(ICurrentUser user) => user.IsInRole(Roles.Manager) || user.IsInRole(Roles.Admin);
+    public static bool IsManager(ICurrentUser user) => HotelPOS.Application.Features.Security.StaffScope.IsBillingManager(user);
 
     // The command that asked for the approval fails and rolls back; the rejection must stay on record, so it is a
     // command of its own, in its own scope and transaction.

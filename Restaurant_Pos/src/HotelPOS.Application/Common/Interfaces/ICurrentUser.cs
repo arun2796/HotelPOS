@@ -14,6 +14,6 @@ public interface ICurrentUser
 
     bool IsInRole(string role);
 
-    // Admin always holds every permission; other roles hold what the token carries (loaded from RolePermissions).
+    // Permissions come from the current RolePermissions rows (cached 30 s); Admin has no bypass (SEC-007).
     bool HasPermission(string permission);
 }

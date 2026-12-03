@@ -33,7 +33,7 @@ internal sealed class BillSteps
 
     public bool IsManager => ManagerApprovals.IsManager(_currentUser);
 
-    public bool IsWaiterOnly => _currentUser.IsInRole(Roles.Waiter) && !IsManager && !_currentUser.IsInRole(Roles.Cashier);
+    public bool IsWaiterOnly => HotelPOS.Application.Features.Security.StaffScope.IsWaiterOnly(_currentUser);
 
     public async Task<BillScope?> LoadAsync(int id, CancellationToken cancellationToken)
     {

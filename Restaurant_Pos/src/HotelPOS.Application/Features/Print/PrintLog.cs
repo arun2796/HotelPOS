@@ -129,7 +129,7 @@ internal sealed class PrintLog
             return AppErrors.NotFound("Printed copy", logId);
         }
 
-        var isManager = _currentUser.IsInRole(Roles.Admin) || _currentUser.IsInRole(Roles.Manager);
+        var isManager = HotelPOS.Application.Features.Security.StaffScope.IsPrintSupervisor(_currentUser);
         var isOwner = (entry.UserId is not null && entry.UserId == _currentUser.UserId)
             || (entry.DeviceId is not null && entry.DeviceId == _currentUser.DeviceId);
         if (!isOwner && !isManager)

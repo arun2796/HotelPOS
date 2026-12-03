@@ -47,7 +47,7 @@ internal sealed class PrintDocuments
         _logos = logos;
     }
 
-    private bool IsDesk => _currentUser.IsInRole(Roles.Cashier) || _currentUser.IsInRole(Roles.Manager) || _currentUser.IsInRole(Roles.Admin);
+    private bool IsDesk => HotelPOS.Application.Features.Security.StaffScope.IsDesk(_currentUser);
 
     public async Task<Result<object>> BuildAsync(PrintDocumentType type, int id, CancellationToken cancellationToken) => type switch
     {
@@ -230,7 +230,7 @@ internal sealed class PrintDocuments
             return AppErrors.NotFound("Bill", billId);
         }
 
-        if (_currentUser.IsInRole(Roles.Waiter) && !IsDesk && bill.WaiterId != _currentUser.UserId
+        if (HotelPOS.Application.Features.Security.StaffScope.IsWaiterOnly(_currentUser) && bill.WaiterId != _currentUser.UserId
             && !await _db.BoolSettingAsync(SettingKeys.AllowAnyWaiterToEditOrders, false, cancellationToken))
         {
             return AppErrors.Forbidden("This invoice belongs to another waiter's order.");

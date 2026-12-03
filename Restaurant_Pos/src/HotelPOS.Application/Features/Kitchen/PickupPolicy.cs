@@ -11,11 +11,12 @@ internal static class PickupPolicy
     public const string DeniedMessage = "Only the waiter who owns this order, or a manager, can confirm pickup.";
 
     public static bool CanConfirm(ICurrentUser user, Order order) =>
-        user.IsInRole(Roles.Manager) || (user.IsInRole(Roles.Waiter) && user.UserId is { } id && order.WaiterId == id);
+        user.HasPermission(Permissions.KitchenPickup)
+        && (user.HasPermission(Permissions.OrdersEditAny) || (user.UserId is { } id && order.WaiterId == id));
 
     // A manager confirming food that is not theirs is recorded as an override, not as a waiter pickup.
     public static HotelPOS.Contracts.Enums.PickupKind KindFor(ICurrentUser user, Order order) =>
-        user.IsInRole(Roles.Waiter) && user.UserId is { } id && order.WaiterId == id
+        !user.HasPermission(Permissions.OrdersEditAny) && user.UserId is { } id && order.WaiterId == id
             ? HotelPOS.Contracts.Enums.PickupKind.WaiterPickup
             : HotelPOS.Contracts.Enums.PickupKind.ManagerOverride;
 }

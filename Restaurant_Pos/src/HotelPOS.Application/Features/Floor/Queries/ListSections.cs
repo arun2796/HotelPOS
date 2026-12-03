@@ -27,7 +27,7 @@ internal sealed class ListSectionsHandler : IQueryHandler<ListSectionsQuery, IRe
 
     public async Task<Result<IReadOnlyList<SectionDto>>> Handle(ListSectionsQuery request, CancellationToken cancellationToken)
     {
-        if (request.IncludeInactive && !(_currentUser.IsInRole(Roles.Admin) || _currentUser.IsInRole(Roles.Manager)))
+        if (request.IncludeInactive && !_currentUser.HasPermission(Permissions.TablesManage))
         {
             return AppErrors.Forbidden("Only managers can list inactive sections.");
         }
