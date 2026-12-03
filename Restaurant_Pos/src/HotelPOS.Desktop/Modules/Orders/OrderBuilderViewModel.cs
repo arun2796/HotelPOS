@@ -86,6 +86,13 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
     // Pseudo-category id of the "Favourites" chip (never a real category id).
     public const int FavouritesCategoryId = -1;
 
+    // Pseudo-category of the "Frequent" chip: the floor's most ordered dishes of the last days (server list, Phase 7 WT3).
+    public const int FrequentCategoryId = -2;
+
+    public const string FrequentName = "Frequent";
+
+    private List<int> _frequentIds = new();
+
     public const string FavouritesName = "★ Favourites";
 
     // How many most-ordered items the Favourites chip adds after the pinned ones, and how many counters we keep.
@@ -648,6 +655,7 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
         var settings = await _systemApi.GetPublicSettingsAsync();
         _currency = settings.Data?.FirstOrDefault(s => s.Key == SettingKeys.CurrencySymbol)?.Value ?? string.Empty;
 
+        await LoadFrequentAsync();
         BuildMenu();
         _menuCache.Changed += OnMenuChanged;
         await LoadSeatsAsync();
@@ -1627,6 +1635,30 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
         return pinned.Concat(frequent).Select(id => byId[id]).ToList();
     }
 
+    private async Task LoadFrequentAsync()
+    {
+        if (_floorApi is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var result = await _floorApi.GetFrequentItemsAsync();
+            _frequentIds = result is { Success: true, Data: { } rows } ? rows.OrderByDescending(r => r.Quantity).Select(r => r.MenuItemId).ToList() : new List<int>();
+        }
+        catch (Exception)
+        {
+            _frequentIds = new List<int>();
+        }
+    }
+
+    private List<MenuEntryDto> FrequentItems(MenuDto menu)
+    {
+        var byId = menu.Items.ToDictionary(i => i.Id);
+        return _frequentIds.Where(byId.ContainsKey).Distinct().Select(id => byId[id]).ToList();
+    }
+
     private void OnMenuChanged(object? sender, EventArgs e) => BuildMenu();
 
     private void BuildMenu()
@@ -1637,6 +1669,11 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
         if (menu is not null && FavouriteItems(menu).Count > 0)
         {
             wanted.Add(new MenuCategoryDto(FavouritesCategoryId, FavouritesName, -1));
+        }
+
+        if (menu is not null && FrequentItems(menu).Count > 0)
+        {
+            wanted.Add(new MenuCategoryDto(FrequentCategoryId, FrequentName, -1));
         }
 
         wanted.AddRange(menu?.Categories ?? Array.Empty<MenuCategoryDto>());
@@ -1684,6 +1721,10 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
         else if (SelectedCategory.Id == FavouritesCategoryId)
         {
             source = FavouriteItems(menu);
+        }
+        else if (SelectedCategory.Id == FrequentCategoryId)
+        {
+            source = FrequentItems(menu);
         }
         else
         {
