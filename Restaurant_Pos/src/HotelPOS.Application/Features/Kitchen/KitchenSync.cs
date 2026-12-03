@@ -108,7 +108,7 @@ public sealed class KitchenSync
             }, KitchenAudiences.Monitoring(ticket.PreparationStationId, order.WaiterId), CancellationToken.None);
         }
 
-        var floorAudience = new RealtimeAudience { Roles = new[] { Roles.Waiter, Roles.Cashier, Roles.Manager }, UserIds = new[] { order.WaiterId } };
+        var floorAudience = new RealtimeAudience { Permissions = new[] { Permissions.KitchenPickup, Permissions.KitchenHandover }, UserIds = new[] { order.WaiterId } };
         if (newlyReady.Count > 0)
         {
             await PublishProgressAsync(HubEvents.OrderReady, order, table, floorAudience, newlyReady);

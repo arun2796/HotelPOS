@@ -13,6 +13,8 @@ public static class ErrorStatusCodes
         [ErrorCodes.AccountLocked] = StatusCodes.Status403Forbidden,
         [ErrorCodes.AccountDisabled] = StatusCodes.Status403Forbidden,
         [ErrorCodes.DeviceDisabled] = StatusCodes.Status403Forbidden,
+        [ErrorCodes.DeviceSecretInvalid] = StatusCodes.Status401Unauthorized,
+        [ErrorCodes.DeviceNotEnrolled] = StatusCodes.Status401Unauthorized,
         [ErrorCodes.PasswordChangeRequired] = StatusCodes.Status403Forbidden,
         [ErrorCodes.NotFound] = StatusCodes.Status404NotFound,
         [ErrorCodes.MethodNotAllowed] = StatusCodes.Status405MethodNotAllowed,

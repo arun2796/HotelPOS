@@ -167,7 +167,7 @@ internal sealed class UpdateExpenseHandler : ICommandHandler<UpdateExpenseComman
                     ChangeType = "Updated",
                     OccurredAtUtc = now,
                 },
-                RealtimeAudience.ForRoles(Roles.Admin, Roles.Manager),
+                RealtimeAudience.ForPermissions(Permissions.ExpensesView),
                 cancellationToken);
         });
 

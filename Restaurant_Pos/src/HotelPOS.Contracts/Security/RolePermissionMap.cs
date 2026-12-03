@@ -19,16 +19,20 @@ public static class RolePermissionMap
             Permissions.ExpensesView, Permissions.ExpensesManage,
             Permissions.ShiftOperate, Permissions.ShiftManage, Permissions.DayEndRun,
             Permissions.GstView, Permissions.ImportRun,
+            Permissions.BillsView, Permissions.PrintKot, Permissions.PrintInvoice, Permissions.KitchenPickup,
+            Permissions.BillingDiscountsManage, Permissions.WaiterWorkspace,
         },
         [Roles.Waiter] = new[]
         {
             Permissions.TablesView, Permissions.TablesOperate, Permissions.MenuView, Permissions.OrdersCreate,
             Permissions.ReservationsView, Permissions.ReservationsManage,
+            Permissions.BillsView, Permissions.PrintKot, Permissions.PrintInvoice, Permissions.KitchenPickup, Permissions.WaiterWorkspace,
         },
         [Roles.Kitchen] = new[]
         {
             // The table map has been readable by every role since Phase 2.
             Permissions.TablesView, Permissions.MenuView, Permissions.MenuAvailability, Permissions.StockAdjust, Permissions.KitchenView, Permissions.KitchenOperate, Permissions.KitchenRecall,
+            Permissions.PrintKot,
         },
         [Roles.Cashier] = new[]
         {
@@ -36,6 +40,7 @@ public static class RolePermissionMap
             Permissions.ReservationsView, Permissions.ReservationsManage,
             Permissions.BillingOperate, Permissions.BillingDiscount, Permissions.KitchenHandover,
             Permissions.ShiftOperate,
+            Permissions.BillsView, Permissions.PrintInvoice,
         },
     };
 

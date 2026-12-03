@@ -158,7 +158,7 @@ internal sealed class PrintLog
             Output = entry.Output,
             Result = entry.Result,
         };
-        _afterCommit.Enqueue(() => _realtime.PublishAsync(HubEvents.DocumentPrinted, printed, RealtimeAudience.ForRoles(Roles.Admin, Roles.Manager)));
+        _afterCommit.Enqueue(() => _realtime.PublishAsync(HubEvents.DocumentPrinted, printed, RealtimeAudience.ForPermissions(Permissions.AuditView)));
     }
 
     // The terminal reported a reserved copy failed: tell that terminal (or its user) and the managers, after the commit.
@@ -176,10 +176,10 @@ internal sealed class PrintLog
             DeviceName = _currentUser.DeviceName,
             DocumentNumber = documentNumber,
         };
-        var managers = new[] { Roles.Admin, Roles.Manager };
+        var managers = new[] { Permissions.AuditView };
         var audience = _currentUser.DeviceId is { } deviceId
-            ? new RealtimeAudience { DeviceIds = new[] { deviceId }, Roles = managers }
-            : new RealtimeAudience { UserIds = _currentUser.UserId is { } userId ? new[] { userId } : Array.Empty<int>(), Roles = managers };
+            ? new RealtimeAudience { DeviceIds = new[] { deviceId }, Permissions = managers }
+            : new RealtimeAudience { UserIds = _currentUser.UserId is { } userId ? new[] { userId } : Array.Empty<int>(), Permissions = managers };
         _afterCommit.Enqueue(() => _realtime.PublishAsync(HubEvents.PrintFailed, failed, audience));
     }
 

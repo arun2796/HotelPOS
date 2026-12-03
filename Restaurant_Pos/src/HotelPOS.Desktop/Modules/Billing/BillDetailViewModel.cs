@@ -1126,7 +1126,7 @@ public sealed partial class BillDetailViewModel : ViewModelBase, INavigationAwar
 
         var bill = Bill;
         var result = await Approvals.WithApprovalAsync(_dialogs, _billingApi, ApprovalActions.Reopen, "reopening an invoiced bill",
-            approval => _billingApi.ReopenAsync(bill.Id, new ReopenBillRequest { Reason = reason, Approval = approval, RowVersion = bill.RowVersion }));
+            approval => _billingApi.ReopenAsync(bill.Id, new ReopenBillRequest { Reason = reason, Approval = approval, RowVersion = bill.RowVersion }), bill.Id);
         if (result.Success)
         {
             _notifications.Success($"Bill reopened. Order #{bill.OrderNumber} can be changed again.");
@@ -1157,7 +1157,7 @@ public sealed partial class BillDetailViewModel : ViewModelBase, INavigationAwar
         var disposition = choice.Second ? StockDisposition.Waste : StockDisposition.Restock;
         var bill = Bill;
         var result = await Approvals.WithApprovalAsync(_dialogs, _billingApi, ApprovalActions.Void, "voiding a bill",
-            approval => _billingApi.VoidAsync(bill.Id, new VoidBillRequest { Reason = reason, Approval = approval, RowVersion = bill.RowVersion, FoodDisposition = disposition }));
+            approval => _billingApi.VoidAsync(bill.Id, new VoidBillRequest { Reason = reason, Approval = approval, RowVersion = bill.RowVersion, FoodDisposition = disposition }), bill.Id);
         if (result.Success)
         {
             _notifications.Success($"Invoice {bill.InvoiceNumber} voided.");
@@ -1221,7 +1221,7 @@ public sealed partial class BillDetailViewModel : ViewModelBase, INavigationAwar
         PanelError = null;
         try
         {
-            var result = await Approvals.WithApprovalAsync(_dialogs, _billingApi, ApprovalActions.Discount, "this discount", call);
+            var result = await Approvals.WithApprovalAsync(_dialogs, _billingApi, ApprovalActions.Discount, "this discount", call, Bill?.Id);
             if (result.Success && result.Data is not null)
             {
                 Bill = result.Data;

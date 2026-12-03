@@ -20,6 +20,8 @@ public static class AuditActions
     public const string RolePermissionsUpdated = "Role.PermissionsUpdated";
 
     public const string DeviceRegistered = "Device.Registered";
+    public const string DeviceEnrolled = "Device.Enrolled";            // Phase 12 (SEC-001): a server-issued device secret was created
+    public const string DeviceSecretReset = "Device.SecretReset";      // an administrator cleared it; the terminal re-enrols at its next sign-in
     public const string DeviceUpdated = "Device.Updated";
     public const string DeviceActivated = "Device.Activated";
     public const string DeviceDeactivated = "Device.Deactivated";

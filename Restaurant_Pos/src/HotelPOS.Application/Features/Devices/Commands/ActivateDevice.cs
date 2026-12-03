@@ -77,7 +77,7 @@ internal sealed class ActivateDeviceHandler : ICommandHandler<ActivateDeviceComm
                     IsActive = true,
                     TimestampUtc = now,
                 },
-                RealtimeAudience.ForRoles(Roles.Admin, Roles.Manager),
+                RealtimeAudience.ForPermissions(Permissions.DevicesManage),
                 cancellationToken);
 
             _logger.LogInformation("Device '{DeviceName}' ({DeviceId}) was activated", device.Name, id);

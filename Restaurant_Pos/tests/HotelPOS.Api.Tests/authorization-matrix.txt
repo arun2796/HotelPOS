@@ -9,10 +9,12 @@ A----  GET    api/admin/devices/{id:guid}
 A----  PUT    api/admin/devices/{id:guid}
 A----  POST   api/admin/devices/{id:guid}/activate
 A----  POST   api/admin/devices/{id:guid}/deactivate
+A----  POST   api/admin/devices/{id:guid}/reset-secret
 A----  GET    api/admin/logs
 A----  POST   api/admin/notice
 A----  GET    api/admin/settings
 A----  PUT    api/admin/settings
+AMWKC  POST   api/auth/approval
 AMWKC  POST   api/auth/change-password
 AMWKC  GET    api/auth/me
 AM--C  GET    api/billing/closed
@@ -34,6 +36,7 @@ AM--C  POST   api/billing/{id:int}/release
 AM--C  POST   api/billing/{id:int}/reopen
 AM--C  POST   api/billing/{id:int}/split
 AM--C  POST   api/billing/{id:int}/void
+AMW-C  GET    api/bills/{id:int}/capabilities
 AM--C  GET    api/cashier/workspace
 AMWKC  GET    api/categories
 AM---  POST   api/categories
@@ -124,6 +127,7 @@ AMWKC  GET    api/orders/{id:int}
 AMW-C  PUT    api/orders/{id:int}
 AMW-C  POST   api/orders/{id:int}/bill
 AMW-C  POST   api/orders/{id:int}/cancel
+AMWKC  GET    api/orders/{id:int}/capabilities
 AMW-C  POST   api/orders/{id:int}/chairs
 AMW-C  POST   api/orders/{id:int}/chairs/change
 AMW-C  POST   api/orders/{id:int}/departed

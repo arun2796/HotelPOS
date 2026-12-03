@@ -9,6 +9,9 @@ public static class ErrorCodes
     public const string AccountLocked = "ACCOUNT_LOCKED";
     public const string AccountDisabled = "ACCOUNT_DISABLED";
     public const string DeviceDisabled = "DEVICE_DISABLED";
+    // Phase 12 (SEC-001): the terminal presented no (or a wrong) device secret, or has none yet and may not enrol itself (401).
+    public const string DeviceSecretInvalid = "DEVICE_SECRET_INVALID";
+    public const string DeviceNotEnrolled = "DEVICE_NOT_ENROLLED";
     // 403 on every API call except /api/auth/* until the user replaces a password an administrator set.
     public const string PasswordChangeRequired = "PASSWORD_CHANGE_REQUIRED";
     public const string NotFound = "NOT_FOUND";

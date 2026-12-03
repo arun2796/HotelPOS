@@ -20,6 +20,8 @@ public sealed class TokenSessionTransport : ISessionTransport
 
     public async Task<ApiResult<LoginResponse>> SignInAsync(LoginRequest request, CancellationToken cancellationToken)
     {
+        var (storedId, storedSecret) = await _store.GetDeviceCredentialAsync();
+        request = request with { DeviceId = request.DeviceId ?? storedId, DeviceSecret = request.DeviceSecret ?? storedSecret, EnrolDevice = true };
         var message = new HttpRequestMessage(HttpMethod.Post, _host.Resolve("api/auth/login"))
         {
             Content = JsonContent.Create(request, options: PosJson.Options),
@@ -28,6 +30,11 @@ public sealed class TokenSessionTransport : ISessionTransport
         if (result.Success && result.Data is { } login)
         {
             await _store.SetRefreshTokenAsync(login.RefreshToken);
+            if (login.DeviceId is not null)
+            {
+                // SEC-001: keep the id, and the secret when the server has just enrolled this terminal (it is shown once).
+                await _store.SetDeviceCredentialAsync(login.DeviceId, login.DeviceSecret ?? storedSecret);
+            }
         }
 
         return result;

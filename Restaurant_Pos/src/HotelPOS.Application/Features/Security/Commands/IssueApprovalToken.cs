@@ -12,7 +12,8 @@ using Microsoft.Extensions.Logging;
 namespace HotelPOS.Application.Features.Security.Commands;
 
 // A manager approves at the cashier's terminal; the token lets the cashier's next void, refund or reopen through.
-// Anonymous endpoint. A rejected attempt is kept (audit, failed-login count) although the result is a failure.
+// SEC-006: the requester must be signed in (the endpoint is no longer anonymous); the token is bound to that user, their terminal and
+// optionally the entity. A rejected attempt is kept (audit, approval-failure count) although the result is a failure.
 public sealed record IssueApprovalTokenCommand(ApprovalTokenRequest Input)
     : ICommand<ApprovalTokenResponse>, IHasInput<ApprovalTokenRequest>, IAuditedCommand, ICommitOnFailure;
 
@@ -37,6 +38,8 @@ internal sealed class IssueApprovalTokenHandler : ICommandHandler<IssueApprovalT
     private readonly ApprovalTokens _tokens;
     private readonly IClock _clock;
     private readonly ILogger<IssueApprovalTokenHandler> _logger;
+    private readonly ICurrentUser _currentUser;
+    private readonly ApprovalFailureCounter _failures;
 
     public IssueApprovalTokenHandler(
         IAppDbContext db,
@@ -45,7 +48,9 @@ internal sealed class IssueApprovalTokenHandler : ICommandHandler<IssueApprovalT
         RolePermissions permissions,
         ApprovalTokens tokens,
         IClock clock,
-        ILogger<IssueApprovalTokenHandler> logger)
+        ILogger<IssueApprovalTokenHandler> logger,
+        ICurrentUser currentUser,
+        ApprovalFailureCounter failures)
     {
         _db = db;
         _hasher = hasher;
@@ -54,6 +59,8 @@ internal sealed class IssueApprovalTokenHandler : ICommandHandler<IssueApprovalT
         _tokens = tokens;
         _clock = clock;
         _logger = logger;
+        _currentUser = currentUser;
+        _failures = failures;
     }
 
     public async Task<Result<ApprovalTokenResponse>> Handle(IssueApprovalTokenCommand command, CancellationToken cancellationToken)
@@ -70,12 +77,27 @@ internal sealed class IssueApprovalTokenHandler : ICommandHandler<IssueApprovalT
             .FirstOrDefaultAsync(u => u.NormalizedUsername == normalized, cancellationToken);
 
         var now = _clock.UtcNow;
+        if (approver is not null && _failures.IsLocked(normalized, now))
+        {
+            // Too many wrong approval passwords: approvals for this username pause. Interactive login is NOT affected (SEC-006).
+            _audit.Add(AuditActions.ApprovalRejected, "User", approver.Id.ToString(),
+                newValues: new { Approver = normalized, Action = request.ActionType, Mode = "TokenRequest", Reason = "ApprovalLocked" });
+            await _db.SaveChangesAsync(cancellationToken);
+            return AppErrors.AccountLocked();
+        }
+
         var canTry = approver is not null && !approver.IsLockedOut(now);
         var passwordOk = canTry && _hasher.Verify(approver!.PasswordHash, request.ApproverPassword) != PasswordCheck.Failed;
         if (canTry && !passwordOk)
         {
-            // This endpoint is anonymous: without the shared lockout it would allow unlimited password guessing.
-            await LoginFailures.RecordAsync(_db, _audit, approver!, now, "ApprovalWrongPassword", null, cancellationToken);
+            // Counted separately from the login lockout (SEC-006): a wrong approval password never locks anyone out of signing in.
+            var threshold = await _db.IntSettingAsync(HotelPOS.Contracts.Admin.SettingKeys.LockoutThreshold, 5, cancellationToken);
+            var minutes = await _db.IntSettingAsync(HotelPOS.Contracts.Admin.SettingKeys.LockoutMinutes, 15, cancellationToken);
+            _failures.RecordFailure(normalized, now, threshold, TimeSpan.FromMinutes(minutes));
+        }
+        else if (passwordOk)
+        {
+            _failures.Reset(normalized);
         }
 
         var accepted = passwordOk
@@ -98,10 +120,13 @@ internal sealed class IssueApprovalTokenHandler : ICommandHandler<IssueApprovalT
             approver.Username,
             approver.DisplayName,
             request.ActionType.Trim().ToLowerInvariant(),
-            expiresAtUtc));
+            expiresAtUtc,
+            RequesterUserId: _currentUser.UserId,
+            DeviceId: _currentUser.DeviceId,
+            EntityId: request.EntityId));
 
         _audit.Add(AuditActions.ApprovalTokenIssued, "User", approver.Id.ToString(),
-            newValues: new { Approver = approver.Username, Action = request.ActionType, ExpiresAt = expiresAtUtc });
+            newValues: new { Approver = approver.Username, Action = request.ActionType, ExpiresAt = expiresAtUtc, Requester = _currentUser.UserId, request.EntityId });
 
         _logger.LogInformation("Issued approval token for manager '{Approver}' for action '{Action}' valid until {ExpiresAt}",
             approver.Username, request.ActionType, expiresAtUtc);
@@ -114,6 +139,7 @@ internal sealed class IssueApprovalTokenHandler : ICommandHandler<IssueApprovalT
             ApproverUsername = approver.Username,
             ApproverDisplayName = approver.DisplayName,
             ActionType = request.ActionType,
+            EntityId = request.EntityId,
         };
     }
 }

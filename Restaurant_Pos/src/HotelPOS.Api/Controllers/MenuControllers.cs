@@ -221,19 +221,19 @@ public sealed class TaxesController : ApiControllerBase
         FromResult(await Sender.Send(new ListTaxesQuery(includeInactive), cancellationToken));
 
     [HttpPost]
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Permissions.BillingSetupManage)]
     [ProducesResponseType<ApiResponse<TaxDto>>(StatusCodes.Status201Created)]
     public async Task<IActionResult> Create(SaveTaxRequest request, CancellationToken cancellationToken) =>
         FromResult(await Sender.Send(new CreateTaxCommand(request), cancellationToken), StatusCodes.Status201Created, "Tax created.");
 
     [HttpPut("{id:int}")]
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Permissions.BillingSetupManage)]
     [ProducesResponseType<ApiResponse<TaxDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Update(int id, SaveTaxRequest request, CancellationToken cancellationToken) =>
         FromResult(await Sender.Send(new UpdateTaxCommand(id, request), cancellationToken), message: "Tax updated.");
 
     [HttpDelete("{id:int}")]
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Permissions.BillingSetupManage)]
     [ProducesResponseType<ApiResponse<TaxDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Deactivate(int id, CancellationToken cancellationToken) =>
         FromResult(await Sender.Send(new DeactivateTaxCommand(id), cancellationToken), message: "Tax deactivated.");
@@ -250,19 +250,19 @@ public sealed class StationsController : ApiControllerBase
         FromResult(await Sender.Send(new ListStationsQuery(includeInactive), cancellationToken));
 
     [HttpPost]
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Permissions.MenuStationsManage)]
     [ProducesResponseType<ApiResponse<StationDto>>(StatusCodes.Status201Created)]
     public async Task<IActionResult> Create(SaveStationRequest request, CancellationToken cancellationToken) =>
         FromResult(await Sender.Send(new CreateStationCommand(request), cancellationToken), StatusCodes.Status201Created, "Station created.");
 
     [HttpPut("{id:int}")]
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Permissions.MenuStationsManage)]
     [ProducesResponseType<ApiResponse<StationDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Update(int id, SaveStationRequest request, CancellationToken cancellationToken) =>
         FromResult(await Sender.Send(new UpdateStationCommand(id, request), cancellationToken), message: "Station updated.");
 
     [HttpDelete("{id:int}")]
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Permissions.MenuStationsManage)]
     [ProducesResponseType<ApiResponse<StationDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Deactivate(int id, CancellationToken cancellationToken) =>
         FromResult(await Sender.Send(new DeactivateStationCommand(id), cancellationToken), message: "Station deactivated.");

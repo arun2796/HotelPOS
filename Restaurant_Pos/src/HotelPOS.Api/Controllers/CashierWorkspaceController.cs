@@ -9,7 +9,7 @@ namespace HotelPOS.Api.Controllers;
 
 /// <summary>Phase 9: the cashier workspace's read-only extra destinations (active and held orders, counter pickups).</summary>
 [Route("api/cashier")]
-[Authorize(Roles = Roles.Admin + "," + Roles.Manager + "," + Roles.Cashier)]
+[Authorize(Policy = Permissions.BillingOperate)]
 public sealed class CashierWorkspaceController : ApiControllerBase
 {
     [HttpGet("workspace")]

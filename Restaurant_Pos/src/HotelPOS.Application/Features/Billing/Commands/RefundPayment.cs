@@ -103,7 +103,7 @@ internal sealed class RefundPaymentHandler : ICommandHandler<RefundPaymentComman
                 }
 
                 attribution = attributed.Value;
-                var approval = await _approvals.ApproveAsync(request.Approval, ApprovalActions.Refund, "a refund", cancellationToken);
+                var approval = await _approvals.ApproveAsync(request.Approval, ApprovalActions.Refund, "a refund", cancellationToken, entityId: scope.Bill.Id);
                 approvedBy = approval.IsSuccess ? approval.Value : 0;
                 return approval.Error;
             },

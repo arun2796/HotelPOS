@@ -107,7 +107,7 @@ internal sealed class VoidExpenseHandler : ICommandHandler<VoidExpenseCommand, E
                     ChangeType = "Voided",
                     OccurredAtUtc = now,
                 },
-                RealtimeAudience.ForRoles(Roles.Admin, Roles.Manager),
+                RealtimeAudience.ForPermissions(Permissions.ExpensesView),
                 cancellationToken);
         });
 

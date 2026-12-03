@@ -90,7 +90,7 @@ internal sealed class ReopenBillHandler : ICommandHandler<ReopenBillCommand, Bil
                     return AppErrors.Validation("reason", "Enter the reason for cancelling invoice " + scope.Bill.InvoiceNumber + ".");
                 }
 
-                var approval = await _approvals.ApproveAsync(request.Approval, ApprovalActions.Reopen, "reopening an invoiced bill", cancellationToken);
+                var approval = await _approvals.ApproveAsync(request.Approval, ApprovalActions.Reopen, "reopening an invoiced bill", cancellationToken, entityId: scope.Bill.Id);
                 approvedBy = approval.IsSuccess ? approval.Value : null;
                 return approval.Error;
             },

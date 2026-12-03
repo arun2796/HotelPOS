@@ -10,6 +10,9 @@ public interface IOrdersApi
 
     Task<ApiResult<OrderDetailDto>> GetAsync(int id, CancellationToken cancellationToken = default);
 
+    // Phase 12 (SEC-008): what the signed-in user may do with this order now (server-computed).
+    Task<ApiResult<HotelPOS.Contracts.Security.CapabilitiesDto>> GetCapabilitiesAsync(int id, CancellationToken cancellationToken = default);
+
     /// <summary>The order a send with this Idempotency-Key created or appended to (not found when the server never saw it): "did my send arrive?" (RT-001).</summary>
     Task<ApiResult<OrderDetailDto>> GetByKeyAsync(Guid idempotencyKey, CancellationToken cancellationToken = default);
 
@@ -71,6 +74,9 @@ public sealed class OrdersApi : IOrdersApi
 
     public Task<ApiResult<OrderDetailDto>> CreateAsync(CreateOrderRequest request, Guid idempotencyKey, CancellationToken cancellationToken = default) =>
         _api.PostAsync<OrderDetailDto>("api/orders", request, cancellationToken, new ApiRequestOptions { IdempotencyKey = idempotencyKey });
+
+    public Task<ApiResult<HotelPOS.Contracts.Security.CapabilitiesDto>> GetCapabilitiesAsync(int id, CancellationToken cancellationToken = default) =>
+        _api.GetAsync<HotelPOS.Contracts.Security.CapabilitiesDto>($"api/orders/{id}/capabilities", cancellationToken);
 
     public Task<ApiResult<OrderDetailDto>> GetAsync(int id, CancellationToken cancellationToken = default) =>
         _api.GetAsync<OrderDetailDto>($"api/orders/{id}", cancellationToken);

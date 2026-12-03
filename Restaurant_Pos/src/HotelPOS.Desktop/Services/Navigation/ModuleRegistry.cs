@@ -208,8 +208,7 @@ public static class ModuleRegistry
 
     public static IReadOnlyList<ModuleDefinition> ForUser(IReadOnlyCollection<string> roles, IReadOnlyCollection<string> permissions) =>
         All.Where(m => ModulePermissions.TryGetValue(m.Key, out var permission)
-                ? roles.Contains(Roles.Admin)
-                    || permissions.Contains(permission)
+                ? permissions.Contains(permission)
                     || (permission == Permissions.KitchenView && permissions.Contains(Permissions.KitchenOperate))
                 : m.Roles.Any(roles.Contains))
             .ToList();

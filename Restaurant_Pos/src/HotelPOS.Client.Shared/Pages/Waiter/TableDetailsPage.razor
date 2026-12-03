@@ -671,7 +671,7 @@ else
     private bool CanTakeOrders => Auth.Has(Permissions.OrdersCreate);
 
     // The server lets only a waiter or a manager confirm pickup (KIT-009); a cashier can take orders but is refused there.
-    private bool CanConfirmPickup => CanTakeOrders && (Auth.IsInRole(Roles.Waiter) || Auth.IsInRole(Roles.Manager));
+    private bool CanConfirmPickup => CanTakeOrders && Auth.Has(Permissions.KitchenPickup);
     private bool CanOperateTables => Auth.Has(Permissions.TablesOperate);
 
     private string BackHref => OrderId is null ? "tables" : "my-orders";
@@ -690,28 +690,46 @@ else
         && _order?.Status is null or OrderStatus.Draft or OrderStatus.Submitted or OrderStatus.Accepted or OrderStatus.Preparing or OrderStatus.Ready or OrderStatus.Served;
     private bool ShowUnmerge => OrderId is null && CanOperateTables && _detail is { Table.MergedIntoTableId: not null };
     private bool ShowOpenPrimary => OrderId is null && _detail is { Table.MergedIntoTableId: not null };
-    private bool ShowAddItems => CanTakeOrders && _order is { CanModify: true, Status: OrderStatus.Submitted or OrderStatus.Accepted or OrderStatus.Preparing or OrderStatus.Ready or OrderStatus.Served };
+    private bool ShowAddItems => Allowed(OrderActions.AddItems, CanTakeOrders && _order is { CanModify: true, Status: OrderStatus.Submitted or OrderStatus.Accepted or OrderStatus.Preparing or OrderStatus.Ready or OrderStatus.Served });
     // AO3 (Phase 6): a bill request is taken back by the order's waiter or the counter (the server checks the same and a claimed bill).
     private bool ShowWithdrawBill => CanTakeOrders && _order is { Status: OrderStatus.BillRequested } o && (o.WaiterId == Auth.User?.Id || Auth.Has(Permissions.BillingOperate));
     // A paid order is never changed: new items become a supplemental order ("Bill A+"); the builder sends them that way.
     // Only while the party is still here: chairs held (PaidSeated), or its table not free yet; a takeaway/delivery has no table. The server checks the same.
     private bool ShowAddSupplemental => CanTakeOrders && _order is { Status: OrderStatus.Paid or OrderStatus.Completed } o
         && (o.TableId is null || o.Chairs.Any(c => c.IsActive) || _detail is { Table.Status: not TableStatus.Available });
-    private bool ShowServe => CanConfirmPickup && _order is { } o && o.Tickets.Any(t => t.Status == KitchenOrderStatus.Ready);
-    private bool ShowRequestBill => _order is { Bill: null, Status: OrderStatus.Served or OrderStatus.Ready };
+    private bool ShowServe => Allowed(OrderActions.Serve, CanConfirmPickup && _order is { } o && o.Tickets.Any(t => t.Status == KitchenOrderStatus.Ready));
+    private bool ShowRequestBill => Allowed(OrderActions.RequestBill, _order is { Bill: null, Status: OrderStatus.Served or OrderStatus.Ready });
     // The group has paid and is still sitting (PaidSeated): its own waiter or a manager marks it gone, which frees only its chairs. The server checks the same.
     private bool ShowMarkDeparted => CanTakeOrders && _order is { Status: OrderStatus.Paid or OrderStatus.Completed } o && o.Chairs.Any(c => c.IsActive)
         && (o.WaiterId == Auth.User?.Id || Auth.IsInRole(Roles.Manager) || Auth.IsInRole(Roles.Admin) || Auth.Has(Permissions.OrdersEditAny));
     // One guest of a group of several leaves early: that chair goes free; a group keeps at least one chair (the server refuses the last).
-    private bool ShowReleaseChair => CanTakeOrders && _order is { CanModify: true } o && o.Chairs.Count(c => c.IsActive) > 1;
+    private bool ShowReleaseChair => Allowed(OrderActions.ReleaseChair, CanTakeOrders && _order is { CanModify: true } o && o.Chairs.Count(c => c.IsActive) > 1);
     // Chairs wiped after a group left (Floor.CleaningRequired) go back to Free; same permission as the server (tables.operate).
     private bool ShowCleanChairs => CanOperateTables && _detail is { } d && d.Table.Chairs.Any(c => c.Status == ChairStatus.Cleaning);
     private bool ShowRelease => OrderId is null && CanOperateTables && _detail is { Table: { Status: TableStatus.Occupied, CurrentOrderId: null } };
     // Once the bill is requested nothing can change (the server answers 409), and a line whose ticket is Ready or Completed cannot be cancelled.
     // MT7: another active order can be put into this one (the server needs the same orders.create and the same ownership).
-    private bool ShowCombine => CanTakeOrders && _order is { CanModify: true, Status: OrderStatus.Submitted or OrderStatus.Accepted or OrderStatus.Preparing or OrderStatus.Ready or OrderStatus.Served };
+    private bool ShowCombine => Allowed(OrderActions.Combine, CanTakeOrders && _order is { CanModify: true, Status: OrderStatus.Submitted or OrderStatus.Accepted or OrderStatus.Preparing or OrderStatus.Ready or OrderStatus.Served });
 
     private bool _combineOpen;
+
+    // Phase 12 (SEC-008): the server's list of what this user may do with the open order now. While it is not loaded (or an older server
+    // does not have the endpoint) the page falls back to the local rule, so nothing disappears.
+    private CapabilitiesDto? _caps;
+
+    private bool Allowed(string action, bool localRule) => _caps is null ? localRule : _caps.Has(action);
+
+    private async Task LoadCapabilitiesAsync(OrderDetailDto? order)
+    {
+        if (order is null)
+        {
+            _caps = null;
+            return;
+        }
+
+        var result = await Api.GetOrderCapabilitiesAsync(order.Id);
+        _caps = result.Success ? result.Data : null;
+    }
 
     private async Task CombinedAsync(OrderDetailDto combined)
     {
@@ -719,7 +737,7 @@ else
         await LoadAsync();
     }
 
-    private bool ShowCancelOrder => CanTakeOrders && _order is { CanModify: true, Status: OrderStatus.Draft or OrderStatus.Submitted or OrderStatus.Accepted or OrderStatus.Preparing or OrderStatus.Ready };
+    private bool ShowCancelOrder => Allowed(OrderActions.Cancel, CanTakeOrders && _order is { CanModify: true, Status: OrderStatus.Draft or OrderStatus.Submitted or OrderStatus.Accepted or OrderStatus.Preparing or OrderStatus.Ready });
     private bool CanCancelLine(OrderItemDto item) => CanTakeOrders && _order is { CanModify: true, Status: OrderStatus.Submitted or OrderStatus.Accepted or OrderStatus.Preparing or OrderStatus.Ready }
         && item.Status != OrderItemStatus.Cancelled && item.TicketStatus is null or KitchenOrderStatus.New or KitchenOrderStatus.Accepted or KitchenOrderStatus.Preparing;
 
@@ -801,6 +819,7 @@ else
                 _error = null;
                 _hasDraft = false;
                 _order = order;
+                await LoadCapabilitiesAsync(order);
                 await LoadBillAsync(order.Bill?.Id);
                 Shell.Set($"Order #{order.OrderNumber}", $"{order.TableCode} · {order.OrderType}", BackHref);
                 if (_tab == TimelineTab)
@@ -840,6 +859,7 @@ else
         }
 
         _order = order;
+        await LoadCapabilitiesAsync(order);
         await LoadBillAsync(order?.Bill?.Id);
         var shellSub = _order is { } ord
             ? (!string.IsNullOrWhiteSpace(ord.SeatingLabel) ? ord.SeatingLabel : _detail.Table.SectionName)

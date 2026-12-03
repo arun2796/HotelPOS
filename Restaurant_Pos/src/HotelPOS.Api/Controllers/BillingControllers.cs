@@ -9,13 +9,6 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace HotelPOS.Api.Controllers;
 
-internal static class BillingRoles
-{
-    public const string Desk = Roles.Admin + "," + Roles.Manager + "," + Roles.Cashier;
-    public const string DeskAndWaiters = Desk + "," + Roles.Waiter;
-    public const string Managers = Roles.Admin + "," + Roles.Manager;
-}
-
 [Route("api/billing")]
 [Authorize]
 public sealed class BillingController : ApiControllerBase
@@ -33,7 +26,7 @@ public sealed class BillingController : ApiControllerBase
         FromResult(await Sender.Send(new ListClosedBillsQuery(query), cancellationToken));
 
     [HttpGet("{id:int}")]
-    [Authorize(Roles = BillingRoles.DeskAndWaiters)]
+    [Authorize(Policy = Permissions.BillsView)]
     [ProducesResponseType<ApiResponse<BillDetailDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Get(int id, CancellationToken cancellationToken) =>
         FromResult(await Sender.Send(new GetBillQuery(id), cancellationToken));
@@ -157,19 +150,19 @@ public sealed class DiscountsController : ApiControllerBase
         FromResult(await Sender.Send(new ListDiscountsQuery(includeInactive), cancellationToken));
 
     [HttpPost]
-    [Authorize(Roles = BillingRoles.Managers)]
+    [Authorize(Policy = Permissions.BillingDiscountsManage)]
     [ProducesResponseType<ApiResponse<DiscountDto>>(StatusCodes.Status201Created)]
     public async Task<IActionResult> Create(SaveDiscountRequest request, CancellationToken cancellationToken) =>
         FromResult(await Sender.Send(new CreateDiscountCommand(request), cancellationToken), StatusCodes.Status201Created, "Discount created.");
 
     [HttpPut("{id:int}")]
-    [Authorize(Roles = BillingRoles.Managers)]
+    [Authorize(Policy = Permissions.BillingDiscountsManage)]
     [ProducesResponseType<ApiResponse<DiscountDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Update(int id, SaveDiscountRequest request, CancellationToken cancellationToken) =>
         FromResult(await Sender.Send(new UpdateDiscountCommand(id, request), cancellationToken), message: "Discount updated.");
 
     [HttpDelete("{id:int}")]
-    [Authorize(Roles = BillingRoles.Managers)]
+    [Authorize(Policy = Permissions.BillingDiscountsManage)]
     [ProducesResponseType<ApiResponse<DiscountDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Deactivate(int id, CancellationToken cancellationToken) =>
         FromResult(await Sender.Send(new DeactivateDiscountCommand(id), cancellationToken), message: "Discount deactivated.");
@@ -185,19 +178,19 @@ public sealed class PaymentMethodsController : ApiControllerBase
         FromResult(await Sender.Send(new ListPaymentMethodsQuery(includeInactive), cancellationToken));
 
     [HttpPost]
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Permissions.BillingSetupManage)]
     [ProducesResponseType<ApiResponse<PaymentMethodDto>>(StatusCodes.Status201Created)]
     public async Task<IActionResult> Create(SavePaymentMethodRequest request, CancellationToken cancellationToken) =>
         FromResult(await Sender.Send(new CreatePaymentMethodCommand(request), cancellationToken), StatusCodes.Status201Created, "Payment method created.");
 
     [HttpPut("{id:int}")]
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Permissions.BillingSetupManage)]
     [ProducesResponseType<ApiResponse<PaymentMethodDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Update(int id, SavePaymentMethodRequest request, CancellationToken cancellationToken) =>
         FromResult(await Sender.Send(new UpdatePaymentMethodCommand(id, request), cancellationToken), message: "Payment method updated.");
 
     [HttpDelete("{id:int}")]
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Permissions.BillingSetupManage)]
     [ProducesResponseType<ApiResponse<PaymentMethodDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Deactivate(int id, CancellationToken cancellationToken) =>
         FromResult(await Sender.Send(new DeactivatePaymentMethodCommand(id), cancellationToken), message: "Payment method deactivated.");

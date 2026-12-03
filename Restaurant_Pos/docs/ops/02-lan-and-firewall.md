@@ -97,3 +97,27 @@ they remain here for renewing the certificate or for doing it by hand.
      `certutil -addstore Root hotelpos-root-ca.cer`), then Administration → This Terminal → `https://<server>:5001`.
    - Android phones/tablets: copy the `.cer` to the device → Settings → Security → *Install a certificate* →
      *CA certificate*. Then enter `https://<server>:5001` as the server address in the HotelPOS Staff app.
+
+   > **Release APKs do not trust user-installed CAs (Phase 12, SEC-011).** The CA installed above is trusted by the
+   > Android app only in debug builds. A release APK trusts the system store, so `https://<server>:5001` with the internal
+   > root CA fails on a phone unless the APK was built with that CA embedded (`Resources/raw/hotelpos_root_ca.cer`
+   > referenced in `network_security_config.xml`). Until then use `http://<server>:5000` on the LAN (next section).
+
+## 6. Cleartext on the LAN (documented exception, SEC-011)
+
+HotelPOS is designed for a **trusted, firewalled restaurant LAN**. Plain HTTP on port 5000 is deliberately allowed:
+Windows terminals use it, and the Android app has `cleartextTrafficPermitted="true"` because Android's network security
+config can match host names but not "every private address", and a restaurant without certificates must still work.
+
+What that means in practice, so it is a decision and not an accident:
+
+- Passwords, access tokens and bills cross the LAN unencrypted on port 5000. Anyone who can sniff the Wi-Fi can read them.
+  Keep the staff Wi-Fi WPA2/WPA3 with a strong key, separate from guest Wi-Fi, and keep the firewall rule on the **Private**
+  profile only (section 3). Never port-forward 5000 or 5001 to the internet.
+- If guests or other tenants share the network, use HTTPS (section 5) and a VLAN; the Android release build then needs the
+  internal root CA embedded (see the note above) because it does not trust user-installed CAs.
+- The server issues each terminal a device secret on first sign-in (Phase 12). A stolen password is therefore not enough to
+  sign in from a new machine once `Security.DeviceCredentialsEnforced` is turned on (Administration → Settings). The secret
+  travels at sign-in, so on cleartext it can be sniffed too; it narrows the risk, it is not encryption.
+
+Owner decision recorded in `evidence/p12-notes.md` (Ruling: cleartext stays allowed; user CAs debug-only).

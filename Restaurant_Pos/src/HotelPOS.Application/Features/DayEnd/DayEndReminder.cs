@@ -40,7 +40,7 @@ public sealed class DayEndReminder
 {
     public const string DefaultTime = "23:00";
 
-    private static readonly RealtimeAudience Managers = RealtimeAudience.ForRoles(Roles.Admin, Roles.Manager);
+    private static readonly RealtimeAudience Managers = RealtimeAudience.ForPermissions(Permissions.DayEndRun);
 
     private readonly IAppDbContext _db;
     private readonly IBusinessDays _businessDays;

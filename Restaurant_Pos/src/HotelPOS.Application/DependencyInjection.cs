@@ -59,7 +59,9 @@ public static class DependencyInjection
         services.AddScoped<RolePermissions>();
         services.AddScoped<IPasswordPolicySource, PasswordPolicySource>();
         services.AddScoped<ApprovalTokens>();
+        services.AddSingleton<ApprovalFailureCounter>();
         services.AddScoped<DeviceRegistry>();
+        services.AddScoped<DeviceLoginGate>();
         services.AddScoped<FloorSections>();
         services.AddScoped<FloorTables>();
         services.AddScoped<ChairLifecycle>();
@@ -113,6 +115,9 @@ public static class DependencyInjection
         // Read by the access middleware on every request.
         services.AddSingleton<IDeviceAccessCache, DeviceAccessCache>();
         services.AddSingleton<IUserAccessCache, UserAccessCache>();
+        services.AddScoped<IUserAccessResolver, UserAccessResolver>();
+        // Replaced by the API host with the hub-aware one (moves open connections between groups, SEC-002).
+        services.AddScoped<IAccessChangeNotifier, CacheOnlyAccessChangeNotifier>();
 
         return services;
     }

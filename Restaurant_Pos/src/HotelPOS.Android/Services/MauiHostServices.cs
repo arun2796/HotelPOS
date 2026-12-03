@@ -182,4 +182,40 @@ public sealed class MauiSecureTokenStore : ISecureTokenStore
 
         await SecureStorage.Default.SetAsync(Key, refreshToken);
     }
+
+    // Phase 12 (SEC-001): the terminal's id and server-issued secret, in the same Keystore-backed storage.
+    private const string DeviceIdKey = "hotelpos.device-id";
+    private const string DeviceSecretKey = "hotelpos.device-secret";
+
+    public async ValueTask<(Guid? DeviceId, string? Secret)> GetDeviceCredentialAsync()
+    {
+        try
+        {
+            var id = await SecureStorage.Default.GetAsync(DeviceIdKey);
+            var secret = await SecureStorage.Default.GetAsync(DeviceSecretKey);
+            return (Guid.TryParse(id, out var parsed) ? parsed : null, string.IsNullOrEmpty(secret) ? null : secret);
+        }
+        catch (Exception)
+        {
+            SecureStorage.Default.Remove(DeviceIdKey);
+            SecureStorage.Default.Remove(DeviceSecretKey);
+            return (null, null);
+        }
+    }
+
+    public async ValueTask SetDeviceCredentialAsync(Guid? deviceId, string? secret)
+    {
+        if (deviceId is null)
+        {
+            SecureStorage.Default.Remove(DeviceIdKey);
+            SecureStorage.Default.Remove(DeviceSecretKey);
+            return;
+        }
+
+        await SecureStorage.Default.SetAsync(DeviceIdKey, deviceId.Value.ToString());
+        if (!string.IsNullOrEmpty(secret))
+        {
+            await SecureStorage.Default.SetAsync(DeviceSecretKey, secret);
+        }
+    }
 }

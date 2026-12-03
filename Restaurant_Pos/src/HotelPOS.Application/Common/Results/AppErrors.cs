@@ -29,6 +29,12 @@ public static class AppErrors
     public static AppError DeviceDisabled(string deviceName) =>
         new(ErrorCodes.DeviceDisabled, $"Device '{deviceName}' is disabled. Contact your administrator.");
 
+    public static AppError DeviceSecretInvalid() =>
+        new(ErrorCodes.DeviceSecretInvalid, "This terminal could not prove who it is. Ask an administrator to reset the terminal in Devices, then sign in again.");
+
+    public static AppError DeviceNotEnrolled() =>
+        new(ErrorCodes.DeviceNotEnrolled, "This terminal is not registered. An administrator must sign in on it once to register it.");
+
     public static AppError Forbidden(string message = "You do not have permission to perform this action.") =>
         new(ErrorCodes.Forbidden, message);
 

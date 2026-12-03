@@ -103,6 +103,7 @@ public sealed class DbSeeder
         new Setting(SettingKeys.KitchenAllowCounterHandover, "true", SettingDataType.Bool, "A cashier or manager may hand over ready takeaway or delivery food at the counter.", true),
         new Setting(SettingKeys.KitchenRecallNeedsApproval, "false", SettingDataType.Bool, "Recalling a Ready ticket to the stove needs a manager approval (a reason is always required).", true),
         new Setting(SettingKeys.DefaultTaxId, "0", SettingDataType.Int, "Id of the tax a NEW menu item gets when an import row leaves Tax blank (0 = none set: such rows are refused instead of silently taxed at 0%).", true),
+        new Setting(SettingKeys.DeviceCredentialsEnforced, "false", SettingDataType.Bool, "Terminals must present their server-issued device secret to sign in (SEC-001). Off during the transition so terminals that predate device secrets still work; turn on once every terminal has signed in once.", false),
     };
 
     // Current Indian notes and coins; an admin can add, relabel or deactivate them in Billing setup.
@@ -212,6 +213,42 @@ public sealed class DbSeeder
             {
                 _db.RolePermissions.Add(new RolePermission(roleId, permission));
                 updated = true;
+            }
+        }
+
+        // Phase 12 (SEC-003): the permissions that replaced role-name gates are granted once, to exactly the roles that used to pass the
+        // old gate (Admin is handled below). Same rule as above: only while no role holds the permission yet, so later removals stand.
+        foreach (var permission in Permissions.AddedInPhase12)
+        {
+            if (await _db.RolePermissions.AnyAsync(rp => rp.Permission == permission, cancellationToken))
+            {
+                continue;
+            }
+
+            var holders = RoleNames
+                .Where(r => r != Roles.Admin && RolePermissionMap.For(new[] { r }).Contains(permission))
+                .ToList();
+            var targets = await _db.Roles.Where(r => holders.Contains(r.Name)).Select(r => r.Id).ToListAsync(cancellationToken);
+            foreach (var roleId in targets)
+            {
+                _db.RolePermissions.Add(new RolePermission(roleId, permission));
+                updated = true;
+            }
+        }
+
+        // SEC-007: there is no Admin role bypass any more, so Admin must hold every permission it may have as ordinary rows. Admin's
+        // permissions are protected (cannot be edited), so this only ever adds what a newer build introduced.
+        var adminRole = monitorRoles.FirstOrDefault(r => r.Name == Roles.Admin);
+        if (adminRole is not null)
+        {
+            foreach (var permission in Permissions.All.Where(p => !Permissions.NotForAdmin.Contains(p)))
+            {
+                if (adminRole.Permissions.All(p => p.Permission != permission)
+                    && !_db.RolePermissions.Local.Any(rp => rp.RoleId == adminRole.Id && rp.Permission == permission))
+                {
+                    _db.RolePermissions.Add(new RolePermission(adminRole.Id, permission));
+                    updated = true;
+                }
             }
         }
 

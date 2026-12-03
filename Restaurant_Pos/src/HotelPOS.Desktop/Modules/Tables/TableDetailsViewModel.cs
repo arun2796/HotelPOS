@@ -9,6 +9,7 @@ using HotelPOS.Contracts.Kitchen;
 using HotelPOS.Contracts.Orders;
 using HotelPOS.Contracts.Print;
 using HotelPOS.Contracts.Reservations;
+using HotelPOS.Contracts.Security;
 using HotelPOS.Desktop.Modules.Billing;
 using HotelPOS.Desktop.Modules.Common;
 using HotelPOS.Desktop.Modules.Orders;
@@ -66,6 +67,12 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
 
     private readonly IFloorApi _floorApi;
     private readonly IOrdersApi _ordersApi;
+
+    // Phase 12 (SEC-008): the server's list of what this user may do with the shown order; null until loaded or when the server has no such endpoint.
+    private HotelPOS.Contracts.Security.CapabilitiesDto? _caps;
+
+    private bool Allowed(string action, bool localRule) => _caps is null ? localRule : _caps.Has(action);
+
     private readonly ILocalDraftStore _drafts;
     private readonly INavigationService _navigation;
     private readonly IDialogService _dialogs;
@@ -290,8 +297,8 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
 
     // ---- Combine orders (Phase 5, MT7): pick other active orders, read what would happen, confirm with a reason ----
 
-    public bool ShowCombine => _canTakeOrders && Order is { CanModify: true } order
-        && order.Status is OrderStatus.Submitted or OrderStatus.Accepted or OrderStatus.Preparing or OrderStatus.Ready or OrderStatus.Served;
+    public bool ShowCombine => Allowed(OrderActions.Combine, _canTakeOrders && Order is { CanModify: true } order
+        && order.Status is OrderStatus.Submitted or OrderStatus.Accepted or OrderStatus.Preparing or OrderStatus.Ready or OrderStatus.Served);
 
     [ObservableProperty]
     private bool _isCombineOpen;
@@ -461,8 +468,8 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
 
     public bool ShowOpenOrder => Order is { Status: OrderStatus.Draft, CanModify: true };
 
-    public bool ShowAddItems => Order is { CanModify: true } order
-        && order.Status is OrderStatus.Submitted or OrderStatus.Accepted or OrderStatus.Preparing or OrderStatus.Ready or OrderStatus.Served;
+    public bool ShowAddItems => Allowed(OrderActions.AddItems, Order is { CanModify: true } order
+        && order.Status is OrderStatus.Submitted or OrderStatus.Accepted or OrderStatus.Preparing or OrderStatus.Ready or OrderStatus.Served);
 
     // AO3 (Phase 6): a bill request is taken back by the order's waiter, a manager or the counter; the server checks the same and a claimed bill.
     public bool ShowWithdrawBill => _canTakeOrders && Order is { Status: OrderStatus.BillRequested } order
@@ -473,20 +480,20 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
     public bool ShowAddSupplemental => _canTakeOrders && Order is { Status: OrderStatus.Paid or OrderStatus.Completed } order
         && (order.TableId is null || order.Chairs.Any(c => c.IsActive) || Table is { Status: not TableStatus.Available });
 
-    public bool ShowServe => _canConfirmPickup && _canTakeOrders && Order is { } order && order.Tickets.Any(t => t.Status == KitchenOrderStatus.Ready);
+    public bool ShowServe => Allowed(OrderActions.Serve, _canConfirmPickup && _canTakeOrders && Order is { } order && order.Tickets.Any(t => t.Status == KitchenOrderStatus.Ready));
 
-    public bool ShowCancelOrder => Order is { CanModify: true } order
-        && order.Status is OrderStatus.Draft or OrderStatus.Submitted or OrderStatus.Accepted or OrderStatus.Preparing or OrderStatus.Ready;
+    public bool ShowCancelOrder => Allowed(OrderActions.Cancel, Order is { CanModify: true } order
+        && order.Status is OrderStatus.Draft or OrderStatus.Submitted or OrderStatus.Accepted or OrderStatus.Preparing or OrderStatus.Ready);
 
-    public bool ShowRequestBill => Order is { Bill: null, Status: OrderStatus.Served or OrderStatus.Ready } order
-        && (order.CanModify || _isCashier || _isManager);
+    public bool ShowRequestBill => Allowed(OrderActions.RequestBill, Order is { Bill: null, Status: OrderStatus.Served or OrderStatus.Ready } order
+        && (order.CanModify || _isCashier || _isManager));
 
     // The group has paid and still sits (PaidSeated): its own waiter or a manager marks it gone, which frees only its chairs. The server checks the same.
     public bool ShowMarkDeparted => _canTakeOrders && Order is { Status: OrderStatus.Paid or OrderStatus.Completed } order && order.Chairs.Any(c => c.IsActive)
         && (_isManager || _currentUserId is null || order.WaiterId == _currentUserId);
 
     // One guest of a group of several leaves early; a group keeps at least one chair (cancel, or mark it departed once paid).
-    public bool ShowReleaseChair => _canTakeOrders && Order is { CanModify: true } order && order.Chairs.Count(c => c.IsActive) > 1;
+    public bool ShowReleaseChair => Allowed(OrderActions.ReleaseChair, _canTakeOrders && Order is { CanModify: true } order && order.Chairs.Count(c => c.IsActive) > 1);
 
     // Chairs wiped after a group left (Floor.CleaningRequired) go back to Free.
     public bool ShowCleanChairs => _canTakeOrders && Table is { } table && table.Chairs.Any(c => c.Status == ChairStatus.Cleaning);
@@ -564,6 +571,7 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
         HasLocalDraft = table is not null && _drafts.HasDraftForTable(_currentUserId ?? 0, table.Id);
         if (table is null || TargetOrderId is not { } orderId)
         {
+            _caps = null;
             Order = null;
             BillDetail = null;
             Batches = Array.Empty<OrderBatchViewModel>();
@@ -581,6 +589,14 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
 
         if (result.Success && result.Data is not null)
         {
+            // Phase 12 (SEC-008): fetched before the order is shown, so the buttons come up right the first time.
+            var capabilities = await _ordersApi.GetCapabilitiesAsync(orderId);
+            if (!ReferenceEquals(table, Table))
+            {
+                return;
+            }
+
+            _caps = capabilities is { Success: true, Data: { } granted } ? granted : null;
             Order = result.Data;
             var order = result.Data;
             SeatGroupLines = order.SeatGroups.Select(SeatGroupText).ToList();

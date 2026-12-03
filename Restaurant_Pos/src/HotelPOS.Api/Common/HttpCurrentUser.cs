@@ -63,23 +63,15 @@ public sealed class HttpCurrentUser : ICurrentUser
 
     public bool IsInRole(string role) => Principal?.IsInRole(role) == true;
 
+    // SEC-007: a permission claim, nothing else (no Admin role bypass). The claims are the current ones (see AccessEnforcementMiddleware).
     public bool HasPermission(string permission)
     {
-        if (Permissions.NotForAdmin.Contains(permission))
+        if (Principal?.HasClaim(c => c.Type == PosClaimTypes.Permission && string.Equals(c.Value, permission, StringComparison.Ordinal)) == true)
         {
-            // HPOS-F002: Never bypass KitchenOperate via Admin role; require an explicit claim from Kitchen/Manager.
-            return Principal?.HasClaim(c => c.Type == PosClaimTypes.Permission && string.Equals(c.Value, permission, StringComparison.Ordinal)) == true;
+            return true;
         }
 
-        if (string.Equals(permission, Permissions.KitchenView, StringComparison.Ordinal))
-        {
-            return IsInRole(Contracts.Security.Roles.Admin)
-                || Principal?.HasClaim(c => c.Type == PosClaimTypes.Permission
-                    && (string.Equals(c.Value, Permissions.KitchenView, StringComparison.Ordinal)
-                        || string.Equals(c.Value, Permissions.KitchenOperate, StringComparison.Ordinal))) == true;
-        }
-
-        return IsInRole(Contracts.Security.Roles.Admin)
-            || Principal?.HasClaim(c => c.Type == PosClaimTypes.Permission && string.Equals(c.Value, permission, StringComparison.Ordinal)) == true;
+        return string.Equals(permission, Permissions.KitchenView, StringComparison.Ordinal)
+            && Principal?.HasClaim(c => c.Type == PosClaimTypes.Permission && string.Equals(c.Value, Permissions.KitchenOperate, StringComparison.Ordinal)) == true;
     }
 }

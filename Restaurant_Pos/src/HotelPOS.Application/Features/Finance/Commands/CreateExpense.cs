@@ -144,7 +144,7 @@ internal sealed class CreateExpenseHandler : ICommandHandler<CreateExpenseComman
                     ChangeType = "Created",
                     OccurredAtUtc = now,
                 },
-                RealtimeAudience.ForRoles(Roles.Admin, Roles.Manager),
+                RealtimeAudience.ForPermissions(Permissions.ExpensesView),
                 cancellationToken);
         });
 

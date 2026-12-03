@@ -16,10 +16,6 @@ namespace HotelPOS.Api.Controllers;
 [Authorize]
 public sealed class OrdersController : ApiControllerBase
 {
-    private const string OrderTakers = Roles.Admin + "," + Roles.Manager + "," + Roles.Waiter;
-
-    private const string BillRequesters = OrderTakers + "," + Roles.Cashier;
-
     [HttpPost]
     [Idempotent]
     [Authorize(Policy = Permissions.OrdersCreate)]
@@ -94,7 +90,7 @@ public sealed class OrdersController : ApiControllerBase
     // KIT-003: optional body { ticketIds }; no body keeps "every ready ticket". Waiter (owner) or Manager only (PickupPolicy).
     [HttpPost("{id:int}/serve")]
     [Authorize(Policy = Permissions.OrdersCreate)]
-    [Authorize(Roles = Roles.Manager + "," + Roles.Waiter)]
+    [Authorize(Policy = Permissions.KitchenPickup)]
     [ProducesResponseType<ApiResponse<OrderDetailDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Serve(
         int id,
@@ -197,7 +193,7 @@ public sealed class OrdersController : ApiControllerBase
     [HttpPost("{id:int}/request-bill")]
     [HttpPost("{id:int}/bill")]
     [Idempotent]
-    [Authorize(Roles = BillRequesters)]
+    [Authorize(Policy = Permissions.OrdersCreate)]
     [ProducesResponseType<ApiResponse<BillDetailDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> RequestBill(int id, [FromQuery] bool splitBySeat = false, CancellationToken cancellationToken = default)
     {
