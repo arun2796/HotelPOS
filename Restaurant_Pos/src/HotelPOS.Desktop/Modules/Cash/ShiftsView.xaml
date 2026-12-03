@@ -69,7 +69,9 @@
         <TextBlock Text="{Binding ErrorMessage}" Style="{StaticResource Text.Error}" />
       </Border>
 
-      <DataGrid Grid.Row="3" ItemsSource="{Binding Shifts}" SelectedItem="{Binding SelectedShift}" HorizontalScrollBarVisibility="Auto">
+      <controls:DataPage Grid.Row="3" ItemCount="{Binding Shifts.Count}" IsBusy="{Binding IsBusy}"
+                         EmptyTitle="No shifts on this day" EmptyMessage="Cashiers open shifts from the chip in the top bar of their billing terminal." EmptyIcon="clock">
+      <DataGrid ItemsSource="{Binding Shifts}" SelectedItem="{Binding SelectedShift}" HorizontalScrollBarVisibility="Auto">
         <DataGrid.InputBindings>
           <MouseBinding Gesture="LeftDoubleClick" Command="{Binding ShowReportCommand}" />
         </DataGrid.InputBindings>
@@ -128,8 +130,7 @@
           </DataGridTemplateColumn>
         </DataGrid.Columns>
       </DataGrid>
-      <controls:EmptyState Grid.Row="3" Glyph="&#xE8C7;" Title="No shifts on this day" Message="Cashiers open shifts from the bar on their billing terminal."
-                           Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}" />
+      </controls:DataPage>
 
       <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
         <Button Content="X / Z report" Command="{Binding ShowReportCommand}" IsEnabled="{Binding HasSelection}" MinHeight="{DynamicResource Size.Control}" Margin="0,0,8,0" />

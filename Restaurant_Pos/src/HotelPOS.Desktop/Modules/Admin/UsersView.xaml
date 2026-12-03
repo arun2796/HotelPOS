@@ -152,7 +152,7 @@
       </StackPanel>
     </Grid>
 
-    <Border Grid.Column="1" Grid.RowSpan="4" Style="{StaticResource Card.Elevated}" Width="380" Margin="20,0,0,0"
+    <Border Grid.Column="1" Grid.RowSpan="4" controls:EditorDrawer.Enabled="True" Style="{StaticResource Card.Elevated}" Width="380" Margin="20,0,0,0"
             DataContext="{Binding Editor}"
             Visibility="{Binding IsOpen, Converter={StaticResource BoolToVisibility}}">
       <Grid>

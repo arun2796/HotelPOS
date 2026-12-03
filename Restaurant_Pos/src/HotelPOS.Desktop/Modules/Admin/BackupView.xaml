@@ -65,7 +65,8 @@
     </Border>
 
     <Grid Grid.Row="4">
-      <controls:DataPage  ItemCount="{Binding Backups.Count}" IsBusy="{Binding IsBusy}">
+      <controls:DataPage  ItemCount="{Binding Backups.Count}" IsBusy="{Binding IsBusy}"
+                         EmptyTitle="No backups yet" EmptyMessage="Run Back up now, or let the scheduled backup create the first one." EmptyIcon="refresh">
       <DataGrid ItemsSource="{Binding Backups}" HorizontalScrollBarVisibility="Auto">
         <DataGrid.Columns>
           <DataGridTextColumn Header="STARTED" Binding="{Binding Started}" Width="165" MinWidth="165" ElementStyle="{StaticResource Text.GridTrim}" />

@@ -38,7 +38,8 @@
     </Border>
 
     <Grid Grid.Row="2">
-      <controls:DataPage  ItemCount="{Binding Stations.Count}" IsBusy="{Binding IsBusy}">
+      <controls:DataPage  ItemCount="{Binding Stations.Count}" IsBusy="{Binding IsBusy}"
+                         EmptyTitle="No kitchen stations yet" EmptyMessage="Add a station such as Grill or Bar; each dish is routed to one." EmptyIcon="flame">
       <DataGrid ItemsSource="{Binding Stations}" SelectedItem="{Binding SelectedStation}" HorizontalScrollBarVisibility="Auto">
         <DataGrid.InputBindings>
           <MouseBinding Gesture="LeftDoubleClick" Command="{Binding EditCommand}" />
@@ -59,7 +60,7 @@
       <Button Content="Edit" Command="{Binding EditCommand}" MinWidth="90" />
     </StackPanel>
 
-    <Border Grid.Column="1" Grid.RowSpan="4" Style="{StaticResource Card}" Width="360" Margin="20,0,0,0"
+    <Border Grid.Column="1" Grid.RowSpan="4" controls:EditorDrawer.Enabled="True" Style="{StaticResource Card}" Width="360" Margin="20,0,0,0"
             Visibility="{Binding IsEditorOpen, Converter={StaticResource BoolToVisibility}}">
       <Grid>
         <Grid.RowDefinitions>

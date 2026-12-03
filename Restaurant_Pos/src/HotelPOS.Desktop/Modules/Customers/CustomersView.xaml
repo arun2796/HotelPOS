@@ -57,7 +57,8 @@
     </Border>
 
     <Grid Grid.Row="2">
-      <controls:DataPage  ItemCount="{Binding Customers.Count}" IsBusy="{Binding IsBusy}">
+      <controls:DataPage  ItemCount="{Binding Customers.Count}" IsBusy="{Binding IsBusy}"
+                         EmptyTitle="No customers yet" EmptyMessage="Customers are added when an order or a delivery asks for a name and phone, or with New customer." EmptyIcon="users">
       <DataGrid ItemsSource="{Binding Customers}" SelectedItem="{Binding SelectedCustomer}" controls:SelectorBehaviors.ScrollSelectedIntoView="True" HorizontalScrollBarVisibility="Auto">
         <DataGrid.InputBindings>
           <MouseBinding Gesture="LeftDoubleClick" Command="{Binding EditCommand}" />
@@ -95,7 +96,7 @@
       </StackPanel>
     </Grid>
 
-    <Border Grid.Column="1" Grid.RowSpan="4" Style="{StaticResource Card}" Width="380" Margin="20,0,0,0"
+    <Border Grid.Column="1" Grid.RowSpan="4" controls:EditorDrawer.Enabled="True" Style="{StaticResource Card}" Width="380" Margin="20,0,0,0"
             DataContext="{Binding Editor}"
             Visibility="{Binding IsOpen, Converter={StaticResource BoolToVisibility}}">
       <Grid>

@@ -39,7 +39,8 @@
     </Border>
 
     <Grid Grid.Row="2">
-      <controls:DataPage  ItemCount="{Binding Sections.Count}" IsBusy="{Binding IsBusy}">
+      <controls:DataPage  ItemCount="{Binding Sections.Count}" IsBusy="{Binding IsBusy}"
+                         EmptyTitle="No sections yet" EmptyMessage="Add a section such as Ground floor or Terrace, then give it tables." EmptyIcon="table">
       <DataGrid ItemsSource="{Binding Sections}" SelectedItem="{Binding SelectedSection}" controls:SelectorBehaviors.ScrollSelectedIntoView="True" HorizontalScrollBarVisibility="Auto">
         <DataGrid.InputBindings>
           <MouseBinding Gesture="LeftDoubleClick" Command="{Binding EditCommand}" />
@@ -60,7 +61,7 @@
       <Button Content="Edit" Command="{Binding EditCommand}" MinWidth="90" />
     </StackPanel>
 
-    <Border Grid.Column="1" Grid.RowSpan="4" Style="{StaticResource Card}" Width="360" Margin="20,0,0,0"
+    <Border Grid.Column="1" Grid.RowSpan="4" controls:EditorDrawer.Enabled="True" Style="{StaticResource Card}" Width="360" Margin="20,0,0,0"
             DataContext="{Binding Editor}"
             Visibility="{Binding IsOpen, Converter={StaticResource BoolToVisibility}}">
       <Grid>

@@ -527,7 +527,7 @@
       <controls:StatusChip Status="{x:Static enums:TableStatus.OutOfService}" Margin="0,0,8,4" />
     </WrapPanel>
 
-    <tables:TableDetailsView Grid.Column="1" Grid.RowSpan="4" Width="360" Margin="20,0,0,0"
+    <tables:TableDetailsView Grid.Column="1" Grid.RowSpan="4" controls:EditorDrawer.Enabled="True" Width="360" Margin="20,0,0,0"
                              DataContext="{Binding Details}"
                              Visibility="{Binding IsOpen, Converter={StaticResource BoolToVisibility}}" />
   </Grid>

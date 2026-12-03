@@ -34,7 +34,8 @@
       <TextBlock Text="{Binding ErrorMessage}" Style="{StaticResource Text.Error}" />
     </Border>
 
-    <controls:DataPage Grid.Row="3" ItemCount="{Binding Rows.Count}" IsBusy="{Binding IsBusy}">
+    <controls:DataPage Grid.Row="3" ItemCount="{Binding Rows.Count}" IsBusy="{Binding IsBusy}"
+                         EmptyTitle="No completed tickets in this range" EmptyMessage="Tickets appear here after the kitchen marks them ready or they are handed over." EmptyIcon="utensils">
       <DataGrid ItemsSource="{Binding Rows}" HorizontalScrollBarVisibility="Auto">
       <DataGrid.Columns>
         <DataGridTextColumn Header="TICKET" Binding="{Binding Ticket.TicketNumber}" Width="1*" MinWidth="100" />
