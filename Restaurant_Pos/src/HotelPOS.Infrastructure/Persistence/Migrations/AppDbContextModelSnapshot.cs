@@ -573,6 +573,9 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
 
+                    b.Property<int?>("ItemDiscountApprovedBy")
+                        .HasColumnType("integer");
+
                     b.Property<string>("ItemDiscountReason")
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)");
@@ -741,6 +744,10 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("DeviceId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("ExternalTxnId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
                     b.Property<Guid>("IdempotencyKey")
                         .HasColumnType("uuid");
 
@@ -783,6 +790,9 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp(3) with time zone");
 
                     b.Property<int?>("UpdatedBy")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("VerificationStatus")
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
@@ -2749,6 +2759,9 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<int?>("ParentId")
+                        .HasColumnType("integer");
+
                     b.Property<int>("SortOrder")
                         .HasColumnType("integer");
 
@@ -2762,6 +2775,8 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("Name")
                         .IsUnique();
+
+                    b.HasIndex("ParentId");
 
                     b.ToTable("Categories", (string)null);
                 });
@@ -3086,6 +3101,9 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
+
+                    b.Property<int?>("PickupReminderMinutes")
+                        .HasColumnType("integer");
 
                     b.Property<int>("SortOrder")
                         .HasColumnType("integer");
@@ -4220,6 +4238,14 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                     b.HasOne("HotelPOS.Domain.Identity.User", null)
                         .WithMany()
                         .HasForeignKey("AppliedBy")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("HotelPOS.Domain.Menu.Category", b =>
+                {
+                    b.HasOne("HotelPOS.Domain.Menu.Category", null)
+                        .WithMany()
+                        .HasForeignKey("ParentId")
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
