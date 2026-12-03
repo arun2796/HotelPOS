@@ -33,7 +33,7 @@ public sealed record CompletedTicketRow(KitchenTicketDto Ticket)
         from is { } a && to is { } b ? $"{Math.Max(0, (int)Math.Round((b - a).TotalMinutes))} min" : "—";
 }
 
-public sealed partial class CompletedOrdersViewModel : ViewModelBase, INavigationAware, IRefreshable
+public sealed partial class CompletedOrdersViewModel : ViewModelBase, INavigationAware, ISafetyPolled
 {
     private readonly IKitchenApi _kitchenApi;
     private readonly IDocumentPrinter _printer;

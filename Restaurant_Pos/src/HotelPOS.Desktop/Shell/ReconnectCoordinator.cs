@@ -20,6 +20,8 @@ public sealed class ReconnectCoordinator : IDisposable
     private readonly Func<Task> _reloadShellData;
     private readonly Func<DateTime> _now;
     private NoticeItem? _last;
+    private readonly Timer _safety;
+    private int _safetyTicks;
 
     public ReconnectCoordinator(
         IRealtimeClient realtime,
@@ -36,9 +38,26 @@ public sealed class ReconnectCoordinator : IDisposable
         _reloadShellData = reloadShellData;
         _now = now ?? (() => DateTime.Now);
         _realtime.Reconnected += OnReconnected;
+        _safety = new Timer(_ => _dispatcher.Post(SafetyTick), null, SafetyInterval, SafetyInterval);
     }
 
-    public void Dispose() => _realtime.Reconnected -= OnReconnected;
+    // Phase 17: 15 s while the hub is down (HTTP may still work), 60 s while it is up.
+    public static readonly TimeSpan SafetyInterval = TimeSpan.FromSeconds(15);
+
+    public void Dispose()
+    {
+        _realtime.Reconnected -= OnReconnected;
+        _safety.Dispose();
+    }
+
+    private void SafetyTick()
+    {
+        _safetyTicks++;
+        if (_currentPage() is ISafetyPolled page && (_realtime.Status != ConnectionStatus.Connected || _safetyTicks % 4 == 0))
+        {
+            _ = RefreshPageAsync(page);
+        }
+    }
 
     // One failing page must never become an unobserved exception on the UI thread.
     private static async Task RefreshPageAsync(IRefreshable page)

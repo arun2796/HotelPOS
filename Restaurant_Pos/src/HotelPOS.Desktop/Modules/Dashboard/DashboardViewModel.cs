@@ -190,7 +190,7 @@ internal static class Initials
     }
 }
 
-public sealed partial class DashboardViewModel : ViewModelBase, INavigationAware, IRefreshable, IDisposable
+public sealed partial class DashboardViewModel : ViewModelBase, INavigationAware, ISafetyPolled, IDisposable
 {
     public const int OrdersPageSize = 10;
     public const int MaxTableCards = 8;

@@ -83,6 +83,15 @@ public sealed class IdempotencyStore : IIdempotencyStore
         await db.IdempotencyRecords.Where(r => r.Key == key && r.InProgress).ExecuteDeleteAsync(cancellationToken);
     }
 
+    public async Task<int> ReleaseOrphansAsync(DateTime createdBeforeUtc, CancellationToken cancellationToken = default)
+    {
+        await using var scope = _scopes.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        return await db.IdempotencyRecords
+            .Where(r => r.InProgress && r.CreatedAt < createdBeforeUtc)
+            .ExecuteDeleteAsync(cancellationToken);
+    }
+
     public async Task<int> DeleteExpiredAsync(CancellationToken cancellationToken = default)
     {
         await using var scope = _scopes.CreateAsyncScope();
@@ -98,6 +107,7 @@ public sealed class IdempotencyCleanupService : BackgroundService
 
     private readonly IIdempotencyStore _store;
     private readonly ILogger<IdempotencyCleanupService> _logger;
+    private readonly DateTime _startedUtc = DateTime.UtcNow;
 
     public IdempotencyCleanupService(IIdempotencyStore store, ILogger<IdempotencyCleanupService> logger)
     {
@@ -107,6 +117,19 @@ public sealed class IdempotencyCleanupService : BackgroundService
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        try
+        {
+            var released = await _store.ReleaseOrphansAsync(_startedUtc, stoppingToken);
+            if (released > 0)
+            {
+                _logger.LogInformation("Released {Count} idempotency keys left in progress by the previous server run", released);
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning(ex, "Could not release the idempotency keys of the previous run; they expire after {Minutes} minutes", IdempotencyStore.StaleAfter.TotalMinutes);
+        }
+
         using var timer = new PeriodicTimer(Interval);
         do
         {

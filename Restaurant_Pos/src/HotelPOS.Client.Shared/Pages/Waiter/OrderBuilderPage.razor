@@ -677,6 +677,31 @@ else
 
         SetTitle();
         await LoadAsync();
+        await ResolveRestoredPendingSendAsync();
+    }
+
+    // Phase 17 (RC2, app killed mid-send): a draft restored with an unconfirmed send asks the server once what its key did.
+    // Found: the order exists, the cart and the draft go (never sent twice). Not found or no answer: nothing changes here,
+    // the waiter still has "Check status" and a Send that replays the identical request with the identical key.
+    private async Task ResolveRestoredPendingSendAsync()
+    {
+        if (_pendingKey is not { } key || _sending)
+        {
+            return;
+        }
+
+        try
+        {
+            var known = await Api.GetOrderByKeyAsync(key);
+            if (known.Success && known.Data is { } order)
+            {
+                await FinishAsync(order, key);
+            }
+        }
+        catch (Exception)
+        {
+            // best effort: the manual check remains
+        }
     }
 
     private void ApplyOrderMetadata(OrderDetailDto order)

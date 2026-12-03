@@ -15,6 +15,13 @@ public interface IRefreshable
     Task RefreshAsync();
 }
 
+// Phase 17 (RC2, SignalR down / HTTP up): a read-only live board. While it is on screen the shell reloads it every 15 s
+// when the hub is not connected and every 60 s when it is, to repair what a lost event left behind. Editing pages
+// (settings, users...) are deliberately not marked: a timed reload would overwrite what the user is typing.
+public interface ISafetyPolled : IRefreshable
+{
+}
+
 public interface IAppNavigator
 {
     Task ShowConfigurationAsync(bool isFirstRun);
