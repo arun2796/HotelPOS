@@ -171,9 +171,10 @@ internal sealed class AmendOrderItemHandler : ICommandHandler<AmendOrderItemComm
                     {
                         await _stock.RestoreAsync(new[] { item }, cancellationToken, order.Id);
                     }
-                    else if (wasteChoice)
+                    else
                     {
-                        await _stock.WritePartOffAsync(item, item.Quantity, request.Reason, order.Id, cancellationToken);
+                        // Phase 19: started food was written off without a ledger row (the Wasted figures and the slip's WasteRecorded disagreed).
+                        await _stock.WritePartOffAsync(item, item.Quantity, request.Reason, order.Id, cancellationToken, wasteChoice ? StockMovementType.Waste : StockMovementType.PreparedCancelled);
                     }
 
                     item.CancelSent(userId, request.Reason);
@@ -187,9 +188,9 @@ internal sealed class AmendOrderItemHandler : ICommandHandler<AmendOrderItemComm
                     {
                         await _stock.RestorePartAsync(item, oldQuantity - newQuantity, cancellationToken, order.Id);
                     }
-                    else if (wasteChoice)
+                    else
                     {
-                        await _stock.WritePartOffAsync(item, oldQuantity - newQuantity, request.Reason, order.Id, cancellationToken);
+                        await _stock.WritePartOffAsync(item, oldQuantity - newQuantity, request.Reason, order.Id, cancellationToken, wasteChoice ? StockMovementType.Waste : StockMovementType.PreparedCancelled);
                     }
 
                     item.ReduceQuantity(newQuantity);
