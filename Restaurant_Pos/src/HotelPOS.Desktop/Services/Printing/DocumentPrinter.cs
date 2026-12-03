@@ -43,6 +43,9 @@ public sealed class DocumentPrinter : IDocumentPrinter
     private readonly IClientSettingsService _settings;
     private readonly IAuthSession _session;
 
+    // PAY-004: held only so the container creates the reporter with the printer; it listens to the queue by itself.
+    private readonly ReceiptPrintReporter? _receiptReporter;
+
     public DocumentPrinter(
         IPrintApi api,
         IPrinterProfiles profiles,
@@ -51,8 +54,10 @@ public sealed class DocumentPrinter : IDocumentPrinter
         INavigationService navigation,
         INotificationService notifications,
         IClientSettingsService settings,
-        IAuthSession session)
+        IAuthSession session,
+        ReceiptPrintReporter? receiptReporter = null)
     {
+        _receiptReporter = receiptReporter;
         _api = api;
         _profiles = profiles;
         _queue = queue;

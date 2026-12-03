@@ -62,6 +62,7 @@ public static class AppHost
         services.AddSingleton<IOrderSubmitter, OrderSubmitter>();
         services.AddSingleton<IKitchenApi, KitchenApi>();
         services.AddSingleton<IBillingApi, BillingApi>();
+        services.AddSingleton<ICashierWorkspaceApi, CashierWorkspaceApi>();
         services.AddSingleton<ICustomersApi, CustomersApi>();
         services.AddSingleton<IReservationsApi, ReservationsApi>();
         services.AddSingleton<IExpensesApi, ExpensesApi>();
@@ -82,6 +83,7 @@ public static class AppHost
         services.AddSingleton<IPrintApi, PrintApi>();
         services.AddSingleton<ITemplatesApi, TemplatesApi>();
         services.AddSingleton<IPrintCopyReporter, PrintCopyReporter>();
+        services.AddSingleton<ReceiptPrintReporter>();
         services.AddSingleton<IReportsApi, ReportsApi>();
         services.AddSingleton<EscPosRenderer>();
         services.AddSingleton<FlowDocumentRenderer>();
