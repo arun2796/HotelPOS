@@ -18,6 +18,19 @@ public enum ConnectionStatus
     Reconnecting,
 }
 
+// Phase 17 (RT-006): raised through IRealtimeClient.Reconnected when the sync marks show that events were lost while the
+// connection stayed up (or the server restarted). Subscribers reload exactly as after a reconnect; the shell shows no
+// "Reconnected" bell entry for it.
+public sealed class RealtimeResyncEventArgs : EventArgs
+{
+    public RealtimeResyncEventArgs(string reason)
+    {
+        Reason = reason;
+    }
+
+    public string Reason { get; }
+}
+
 public interface IRealtimeClient
 {
     ConnectionStatus Status { get; }
@@ -55,6 +68,8 @@ public sealed class RealtimeClient : IRealtimeClient, IAsyncDisposable
     private CancellationTokenSource? _lifetime;
     private bool _hadOutage;
     private int? _stationId;
+    private readonly SequenceGapDetector _gaps = new();
+    private IDictionary<string, string>? _headers;
 
     public RealtimeClient(IClientSettingsService settings, ITokenRefresher tokens, IUiDispatcher dispatcher, ILogger<RealtimeClient> logger)
     {
@@ -174,11 +189,24 @@ public sealed class RealtimeClient : IRealtimeClient, IAsyncDisposable
 
     private HubConnection Build()
     {
-        var hubUrl = new Uri(new Uri(_settings.Current.ApiBaseUrl.TrimEnd('/') + "/"), HubRoutes.Restaurant.TrimStart('/'));
+        var hubPath = HubRoutes.Restaurant.TrimStart('/');
+        if (_stationId is { } stationAtBuild)
+        {
+            // RT-008: a station-bound screen is in its station group from the first moment of the connection.
+            hubPath += "?" + HubRoutes.StationQuery + "=" + stationAtBuild.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        var hubUrl = new Uri(new Uri(_settings.Current.ApiBaseUrl.TrimEnd('/') + "/"), hubPath);
         var connection = new HubConnectionBuilder()
             .WithUrl(hubUrl, options =>
             {
                 options.AccessTokenProvider = () => _tokens.GetValidAccessTokenAsync();
+                _headers = options.Headers;
+                if (_stationId is { } station)
+                {
+                    options.Headers[HubRoutes.StationHeader] = station.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                }
+
                 if (_settings.Current.DeviceId is { } deviceId)
                 {
                     options.Headers[PosHeaders.DeviceId] = deviceId.ToString();
@@ -189,6 +217,7 @@ public sealed class RealtimeClient : IRealtimeClient, IAsyncDisposable
             .Build();
 
         connection.ServerTimeout = TimeSpan.FromSeconds(30);
+        connection.On<SyncMarkEvent>(HubEvents.SyncMark, OnSyncMark);
         connection.Reconnecting += error =>
         {
             _logger.LogWarning("Real-time connection lost, reconnecting: {Error}", error?.Message);
@@ -264,6 +293,7 @@ public sealed class RealtimeClient : IRealtimeClient, IAsyncDisposable
     {
         var previous = _stationId;
         _stationId = stationId;
+        KeepStationHeaderCurrent(stationId);
         if (previous == stationId || _connection is not { State: HubConnectionState.Connected } connection)
         {
             return;
@@ -289,11 +319,18 @@ public sealed class RealtimeClient : IRealtimeClient, IAsyncDisposable
 
     private void OnConnected()
     {
+        // The server already joined the station named in the connection URL/header (RT-008); asking again is
+        // harmless and covers a server that predates it. A failure is logged and retried once, not swallowed.
         if (_stationId is { } stationId && _connection is { } connection)
         {
-            _ = connection.InvokeAsync(HubMethods.JoinStation, stationId).ContinueWith(
-                t => _logger.LogWarning(t.Exception, "Could not join station {StationId}", stationId),
-                TaskContinuationOptions.OnlyOnFaulted);
+            _ = JoinStationWithRetryAsync(connection, stationId);
+        }
+
+        // New stream: the first mark (or the GetSyncState answer) becomes the baseline; the reconnect itself reloads the pages.
+        _gaps.Reset();
+        if (_connection is { } syncConnection)
+        {
+            _ = ReadSyncBaselineAsync(syncConnection);
         }
 
         SetStatus(ConnectionStatus.Connected);
@@ -301,6 +338,79 @@ public sealed class RealtimeClient : IRealtimeClient, IAsyncDisposable
         {
             _hadOutage = false;
             _dispatcher.Post(() => Reconnected?.Invoke(this, EventArgs.Empty));
+        }
+    }
+
+    private async Task JoinStationWithRetryAsync(HubConnection connection, int stationId)
+    {
+        for (var attempt = 0; attempt < 2; attempt++)
+        {
+            try
+            {
+                await connection.InvokeAsync(HubMethods.JoinStation, stationId).ConfigureAwait(false);
+                return;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Could not join station {StationId} (attempt {Attempt})", stationId, attempt + 1);
+                if (connection.State != HubConnectionState.Connected)
+                {
+                    return;
+                }
+
+                await Task.Delay(TimeSpan.FromSeconds(2)).ConfigureAwait(false);
+            }
+        }
+    }
+
+    private async Task ReadSyncBaselineAsync(HubConnection connection)
+    {
+        try
+        {
+            var state = await connection.InvokeAsync<SyncState>(HubMethods.GetSyncState).ConfigureAwait(false);
+            if (state is { Epoch.Length: > 0 })
+            {
+                _gaps.SetBaselineIfEmpty(state);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "Could not read the sync baseline; the first sync mark becomes it");
+        }
+    }
+
+    private void OnSyncMark(SyncMarkEvent mark)
+    {
+        if (_gaps.Observe(mark) != SequenceVerdict.ResyncNeeded)
+        {
+            return;
+        }
+
+        _logger.LogWarning("Real-time events were missed (sequence {Sequence}, resync flag {Resync}); reloading the open pages", mark.Sequence, mark.Resync);
+        _dispatcher.Post(() => Reconnected?.Invoke(this, new RealtimeResyncEventArgs(mark.Resync ? "server-flagged" : "gap")));
+    }
+
+    private void KeepStationHeaderCurrent(int? stationId)
+    {
+        if (_headers is not { } headers)
+        {
+            return;
+        }
+
+        try
+        {
+            if (stationId is { } station)
+            {
+                headers[HubRoutes.StationHeader] = station.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            }
+            else
+            {
+                headers.Remove(HubRoutes.StationHeader);
+            }
+        }
+        catch (Exception ex) when (ex is NotSupportedException or InvalidOperationException)
+        {
+            // Read-only once the connection is built on this runtime: the awaited JoinStation after connect covers it.
         }
     }
 

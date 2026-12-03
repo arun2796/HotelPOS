@@ -95,7 +95,7 @@ public sealed partial class BillQueueItemViewModel : ObservableObject
     }
 }
 
-public sealed partial class BillingQueueViewModel : ViewModelBase, INavigationAware, IRefreshable, IDisposable
+public sealed partial class BillingQueueViewModel : ViewModelBase, INavigationAware, ISafetyPolled, IDisposable
 {
     private readonly IBillingApi _billingApi;
     private readonly IRealtimeClient _realtime;

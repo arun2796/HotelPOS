@@ -18,7 +18,7 @@ namespace HotelPOS.Desktop.Modules.Gst;
 
 // The GST returns of one month: GSTR-1 (with its sections), GSTR-3B, the HSN/SAC summary and the validation report,
 // each exportable as Excel or PDF; the GSTR-1 as the portal's JSON file.
-public sealed partial class GstHubViewModel : ViewModelBase, INavigationAware
+public sealed partial class GstHubViewModel : ViewModelBase, INavigationAware, IRefreshable
 {
     public const int Gstr1Tab = 0;
     public const int Gstr3bTab = 1;
@@ -111,6 +111,9 @@ public sealed partial class GstHubViewModel : ViewModelBase, INavigationAware
         _periodSubscription = _realtime.Subscribe<PeriodStatusChangedEvent>(HubEvents.PeriodStatusChanged, OnPeriodStatusChanged);
         return RunAsync();
     }
+
+    // Phase 17 (RT-007): reload the month on screen after a reconnect.
+    public Task RefreshAsync() => RunAsync();
 
     public void OnNavigatedFrom()
     {

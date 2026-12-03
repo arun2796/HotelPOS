@@ -26,7 +26,7 @@ public enum RangePreset
 
 public sealed record ReportDefinition(string Key, string Title, string Description, bool IsMonthly = false);
 
-public sealed partial class ReportsViewModel : ViewModelBase, INavigationAware
+public sealed partial class ReportsViewModel : ViewModelBase, INavigationAware, IRefreshable
 {
     public static readonly IReadOnlyList<ReportDefinition> Catalogue = new[]
     {
@@ -131,6 +131,9 @@ public sealed partial class ReportsViewModel : ViewModelBase, INavigationAware
     public void OnNavigatedFrom()
     {
     }
+
+    // Phase 17 (RT-007): re-runs the report on screen with its current filters after a reconnect.
+    public Task RefreshAsync() => RunAsync();
 
     // Business days, so at 01:00 "today" is still yesterday's calendar date.
     public static (DateOnly From, DateOnly To) PresetRange(RangePreset preset, DateOnly today)

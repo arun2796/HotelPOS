@@ -141,8 +141,8 @@ else
     private string _tab = ActiveTab;
     private OrderType? _channelFilter;
     private readonly List<IDisposable> _subscriptions = new();
-    private CancellationTokenSource? _debounce;
     private Timer? _tick;
+    private int _safetyTicks;
 
     private IEnumerable<OrderSummaryDto> VisibleOrders =>
         (_orders ?? new List<OrderSummaryDto>())
@@ -186,7 +186,13 @@ else
         }
 
         Realtime.Reconnected += RefreshAsync;
-        _tick = new Timer(_ => _ = InvokeAsync(StateHasChanged), null, TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30));
+        // RT-003/RT-005: safety reload every 60 s while the hub is up, every 15 s while it is down.
+        _tick = new Timer(_ =>
+        {
+            _ = InvokeAsync(StateHasChanged);
+            _safetyTicks++;
+            if (Realtime.Status != WebConnectionStatus.Connected || _safetyTicks % 4 == 0) { ScheduleRefresh(); }
+        }, null, TimeSpan.FromSeconds(15), TimeSpan.FromSeconds(15));
         await RefreshAsync();
     }
 
@@ -267,11 +273,13 @@ else
     }
 
     // Several events arrive for one change; one refresh a quarter second later is enough (the other pages do the same).
+    // Phase 17 (RT-004): single-flight reload with a trailing run, 250 ms coalescing (RefreshCoordinator).
+    private RefreshCoordinator? _liveRefresh;
+
     private void ScheduleRefresh()
     {
-        _debounce?.Cancel();
-        var cts = _debounce = new CancellationTokenSource();
-        _ = Task.Delay(250, cts.Token).ContinueWith(t => { if (!t.IsCanceled) { _ = InvokeAsync(RefreshAsync); } }, TaskScheduler.Default);
+        _liveRefresh ??= new RefreshCoordinator(() => InvokeAsync(RefreshAsync));
+        _ = _liveRefresh.Request();
     }
 
     private void Open(OrderSummaryDto order)
@@ -302,7 +310,7 @@ else
     public void Dispose()
     {
         Realtime.Reconnected -= RefreshAsync;
-        _debounce?.Cancel();
+        _liveRefresh?.Dispose();
         _tick?.Dispose();
         foreach (var subscription in _subscriptions)
         {

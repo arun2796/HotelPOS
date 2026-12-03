@@ -50,7 +50,7 @@ public sealed record OrderDetailLine(OrderItemDto Item)
 /// Phase 21 A1: every active order in the restaurant (managers), over the existing <c>GET api/orders/active</c>: search,
 /// status chips, sort and a detail pane with the items from <c>GET api/orders/{id}</c>. "View" opens the table, as My Orders does.
 /// </summary>
-public sealed partial class ActiveOrdersViewModel : ViewModelBase, INavigationAware, IRefreshable, IDisposable
+public sealed partial class ActiveOrdersViewModel : ViewModelBase, INavigationAware, ISafetyPolled, IDisposable
 {
     private readonly IOrdersApi _ordersApi;
     private readonly IRealtimeClient _realtime;

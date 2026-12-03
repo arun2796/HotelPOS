@@ -755,10 +755,19 @@ else
                                      HubEvents.OrderUpdated, HubEvents.OrderCancelled, HubEvents.KitchenTicketUpdated, HubEvents.KitchenTicketRecalled, HubEvents.KitchenTicketAmended, HubEvents.KitchenTicketHandedOver,
                                      HubEvents.OrderReady, HubEvents.OrderAccepted, HubEvents.OrderPreparing, HubEvents.OrderServed, HubEvents.BillUpdated, HubEvents.PaymentCompleted })
         {
-            _subscriptions.Add(Realtime.Subscribe<System.Text.Json.JsonElement>(name, payload => _ = InvokeAsync(LoadAsync)));
+            _subscriptions.Add(Realtime.Subscribe<System.Text.Json.JsonElement>(name, payload => _ = RequestLoad()));
         }
 
-        Realtime.Reconnected += LoadAsync;
+        Realtime.Reconnected += RequestLoad;
+    }
+
+    // Phase 17 (RT-004): four events for one kitchen bump make one load, never overlapping, with a trailing run if one arrived mid-load.
+    private RefreshCoordinator? _liveRefresh;
+
+    private Task RequestLoad()
+    {
+        _liveRefresh ??= new RefreshCoordinator(() => InvokeAsync(LoadAsync));
+        return _liveRefresh.Request();
     }
 
     protected override Task OnParametersSetAsync() => LoadAsync();
@@ -1285,7 +1294,8 @@ else
 
     public void Dispose()
     {
-        Realtime.Reconnected -= LoadAsync;
+        Realtime.Reconnected -= RequestLoad;
+        _liveRefresh?.Dispose();
         foreach (var subscription in _subscriptions)
         {
             subscription.Dispose();

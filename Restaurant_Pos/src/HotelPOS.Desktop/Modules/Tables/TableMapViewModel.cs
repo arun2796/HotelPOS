@@ -81,6 +81,8 @@ public sealed partial class TableMapViewModel : ViewModelBase, INavigationAware,
     private CancellationTokenSource? _timer;
     private TimeSpan _serverClockOffset;
     private int _refreshing;
+    private int _dirty;
+    private RefreshCoordinator? _coordinator;
     private readonly IUserPreferences? _preferences;
 
     public const string ListMode = "List";
@@ -222,8 +224,8 @@ public sealed partial class TableMapViewModel : ViewModelBase, INavigationAware,
         {
             _subscriptions.Add(_realtime.Subscribe<OrderProgressEvent>(progress, e => OnOrderChanged(e.OrderId)));
         }
-        _subscriptions.Add(_realtime.Subscribe<FloorLayoutChangedEvent>(HubEvents.FloorLayoutChanged, change => { _ = RefreshAsync(); }));
-        _subscriptions.Add(_realtime.Subscribe<TableGroupChangedEvent>(HubEvents.TableGroupChanged, change => { _ = RefreshAsync(); }));
+        _subscriptions.Add(_realtime.Subscribe<FloorLayoutChangedEvent>(HubEvents.FloorLayoutChanged, change => RequestRefresh()));
+        _subscriptions.Add(_realtime.Subscribe<TableGroupChangedEvent>(HubEvents.TableGroupChanged, change => RequestRefresh()));
         _timer = new CancellationTokenSource();
         _ = RunElapsedTimerAsync(_timer.Token);
         await RefreshAsync();
@@ -242,40 +244,27 @@ public sealed partial class TableMapViewModel : ViewModelBase, INavigationAware,
         _timer?.Cancel();
         _timer?.Dispose();
         _timer = null;
+        _coordinator?.Dispose();
+        _coordinator = null;
     }
 
     public async Task RefreshAsync()
     {
         if (Interlocked.Exchange(ref _refreshing, 1) == 1)
         {
+            // Phase 17 (RT-003): not dropped; the running refresh does one more pass when it finishes.
+            Interlocked.Exchange(ref _dirty, 1);
             return;
         }
 
         try
         {
-            await ExecuteAsync(async () =>
+            do
             {
-                if (IsMyTablesMode)
-                {
-                    await RefreshMyTablesAsync();
-                }
-
-                if (IsOverviewMode)
-                {
-                    await Overview.RefreshAsync();
-                }
-
-                var result = await _floorApi.GetMapAsync();
-                if (!result.Success || result.Data is null)
-                {
-                    ErrorMessage = result.IsConnectionFailure
-                        ? "Connection unavailable. The map will refresh when the server is back."
-                        : result.Message;
-                    return;
-                }
-
-                ApplyMap(result.Data);
-            });
+                Interlocked.Exchange(ref _dirty, 0);
+                await RefreshOnceAsync();
+            }
+            while (Interlocked.Exchange(ref _dirty, 0) == 1);
         }
         finally
         {
@@ -284,6 +273,46 @@ public sealed partial class TableMapViewModel : ViewModelBase, INavigationAware,
             OnPropertyChanged(nameof(HasMyTables));
             OnPropertyChanged(nameof(HasNoMyTables));
         }
+    }
+
+    // Phase 17 (RT-003): events, reconnects and safety ticks ask here; a burst becomes one coalesced, single-flight reload.
+    private void RequestRefresh()
+    {
+        _coordinator ??= new RefreshCoordinator(RefreshAsync);
+        _ = _coordinator.Request();
+    }
+
+    private async Task RefreshOnceAsync()
+    {
+        await ExecuteAsync(async () =>
+        {
+            if (IsMyTablesMode)
+            {
+                await RefreshMyTablesAsync();
+            }
+
+            if (IsOverviewMode)
+            {
+                await Overview.RefreshAsync();
+            }
+
+            var result = await _floorApi.GetMapAsync();
+            if (!result.Success || result.Data is null)
+            {
+                ErrorMessage = result.IsConnectionFailure
+                    ? "Connection unavailable. The map will refresh when the server is back."
+                    : result.Message;
+                return;
+            }
+
+            ApplyMap(result.Data);
+
+            // Phase 17 (RT-007): the order open beside the map is read again with it (reconnect, gap, safety tick).
+            if (Details.Order is not null)
+            {
+                await Details.ReloadOrderAsync();
+            }
+        });
     }
 
     public async Task RefreshMyTablesAsync()
@@ -470,7 +499,7 @@ public sealed partial class TableMapViewModel : ViewModelBase, INavigationAware,
         if (!_tiles.TryGetValue(change.TableId, out var tile))
         {
             // A table this map does not know (just created or reactivated): reload everything.
-            _ = RefreshAsync();
+            RequestRefresh();
             return;
         }
 
@@ -525,7 +554,7 @@ public sealed partial class TableMapViewModel : ViewModelBase, INavigationAware,
         // The tile shows the order's running total: reload the map when an order's items change.
         if (_tiles.Values.Any(t => t.CurrentOrderId == orderId))
         {
-            _ = RefreshAsync();
+            RequestRefresh();
             return;
         }
 
@@ -555,15 +584,27 @@ public sealed partial class TableMapViewModel : ViewModelBase, INavigationAware,
 
     private async Task RunElapsedTimerAsync(CancellationToken cancellationToken)
     {
-        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(30));
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(15));
+        var ticks = 0;
         try
         {
             while (await timer.WaitForNextTickAsync(cancellationToken))
             {
-                var now = ServerNowUtc;
-                foreach (var tile in _tiles.Values)
+                ticks++;
+                if (ticks % 2 == 0)
                 {
-                    tile.UpdateElapsed(now);
+                    var now = ServerNowUtc;
+                    foreach (var tile in _tiles.Values)
+                    {
+                        tile.UpdateElapsed(now);
+                    }
+                }
+
+                // Phase 17 (RT-003/RT-005 for the map): safety reload to repair what a lost event left behind, every 60 s
+                // while the hub is up and every 15 s while it is down but the server may still answer over HTTP.
+                if (_realtime.Status != ConnectionStatus.Connected || ticks % 4 == 0)
+                {
+                    RequestRefresh();
                 }
             }
         }

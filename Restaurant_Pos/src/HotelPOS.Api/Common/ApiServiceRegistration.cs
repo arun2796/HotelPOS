@@ -67,6 +67,7 @@ public static class ApiServiceRegistration
         services.AddSingleton<ConnectionTracker>();
         services.AddSingleton<IOnlineDeviceTracker>(sp => sp.GetRequiredService<ConnectionTracker>());
         services.AddSingleton<IPresenceTracker, HubPresenceTracker>();
+        services.AddSingleton<RealtimeSequencer>();
         services.AddSingleton<IRealtimeNotifier, SignalRRealtimeNotifier>();
         services.AddSingleton<DayEndReminderState>();
         services.AddScoped<DayEndReminder>();

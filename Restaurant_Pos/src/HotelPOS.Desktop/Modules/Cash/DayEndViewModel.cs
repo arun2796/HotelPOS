@@ -54,7 +54,7 @@ public sealed partial class DayEndCheckItemViewModel : ObservableObject
 
 // Day End for managers: 1 checks (settle or override each blocking item), 2 the day's totals, 3 backup → lock → pack,
 // 4 done. The server does the work and refuses anything left unexplained.
-public sealed partial class DayEndViewModel : ViewModelBase, INavigationAware
+public sealed partial class DayEndViewModel : ViewModelBase, INavigationAware, IRefreshable
 {
     private readonly ICashApi _cashApi;
     private readonly INavigationService _navigation;
@@ -142,6 +142,9 @@ public sealed partial class DayEndViewModel : ViewModelBase, INavigationAware
     public void OnNavigatedFrom()
     {
     }
+
+    // Phase 17 (RT-007): after a reconnect the pre-check is read again (a shift or bill may have changed meanwhile).
+    public Task RefreshAsync() => LoadAsync(Day);
 
     public async Task LoadAsync(DateOnly? day = null)
     {
