@@ -1,0 +1,455 @@
+Test run for C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\bin\Debug\net10.0\HotelPOS.Client.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.8.2+699d445a1a (64-bit .NET 10.0.8)
+[xUnit.net 00:00:00.17]   Discovering: HotelPOS.Client.Tests
+[xUnit.net 00:00:00.42]   Discovered:  HotelPOS.Client.Tests
+[xUnit.net 00:00:00.44]   Starting:    HotelPOS.Client.Tests
+  Passed HotelPOS.Client.Tests.ShellModeAndBackTests.MenuAdmin_IsOpenOnlyToTheFourMenuSetupPermissions(permission: "tables.view", allowed: False) [201 ms]
+  Passed HotelPOS.Client.Tests.ShellModeAndBackTests.MenuAdmin_IsOpenOnlyToTheFourMenuSetupPermissions(permission: "billing.setup.manage", allowed: True) [1 ms]
+  Passed HotelPOS.Client.Tests.ShellModeAndBackTests.MenuAdmin_IsOpenOnlyToTheFourMenuSetupPermissions(permission: "menu.stations.manage", allowed: True) [< 1 ms]
+  Passed HotelPOS.Client.Tests.ShellModeAndBackTests.MenuAdmin_IsOpenOnlyToTheFourMenuSetupPermissions(permission: "menu.manage", allowed: True) [< 1 ms]
+  Passed HotelPOS.Client.Tests.ShellModeAndBackTests.MenuAdmin_IsOpenOnlyToTheFourMenuSetupPermissions(permission: "import.run", allowed: True) [< 1 ms]
+  Passed HotelPOS.Client.Tests.StatusChipTests.EveryChairStatus_IsAChipWithIconAndLabel(status: Occupied, state: Occupied) [1 s]
+  Passed HotelPOS.Client.Tests.StatusChipTests.EveryChairStatus_IsAChipWithIconAndLabel(status: AwaitingBill, state: PaymentPending) [6 ms]
+  Passed HotelPOS.Client.Tests.StatusChipTests.EveryChairStatus_IsAChipWithIconAndLabel(status: Free, state: Available) [3 ms]
+  Passed HotelPOS.Client.Tests.StatusChipTests.EveryChairStatus_IsAChipWithIconAndLabel(status: Reserved, state: Reserved) [3 ms]
+  Passed HotelPOS.Client.Tests.StatusChipTests.EveryChairStatus_IsAChipWithIconAndLabel(status: PaidSeated, state: Completed) [5 ms]
+  Passed HotelPOS.Client.Tests.StatusChipTests.EveryChairStatus_IsAChipWithIconAndLabel(status: Cleaning, state: Cleaning) [12 ms]
+  Passed HotelPOS.Client.Tests.PrintKotButtonTests.Click_ReservesThenFetchesAndOpensThePdf_ThenCompletesTheLog [1 s]
+  Passed HotelPOS.Client.Tests.PrintKotButtonTests.ShowsForTheRolesThatMayPrintAKot(role: "Waiter") [6 ms]
+  Passed HotelPOS.Client.Tests.StatusChipTests.EveryState_RendersIconLabelAndItsColourFamily(state: OutOfService) [11 ms]
+  Passed HotelPOS.Client.Tests.PrintKotButtonTests.ShowsForTheRolesThatMayPrintAKot(role: "Admin") [7 ms]
+  Passed HotelPOS.Client.Tests.StatusChipTests.EveryState_RendersIconLabelAndItsColourFamily(state: PaymentPending) [3 ms]
+  Passed HotelPOS.Client.Tests.PrintKotButtonTests.ShowsForTheRolesThatMayPrintAKot(role: "Manager") [15 ms]
+  Passed HotelPOS.Client.Tests.StatusChipTests.EveryState_RendersIconLabelAndItsColourFamily(state: Occupied) [14 ms]
+  Passed HotelPOS.Client.Tests.AccessibilityFollowUpTests.Nav_HasExpectedEntries_AndCurrentPageIsMarked(role: "Kitchen", permission: "kitchen.operate", labelList: "Kitchen|Completed|Station|Settings", selector: "nav.headnav a", markedPath: "settings") [1 s]
+  Passed HotelPOS.Client.Tests.ShellModeAndBackTests.AWaiterOnTheKitchenRoute_SeesNotAvailable_NotThePage_AndALinkHome [1 s]
+  Passed HotelPOS.Client.Tests.PrintKotButtonTests.ShowsForTheRolesThatMayPrintAKot(role: "Kitchen") [4 ms]
+  Passed HotelPOS.Client.Tests.StatusChipTests.EveryState_RendersIconLabelAndItsColourFamily(state: Error) [3 ms]
+  Passed HotelPOS.Client.Tests.ShellModeAndBackTests.EveryRoute_BelongsToOneFamily(route: "settings", family: None) [1 ms]
+  Passed HotelPOS.Client.Tests.StatusChipTests.EveryState_RendersIconLabelAndItsColourFamily(state: Preparing) [3 ms]
+  Passed HotelPOS.Client.Tests.ShellModeAndBackTests.EveryRoute_BelongsToOneFamily(route: "kitchen", family: Kitchen) [< 1 ms]
+  Passed HotelPOS.Client.Tests.ShellModeAndBackTests.EveryRoute_BelongsToOneFamily(route: "my-orders", family: Waiter) [< 1 ms]
+  Passed HotelPOS.Client.Tests.ShellModeAndBackTests.EveryRoute_BelongsToOneFamily(route: "orders/new?type=takeaway", family: Waiter) [< 1 ms]
+  Passed HotelPOS.Client.Tests.ShellModeAndBackTests.EveryRoute_BelongsToOneFamily(route: "tables/5/order", family: Waiter) [< 1 ms]
+  Passed HotelPOS.Client.Tests.ShellModeAndBackTests.EveryRoute_BelongsToOneFamily(route: "menu-admin", family: None) [< 1 ms]
+  Passed HotelPOS.Client.Tests.ShellModeAndBackTests.EveryRoute_BelongsToOneFamily(route: "home", family: Waiter) [< 1 ms]
+  Passed HotelPOS.Client.Tests.ShellModeAndBackTests.EveryRoute_BelongsToOneFamily(route: "kitchen/completed?x=1", family: Kitchen) [< 1 ms]
+  Passed HotelPOS.Client.Tests.ShellModeAndBackTests.ARouteTheUserMayNotUse_DoesNotChangeTheirShell [2 ms]
+  Passed HotelPOS.Client.Tests.StatusChipTests.EveryState_RendersIconLabelAndItsColourFamily(state: Available) [3 ms]
+  Passed HotelPOS.Client.Tests.StatusChipTests.EveryState_RendersIconLabelAndItsColourFamily(state: Cleaning) [3 ms]
+  Passed HotelPOS.Client.Tests.PrintKotButtonTests.ABlockedWindow_ShowsAToast_AndReportsTheCopyAsFailed [12 ms]
+  Passed HotelPOS.Client.Tests.StatusChipTests.EveryState_RendersIconLabelAndItsColourFamily(state: Reserved) [3 ms]
+  Passed HotelPOS.Client.Tests.StatusChipTests.EveryState_RendersIconLabelAndItsColourFamily(state: Offline) [4 ms]
+  Passed HotelPOS.Client.Tests.PrintKotButtonTests.IsHiddenForACashier [6 ms]
+  Passed HotelPOS.Client.Tests.StatusChipTests.EveryState_RendersIconLabelAndItsColourFamily(state: PartiallyPaid) [3 ms]
+  Passed HotelPOS.Client.Tests.ShellModeAndBackTests.AKitchenUserOnAFloorRoute_IsRefused_AndSentToTheKitchen [15 ms]
+  Passed HotelPOS.Client.Tests.StatusChipTests.EveryState_RendersIconLabelAndItsColourFamily(state: Completed) [3 ms]
+  Passed HotelPOS.Client.Tests.StatusChipTests.EveryState_RendersIconLabelAndItsColourFamily(state: Ready) [25 ms]
+  Passed HotelPOS.Client.Tests.AccessibilityFollowUpTests.Nav_HasExpectedEntries_AndCurrentPageIsMarked(role: "Waiter", permission: "tables.view", labelList: "Home|Tables|Orders|New order|More", selector: "nav.bottomnav > *", markedPath: "my-orders") [48 ms]
+  Passed HotelPOS.Client.Tests.ShellModeAndBackTests.Back_ClosesTheTopLayerFirst_ThenReportsNothingLeft [30 ms]
+  Passed HotelPOS.Client.Tests.ShellModeAndBackTests.ACook_IsNotOfferedTheFloor_UnlessTheRoleHasTheWaiterWorkspace [2 ms]
+  Passed HotelPOS.Client.Tests.PrintKotButtonTests.AFailedFetch_ShowsAToast_AndReportsTheCopyAsFailed [38 ms]
+  Passed HotelPOS.Client.Tests.ShellModeAndBackTests.AManagerWithBothPermissions_GetsTheChromeOfTheScreenShown_AndNeutralPagesKeepTheLastShell [1 ms]
+  Passed HotelPOS.Client.Tests.StatusChipTests.Compact_KeepsTheWordsForScreenReadersAndTheTooltip [6 ms]
+  Passed HotelPOS.Client.Tests.StatusChipTests.ADomainStatus_FindsItsState_AndKeepsTheDomainWording(status: Preparing, state: Preparing) [5 ms]
+  Passed HotelPOS.Client.Tests.StatusChipTests.ADomainStatus_FindsItsState_AndKeepsTheDomainWording(status: Ready, state: Ready) [3 ms]
+  Passed HotelPOS.Client.Tests.StatusChipTests.ADomainStatus_FindsItsState_AndKeepsTheDomainWording(status: Billing, state: PaymentPending) [2 ms]
+  Passed HotelPOS.Client.Tests.StatusChipTests.ADomainStatus_FindsItsState_AndKeepsTheDomainWording(status: Cleaning, state: Cleaning) [3 ms]
+  Passed HotelPOS.Client.Tests.StatusChipTests.ThereAreTwelveStates [3 ms]
+  Passed HotelPOS.Client.Tests.StatusChipTests.AStatusWithNoSemanticState_KeepsItsToneColours_AndStillShowsIconAndWords [9 ms]
+  Passed HotelPOS.Client.Tests.ShellModeAndBackTests.TheMoreSheet_OffersMenuSetup_OnlyWithAMenuSetupPermission(extraPermission: "tables.operate", offered: False) [44 ms]
+[xUnit.net 00:00:02.01]     HotelPOS.Client.Tests.ShellModeAndBackTests.TheKitchenMenu_OffersTheWaiterView_OnlyWhenTheRoleMaySwitch [FAIL]
+[xUnit.net 00:00:02.01]       System.InvalidOperationException : Cannot provide a value for property 'Identity' on type 'HotelPOS.Client.Shared.DeviceStatusCard'. There is no registered service of type 'HotelPOS.Client.Services.DeviceIdentity'.
+[xUnit.net 00:00:02.01]       Stack Trace:
+[xUnit.net 00:00:02.02]            at Microsoft.AspNetCore.Components.ComponentFactory.<>c__DisplayClass11_0.<CreatePropertyInjector>g__Initialize|1(IServiceProvider serviceProvider, IComponent component)
+[xUnit.net 00:00:02.02]            at Microsoft.AspNetCore.Components.ComponentFactory.InstantiateComponent(IServiceProvider serviceProvider, Type componentType, IComponentRenderMode callerSpecifiedRenderMode, Nullable`1 parentComponentId)
+[xUnit.net 00:00:02.02]            at Microsoft.AspNetCore.Components.RenderTree.Renderer.InstantiateChildComponentOnFrame(RenderTreeFrame[] frames, Int32 frameIndex, Int32 parentComponentId)
+[xUnit.net 00:00:02.02]            at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.InitializeNewComponentFrame(DiffContext& diffContext, Int32 frameIndex)
+[xUnit.net 00:00:02.02]            at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.InitializeNewSubtree(DiffContext& diffContext, Int32 frameIndex)
+[xUnit.net 00:00:02.02]            at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.InsertNewFrame(DiffContext& diffContext, Int32 newFrameIndex)
+[xUnit.net 00:00:02.02]            at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.AppendDiffEntriesForRange(DiffContext& diffContext, Int32 oldStartIndex, Int32 oldEndIndexExcl, Int32 newStartIndex, Int32 newEndIndexExcl)
+[xUnit.net 00:00:02.02]            at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.AppendDiffEntriesForFramesWithSameSequence(DiffContext& diffContext, Int32 oldFrameIndex, Int32 newFrameIndex)
+[xUnit.net 00:00:02.02]            at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.AppendDiffEntriesForRange(DiffContext& diffContext, Int32 oldStartIndex, Int32 oldEndIndexExcl, Int32 newStartIndex, Int32 newEndIndexExcl)
+[xUnit.net 00:00:02.02]            at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.AppendDiffEntriesForFramesWithSameSequence(DiffContext& diffContext, Int32 oldFrameIndex, Int32 newFrameIndex)
+[xUnit.net 00:00:02.02]            at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.AppendDiffEntriesForRange(DiffContext& diffContext, Int32 oldStartIndex, Int32 oldEndIndexExcl, Int32 newStartIndex, Int32 newEndIndexExcl)
+[xUnit.net 00:00:02.02]            at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.ComputeDiff(Renderer renderer, RenderBatchBuilder batchBuilder, Int32 componentId, ArrayRange`1 oldTree, ArrayRange`1 newTree)
+[xUnit.net 00:00:02.02]            at Microsoft.AspNetCore.Components.Rendering.ComponentState.RenderIntoBatch(RenderBatchBuilder batchBuilder, RenderFragment renderFragment, Exception& renderFragmentException)
+[xUnit.net 00:00:02.02]            at Microsoft.AspNetCore.Components.RenderTree.Renderer.RenderInExistingBatch(RenderQueueEntry renderQueueEntry)
+[xUnit.net 00:00:02.02]            at Microsoft.AspNetCore.Components.RenderTree.Renderer.ProcessRenderQueue()
+[xUnit.net 00:00:02.02]         --- End of stack trace from previous location ---
+[xUnit.net 00:00:02.02]         /_/src/bunit.core/Rendering/TestRenderer.cs(708,0): at Bunit.Rendering.TestRenderer.AssertNoUnhandledExceptions()
+[xUnit.net 00:00:02.02]         /_/src/bunit.core/Rendering/TestRenderer.cs(185,0): at Bunit.Rendering.TestRenderer.DispatchEventAsync(UInt64 eventHandlerId, EventFieldInfo fieldInfo, EventArgs eventArgs, Boolean ignoreUnknownEventHandlers)
+[xUnit.net 00:00:02.02]         /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs(142,0): at Bunit.TriggerEventDispatchExtensions.GetDispatchEventTasks(ITestRenderer renderer, IElement element, String eventName, EventArgs eventArgs)
+[xUnit.net 00:00:02.02]         /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs(117,0): at Bunit.TriggerEventDispatchExtensions.TriggerBubblingEventAsync(ITestRenderer renderer, IElement element, String eventName, EventArgs eventArgs)
+[xUnit.net 00:00:02.02]         /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs(93,0): at Bunit.TriggerEventDispatchExtensions.TriggerEventsAsync(ITestRenderer renderer, IElement element, String eventName, EventArgs eventArgs)
+[xUnit.net 00:00:02.02]         /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs(80,0): at Bunit.TriggerEventDispatchExtensions.<>c__DisplayClass3_0.<TriggerEventAsync>b__0()
+[xUnit.net 00:00:02.02]            at Microsoft.AspNetCore.Components.Rendering.RendererSynchronizationContextDispatcher.InvokeAsync(Func`1 workItem)
+[xUnit.net 00:00:02.02]         /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs(79,0): at Bunit.TriggerEventDispatchExtensions.TriggerEventAsync(IElement element, String eventName, EventArgs eventArgs)
+[xUnit.net 00:00:02.02]         /_/src/bunit.web/EventDispatchExtensions/MouseEventDispatchExtensions.cs(373,0): at Bunit.MouseEventDispatchExtensions.ClickAsync(IElement element, MouseEventArgs eventArgs)
+[xUnit.net 00:00:02.02]         /_/src/bunit.web/EventDispatchExtensions/MouseEventDispatchExtensions.cs(289,0): at Bunit.MouseEventDispatchExtensions.Click(IElement element, Int64 detail, Double screenX, Double screenY, Double clientX, Double clientY, Double pageX, Double pageY, Double offsetX, Double offsetY, Int64 button, Int64 buttons, Boolean ctrlKey, Boolean shiftKey, Boolean altKey, Boolean metaKey, String type)
+[xUnit.net 00:00:02.02]         C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\ShellModeAndBackTests.cs(307,0): at HotelPOS.Client.Tests.ShellModeAndBackTests.<>c__DisplayClass22_0.<TheKitchenMenu_OffersTheWaiterView_OnlyWhenTheRoleMaySwitch>b__0()
+[xUnit.net 00:00:02.02]            at Microsoft.AspNetCore.Components.Rendering.RendererSynchronizationContext.<InvokeAsync>g__Execute|8_0(ValueTuple`3 state)
+[xUnit.net 00:00:02.02]         --- End of stack trace from previous location ---
+[xUnit.net 00:00:02.02]         C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\ShellModeAndBackTests.cs(307,0): at HotelPOS.Client.Tests.ShellModeAndBackTests.TheKitchenMenu_OffersTheWaiterView_OnlyWhenTheRoleMaySwitch()
+[xUnit.net 00:00:02.02]         --- End of stack trace from previous location ---
+  Passed HotelPOS.Client.Tests.StatusChipTests.ADisplay_FindsItsState_AndStatusBadgeIsAThinWrapperAroundTheChip [32 ms]
+  Passed HotelPOS.Client.Tests.StatusChipTests.EveryState_HasADistinctLabel_AndSlug [1 ms]
+  Passed HotelPOS.Client.Tests.ShellModeAndBackTests.TheMoreSheet_OffersMenuSetup_OnlyWithAMenuSetupPermission(extraPermission: "billing.setup.manage", offered: True) [23 ms]
+  Passed HotelPOS.Client.Tests.ShellModeAndBackTests.TheMoreSheet_OffersMenuSetup_OnlyWithAMenuSetupPermission(extraPermission: "menu.manage", offered: True) [27 ms]
+  Passed HotelPOS.Client.Tests.ShellModeAndBackTests.TheMoreSheet_OffersMenuSetup_OnlyWithAMenuSetupPermission(extraPermission: "menu.stations.manage", offered: True) [18 ms]
+  Failed HotelPOS.Client.Tests.ShellModeAndBackTests.TheKitchenMenu_OffersTheWaiterView_OnlyWhenTheRoleMaySwitch [9 ms]
+  Error Message:
+   System.InvalidOperationException : Cannot provide a value for property 'Identity' on type 'HotelPOS.Client.Shared.DeviceStatusCard'. There is no registered service of type 'HotelPOS.Client.Services.DeviceIdentity'.
+  Stack Trace:
+     at Microsoft.AspNetCore.Components.ComponentFactory.<>c__DisplayClass11_0.<CreatePropertyInjector>g__Initialize|1(IServiceProvider serviceProvider, IComponent component)
+   at Microsoft.AspNetCore.Components.ComponentFactory.InstantiateComponent(IServiceProvider serviceProvider, Type componentType, IComponentRenderMode callerSpecifiedRenderMode, Nullable`1 parentComponentId)
+   at Microsoft.AspNetCore.Components.RenderTree.Renderer.InstantiateChildComponentOnFrame(RenderTreeFrame[] frames, Int32 frameIndex, Int32 parentComponentId)
+   at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.InitializeNewComponentFrame(DiffContext& diffContext, Int32 frameIndex)
+   at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.InitializeNewSubtree(DiffContext& diffContext, Int32 frameIndex)
+   at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.InsertNewFrame(DiffContext& diffContext, Int32 newFrameIndex)
+   at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.AppendDiffEntriesForRange(DiffContext& diffContext, Int32 oldStartIndex, Int32 oldEndIndexExcl, Int32 newStartIndex, Int32 newEndIndexExcl)
+   at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.AppendDiffEntriesForFramesWithSameSequence(DiffContext& diffContext, Int32 oldFrameIndex, Int32 newFrameIndex)
+   at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.AppendDiffEntriesForRange(DiffContext& diffContext, Int32 oldStartIndex, Int32 oldEndIndexExcl, Int32 newStartIndex, Int32 newEndIndexExcl)
+   at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.AppendDiffEntriesForFramesWithSameSequence(DiffContext& diffContext, Int32 oldFrameIndex, Int32 newFrameIndex)
+   at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.AppendDiffEntriesForRange(DiffContext& diffContext, Int32 oldStartIndex, Int32 oldEndIndexExcl, Int32 newStartIndex, Int32 newEndIndexExcl)
+   at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.ComputeDiff(Renderer renderer, RenderBatchBuilder batchBuilder, Int32 componentId, ArrayRange`1 oldTree, ArrayRange`1 newTree)
+   at Microsoft.AspNetCore.Components.Rendering.ComponentState.RenderIntoBatch(RenderBatchBuilder batchBuilder, RenderFragment renderFragment, Exception& renderFragmentException)
+   at Microsoft.AspNetCore.Components.RenderTree.Renderer.RenderInExistingBatch(RenderQueueEntry renderQueueEntry)
+   at Microsoft.AspNetCore.Components.RenderTree.Renderer.ProcessRenderQueue()
+--- End of stack trace from previous location ---
+   at Bunit.Rendering.TestRenderer.AssertNoUnhandledExceptions() in /_/src/bunit.core/Rendering/TestRenderer.cs:line 708
+   at Bunit.Rendering.TestRenderer.DispatchEventAsync(UInt64 eventHandlerId, EventFieldInfo fieldInfo, EventArgs eventArgs, Boolean ignoreUnknownEventHandlers) in /_/src/bunit.core/Rendering/TestRenderer.cs:line 185
+   at Bunit.TriggerEventDispatchExtensions.GetDispatchEventTasks(ITestRenderer renderer, IElement element, String eventName, EventArgs eventArgs) in /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs:line 142
+   at Bunit.TriggerEventDispatchExtensions.TriggerBubblingEventAsync(ITestRenderer renderer, IElement element, String eventName, EventArgs eventArgs) in /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs:line 117
+   at Bunit.TriggerEventDispatchExtensions.TriggerEventsAsync(ITestRenderer renderer, IElement element, String eventName, EventArgs eventArgs) in /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs:line 93
+   at Bunit.TriggerEventDispatchExtensions.<>c__DisplayClass3_0.<TriggerEventAsync>b__0() in /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs:line 80
+   at Microsoft.AspNetCore.Components.Rendering.RendererSynchronizationContextDispatcher.InvokeAsync(Func`1 workItem)
+   at Bunit.TriggerEventDispatchExtensions.TriggerEventAsync(IElement element, String eventName, EventArgs eventArgs) in /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs:line 79
+   at Bunit.MouseEventDispatchExtensions.ClickAsync(IElement element, MouseEventArgs eventArgs) in /_/src/bunit.web/EventDispatchExtensions/MouseEventDispatchExtensions.cs:line 373
+   at Bunit.MouseEventDispatchExtensions.Click(IElement element, Int64 detail, Double screenX, Double screenY, Double clientX, Double clientY, Double pageX, Double pageY, Double offsetX, Double offsetY, Int64 button, Int64 buttons, Boolean ctrlKey, Boolean shiftKey, Boolean altKey, Boolean metaKey, String type) in /_/src/bunit.web/EventDispatchExtensions/MouseEventDispatchExtensions.cs:line 289
+   at HotelPOS.Client.Tests.ShellModeAndBackTests.<>c__DisplayClass22_0.<TheKitchenMenu_OffersTheWaiterView_OnlyWhenTheRoleMaySwitch>b__0() in C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\ShellModeAndBackTests.cs:line 307
+   at Microsoft.AspNetCore.Components.Rendering.RendererSynchronizationContext.<InvokeAsync>g__Execute|8_0(ValueTuple`3 state)
+--- End of stack trace from previous location ---
+   at HotelPOS.Client.Tests.ShellModeAndBackTests.TheKitchenMenu_OffersTheWaiterView_OnlyWhenTheRoleMaySwitch() in C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\ShellModeAndBackTests.cs:line 307
+--- End of stack trace from previous location ---
+  Passed HotelPOS.Client.Tests.ShellModeAndBackTests.AnOpenBottomSheet_IsOnTheBackStack_AndBackClosesIt [11 ms]
+  Passed HotelPOS.Client.Tests.AccessibilityFollowUpTests.Bell_AnnouncesUnreadCount_InAPoliteLiveRegion_AndLabelsItsControls [167 ms]
+[xUnit.net 00:00:02.12]     HotelPOS.Client.Tests.ShellModeAndBackTests.TheKitchenOverflowMenu_IsOnTheBackStack_AndBackClosesIt [FAIL]
+[xUnit.net 00:00:02.12]       System.InvalidOperationException : Cannot provide a value for property 'Identity' on type 'HotelPOS.Client.Shared.DeviceStatusCard'. There is no registered service of type 'HotelPOS.Client.Services.DeviceIdentity'.
+[xUnit.net 00:00:02.12]       Stack Trace:
+[xUnit.net 00:00:02.12]            at Microsoft.AspNetCore.Components.ComponentFactory.<>c__DisplayClass11_0.<CreatePropertyInjector>g__Initialize|1(IServiceProvider serviceProvider, IComponent component)
+[xUnit.net 00:00:02.12]            at Microsoft.AspNetCore.Components.ComponentFactory.InstantiateComponent(IServiceProvider serviceProvider, Type componentType, IComponentRenderMode callerSpecifiedRenderMode, Nullable`1 parentComponentId)
+[xUnit.net 00:00:02.12]            at Microsoft.AspNetCore.Components.RenderTree.Renderer.InstantiateChildComponentOnFrame(RenderTreeFrame[] frames, Int32 frameIndex, Int32 parentComponentId)
+[xUnit.net 00:00:02.12]            at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.InitializeNewComponentFrame(DiffContext& diffContext, Int32 frameIndex)
+[xUnit.net 00:00:02.12]            at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.InitializeNewSubtree(DiffContext& diffContext, Int32 frameIndex)
+[xUnit.net 00:00:02.12]            at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.InsertNewFrame(DiffContext& diffContext, Int32 newFrameIndex)
+[xUnit.net 00:00:02.12]            at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.AppendDiffEntriesForRange(DiffContext& diffContext, Int32 oldStartIndex, Int32 oldEndIndexExcl, Int32 newStartIndex, Int32 newEndIndexExcl)
+[xUnit.net 00:00:02.12]            at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.AppendDiffEntriesForFramesWithSameSequence(DiffContext& diffContext, Int32 oldFrameIndex, Int32 newFrameIndex)
+[xUnit.net 00:00:02.12]            at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.AppendDiffEntriesForRange(DiffContext& diffContext, Int32 oldStartIndex, Int32 oldEndIndexExcl, Int32 newStartIndex, Int32 newEndIndexExcl)
+[xUnit.net 00:00:02.12]            at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.AppendDiffEntriesForFramesWithSameSequence(DiffContext& diffContext, Int32 oldFrameIndex, Int32 newFrameIndex)
+[xUnit.net 00:00:02.12]            at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.AppendDiffEntriesForRange(DiffContext& diffContext, Int32 oldStartIndex, Int32 oldEndIndexExcl, Int32 newStartIndex, Int32 newEndIndexExcl)
+[xUnit.net 00:00:02.12]            at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.ComputeDiff(Renderer renderer, RenderBatchBuilder batchBuilder, Int32 componentId, ArrayRange`1 oldTree, ArrayRange`1 newTree)
+[xUnit.net 00:00:02.12]            at Microsoft.AspNetCore.Components.Rendering.ComponentState.RenderIntoBatch(RenderBatchBuilder batchBuilder, RenderFragment renderFragment, Exception& renderFragmentException)
+[xUnit.net 00:00:02.12]            at Microsoft.AspNetCore.Components.RenderTree.Renderer.RenderInExistingBatch(RenderQueueEntry renderQueueEntry)
+[xUnit.net 00:00:02.12]            at Microsoft.AspNetCore.Components.RenderTree.Renderer.ProcessRenderQueue()
+[xUnit.net 00:00:02.12]         --- End of stack trace from previous location ---
+[xUnit.net 00:00:02.12]         /_/src/bunit.core/Rendering/TestRenderer.cs(708,0): at Bunit.Rendering.TestRenderer.AssertNoUnhandledExceptions()
+[xUnit.net 00:00:02.12]         /_/src/bunit.core/Rendering/TestRenderer.cs(185,0): at Bunit.Rendering.TestRenderer.DispatchEventAsync(UInt64 eventHandlerId, EventFieldInfo fieldInfo, EventArgs eventArgs, Boolean ignoreUnknownEventHandlers)
+[xUnit.net 00:00:02.12]         /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs(142,0): at Bunit.TriggerEventDispatchExtensions.GetDispatchEventTasks(ITestRenderer renderer, IElement element, String eventName, EventArgs eventArgs)
+[xUnit.net 00:00:02.12]         /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs(117,0): at Bunit.TriggerEventDispatchExtensions.TriggerBubblingEventAsync(ITestRenderer renderer, IElement element, String eventName, EventArgs eventArgs)
+[xUnit.net 00:00:02.12]         /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs(93,0): at Bunit.TriggerEventDispatchExtensions.TriggerEventsAsync(ITestRenderer renderer, IElement element, String eventName, EventArgs eventArgs)
+[xUnit.net 00:00:02.12]         /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs(80,0): at Bunit.TriggerEventDispatchExtensions.<>c__DisplayClass3_0.<TriggerEventAsync>b__0()
+[xUnit.net 00:00:02.12]            at Microsoft.AspNetCore.Components.Rendering.RendererSynchronizationContextDispatcher.InvokeAsync(Func`1 workItem)
+[xUnit.net 00:00:02.12]         /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs(79,0): at Bunit.TriggerEventDispatchExtensions.TriggerEventAsync(IElement element, String eventName, EventArgs eventArgs)
+[xUnit.net 00:00:02.12]         /_/src/bunit.web/EventDispatchExtensions/MouseEventDispatchExtensions.cs(373,0): at Bunit.MouseEventDispatchExtensions.ClickAsync(IElement element, MouseEventArgs eventArgs)
+[xUnit.net 00:00:02.12]         /_/src/bunit.web/EventDispatchExtensions/MouseEventDispatchExtensions.cs(289,0): at Bunit.MouseEventDispatchExtensions.Click(IElement element, Int64 detail, Double screenX, Double screenY, Double clientX, Double clientY, Double pageX, Double pageY, Double offsetX, Double offsetY, Int64 button, Int64 buttons, Boolean ctrlKey, Boolean shiftKey, Boolean altKey, Boolean metaKey, String type)
+[xUnit.net 00:00:02.12]         C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\ShellModeAndBackTests.cs(289,0): at HotelPOS.Client.Tests.ShellModeAndBackTests.<>c__DisplayClass21_0.<TheKitchenOverflowMenu_IsOnTheBackStack_AndBackClosesIt>b__0()
+[xUnit.net 00:00:02.12]            at Microsoft.AspNetCore.Components.Rendering.RendererSynchronizationContext.<InvokeAsync>g__Execute|8_0(ValueTuple`3 state)
+[xUnit.net 00:00:02.12]         --- End of stack trace from previous location ---
+[xUnit.net 00:00:02.12]         C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\ShellModeAndBackTests.cs(289,0): at HotelPOS.Client.Tests.ShellModeAndBackTests.TheKitchenOverflowMenu_IsOnTheBackStack_AndBackClosesIt()
+[xUnit.net 00:00:02.12]         --- End of stack trace from previous location ---
+  Passed HotelPOS.Client.Tests.ShellModeAndBackTests.ANeutralPage_KeepsTheShellTheUserCameFrom [22 ms]
+  Passed HotelPOS.Client.Tests.ShellModeAndBackTests.TheMoreSheet_OffersTheKitchenView_OnlyToAKitchenOperator(extraPermission: "tables.operate", offered: False) [25 ms]
+  Passed HotelPOS.Client.Tests.ShellModeAndBackTests.TheMoreSheet_OffersTheKitchenView_OnlyToAKitchenOperator(extraPermission: "kitchen.operate", offered: True) [18 ms]
+  Passed HotelPOS.Client.Tests.ShellModeAndBackTests.ADisposedLayer_IsNoLongerOnTheBackStack [1 ms]
+  Passed HotelPOS.Client.Tests.ShellModeAndBackTests.AManagerFollowsTheScreen_KitchenRouteDrawsTheKitchenBar_FloorRouteTheWaiterBar [21 ms]
+  Failed HotelPOS.Client.Tests.ShellModeAndBackTests.TheKitchenOverflowMenu_IsOnTheBackStack_AndBackClosesIt [7 ms]
+  Error Message:
+   System.InvalidOperationException : Cannot provide a value for property 'Identity' on type 'HotelPOS.Client.Shared.DeviceStatusCard'. There is no registered service of type 'HotelPOS.Client.Services.DeviceIdentity'.
+  Stack Trace:
+     at Microsoft.AspNetCore.Components.ComponentFactory.<>c__DisplayClass11_0.<CreatePropertyInjector>g__Initialize|1(IServiceProvider serviceProvider, IComponent component)
+   at Microsoft.AspNetCore.Components.ComponentFactory.InstantiateComponent(IServiceProvider serviceProvider, Type componentType, IComponentRenderMode callerSpecifiedRenderMode, Nullable`1 parentComponentId)
+   at Microsoft.AspNetCore.Components.RenderTree.Renderer.InstantiateChildComponentOnFrame(RenderTreeFrame[] frames, Int32 frameIndex, Int32 parentComponentId)
+   at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.InitializeNewComponentFrame(DiffContext& diffContext, Int32 frameIndex)
+   at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.InitializeNewSubtree(DiffContext& diffContext, Int32 frameIndex)
+   at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.InsertNewFrame(DiffContext& diffContext, Int32 newFrameIndex)
+   at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.AppendDiffEntriesForRange(DiffContext& diffContext, Int32 oldStartIndex, Int32 oldEndIndexExcl, Int32 newStartIndex, Int32 newEndIndexExcl)
+   at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.AppendDiffEntriesForFramesWithSameSequence(DiffContext& diffContext, Int32 oldFrameIndex, Int32 newFrameIndex)
+   at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.AppendDiffEntriesForRange(DiffContext& diffContext, Int32 oldStartIndex, Int32 oldEndIndexExcl, Int32 newStartIndex, Int32 newEndIndexExcl)
+   at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.AppendDiffEntriesForFramesWithSameSequence(DiffContext& diffContext, Int32 oldFrameIndex, Int32 newFrameIndex)
+   at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.AppendDiffEntriesForRange(DiffContext& diffContext, Int32 oldStartIndex, Int32 oldEndIndexExcl, Int32 newStartIndex, Int32 newEndIndexExcl)
+   at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.ComputeDiff(Renderer renderer, RenderBatchBuilder batchBuilder, Int32 componentId, ArrayRange`1 oldTree, ArrayRange`1 newTree)
+   at Microsoft.AspNetCore.Components.Rendering.ComponentState.RenderIntoBatch(RenderBatchBuilder batchBuilder, RenderFragment renderFragment, Exception& renderFragmentException)
+   at Microsoft.AspNetCore.Components.RenderTree.Renderer.RenderInExistingBatch(RenderQueueEntry renderQueueEntry)
+   at Microsoft.AspNetCore.Components.RenderTree.Renderer.ProcessRenderQueue()
+--- End of stack trace from previous location ---
+   at Bunit.Rendering.TestRenderer.AssertNoUnhandledExceptions() in /_/src/bunit.core/Rendering/TestRenderer.cs:line 708
+   at Bunit.Rendering.TestRenderer.DispatchEventAsync(UInt64 eventHandlerId, EventFieldInfo fieldInfo, EventArgs eventArgs, Boolean ignoreUnknownEventHandlers) in /_/src/bunit.core/Rendering/TestRenderer.cs:line 185
+   at Bunit.TriggerEventDispatchExtensions.GetDispatchEventTasks(ITestRenderer renderer, IElement element, String eventName, EventArgs eventArgs) in /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs:line 142
+   at Bunit.TriggerEventDispatchExtensions.TriggerBubblingEventAsync(ITestRenderer renderer, IElement element, String eventName, EventArgs eventArgs) in /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs:line 117
+   at Bunit.TriggerEventDispatchExtensions.TriggerEventsAsync(ITestRenderer renderer, IElement element, String eventName, EventArgs eventArgs) in /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs:line 93
+   at Bunit.TriggerEventDispatchExtensions.<>c__DisplayClass3_0.<TriggerEventAsync>b__0() in /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs:line 80
+   at Microsoft.AspNetCore.Components.Rendering.RendererSynchronizationContextDispatcher.InvokeAsync(Func`1 workItem)
+   at Bunit.TriggerEventDispatchExtensions.TriggerEventAsync(IElement element, String eventName, EventArgs eventArgs) in /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs:line 79
+   at Bunit.MouseEventDispatchExtensions.ClickAsync(IElement element, MouseEventArgs eventArgs) in /_/src/bunit.web/EventDispatchExtensions/MouseEventDispatchExtensions.cs:line 373
+   at Bunit.MouseEventDispatchExtensions.Click(IElement element, Int64 detail, Double screenX, Double screenY, Double clientX, Double clientY, Double pageX, Double pageY, Double offsetX, Double offsetY, Int64 button, Int64 buttons, Boolean ctrlKey, Boolean shiftKey, Boolean altKey, Boolean metaKey, String type) in /_/src/bunit.web/EventDispatchExtensions/MouseEventDispatchExtensions.cs:line 289
+   at HotelPOS.Client.Tests.ShellModeAndBackTests.<>c__DisplayClass21_0.<TheKitchenOverflowMenu_IsOnTheBackStack_AndBackClosesIt>b__0() in C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\ShellModeAndBackTests.cs:line 289
+   at Microsoft.AspNetCore.Components.Rendering.RendererSynchronizationContext.<InvokeAsync>g__Execute|8_0(ValueTuple`3 state)
+--- End of stack trace from previous location ---
+   at HotelPOS.Client.Tests.ShellModeAndBackTests.TheKitchenOverflowMenu_IsOnTheBackStack_AndBackClosesIt() in C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\ShellModeAndBackTests.cs:line 289
+--- End of stack trace from previous location ---
+[xUnit.net 00:00:04.24]     HotelPOS.Client.Tests.KitchenRecallApprovalTests.Recall_CancellingTheApprovalSheet_RecallsNothingMore [FAIL]
+[xUnit.net 00:00:04.24]       Bunit.MissingEventHandlerException : The element does not have an event handler for the event 'oninput'. It does however have an event handler for the 'onchange' event.
+[xUnit.net 00:00:04.24]       Stack Trace:
+[xUnit.net 00:00:04.24]         /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs(121,0): at Bunit.TriggerEventDispatchExtensions.TriggerBubblingEventAsync(ITestRenderer renderer, IElement element, String eventName, EventArgs eventArgs)
+[xUnit.net 00:00:04.24]         /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs(93,0): at Bunit.TriggerEventDispatchExtensions.TriggerEventsAsync(ITestRenderer renderer, IElement element, String eventName, EventArgs eventArgs)
+[xUnit.net 00:00:04.24]         /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs(80,0): at Bunit.TriggerEventDispatchExtensions.<>c__DisplayClass3_0.<TriggerEventAsync>b__0()
+[xUnit.net 00:00:04.24]            at Microsoft.AspNetCore.Components.Rendering.RendererSynchronizationContext.<>c.<<InvokeAsync>b__10_0>d.MoveNext()
+[xUnit.net 00:00:04.24]         --- End of stack trace from previous location ---
+[xUnit.net 00:00:04.24]         /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs(215,0): at Bunit.TriggerEventDispatchExtensions.ThrowIfFailedSynchronously(Task result)
+[xUnit.net 00:00:04.24]         /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs(82,0): at Bunit.TriggerEventDispatchExtensions.TriggerEventAsync(IElement element, String eventName, EventArgs eventArgs)
+[xUnit.net 00:00:04.24]         /_/src/bunit.web/EventDispatchExtensions/InputEventDispatchExtensions.cs(78,0): at Bunit.InputEventDispatchExtensions.InputAsync(IElement element, ChangeEventArgs eventArgs)
+[xUnit.net 00:00:04.24]         /_/src/bunit.web/EventDispatchExtensions/InputEventDispatchExtensions.cs(45,0): at Bunit.InputEventDispatchExtensions.Input[T](IElement element, T value)
+[xUnit.net 00:00:04.24]         C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\KitchenRecallApprovalTests.cs(134,0): at HotelPOS.Client.Tests.KitchenRecallApprovalTests.TypeReasonAndRecallAsync(IRenderedComponent`1 page)
+[xUnit.net 00:00:04.24]         C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\KitchenRecallApprovalTests.cs(241,0): at HotelPOS.Client.Tests.KitchenRecallApprovalTests.Recall_CancellingTheApprovalSheet_RecallsNothingMore()
+[xUnit.net 00:00:04.24]         --- End of stack trace from previous location ---
+  Passed HotelPOS.Client.Tests.WaiterHomePageTests.Home_CountsOnlyMyTables_Ready_AndBillRequests [3 s]
+  Passed HotelPOS.Client.Tests.AccessibilityFollowUpTests.HomePage_ShowsSkeletonWhileLoading_ThenEmptyStates [2 s]
+  Failed HotelPOS.Client.Tests.KitchenRecallApprovalTests.Recall_CancellingTheApprovalSheet_RecallsNothingMore [3 s]
+  Error Message:
+   Bunit.MissingEventHandlerException : The element does not have an event handler for the event 'oninput'. It does however have an event handler for the 'onchange' event.
+  Stack Trace:
+     at Bunit.TriggerEventDispatchExtensions.TriggerBubblingEventAsync(ITestRenderer renderer, IElement element, String eventName, EventArgs eventArgs) in /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs:line 121
+   at Bunit.TriggerEventDispatchExtensions.TriggerEventsAsync(ITestRenderer renderer, IElement element, String eventName, EventArgs eventArgs) in /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs:line 93
+   at Bunit.TriggerEventDispatchExtensions.<>c__DisplayClass3_0.<TriggerEventAsync>b__0() in /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs:line 80
+   at Microsoft.AspNetCore.Components.Rendering.RendererSynchronizationContext.<>c.<<InvokeAsync>b__10_0>d.MoveNext()
+--- End of stack trace from previous location ---
+   at Bunit.TriggerEventDispatchExtensions.ThrowIfFailedSynchronously(Task result) in /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs:line 215
+   at Bunit.TriggerEventDispatchExtensions.TriggerEventAsync(IElement element, String eventName, EventArgs eventArgs) in /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs:line 82
+   at Bunit.InputEventDispatchExtensions.InputAsync(IElement element, ChangeEventArgs eventArgs) in /_/src/bunit.web/EventDispatchExtensions/InputEventDispatchExtensions.cs:line 78
+   at Bunit.InputEventDispatchExtensions.Input[T](IElement element, T value) in /_/src/bunit.web/EventDispatchExtensions/InputEventDispatchExtensions.cs:line 45
+   at HotelPOS.Client.Tests.KitchenRecallApprovalTests.TypeReasonAndRecallAsync(IRenderedComponent`1 page) in C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\KitchenRecallApprovalTests.cs:line 134
+   at HotelPOS.Client.Tests.KitchenRecallApprovalTests.Recall_CancellingTheApprovalSheet_RecallsNothingMore() in C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\KitchenRecallApprovalTests.cs:line 241
+--- End of stack trace from previous location ---
+  Passed HotelPOS.Client.Tests.KitchenBoardTests.OldestFirst_IsTheDefault_AndTheToggleFlipsIt [3 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Details_ActionList_OffersOnlyTheActionsValidForTheStatus_DestructiveLast(status: BillRequested, canModify: False, ticket: Completed, bill: True, expected: "withdraw-bill") [4 s]
+[xUnit.net 00:00:06.31]     HotelPOS.Client.Tests.KitchenRecallApprovalTests.Recall_TheServerAsksForAManager_TheSheetOpens_AndTheTokenCarriesTheRepeatedRecall [FAIL]
+[xUnit.net 00:00:06.31]       Bunit.MissingEventHandlerException : The element does not have an event handler for the event 'oninput'. It does however have an event handler for the 'onchange' event.
+[xUnit.net 00:00:06.31]       Stack Trace:
+[xUnit.net 00:00:06.31]         /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs(121,0): at Bunit.TriggerEventDispatchExtensions.TriggerBubblingEventAsync(ITestRenderer renderer, IElement element, String eventName, EventArgs eventArgs)
+[xUnit.net 00:00:06.31]         /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs(93,0): at Bunit.TriggerEventDispatchExtensions.TriggerEventsAsync(ITestRenderer renderer, IElement element, String eventName, EventArgs eventArgs)
+[xUnit.net 00:00:06.31]         /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs(80,0): at Bunit.TriggerEventDispatchExtensions.<>c__DisplayClass3_0.<TriggerEventAsync>b__0()
+[xUnit.net 00:00:06.31]            at Microsoft.AspNetCore.Components.Rendering.RendererSynchronizationContext.<>c.<<InvokeAsync>b__10_0>d.MoveNext()
+[xUnit.net 00:00:06.31]         --- End of stack trace from previous location ---
+[xUnit.net 00:00:06.31]         /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs(215,0): at Bunit.TriggerEventDispatchExtensions.ThrowIfFailedSynchronously(Task result)
+[xUnit.net 00:00:06.31]         /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs(82,0): at Bunit.TriggerEventDispatchExtensions.TriggerEventAsync(IElement element, String eventName, EventArgs eventArgs)
+[xUnit.net 00:00:06.31]         /_/src/bunit.web/EventDispatchExtensions/InputEventDispatchExtensions.cs(78,0): at Bunit.InputEventDispatchExtensions.InputAsync(IElement element, ChangeEventArgs eventArgs)
+[xUnit.net 00:00:06.31]         /_/src/bunit.web/EventDispatchExtensions/InputEventDispatchExtensions.cs(45,0): at Bunit.InputEventDispatchExtensions.Input[T](IElement element, T value)
+[xUnit.net 00:00:06.31]         C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\KitchenRecallApprovalTests.cs(134,0): at HotelPOS.Client.Tests.KitchenRecallApprovalTests.TypeReasonAndRecallAsync(IRenderedComponent`1 page)
+[xUnit.net 00:00:06.31]         C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\KitchenRecallApprovalTests.cs(168,0): at HotelPOS.Client.Tests.KitchenRecallApprovalTests.Recall_TheServerAsksForAManager_TheSheetOpens_AndTheTokenCarriesTheRepeatedRecall()
+[xUnit.net 00:00:06.31]         --- End of stack trace from previous location ---
+  Passed HotelPOS.Client.Tests.WaiterHomePageTests.Home_WithNothingOpen_ShowsEmptyHints [2 s]
+  Passed HotelPOS.Client.Tests.KitchenBoardTests.CompletedPage_ShowsTheSameCards_WithABackLink [2 s]
+  Failed HotelPOS.Client.Tests.KitchenRecallApprovalTests.Recall_TheServerAsksForAManager_TheSheetOpens_AndTheTokenCarriesTheRepeatedRecall [2 s]
+  Error Message:
+   Bunit.MissingEventHandlerException : The element does not have an event handler for the event 'oninput'. It does however have an event handler for the 'onchange' event.
+  Stack Trace:
+     at Bunit.TriggerEventDispatchExtensions.TriggerBubblingEventAsync(ITestRenderer renderer, IElement element, String eventName, EventArgs eventArgs) in /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs:line 121
+   at Bunit.TriggerEventDispatchExtensions.TriggerEventsAsync(ITestRenderer renderer, IElement element, String eventName, EventArgs eventArgs) in /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs:line 93
+   at Bunit.TriggerEventDispatchExtensions.<>c__DisplayClass3_0.<TriggerEventAsync>b__0() in /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs:line 80
+   at Microsoft.AspNetCore.Components.Rendering.RendererSynchronizationContext.<>c.<<InvokeAsync>b__10_0>d.MoveNext()
+--- End of stack trace from previous location ---
+   at Bunit.TriggerEventDispatchExtensions.ThrowIfFailedSynchronously(Task result) in /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs:line 215
+   at Bunit.TriggerEventDispatchExtensions.TriggerEventAsync(IElement element, String eventName, EventArgs eventArgs) in /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs:line 82
+   at Bunit.InputEventDispatchExtensions.InputAsync(IElement element, ChangeEventArgs eventArgs) in /_/src/bunit.web/EventDispatchExtensions/InputEventDispatchExtensions.cs:line 78
+   at Bunit.InputEventDispatchExtensions.Input[T](IElement element, T value) in /_/src/bunit.web/EventDispatchExtensions/InputEventDispatchExtensions.cs:line 45
+   at HotelPOS.Client.Tests.KitchenRecallApprovalTests.TypeReasonAndRecallAsync(IRenderedComponent`1 page) in C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\KitchenRecallApprovalTests.cs:line 134
+   at HotelPOS.Client.Tests.KitchenRecallApprovalTests.Recall_TheServerAsksForAManager_TheSheetOpens_AndTheTokenCarriesTheRepeatedRecall() in C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\KitchenRecallApprovalTests.cs:line 168
+--- End of stack trace from previous location ---
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Details_ActionList_OffersOnlyTheActionsValidForTheStatus_DestructiveLast(status: Served, canModify: False, ticket: Completed, bill: False, expected: "request-bill|merge") [2 s]
+  Passed HotelPOS.Client.Tests.KitchenRecallApprovalTests.WithoutTheRecallPermission_NoRecallButtonIsShown [2 s]
+  Passed HotelPOS.Client.Tests.KitchenBoardTests.ItemPictures_ShowOnTheCards_WhenTheDeviceTurnedThemOn_AndOnlyForItemsWithAPicture [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Details_ActionList_OffersOnlyTheActionsValidForTheStatus_DestructiveLast(status: Submitted, canModify: True, ticket: New, bill: False, expected: "add-items|merge|cancel") [2 s]
+[xUnit.net 00:00:10.42]     HotelPOS.Client.Tests.KitchenRecallApprovalTests.Recall_ATokenTheServerRefusesForThisAction_StaysInTheSheet [FAIL]
+[xUnit.net 00:00:10.42]       Bunit.MissingEventHandlerException : The element does not have an event handler for the event 'oninput'. It does however have an event handler for the 'onchange' event.
+[xUnit.net 00:00:10.42]       Stack Trace:
+[xUnit.net 00:00:10.42]         /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs(121,0): at Bunit.TriggerEventDispatchExtensions.TriggerBubblingEventAsync(ITestRenderer renderer, IElement element, String eventName, EventArgs eventArgs)
+[xUnit.net 00:00:10.42]         /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs(93,0): at Bunit.TriggerEventDispatchExtensions.TriggerEventsAsync(ITestRenderer renderer, IElement element, String eventName, EventArgs eventArgs)
+[xUnit.net 00:00:10.42]         /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs(80,0): at Bunit.TriggerEventDispatchExtensions.<>c__DisplayClass3_0.<TriggerEventAsync>b__0()
+[xUnit.net 00:00:10.42]            at Microsoft.AspNetCore.Components.Rendering.RendererSynchronizationContext.<>c.<<InvokeAsync>b__10_0>d.MoveNext()
+[xUnit.net 00:00:10.42]         --- End of stack trace from previous location ---
+[xUnit.net 00:00:10.42]         /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs(215,0): at Bunit.TriggerEventDispatchExtensions.ThrowIfFailedSynchronously(Task result)
+[xUnit.net 00:00:10.42]         /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs(82,0): at Bunit.TriggerEventDispatchExtensions.TriggerEventAsync(IElement element, String eventName, EventArgs eventArgs)
+[xUnit.net 00:00:10.42]         /_/src/bunit.web/EventDispatchExtensions/InputEventDispatchExtensions.cs(78,0): at Bunit.InputEventDispatchExtensions.InputAsync(IElement element, ChangeEventArgs eventArgs)
+[xUnit.net 00:00:10.42]         /_/src/bunit.web/EventDispatchExtensions/InputEventDispatchExtensions.cs(45,0): at Bunit.InputEventDispatchExtensions.Input[T](IElement element, T value)
+[xUnit.net 00:00:10.42]         C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\KitchenRecallApprovalTests.cs(134,0): at HotelPOS.Client.Tests.KitchenRecallApprovalTests.TypeReasonAndRecallAsync(IRenderedComponent`1 page)
+[xUnit.net 00:00:10.42]         C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\KitchenRecallApprovalTests.cs(225,0): at HotelPOS.Client.Tests.KitchenRecallApprovalTests.Recall_ATokenTheServerRefusesForThisAction_StaysInTheSheet()
+[xUnit.net 00:00:10.42]         --- End of stack trace from previous location ---
+  Failed HotelPOS.Client.Tests.KitchenRecallApprovalTests.Recall_ATokenTheServerRefusesForThisAction_StaysInTheSheet [2 s]
+  Error Message:
+   Bunit.MissingEventHandlerException : The element does not have an event handler for the event 'oninput'. It does however have an event handler for the 'onchange' event.
+  Stack Trace:
+     at Bunit.TriggerEventDispatchExtensions.TriggerBubblingEventAsync(ITestRenderer renderer, IElement element, String eventName, EventArgs eventArgs) in /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs:line 121
+   at Bunit.TriggerEventDispatchExtensions.TriggerEventsAsync(ITestRenderer renderer, IElement element, String eventName, EventArgs eventArgs) in /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs:line 93
+   at Bunit.TriggerEventDispatchExtensions.<>c__DisplayClass3_0.<TriggerEventAsync>b__0() in /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs:line 80
+   at Microsoft.AspNetCore.Components.Rendering.RendererSynchronizationContext.<>c.<<InvokeAsync>b__10_0>d.MoveNext()
+--- End of stack trace from previous location ---
+   at Bunit.TriggerEventDispatchExtensions.ThrowIfFailedSynchronously(Task result) in /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs:line 215
+   at Bunit.TriggerEventDispatchExtensions.TriggerEventAsync(IElement element, String eventName, EventArgs eventArgs) in /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs:line 82
+   at Bunit.InputEventDispatchExtensions.InputAsync(IElement element, ChangeEventArgs eventArgs) in /_/src/bunit.web/EventDispatchExtensions/InputEventDispatchExtensions.cs:line 78
+   at Bunit.InputEventDispatchExtensions.Input[T](IElement element, T value) in /_/src/bunit.web/EventDispatchExtensions/InputEventDispatchExtensions.cs:line 45
+   at HotelPOS.Client.Tests.KitchenRecallApprovalTests.TypeReasonAndRecallAsync(IRenderedComponent`1 page) in C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\KitchenRecallApprovalTests.cs:line 134
+   at HotelPOS.Client.Tests.KitchenRecallApprovalTests.Recall_ATokenTheServerRefusesForThisAction_StaysInTheSheet() in C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\KitchenRecallApprovalTests.cs:line 225
+--- End of stack trace from previous location ---
+  Passed HotelPOS.Client.Tests.KitchenBoardTests.KpiStrip_CountsEachColumn_Delayed_AndCompletedToday [2 s]
+[xUnit.net 00:00:12.46]     HotelPOS.Client.Tests.KitchenRecallApprovalTests.Recall_ALockedApprover_IsToldSo [FAIL]
+[xUnit.net 00:00:12.46]       Bunit.MissingEventHandlerException : The element does not have an event handler for the event 'oninput'. It does however have an event handler for the 'onchange' event.
+[xUnit.net 00:00:12.46]       Stack Trace:
+[xUnit.net 00:00:12.46]         /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs(121,0): at Bunit.TriggerEventDispatchExtensions.TriggerBubblingEventAsync(ITestRenderer renderer, IElement element, String eventName, EventArgs eventArgs)
+[xUnit.net 00:00:12.46]         /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs(93,0): at Bunit.TriggerEventDispatchExtensions.TriggerEventsAsync(ITestRenderer renderer, IElement element, String eventName, EventArgs eventArgs)
+[xUnit.net 00:00:12.46]         /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs(80,0): at Bunit.TriggerEventDispatchExtensions.<>c__DisplayClass3_0.<TriggerEventAsync>b__0()
+[xUnit.net 00:00:12.46]            at Microsoft.AspNetCore.Components.Rendering.RendererSynchronizationContext.<>c.<<InvokeAsync>b__10_0>d.MoveNext()
+[xUnit.net 00:00:12.46]         --- End of stack trace from previous location ---
+[xUnit.net 00:00:12.46]         /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs(215,0): at Bunit.TriggerEventDispatchExtensions.ThrowIfFailedSynchronously(Task result)
+[xUnit.net 00:00:12.46]         /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs(82,0): at Bunit.TriggerEventDispatchExtensions.TriggerEventAsync(IElement element, String eventName, EventArgs eventArgs)
+[xUnit.net 00:00:12.46]         /_/src/bunit.web/EventDispatchExtensions/InputEventDispatchExtensions.cs(78,0): at Bunit.InputEventDispatchExtensions.InputAsync(IElement element, ChangeEventArgs eventArgs)
+[xUnit.net 00:00:12.46]         /_/src/bunit.web/EventDispatchExtensions/InputEventDispatchExtensions.cs(45,0): at Bunit.InputEventDispatchExtensions.Input[T](IElement element, T value)
+[xUnit.net 00:00:12.46]         C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\KitchenRecallApprovalTests.cs(134,0): at HotelPOS.Client.Tests.KitchenRecallApprovalTests.TypeReasonAndRecallAsync(IRenderedComponent`1 page)
+[xUnit.net 00:00:12.46]         C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\KitchenRecallApprovalTests.cs(209,0): at HotelPOS.Client.Tests.KitchenRecallApprovalTests.Recall_ALockedApprover_IsToldSo()
+[xUnit.net 00:00:12.46]         --- End of stack trace from previous location ---
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Details_ActionList_OffersOnlyTheActionsValidForTheStatus_DestructiveLast(status: Paid, canModify: False, ticket: Completed, bill: True, expected: "add-supplemental") [2 s]
+  Failed HotelPOS.Client.Tests.KitchenRecallApprovalTests.Recall_ALockedApprover_IsToldSo [2 s]
+  Error Message:
+   Bunit.MissingEventHandlerException : The element does not have an event handler for the event 'oninput'. It does however have an event handler for the 'onchange' event.
+  Stack Trace:
+     at Bunit.TriggerEventDispatchExtensions.TriggerBubblingEventAsync(ITestRenderer renderer, IElement element, String eventName, EventArgs eventArgs) in /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs:line 121
+   at Bunit.TriggerEventDispatchExtensions.TriggerEventsAsync(ITestRenderer renderer, IElement element, String eventName, EventArgs eventArgs) in /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs:line 93
+   at Bunit.TriggerEventDispatchExtensions.<>c__DisplayClass3_0.<TriggerEventAsync>b__0() in /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs:line 80
+   at Microsoft.AspNetCore.Components.Rendering.RendererSynchronizationContext.<>c.<<InvokeAsync>b__10_0>d.MoveNext()
+--- End of stack trace from previous location ---
+   at Bunit.TriggerEventDispatchExtensions.ThrowIfFailedSynchronously(Task result) in /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs:line 215
+   at Bunit.TriggerEventDispatchExtensions.TriggerEventAsync(IElement element, String eventName, EventArgs eventArgs) in /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs:line 82
+   at Bunit.InputEventDispatchExtensions.InputAsync(IElement element, ChangeEventArgs eventArgs) in /_/src/bunit.web/EventDispatchExtensions/InputEventDispatchExtensions.cs:line 78
+   at Bunit.InputEventDispatchExtensions.Input[T](IElement element, T value) in /_/src/bunit.web/EventDispatchExtensions/InputEventDispatchExtensions.cs:line 45
+   at HotelPOS.Client.Tests.KitchenRecallApprovalTests.TypeReasonAndRecallAsync(IRenderedComponent`1 page) in C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\KitchenRecallApprovalTests.cs:line 134
+   at HotelPOS.Client.Tests.KitchenRecallApprovalTests.Recall_ALockedApprover_IsToldSo() in C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\KitchenRecallApprovalTests.cs:line 209
+--- End of stack trace from previous location ---
+  Passed HotelPOS.Client.Tests.KitchenBoardTests.ItemPictures_AreOffOnTheCards_ByDefault_ButShownInTheDetailPane [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Details_ActionList_OffersOnlyTheActionsValidForTheStatus_DestructiveLast(status: Preparing, canModify: True, ticket: Preparing, bill: False, expected: "add-items|merge|cancel") [2 s]
+[xUnit.net 00:00:14.49]     HotelPOS.Client.Tests.KitchenRecallApprovalTests.Recall_WhenNoApprovalIsNeeded_GoesThroughWithoutOpeningTheSheet [FAIL]
+[xUnit.net 00:00:14.49]       Bunit.MissingEventHandlerException : The element does not have an event handler for the event 'oninput'. It does however have an event handler for the 'onchange' event.
+[xUnit.net 00:00:14.49]       Stack Trace:
+[xUnit.net 00:00:14.50]         /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs(121,0): at Bunit.TriggerEventDispatchExtensions.TriggerBubblingEventAsync(ITestRenderer renderer, IElement element, String eventName, EventArgs eventArgs)
+[xUnit.net 00:00:14.50]         /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs(93,0): at Bunit.TriggerEventDispatchExtensions.TriggerEventsAsync(ITestRenderer renderer, IElement element, String eventName, EventArgs eventArgs)
+[xUnit.net 00:00:14.50]         /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs(80,0): at Bunit.TriggerEventDispatchExtensions.<>c__DisplayClass3_0.<TriggerEventAsync>b__0()
+[xUnit.net 00:00:14.50]            at Microsoft.AspNetCore.Components.Rendering.RendererSynchronizationContext.<>c.<<InvokeAsync>b__10_0>d.MoveNext()
+[xUnit.net 00:00:14.50]         --- End of stack trace from previous location ---
+[xUnit.net 00:00:14.50]         /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs(215,0): at Bunit.TriggerEventDispatchExtensions.ThrowIfFailedSynchronously(Task result)
+[xUnit.net 00:00:14.50]         /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs(82,0): at Bunit.TriggerEventDispatchExtensions.TriggerEventAsync(IElement element, String eventName, EventArgs eventArgs)
+[xUnit.net 00:00:14.50]         /_/src/bunit.web/EventDispatchExtensions/InputEventDispatchExtensions.cs(78,0): at Bunit.InputEventDispatchExtensions.InputAsync(IElement element, ChangeEventArgs eventArgs)
+[xUnit.net 00:00:14.50]         /_/src/bunit.web/EventDispatchExtensions/InputEventDispatchExtensions.cs(45,0): at Bunit.InputEventDispatchExtensions.Input[T](IElement element, T value)
+[xUnit.net 00:00:14.50]         C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\KitchenRecallApprovalTests.cs(134,0): at HotelPOS.Client.Tests.KitchenRecallApprovalTests.TypeReasonAndRecallAsync(IRenderedComponent`1 page)
+[xUnit.net 00:00:14.50]         C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\KitchenRecallApprovalTests.cs(155,0): at HotelPOS.Client.Tests.KitchenRecallApprovalTests.Recall_WhenNoApprovalIsNeeded_GoesThroughWithoutOpeningTheSheet()
+[xUnit.net 00:00:14.50]         --- End of stack trace from previous location ---
+  Failed HotelPOS.Client.Tests.KitchenRecallApprovalTests.Recall_WhenNoApprovalIsNeeded_GoesThroughWithoutOpeningTheSheet [2 s]
+  Error Message:
+   Bunit.MissingEventHandlerException : The element does not have an event handler for the event 'oninput'. It does however have an event handler for the 'onchange' event.
+  Stack Trace:
+     at Bunit.TriggerEventDispatchExtensions.TriggerBubblingEventAsync(ITestRenderer renderer, IElement element, String eventName, EventArgs eventArgs) in /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs:line 121
+   at Bunit.TriggerEventDispatchExtensions.TriggerEventsAsync(ITestRenderer renderer, IElement element, String eventName, EventArgs eventArgs) in /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs:line 93
+   at Bunit.TriggerEventDispatchExtensions.<>c__DisplayClass3_0.<TriggerEventAsync>b__0() in /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs:line 80
+   at Microsoft.AspNetCore.Components.Rendering.RendererSynchronizationContext.<>c.<<InvokeAsync>b__10_0>d.MoveNext()
+--- End of stack trace from previous location ---
+   at Bunit.TriggerEventDispatchExtensions.ThrowIfFailedSynchronously(Task result) in /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs:line 215
+   at Bunit.TriggerEventDispatchExtensions.TriggerEventAsync(IElement element, String eventName, EventArgs eventArgs) in /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs:line 82
+   at Bunit.InputEventDispatchExtensions.InputAsync(IElement element, ChangeEventArgs eventArgs) in /_/src/bunit.web/EventDispatchExtensions/InputEventDispatchExtensions.cs:line 78
+   at Bunit.InputEventDispatchExtensions.Input[T](IElement element, T value) in /_/src/bunit.web/EventDispatchExtensions/InputEventDispatchExtensions.cs:line 45
+   at HotelPOS.Client.Tests.KitchenRecallApprovalTests.TypeReasonAndRecallAsync(IRenderedComponent`1 page) in C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\KitchenRecallApprovalTests.cs:line 134
+   at HotelPOS.Client.Tests.KitchenRecallApprovalTests.Recall_WhenNoApprovalIsNeeded_GoesThroughWithoutOpeningTheSheet() in C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\KitchenRecallApprovalTests.cs:line 155
+--- End of stack trace from previous location ---
+  Passed HotelPOS.Client.Tests.KitchenBoardTests.DelayedFilter_NarrowsTheColumns_ButNotTheKpis [2 s]
+[xUnit.net 00:00:16.53]     HotelPOS.Client.Tests.KitchenRecallApprovalTests.Recall_AWrongManagerPassword_KeepsTheSheetOpen_WithAMessage_AndRecallsNothing [FAIL]
+[xUnit.net 00:00:16.53]       Bunit.MissingEventHandlerException : The element does not have an event handler for the event 'oninput'. It does however have an event handler for the 'onchange' event.
+[xUnit.net 00:00:16.53]       Stack Trace:
+[xUnit.net 00:00:16.53]         /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs(121,0): at Bunit.TriggerEventDispatchExtensions.TriggerBubblingEventAsync(ITestRenderer renderer, IElement element, String eventName, EventArgs eventArgs)
+[xUnit.net 00:00:16.53]         /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs(93,0): at Bunit.TriggerEventDispatchExtensions.TriggerEventsAsync(ITestRenderer renderer, IElement element, String eventName, EventArgs eventArgs)
+[xUnit.net 00:00:16.53]         /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs(80,0): at Bunit.TriggerEventDispatchExtensions.<>c__DisplayClass3_0.<TriggerEventAsync>b__0()
+[xUnit.net 00:00:16.53]            at Microsoft.AspNetCore.Components.Rendering.RendererSynchronizationContext.<>c.<<InvokeAsync>b__10_0>d.MoveNext()
+[xUnit.net 00:00:16.53]         --- End of stack trace from previous location ---
+[xUnit.net 00:00:16.53]         /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs(215,0): at Bunit.TriggerEventDispatchExtensions.ThrowIfFailedSynchronously(Task result)
+[xUnit.net 00:00:16.53]         /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs(82,0): at Bunit.TriggerEventDispatchExtensions.TriggerEventAsync(IElement element, String eventName, EventArgs eventArgs)
+[xUnit.net 00:00:16.53]         /_/src/bunit.web/EventDispatchExtensions/InputEventDispatchExtensions.cs(78,0): at Bunit.InputEventDispatchExtensions.InputAsync(IElement element, ChangeEventArgs eventArgs)
+[xUnit.net 00:00:16.53]         /_/src/bunit.web/EventDispatchExtensions/InputEventDispatchExtensions.cs(45,0): at Bunit.InputEventDispatchExtensions.Input[T](IElement element, T value)
+[xUnit.net 00:00:16.53]         C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\KitchenRecallApprovalTests.cs(134,0): at HotelPOS.Client.Tests.KitchenRecallApprovalTests.TypeReasonAndRecallAsync(IRenderedComponent`1 page)
+[xUnit.net 00:00:16.53]         C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\KitchenRecallApprovalTests.cs(192,0): at HotelPOS.Client.Tests.KitchenRecallApprovalTests.Recall_AWrongManagerPassword_KeepsTheSheetOpen_WithAMessage_AndRecallsNothing()
+[xUnit.net 00:00:16.53]         --- End of stack trace from previous location ---
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Details_ActionList_OffersOnlyTheActionsValidForTheStatus_DestructiveLast(status: Ready, canModify: True, ticket: Ready, bill: False, expected: "add-items|serve|request-bill|merge|cancel") [2 s]
+  Failed HotelPOS.Client.Tests.KitchenRecallApprovalTests.Recall_AWrongManagerPassword_KeepsTheSheetOpen_WithAMessage_AndRecallsNothing [2 s]
+  Error Message:
+   Bunit.MissingEventHandlerException : The element does not have an event handler for the event 'oninput'. It does however have an event handler for the 'onchange' event.
+  Stack Trace:
+     at Bunit.TriggerEventDispatchExtensions.TriggerBubblingEventAsync(ITestRenderer renderer, IElement element, String eventName, EventArgs eventArgs) in /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs:line 121
+   at Bunit.TriggerEventDispatchExtensions.TriggerEventsAsync(ITestRenderer renderer, IElement element, String eventName, EventArgs eventArgs) in /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs:line 93
+   at Bunit.TriggerEventDispatchExtensions.<>c__DisplayClass3_0.<TriggerEventAsync>b__0() in /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs:line 80
+   at Microsoft.AspNetCore.Components.Rendering.RendererSynchronizationContext.<>c.<<InvokeAsync>b__10_0>d.MoveNext()
+--- End of stack trace from previous location ---
+   at Bunit.TriggerEventDispatchExtensions.ThrowIfFailedSynchronously(Task result) in /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs:line 215
+   at Bunit.TriggerEventDispatchExtensions.TriggerEventAsync(IElement element, String eventName, EventArgs eventArgs) in /_/src/bunit.web/EventDispatchExtensions/TriggerEventDispatchExtensions.cs:line 82
+   at Bunit.InputEventDispatchExtensions.InputAsync(IElement element, ChangeEventArgs eventArgs) in /_/src/bunit.web/EventDispatchExtensions/InputEventDispatchExtensions.cs:line 78
+   at Bunit.InputEventDispatchExtensions.Input[T](IElement element, T value) in /_/src/bunit.web/EventDispatchExtensions/InputEventDispatchExtensions.cs:line 45
+   at HotelPOS.Client.Tests.KitchenRecallApprovalTests.TypeReasonAndRecallAsync(IRenderedComponent`1 page) in C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\KitchenRecallApprovalTests.cs:line 134
+   at HotelPOS.Client.Tests.KitchenRecallApprovalTests.Recall_AWrongManagerPassword_KeepsTheSheetOpen_WithAMessage_AndRecallsNothing() in C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\KitchenRecallApprovalTests.cs:line 192
+--- End of stack trace from previous location ---
+  Passed HotelPOS.Client.Tests.KitchenBoardTests.LayoutExport_Board_AndTicketDetail [2 s]
+  Passed HotelPOS.Client.Tests.KitchenBoardTests.EachStatus_OffersItsOwnBigButtons [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Builder_ActiveTableOrder_ShowsFormattedHeaderAndOccupiedWaiterDetails [2 s]
+  Passed HotelPOS.Client.Tests.KitchenBoardTests.Search_FiltersByTableOrOrderNumber [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Details_ConfirmPickup_IsOfferedOnlyToWaitersAndManagers(role: "Manager", offered: True) [2 s]
+  Passed HotelPOS.Client.Tests.KitchenBoardTests.TappingATicket_OpensTheDetailWithoutPrices_AndCloseHidesIt [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Details_ConfirmPickup_IsOfferedOnlyToWaitersAndManagers(role: "Waiter", offered: True) [2 s]
+  Passed HotelPOS.Client.Tests.KitchenBoardTests.PressingAButton_PostsTheActionOnce_AndDoesNotOpenTheDetail [2 s]
+[xUnit.net 00:00:26.25]     HotelPOS.Client.Tests.WaiterScreensTests.ChairChips_ShowPaidSeatedAndCleaningWithIconAndLabel_AndAnotherGroupsChairAsOccupiedWithItsBill [FAIL]
+[xUnit.net 00:00:26.25]       Expected cleaning.QuerySelector("[data-icon=clock]") not to be <null>.
+[xUnit.net 00:00:26.25]       Stack Trace:
+[xUnit.net 00:00:26.25]            at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+[xUnit.net 00:00:26.25]            at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+[xUnit.net 00:00:26.25]            at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+[xUnit.net 00:00:26.25]            at FluentAssertions.Execution.AssertionScope.FailWith(String message)
+[xUnit.net 00:00:26.25]            at FluentAssertions.Primitives.ReferenceTypeAssertions`2.NotBeNull(String because, Object[] becauseArgs)
+[xUnit.net 00:00:26.25]         C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\WaiterScreensTests.ChairGroups.cs(67,0): at HotelPOS.Client.Tests.WaiterScreensTests.ChairChips_ShowPaidSeatedAndCleaningWithIconAndLabel_AndAnotherGroupsChairAsOccupiedWithItsBill()
+[xUnit.net 00:00:26.25]            at System.RuntimeMethodHandle.InvokeMethod(ObjectHandleOnStack target, Void** arguments, ObjectHandleOnStack sig, BOOL isConstructor, ObjectHandleOnStack result)
+[xUnit.net 00:00:26.25]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+[xUnit.net 00:00:26.25]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+[xUnit.net 00:00:26.88]   Finished:    HotelPOS.Client.Tests
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Details_ConfirmPickup_IsOfferedOnlyToWaitersAndManagers(role: "Cashier", offered: False) [2 s]
+  Failed HotelPOS.Client.Tests.WaiterScreensTests.ChairChips_ShowPaidSeatedAndCleaningWithIconAndLabel_AndAnotherGroupsChairAsOccupiedWithItsBill [10 ms]
+  Error Message:
+   Expected cleaning.QuerySelector("[data-icon=clock]") not to be <null>.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message)
+   at FluentAssertions.Primitives.ReferenceTypeAssertions`2.NotBeNull(String because, Object[] becauseArgs)
+   at HotelPOS.Client.Tests.WaiterScreensTests.ChairChips_ShowPaidSeatedAndCleaningWithIconAndLabel_AndAnotherGroupsChairAsOccupiedWithItsBill() in C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\WaiterScreensTests.ChairGroups.cs:line 67
+   at System.RuntimeMethodHandle.InvokeMethod(ObjectHandleOnStack target, Void** arguments, ObjectHandleOnStack sig, BOOL isConstructor, ObjectHandleOnStack result)
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+  Passed HotelPOS.Client.Tests.KitchenBoardTests.LegacyAcceptedTicket_SitsInPreparing_WithMarkReadyOnly_AndNoStartButton [2 s]
+
+Test Run Failed.
+Total tests: 102
+     Passed: 93
+     Failed: 9
+ Total time: 27.6989 Seconds

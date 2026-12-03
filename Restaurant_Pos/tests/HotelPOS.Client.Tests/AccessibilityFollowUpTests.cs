@@ -140,6 +140,7 @@ public sealed class AccessibilityFollowUpTests : TestContext
         Services.AddSingleton<ShellState>();
         Services.AddSingleton<IBrowserStorage>(_storage);
         Services.AddSingleton<NotificationCenter>();
+        Services.AddSingleton<ToastService>(); // Phase 15: the Home page confirms pickups with a toast
 
         var page = RenderComponent<HomePage>();
         page.WaitForAssertion(() => page.Find(".skeleton-group").GetAttribute("aria-busy").Should().Be("true"));

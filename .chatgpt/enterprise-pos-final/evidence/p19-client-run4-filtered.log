@@ -1,0 +1,37 @@
+Test run for C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\bin\Debug\net10.0\HotelPOS.Client.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.8.2+699d445a1a (64-bit .NET 10.0.8)
+[xUnit.net 00:00:01.26]   Discovering: HotelPOS.Client.Tests
+[xUnit.net 00:00:01.42]   Discovered:  HotelPOS.Client.Tests
+[xUnit.net 00:00:01.43]   Starting:    HotelPOS.Client.Tests
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.ChangeSeats_IsNotOffered_ToAUserWhoCannotTakeOrders [3 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Details_BillRequested_WithdrawFollowsTheCapability(granted: False, expected: "") [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Details_BillRequested_WithdrawFollowsTheCapability(granted: True, expected: "withdraw-bill") [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Builder_ActiveTableOrder_ShowsFormattedHeaderAndOccupiedWaiterDetails [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Amend_OfUnstartedFood_SendsTheSupervisorsChoice(label: "Automatic", expected: null) [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Amend_OfUnstartedFood_SendsTheSupervisorsChoice(label: "Write off", expected: "Waste") [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Amend_OfUnstartedFood_SendsTheSupervisorsChoice(label: "Put back on stock", expected: "Restock") [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Amend_OfADishTheKitchenStarted_NeedsAReason_AndHasNoRestockChoice [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Builder_ASmallMenu_ShowsEveryDish [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Details_AnOlderServerWithoutTheEndpoint_FallsBackToTheLocalRule [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Details_PaidOrder_SupplementalFollowsTheCapability(granted: False, expected: "") [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Details_PaidOrder_SupplementalFollowsTheCapability(granted: True, expected: "add-supplemental") [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Details_NoCapabilities_HidesEveryOrderButton_EvenForTheOrdersOwnWaiter [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.CancelOrder_SendsTheRestockChoice [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.CancelLine_OfUnstartedFood_OffersTheChoice_AndSendsIt [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Amend_AWrongManagerPassword_ShowsTheMessage_AndKeepsTheSheet [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Details_Withdraw_AsksForAReason_ThenPostsIt [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Amend_OfAStartedDish_WhenTheServerWantsAManager_OpensTheApprovalSheet_AndRepeatsWithTheToken [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Details_WithdrawBill_AsksForAReason_AndPostsItWithTheOrderVersion [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.ChangeSeats_ALoneChairCannotBeGivenUpWithoutTakingAnother [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.CancelLine_OfAStartedDish_HasNoChoice [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Details_ServerCapabilities_DecideTheActionList_NotTheLocalRule [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Builder_AConflictOnSend_SpendsTheKey_SoTheNextSendIsANewOperation [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Builder_ALongMenu_IsWindowed_NotPagedWithShowMore [2 s]
+[xUnit.net 00:01:02.97]   Finished:    HotelPOS.Client.Tests
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.ChangeSeats_MovesThePartyToFreeChairs_WithReasonMoved [2 s]
+
+Test Run Successful.
+Total tests: 25
+     Passed: 25
+ Total time: 1.0603 Minutes
