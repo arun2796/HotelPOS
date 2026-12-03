@@ -9,7 +9,7 @@ justified from the code and from the measured baseline in 24, not from a new mea
 | 7bbe1ca | PERF-001: invoice number allocated as the last step before the save (see Rulings 1) |
 | 3e36755 | slow-query warning log (> 100 ms, SQL text only) + Development-only `Server-Timing` header (PF1/PF3) |
 | e2d41ea | API warm-up service after start (EF model, JIT, password hasher, connection pool) (PF3/PF7, finding 24 s4.5) |
-| 04fbd70 | table map: `AsSplitQuery` for two collection Includes; index `IX_KitchenOrders_Status_CreatedAt` (PF3) |
+| 04fbd70 | index `IX_KitchenOrders_Status_CreatedAt` (PF3); its `AsSplitQuery` on the table map was reverted in the next commit (see Gaps) |
 | 6cc9729 | Desktop: virtualized menu grid, tile reuse, one-step list replace, no category rebuild per stock patch (PF4) |
 | d749b96 | Desktop: start-up + navigation stopwatch behind a setting (PF1) |
 | 27d5ff4 | Android order builder: memoized visible dishes, 60-card pages, `ShouldRender` on the card (PF5) |
@@ -17,7 +17,7 @@ justified from the code and from the measured baseline in 24, not from a new mea
 
 ## IDs now "Coded (untested)"
 PERF-001 (mitigation coded; cause still unproven, see Rulings 1 and Re-measurement), PF1 (timing hooks: Server-Timing, slow-query log, Desktop
-PERF lines), PF3 (split query, index, slow-query log, warm-up), PF4 (menu grid virtualization, tile reuse), PF5 (menu cache revalidation, no
+PERF lines), PF3 (index, slow-query log, warm-up), PF4 (menu grid virtualization, tile reuse), PF5 (menu cache revalidation, no
 re-filtering/re-rendering per tap), PF7 (warm-up; load profiles themselves were Phase 2B). PF2 targets: nothing newly claimed.
 PF6 (realtime coalescing/versions) belongs to Phase 17 and is not touched here.
 
@@ -76,7 +76,7 @@ NOT added: plain `Bills("OrderId")` (the partial unique `IX_Bills_OrderId_Live` 
 Shared/hot files (additive, one to a few lines each): `HotelPOS.Api/Program.cs` (1 line, Development block), `HotelPOS.Api/Common/ApiServiceRegistration.cs`
 (1 `AddHostedService` line after `UncollectedTicketReminderService`), `HotelPOS.Infrastructure/DependencyInjection.cs` (1 singleton line + `AddInterceptors` gets a second argument),
 `HotelPOS.Application/Features/Billing/BillWorkflow.cs` (FinalizeAsync/SettleAsync/RunAsync; audit calls wrapped), `Billing/Commands/AddPayment.cs` (audit call wrapped, 2 lines),
-`HotelPOS.Domain/Billing/Bill.cs` (Finalize split in two + `AssignInvoiceNumber`), `Floor/Queries/GetTableMap.cs` (1 line), `Configurations/KitchenConfigurations.cs` (index),
+`HotelPOS.Domain/Billing/Bill.cs` (Finalize split in two + `AssignInvoiceNumber`), `Configurations/KitchenConfigurations.cs` (index),
 `Desktop/App.xaml.cs` (3 lines), `Desktop/Services/Navigation/Navigation.cs` (2 methods wrapped), `Desktop/Services/Configuration/ClientSettings.cs` (1 property),
 `Desktop/Modules/Orders/OrderBuilderViewModel.cs` + `OrderBuilderView.xaml` (menu grid; `BuildMenu`, `ShowItems`, `Items`, `MenuTileViewModel.ImageRequested`),
 `Client.Shared/Pages/Waiter/OrderBuilderPage.razor`, `Client.Shared/Shared/MenuItemCard.razor`, `Client.Shared/Services/WaiterApi.cs` (`GetMenuAsync`/`InvalidateMenu`).
@@ -122,3 +122,6 @@ Environment as 24 s1 (client, API, PostgreSQL 18 on one PC, API in Release with 
 - Android: no persistent menu cache across app restarts (in-memory only), no MAUI/Blazor start-up work, no image lazy-decoding changes (cards already use `loading="lazy"`).
 - `tools/HotelPOS.LoadTest` does not yet read `Server-Timing`, sample `pg_stat_activity`, or run append/merge/report steps.
 - Slow-query and warm-up code paths were not exercised; `VirtualizingAdaptivePanel` is hand-written `IScrollInfo` code that has never rendered.
+- Table map (`GetTableMapHandler`): `Include(CurrentOrder).Include(MergedInto).Include(MergedTables).Include(Chairs)` is one joined query that repeats a table once per merged table x chair.
+  `AsSplitQuery` is the fix but lives in `Microsoft.EntityFrameworkCore.Relational`, which `HotelPOS.Application` does not reference (the first attempt did not compile and was reverted).
+  Options for Phase 19/20 after EXPLAIN/Server-Timing show it matters: reference the Relational package from Application, or load `Chairs` and merged tables with their own tracked queries so EF fixes up the navigations.
