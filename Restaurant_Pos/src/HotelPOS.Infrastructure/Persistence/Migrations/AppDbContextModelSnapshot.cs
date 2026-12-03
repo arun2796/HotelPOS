@@ -513,6 +513,8 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("DiscountId");
 
+                    b.HasIndex("FinalizedAt");
+
                     b.HasIndex("InvoiceNumber")
                         .IsUnique()
                         .HasFilter("\"InvoiceNumber\" IS NOT NULL");
@@ -2522,6 +2524,9 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("PreparationStationId", "Status");
 
+                    b.HasIndex("Status", "CreatedAt")
+                        .HasDatabaseName("IX_KitchenOrders_Status_CreatedAt");
+
                     b.ToTable("KitchenOrders", null, t =>
                         {
                             t.HasCheckConstraint("CK_KitchenOrders_PickupKind", "\"PickupKind\" IS NULL OR \"PickupKind\" IN (1, 2, 3, 4)");
@@ -3744,6 +3749,10 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                     b.Property<string>("PrinterName")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
+
+                    b.Property<string>("ReprintReason")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
 
                     b.Property<int>("Result")
                         .HasColumnType("integer");
