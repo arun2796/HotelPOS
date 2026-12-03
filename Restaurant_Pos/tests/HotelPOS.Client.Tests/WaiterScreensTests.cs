@@ -92,7 +92,7 @@ public sealed partial class WaiterScreensTests : TestContext
     }
 
     private async Task<WebAuthState> WaiterAsync(params string[] permissions) =>
-        await SignInAsync(new[] { Roles.Waiter }, permissions.Length == 0 ? new[] { Permissions.TablesView, Permissions.OrdersCreate, Permissions.TablesOperate } : permissions);
+        await SignInAsync(new[] { Roles.Waiter }, permissions.Length == 0 ? new[] { Permissions.TablesView, Permissions.OrdersCreate, Permissions.TablesOperate, Permissions.KitchenPickup } : permissions); // Phase 12: confirming pickup is kitchen.pickup, held by the default Waiter role
 
     private void AddPageServices(WebAuthState auth, RouteHandler handler)
     {
@@ -378,7 +378,7 @@ public sealed partial class WaiterScreensTests : TestContext
         nodes.Should().HaveCount(6);
         nodes[0].TextContent.Should().Contain("Occupied").And.Contain("#33").And.Contain("Asha");
         nodes[1].GetAttribute("data-locked").Should().Be("true");
-        nodes[4].TextContent.Should().Contain("Awaiting Bill");
+        nodes[4].TextContent.Should().Contain("Awaiting bill"); // Phase 13: the chair shows the StatusChip wording (sentence case)
         nodes[5].TextContent.Should().Contain("Reserved").And.Contain("Meera");
 
         // Tapping own order chair 1 targets that chair for the next dish
@@ -770,7 +770,9 @@ public sealed partial class WaiterScreensTests : TestContext
                 _ => null,
             },
         };
-        AddPageServices(await SignInAsync(new[] { role }, Permissions.TablesView, Permissions.OrdersCreate, Permissions.TablesOperate), handler);
+        // Phase 12: the button follows kitchen.pickup (default Waiter and Manager hold it, the Cashier does not).
+        var pickup = offered ? new[] { Permissions.KitchenPickup } : Array.Empty<string>();
+        AddPageServices(await SignInAsync(new[] { role }, new[] { Permissions.TablesView, Permissions.OrdersCreate, Permissions.TablesOperate }.Concat(pickup).ToArray()), handler);
         var page = RenderComponent<TableDetailsPage>(p => p.Add(x => x.Id, 5));
         page.WaitForAssertion(() => page.FindAll(".detail-card").Should().ContainSingle());
         await Task.Delay(300);

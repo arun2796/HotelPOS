@@ -1,0 +1,738 @@
+C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\HotelPOS.Client.Tests.csproj : warning NU1902: Package 'AngleSharp' 1.3.0 has a known moderate severity vulnerability, https://github.com/advisories/GHSA-pgww-w46g-26qg
+C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\HotelPOS.Client.Tests.csproj : warning NU1902: Package 'AngleSharp' 1.3.0 has a known moderate severity vulnerability, https://github.com/advisories/GHSA-pgww-w46g-26qg
+C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\WaiterHeldOrderScreensTests.cs(153,108): warning CS8625: Cannot convert null literal to non-nullable reference type. [C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\HotelPOS.Client.Tests.csproj]
+Test run for C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\bin\Debug\net10.0\HotelPOS.Client.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.8.2+699d445a1a (64-bit .NET 10.0.8)
+[xUnit.net 00:00:03.40]   Discovering: HotelPOS.Client.Tests
+[xUnit.net 00:00:03.65]   Discovered:  HotelPOS.Client.Tests
+[xUnit.net 00:00:03.65]   Starting:    HotelPOS.Client.Tests
+  Passed HotelPOS.Client.Tests.StatusPresentationTests.ReadyIsSolidSuccess_AvailableIsSoftSuccess [407 ms]
+  Passed HotelPOS.Client.Tests.ServerAddressTests.Rejects_PlainHttp_ToAnAddressOutsideTheLocalNetwork(input: "http://172.32.0.1:5000") [405 ms]
+  Passed HotelPOS.Client.Tests.OrderComposerTests.SameItemWithSameOptionsAndNote_MergesIntoOneLine_CappedAt99 [408 ms]
+  Passed HotelPOS.Client.Tests.KitchenRulesTests.ColumnsAndActions_MatchTheDesktopKitchenDisplay(status: Accepted, column: Preparing, actions: "ready") [406 ms]
+  Passed HotelPOS.Client.Tests.PortionComposerTests.ADraft_RoundTripsThePortion [407 ms]
+  Passed HotelPOS.Client.Tests.KitchenRulesTests.ColumnsAndActions_MatchTheDesktopKitchenDisplay(status: New, column: New, actions: "accept") [< 1 ms]
+  Passed HotelPOS.Client.Tests.KitchenRulesTests.ColumnsAndActions_MatchTheDesktopKitchenDisplay(status: Preparing, column: Preparing, actions: "ready") [< 1 ms]
+  Passed HotelPOS.Client.Tests.KitchenRulesTests.ColumnsAndActions_MatchTheDesktopKitchenDisplay(status: Ready, column: Ready, actions: "recall") [< 1 ms]
+  Passed HotelPOS.Client.Tests.StatusPresentationTests.TableTones_FollowTheMap(status: OutOfService, tone: Neutral) [< 1 ms]
+  Passed HotelPOS.Client.Tests.StatusPresentationTests.TableTones_FollowTheMap(status: Ordering, tone: Info) [< 1 ms]
+  Passed HotelPOS.Client.Tests.StatusPresentationTests.TableTones_FollowTheMap(status: Occupied, tone: Info) [< 1 ms]
+  Passed HotelPOS.Client.Tests.StatusPresentationTests.TableTones_FollowTheMap(status: Billing, tone: Warning) [< 1 ms]
+  Passed HotelPOS.Client.Tests.StatusPresentationTests.TableTones_FollowTheMap(status: Preparing, tone: Warning) [< 1 ms]
+  Passed HotelPOS.Client.Tests.OrderComposerTests.GroupRuleText_MatchesTheDesktopWording(min: 0, max: 3, expected: "Optional · up to 3") [2 ms]
+  Passed HotelPOS.Client.Tests.StatusPresentationTests.Delayed_IsDanger [1 ms]
+  Passed HotelPOS.Client.Tests.OrderComposerTests.GroupRuleText_MatchesTheDesktopWording(min: 1, max: 1, expected: "Choose 1") [< 1 ms]
+  Passed HotelPOS.Client.Tests.OrderComposerTests.GroupRuleText_MatchesTheDesktopWording(min: 0, max: 1, expected: "Optional") [< 1 ms]
+  Passed HotelPOS.Client.Tests.OrderComposerTests.GroupRuleText_MatchesTheDesktopWording(min: 1, max: 2, expected: "Choose 1 to 2") [< 1 ms]
+  Passed HotelPOS.Client.Tests.KitchenRulesTests.ElapsedText_AndAddedItemsTag [2 ms]
+  Passed HotelPOS.Client.Tests.ServerAddressTests.Rejects_PlainHttp_ToAnAddressOutsideTheLocalNetwork(input: "[2001:db8::1]:5000") [7 ms]
+  Passed HotelPOS.Client.Tests.ServerAddressTests.Rejects_PlainHttp_ToAnAddressOutsideTheLocalNetwork(input: "http://192.169.1.1:5000") [< 1 ms]
+  Passed HotelPOS.Client.Tests.ServerAddressTests.Rejects_PlainHttp_ToAnAddressOutsideTheLocalNetwork(input: "http://203.0.113.9:5000") [< 1 ms]
+  Passed HotelPOS.Client.Tests.ServerAddressTests.Rejects_PlainHttp_ToAnAddressOutsideTheLocalNetwork(input: "http://pos.example.com") [< 1 ms]
+  Passed HotelPOS.Client.Tests.ServerAddressTests.Rejects_PlainHttp_ToAnAddressOutsideTheLocalNetwork(input: "pos.example.com:5000") [< 1 ms]
+  Passed HotelPOS.Client.Tests.ServerAddressTests.Rejects_PlainHttp_ToAnAddressOutsideTheLocalNetwork(input: "http://8.8.8.8") [< 1 ms]
+  Passed HotelPOS.Client.Tests.ServerAddressTests.Accepts_LocalHttp_AndAnyHttps(input: "192.168.1.100:5000", expected: "http://192.168.1.100:5000/") [1 ms]
+  Passed HotelPOS.Client.Tests.ServerAddressTests.Accepts_LocalHttp_AndAnyHttps(input: "http://100.100.1.1:5000", expected: "http://100.100.1.1:5000/") [< 1 ms]
+  Passed HotelPOS.Client.Tests.ServerAddressTests.Accepts_LocalHttp_AndAnyHttps(input: "http://172.16.4.2:5000/", expected: "http://172.16.4.2:5000/") [< 1 ms]
+  Passed HotelPOS.Client.Tests.ServerAddressTests.Accepts_LocalHttp_AndAnyHttps(input: "http://[fd00::10]:5000", expected: "http://[fd00::10]:5000/") [< 1 ms]
+  Passed HotelPOS.Client.Tests.ServerAddressTests.Accepts_LocalHttp_AndAnyHttps(input: "http://169.254.10.10:5000", expected: "http://169.254.10.10:5000/") [< 1 ms]
+  Passed HotelPOS.Client.Tests.ServerAddressTests.Accepts_LocalHttp_AndAnyHttps(input: "http://pos.local:5000", expected: "http://pos.local:5000/") [< 1 ms]
+  Passed HotelPOS.Client.Tests.ServerAddressTests.Accepts_LocalHttp_AndAnyHttps(input: "http://hotelpos-server:5000", expected: "http://hotelpos-server:5000/") [< 1 ms]
+  Passed HotelPOS.Client.Tests.ServerAddressTests.Accepts_LocalHttp_AndAnyHttps(input: "https://hotelpos.example.com:5001", expected: "https://hotelpos.example.com:5001/") [< 1 ms]
+  Passed HotelPOS.Client.Tests.ServerAddressTests.Accepts_LocalHttp_AndAnyHttps(input: "http://10.0.0.5:5000", expected: "http://10.0.0.5:5000/") [< 1 ms]
+  Passed HotelPOS.Client.Tests.ServerAddressTests.Accepts_LocalHttp_AndAnyHttps(input: "http://localhost:5000", expected: "http://localhost:5000/") [< 1 ms]
+  Passed HotelPOS.Client.Tests.ServerAddressTests.Accepts_LocalHttp_AndAnyHttps(input: "http://172.31.255.1:5000", expected: "http://172.31.255.1:5000/") [< 1 ms]
+  Passed HotelPOS.Client.Tests.ServerAddressTests.Accepts_LocalHttp_AndAnyHttps(input: "https://203.0.113.9:5001/ignored/path?x=1", expected: null) [< 1 ms]
+  Passed HotelPOS.Client.Tests.ServerAddressTests.Rejects_EmptyOrNonHttpAddresses(input: "") [< 1 ms]
+  Passed HotelPOS.Client.Tests.ServerAddressTests.Rejects_EmptyOrNonHttpAddresses(input: "ftp://192.168.1.2") [< 1 ms]
+  Passed HotelPOS.Client.Tests.ServerAddressTests.Rejects_EmptyOrNonHttpAddresses(input: "   ") [< 1 ms]
+  Passed HotelPOS.Client.Tests.KitchenRulesTests.CompletedAndCancelled_HaveNoColumnAndNoActions [11 ms]
+  Passed HotelPOS.Client.Tests.OrderComposerTests.AddIsRefused_UntilEveryGroupRuleIsMet [12 ms]
+  Passed HotelPOS.Client.Tests.KitchenRulesTests.Timing_FollowsTheWarnAndLateMinutes_FromSettings [9 ms]
+  Passed HotelPOS.Client.Tests.DraftAndDeviceTests.DeviceName_IsGeneratedOncePerType_AndFollowsTheTerminalNameRules [9 ms]
+  Passed HotelPOS.Client.Tests.DraftAndDeviceTests.PreferredType_DefaultsToWaiter_AndIsRemembered [11 ms]
+  Passed HotelPOS.Client.Tests.StatusPresentationTests.EveryMember_HasALabelAToneAndAnIcon(name: "OrderStatus.Draft", display: StatusDisplay { Label = Draft, Tone = Neutral, Icon = pencil, Fill = Soft }) [3 ms]
+  Passed HotelPOS.Client.Tests.StatusPresentationTests.EveryMember_HasALabelAToneAndAnIcon(name: "OrderStatus.Submitted", display: StatusDisplay { Label = Sent to kitchen, Tone = Info, Icon = send, Fill = Soft }) [< 1 ms]
+  Passed HotelPOS.Client.Tests.StatusPresentationTests.EveryMember_HasALabelAToneAndAnIcon(name: "OrderStatus.Accepted", display: StatusDisplay { Label = Accepted, Tone = Info, Icon = check, Fill = Soft }) [< 1 ms]
+  Passed HotelPOS.Client.Tests.StatusPresentationTests.EveryMember_HasALabelAToneAndAnIcon(name: "OrderStatus.Preparing", display: StatusDisplay { Label = Preparing, Tone = Warning, Icon = flame, Fill = Soft }) [< 1 ms]
+  Passed HotelPOS.Client.Tests.StatusPresentationTests.EveryMember_HasALabelAToneAndAnIcon(name: "OrderStatus.Ready", display: StatusDisplay { Label = Ready, Tone = Success, Icon = check, Fill = Solid }) [< 1 ms]
+  Passed HotelPOS.Client.Tests.StatusPresentationTests.EveryMember_HasALabelAToneAndAnIcon(name: "OrderStatus.Served", display: StatusDisplay { Label = Served, Tone = Info, Icon = utensils, Fill = Soft }) [< 1 ms]
+  Passed HotelPOS.Client.Tests.StatusPresentationTests.EveryMember_HasALabelAToneAndAnIcon(name: "OrderStatus.BillRequested", display: StatusDisplay { Label = Bill requested, Tone = Warning, Icon = receipt, Fill = Soft }) [< 1 ms]
+  Passed HotelPOS.Client.Tests.StatusPresentationTests.EveryMember_HasALabelAToneAndAnIcon(name: "OrderStatus.Billed", display: StatusDisplay { Label = Awaiting payment, Tone = Warning, Icon = clock, Fill = Soft }) [< 1 ms]
+  Passed HotelPOS.Client.Tests.StatusPresentationTests.EveryMember_HasALabelAToneAndAnIcon(name: "OrderStatus.Paid", display: StatusDisplay { Label = Paid, Tone = Success, Icon = check, Fill = Solid }) [< 1 ms]
+  Passed HotelPOS.Client.Tests.StatusPresentationTests.EveryMember_HasALabelAToneAndAnIcon(name: "OrderStatus.Completed", display: StatusDisplay { Label = Completed, Tone = Success, Icon = check, Fill = Solid }) [< 1 ms]
+  Passed HotelPOS.Client.Tests.StatusPresentationTests.EveryMember_HasALabelAToneAndAnIcon(name: "OrderStatus.Cancelled", display: StatusDisplay { Label = Cancelled, Tone = Danger, Icon = ban, Fill = Soft }) [< 1 ms]
+  Passed HotelPOS.Client.Tests.StatusPresentationTests.EveryMember_HasALabelAToneAndAnIcon(name: "KitchenOrderStatus.New", display: StatusDisplay { Label = New, Tone = Info, Icon = bell, Fill = Soft }) [< 1 ms]
+  Passed HotelPOS.Client.Tests.StatusPresentationTests.EveryMember_HasALabelAToneAndAnIcon(name: "KitchenOrderStatus.Accepted", display: StatusDisplay { Label = Preparing, Tone = Warning, Icon = flame, Fill = Soft }) [< 1 ms]
+  Passed HotelPOS.Client.Tests.StatusPresentationTests.EveryMember_HasALabelAToneAndAnIcon(name: "KitchenOrderStatus.Preparing", display: StatusDisplay { Label = Preparing, Tone = Warning, Icon = flame, Fill = Soft }) [< 1 ms]
+  Passed HotelPOS.Client.Tests.StatusPresentationTests.EveryMember_HasALabelAToneAndAnIcon(name: "KitchenOrderStatus.Ready", display: StatusDisplay { Label = Ready, Tone = Success, Icon = check, Fill = Solid }) [< 1 ms]
+  Passed HotelPOS.Client.Tests.StatusPresentationTests.EveryMember_HasALabelAToneAndAnIcon(name: "KitchenOrderStatus.Completed", display: StatusDisplay { Label = Picked, Tone = Success, Icon = utensils, Fill = Soft }) [< 1 ms]
+  Passed HotelPOS.Client.Tests.StatusPresentationTests.EveryMember_HasALabelAToneAndAnIcon(name: "KitchenOrderStatus.Cancelled", display: StatusDisplay { Label = Cancelled, Tone = Danger, Icon = ban, Fill = Soft }) [< 1 ms]
+  Passed HotelPOS.Client.Tests.StatusPresentationTests.EveryMember_HasALabelAToneAndAnIcon(name: "OrderItemStatus.Draft", display: StatusDisplay { Label = Not sent, Tone = Neutral, Icon = pencil, Fill = Soft }) [< 1 ms]
+  Passed HotelPOS.Client.Tests.StatusPresentationTests.EveryMember_HasALabelAToneAndAnIcon(name: "OrderItemStatus.Sent", display: StatusDisplay { Label = Sent to kitchen, Tone = Info, Icon = send, Fill = Soft }) [< 1 ms]
+  Passed HotelPOS.Client.Tests.StatusPresentationTests.EveryMember_HasALabelAToneAndAnIcon(name: "OrderItemStatus.Cancelled", display: StatusDisplay { Label = Cancelled, Tone = Danger, Icon = ban, Fill = Soft }) [< 1 ms]
+  Passed HotelPOS.Client.Tests.StatusPresentationTests.EveryMember_HasALabelAToneAndAnIcon(name: "TableStatus.Available", display: StatusDisplay { Label = Available, Tone = Success, Icon = circle, Fill = Soft }) [< 1 ms]
+  Passed HotelPOS.Client.Tests.StatusPresentationTests.EveryMember_HasALabelAToneAndAnIcon(name: "TableStatus.Occupied", display: StatusDisplay { Label = Occupied, Tone = Info, Icon = users, Fill = Soft }) [< 1 ms]
+  Passed HotelPOS.Client.Tests.StatusPresentationTests.EveryMember_HasALabelAToneAndAnIcon(name: "TableStatus.Ordering", display: StatusDisplay { Label = Ordering, Tone = Info, Icon = pencil, Fill = Soft }) [< 1 ms]
+  Passed HotelPOS.Client.Tests.StatusPresentationTests.EveryMember_HasALabelAToneAndAnIcon(name: "TableStatus.Preparing", display: StatusDisplay { Label = Preparing, Tone = Warning, Icon = flame, Fill = Soft }) [< 1 ms]
+  Passed HotelPOS.Client.Tests.StatusPresentationTests.EveryMember_HasALabelAToneAndAnIcon(name: "TableStatus.Ready", display: StatusDisplay { Label = Ready, Tone = Success, Icon = check, Fill = Solid }) [< 1 ms]
+  Passed HotelPOS.Client.Tests.StatusPresentationTests.EveryMember_HasALabelAToneAndAnIcon(name: "TableStatus.Billing", display: StatusDisplay { Label = Bill requested, Tone = Warning, Icon = receipt, Fill = Soft }) [< 1 ms]
+  Passed HotelPOS.Client.Tests.StatusPresentationTests.EveryMember_HasALabelAToneAndAnIcon(name: "TableStatus.OutOfService", display: StatusDisplay { Label = Out of service, Tone = Neutral, Icon = ban, Fill = Soft }) [< 1 ms]
+  Passed HotelPOS.Client.Tests.StatusPresentationTests.EveryMember_HasALabelAToneAndAnIcon(name: "TableStatus.Cleaning", display: StatusDisplay { Label = Cleaning, Tone = Neutral, Icon = sparkles, Fill = Soft }) [< 1 ms]
+  Passed HotelPOS.Client.Tests.StatusPresentationTests.EveryMember_HasALabelAToneAndAnIcon(name: "BillStatus.Open", display: StatusDisplay { Label = Open, Tone = Info, Icon = receipt, Fill = Soft }) [< 1 ms]
+  Passed HotelPOS.Client.Tests.StatusPresentationTests.EveryMember_HasALabelAToneAndAnIcon(name: "BillStatus.Finalized", display: StatusDisplay { Label = Awaiting payment, Tone = Warning, Icon = clock, Fill = Soft }) [< 1 ms]
+  Passed HotelPOS.Client.Tests.StatusPresentationTests.EveryMember_HasALabelAToneAndAnIcon(name: "BillStatus.Settled", display: StatusDisplay { Label = Paid, Tone = Success, Icon = check, Fill = Soft }) [< 1 ms]
+  Passed HotelPOS.Client.Tests.StatusPresentationTests.EveryMember_HasALabelAToneAndAnIcon(name: "BillStatus.Voided", display: StatusDisplay { Label = Voided, Tone = Danger, Icon = ban, Fill = Soft }) [< 1 ms]
+  Passed HotelPOS.Client.Tests.StatusPresentationTests.EveryMember_HasALabelAToneAndAnIcon(name: "PaymentStatus.Pending", display: StatusDisplay { Label = Unpaid, Tone = Warning, Icon = clock, Fill = Soft }) [< 1 ms]
+  Passed HotelPOS.Client.Tests.StatusPresentationTests.EveryMember_HasALabelAToneAndAnIcon(name: "PaymentStatus.PartiallyPaid", display: StatusDisplay { Label = Partially paid, Tone = Warning, Icon = pie, Fill = Soft }) [< 1 ms]
+  Passed HotelPOS.Client.Tests.StatusPresentationTests.EveryMember_HasALabelAToneAndAnIcon(name: "PaymentStatus.Paid", display: StatusDisplay { Label = Paid, Tone = Success, Icon = check, Fill = Soft }) [< 1 ms]
+  Passed HotelPOS.Client.Tests.StatusPresentationTests.EveryMember_HasALabelAToneAndAnIcon(name: "PaymentStatus.Refunded", display: StatusDisplay { Label = Refunded, Tone = Info, Icon = undo, Fill = Soft }) [< 1 ms]
+  Passed HotelPOS.Client.Tests.StatusPresentationTests.EveryMember_HasALabelAToneAndAnIcon(name: "PaymentStatus.Cancelled", display: StatusDisplay { Label = Cancelled, Tone = Danger, Icon = ban, Fill = Soft }) [< 1 ms]
+  Passed HotelPOS.Client.Tests.StatusPresentationTests.EveryMember_HasALabelAToneAndAnIcon(name: "PaymentRecordStatus.Completed", display: StatusDisplay { Label = Received, Tone = Success, Icon = check, Fill = Soft }) [< 1 ms]
+  Passed HotelPOS.Client.Tests.StatusPresentationTests.EveryMember_HasALabelAToneAndAnIcon(name: "PaymentRecordStatus.Refunded", display: StatusDisplay { Label = Refunded, Tone = Info, Icon = undo, Fill = Soft }) [< 1 ms]
+  Passed HotelPOS.Client.Tests.StatusPresentationTests.EveryMember_HasALabelAToneAndAnIcon(name: "PaymentRecordStatus.Voided", display: StatusDisplay { Label = Voided, Tone = Danger, Icon = ban, Fill = Soft }) [< 1 ms]
+  Passed HotelPOS.Client.Tests.StatusPresentationTests.EveryMember_HasALabelAToneAndAnIcon(name: "CashShiftStatus.Open", display: StatusDisplay { Label = Open, Tone = Success, Icon = circle, Fill = Soft }) [< 1 ms]
+  Passed HotelPOS.Client.Tests.StatusPresentationTests.EveryMember_HasALabelAToneAndAnIcon(name: "CashShiftStatus.HandedOver", display: StatusDisplay { Label = Handed over, Tone = Info, Icon = swap, Fill = Soft }) [< 1 ms]
+  Passed HotelPOS.Client.Tests.StatusPresentationTests.EveryMember_HasALabelAToneAndAnIcon(name: "CashShiftStatus.Closed", display: StatusDisplay { Label = Closed, Tone = Neutral, Icon = lock, Fill = Soft }) [< 1 ms]
+  Passed HotelPOS.Client.Tests.StatusPresentationTests.EveryMember_HasALabelAToneAndAnIcon(name: "CashShiftStatus.ForceClosed", display: StatusDisplay { Label = Force-closed, Tone = Warning, Icon = alert, Fill = Soft }) [< 1 ms]
+  Passed HotelPOS.Client.Tests.StatusPresentationTests.EveryMember_HasALabelAToneAndAnIcon(name: "BusinessDayStatus.Closed", display: StatusDisplay { Label = Closed, Tone = Neutral, Icon = lock, Fill = Soft }) [< 1 ms]
+  Passed HotelPOS.Client.Tests.StatusPresentationTests.EveryMember_HasALabelAToneAndAnIcon(name: "BusinessDayStatus.Reopened", display: StatusDisplay { Label = Reopened, Tone = Warning, Icon = undo, Fill = Soft }) [< 1 ms]
+  Passed HotelPOS.Client.Tests.StatusPresentationTests.EveryMember_HasALabelAToneAndAnIcon(name: "BackupStatus.Running", display: StatusDisplay { Label = Running, Tone = Info, Icon = refresh, Fill = Soft }) [< 1 ms]
+  Passed HotelPOS.Client.Tests.StatusPresentationTests.EveryMember_HasALabelAToneAndAnIcon(name: "BackupStatus.Succeeded", display: StatusDisplay { Label = Succeeded, Tone = Success, Icon = check, Fill = Soft }) [< 1 ms]
+  Passed HotelPOS.Client.Tests.StatusPresentationTests.EveryMember_HasALabelAToneAndAnIcon(name: "BackupStatus.Failed", display: StatusDisplay { Label = Failed, Tone = Danger, Icon = alert, Fill = Soft }) [< 1 ms]
+  Passed HotelPOS.Client.Tests.StatusPresentationTests.EveryMember_HasALabelAToneAndAnIcon(name: "OrderType.DineIn", display: StatusDisplay { Label = Dine-in, Tone = Info, Icon = utensils, Fill = Soft }) [< 1 ms]
+  Passed HotelPOS.Client.Tests.StatusPresentationTests.EveryMember_HasALabelAToneAndAnIcon(name: "OrderType.Takeaway", display: StatusDisplay { Label = Takeaway, Tone = Warning, Icon = shopping-bag, Fill = Soft }) [< 1 ms]
+  Passed HotelPOS.Client.Tests.StatusPresentationTests.EveryMember_HasALabelAToneAndAnIcon(name: "OrderType.Delivery", display: StatusDisplay { Label = Delivery, Tone = Success, Icon = truck, Fill = Soft }) [< 1 ms]
+  Passed HotelPOS.Client.Tests.PortionComposerTests.ToInputs_SendsThePortionId [104 ms]
+  Passed HotelPOS.Client.Tests.PortionComposerTests.PickingAPortionAgain_ClearsTheFlag_AndKeepsTheOtherChoices [4 ms]
+  Passed HotelPOS.Client.Tests.PortionComposerTests.TheSameItemInTwoPortions_IsTwoLines_AndTheSamePortionMerges [16 ms]
+  Passed HotelPOS.Client.Tests.PortionComposerTests.AddingWithoutAPortion_UsesTheDefaultPortion [1 ms]
+  Passed HotelPOS.Client.Tests.PortionComposerTests.AParcelOfAPortion_AddsPackingOnTop_AndKeepsThePortion [< 1 ms]
+  Passed HotelPOS.Client.Tests.PortionComposerTests.ResolvePortions_MapsByIdThenByName_AndFlagsALineThatCannotBeMapped [9 ms]
+  Passed HotelPOS.Client.Tests.PortionComposerTests.AnItemFromAnOlderServer_WithNoPortions_StillAdds [8 ms]
+  Passed HotelPOS.Client.Tests.PortionComposerTests.AddingAPortion_PricesTheLineAtThatPortion_AndNamesIt [1 ms]
+  Passed HotelPOS.Client.Tests.PortionComposerTests.LoadOrder_RestoresTheFrozenPortionAndPrice_NeverTheCurrentOne [4 ms]
+  Passed HotelPOS.Client.Tests.PortionComposerTests.AnOldDraftLine_WithoutPortionFields_Loads_AndNeedsAChoiceOnAMultiPortionItem [< 1 ms]
+  Passed HotelPOS.Client.Tests.PortionComposerTests.AnItemWithOnePortion_SendsItsPortionId_ButShowsNoPortionName [< 1 ms]
+  Passed HotelPOS.Client.Tests.StatusPresentationTests.UnknownMember_Throws [120 ms]
+  Passed HotelPOS.Client.Tests.OrderComposerTests.Draft_RoundTrips_TheWholeCart [170 ms]
+  Passed HotelPOS.Client.Tests.OrderComposerTests.LineTotal_IncludesOptionPrices_AndDecreaseRemovesAtZero [1 ms]
+  Passed HotelPOS.Client.Tests.OrderComposerTests.OrderNotes_AreTrimmedLikeLineNotes_AndClearedWithTheCart [1 ms]
+  Passed HotelPOS.Client.Tests.OrderComposerTests.GuestsAndNotes_AreClampedLikeTheDesktop [< 1 ms]
+  Passed HotelPOS.Client.Tests.WebTokenContractTests.RazorFiles_UseTokensNotHexLiterals [167 ms]
+  Passed HotelPOS.Client.Tests.WebTokenContractTests.Tokens_DeclareTheTypographyAndTouchScale [17 ms]
+  Passed HotelPOS.Client.Tests.WebTokenContractTests.LightVariables_EqualTheDesktopLightKeys [25 ms]
+  Passed HotelPOS.Client.Tests.WebTokenContractTests.DarkMediaBlock_EqualsTheDataThemeBlock [13 ms]
+  Passed HotelPOS.Client.Tests.WebTokenContractTests.DarkVariables_EqualTheDesktopDarkKeys [18 ms]
+  Passed HotelPOS.Client.Tests.WebUiFixTests.StatusLabels_AreOneSetOfWords(status: BillRequested, text: "Bill requested", chip: "warning") [86 ms]
+  Passed HotelPOS.Client.Tests.NotificationTests.Router_MapsATargetToTheExistingPage(type: Table, id: "5", url: "tables/5") [696 ms]
+  Passed HotelPOS.Client.Tests.WebUiFixTests.StatusLabels_AreOneSetOfWords(status: Cancelled, text: "Cancelled", chip: "danger") [< 1 ms]
+  Passed HotelPOS.Client.Tests.NotificationTests.Router_MapsATargetToTheExistingPage(type: Ticket, id: "1", url: "kitchen") [< 1 ms]
+  Passed HotelPOS.Client.Tests.NotificationTests.Router_MapsATargetToTheExistingPage(type: Device, id: "x", url: null) [< 1 ms]
+  Passed HotelPOS.Client.Tests.WebUiFixTests.StatusLabels_AreOneSetOfWords(status: Ready, text: "Ready", chip: "success") [< 1 ms]
+  Passed HotelPOS.Client.Tests.NotificationTests.Router_MapsATargetToTheExistingPage(type: Order, id: "1", url: "my-orders") [< 1 ms]
+  Passed HotelPOS.Client.Tests.WebUiFixTests.StatusLabels_AreOneSetOfWords(status: Submitted, text: "Sent to kitchen", chip: "info") [< 1 ms]
+  Passed HotelPOS.Client.Tests.NotificationTests.Router_MapsATargetToTheExistingPage(type: Bill, id: "1", url: null) [< 1 ms]
+  Passed HotelPOS.Client.Tests.ConflictHandlingTests.Conflict_IsNotRetried_AndTheKeyStaysUsableForTheNextSend [1 s]
+  Passed HotelPOS.Client.Tests.ConflictHandlingTests.OtherRefusals_AreNotConflicts [4 ms]
+  Passed HotelPOS.Client.Tests.ConflictHandlingTests.Occupy_On409ConcurrencyConflict_ReturnsATypedConflict [3 ms]
+  Passed HotelPOS.Client.Tests.DraftIdentityTests.LegacyDraft_IsMigratedAsNeedsReview [461 ms]
+  Passed HotelPOS.Client.Tests.DraftIdentityTests.AnAppendDraft_AndANewOrderDraftOnTheSameTable_AreDifferentDrafts [3 ms]
+  Passed HotelPOS.Client.Tests.DraftIdentityTests.LegacyDraftWithAnUnconfirmedSend_KeepsItsKeyAndItsRequest [5 ms]
+  Passed HotelPOS.Client.Tests.DraftIdentityTests.UserIdsThatShareADigitPrefix_NeverSeeEachOthersDrafts [2 ms]
+  Passed HotelPOS.Client.Tests.SessionTransportTests.SignOut_WhenServerTimesOut_StillClearsTheStore [16 ms]
+  Passed HotelPOS.Client.Tests.DraftIdentityTests.TheStorageId_NamesUserKindTargetAndLocalId_AndIsSafeAsAFileName [2 ms]
+  Passed HotelPOS.Client.Tests.DraftAndDeviceTests.Draft_RoundTrips_PerTable_AndKeepsThePendingKey [591 ms]
+  Passed HotelPOS.Client.Tests.DraftAndDeviceTests.CorruptDraft_IsDropped_NotThrown [3 ms]
+  Passed HotelPOS.Client.Tests.DraftIdentityTests.OtherUsersDrafts_AreNotListed [6 ms]
+  Passed HotelPOS.Client.Tests.DraftAndDeviceTests.GuardedSaveAndRemove_NeverTouchASlotHoldingAnotherScreensPendingKey [8 ms]
+  Passed HotelPOS.Client.Tests.DraftIdentityTests.APendingSend_ShowsAsWaitingForConfirmation_AFailedOneShowsItsMessage_AnyOtherIsUnsent [6 ms]
+  Passed HotelPOS.Client.Tests.DraftIdentityTests.TwoTakeawayBuilders_KeepSeparateDrafts [2 ms]
+  Passed HotelPOS.Client.Tests.DraftIdentityTests.LegacyAppendDraft_BecomesAnAppendDraftOfThatOrder [2 ms]
+  Passed HotelPOS.Client.Tests.DraftIdentityTests.AppendDraftsForTwoOrders_DoNotOverwriteEachOther [2 ms]
+  Passed HotelPOS.Client.Tests.NotificationTests.Center_PersistsReadAndAcknowledgedState_AcrossReload [368 ms]
+  Passed HotelPOS.Client.Tests.DraftIdentityTests.ACorruptLegacyDraft_IsDroppedNotMigrated [2 ms]
+  Passed HotelPOS.Client.Tests.DraftIdentityTests.TwoBillLettersSameTable_KeepSeparateDrafts [2 ms]
+HotelPOS realtime: handler for OrderReady failed: boom
+  Passed HotelPOS.Client.Tests.NotificationTests.SharedMapper_FiltersByRole_ForTheBrowserToo [5 ms]
+  Passed HotelPOS.Client.Tests.WebUiFixTests.Dispatch_IsolatesAFailingSubscriber [388 ms]
+  Passed HotelPOS.Client.Tests.WebUiFixTests.Initials_IgnoreBracketedLabels(name: "Arun (Waiter)", expected: "A") [1 ms]
+  Passed HotelPOS.Client.Tests.WebUiFixTests.Initials_IgnoreBracketedLabels(name: "  ravi   kumar (Kitchen) ", expected: "RK") [< 1 ms]
+  Passed HotelPOS.Client.Tests.WebUiFixTests.Initials_IgnoreBracketedLabels(name: "Asha Rao", expected: "AR") [< 1 ms]
+  Passed HotelPOS.Client.Tests.WebUiFixTests.Initials_IgnoreBracketedLabels(name: "", expected: "?") [< 1 ms]
+  Passed HotelPOS.Client.Tests.WebUiFixTests.Initials_IgnoreBracketedLabels(name: "(Kitchen)", expected: "?") [< 1 ms]
+  Passed HotelPOS.Client.Tests.WebUiFixTests.ShellMode_FollowsRolesAndPermissions(role: "Waiter", permissions: "tables.view,orders.create", expected: Waiter) [3 ms]
+  Passed HotelPOS.Client.Tests.WebUiFixTests.ShellMode_FollowsRolesAndPermissions(role: "Cashier", permissions: "billing.operate", expected: None) [< 1 ms]
+  Passed HotelPOS.Client.Tests.WebUiFixTests.ShellMode_FollowsRolesAndPermissions(role: "Manager", permissions: "tables.view,kitchen.operate", expected: Waiter) [< 1 ms]
+  Passed HotelPOS.Client.Tests.WebUiFixTests.ShellMode_FollowsRolesAndPermissions(role: "Kitchen", permissions: "kitchen.operate,tables.view", expected: Kitchen) [< 1 ms]
+  Passed HotelPOS.Client.Tests.WebUiFixTests.ShellMode_FollowsRolesAndPermissions(role: "Kitchen", permissions: "kitchen.operate", expected: Kitchen) [< 1 ms]
+  Passed HotelPOS.Client.Tests.SessionTransportTests.SignIn_StoresTheRefreshToken_AndRefresh_RotatesIt [48 ms]
+  Passed HotelPOS.Client.Tests.SessionTransportTests.SignOut_RevokesOnTheServer_AndClearsTheStore [5 ms]
+  Passed HotelPOS.Client.Tests.SessionTransportTests.Refresh_WithoutAStoredToken_FailsLocally_WithoutCallingTheServer [1 ms]
+  Passed HotelPOS.Client.Tests.SessionTransportTests.Refresh_Rejected_ClearsTheStore_ButOutage_KeepsIt [5 ms]
+[xUnit.net 00:00:06.65]     HotelPOS.Client.Tests.PrintKotButtonTests.Click_ReservesThenFetchesAndOpensThePdf_ThenCompletesTheLog [FAIL]
+[xUnit.net 00:00:06.65]       Bunit.ElementNotFoundException : No elements were found that matches the selector '[data-testid=print-kot]'
+[xUnit.net 00:00:06.65]       Stack Trace:
+[xUnit.net 00:00:06.65]         /_/src/bunit.web/Extensions/RenderedFragmentExtensions.cs(27,0): at Bunit.RenderedFragmentExtensions.Find(IRenderedFragment renderedFragment, String cssSelector)
+[xUnit.net 00:00:06.65]         C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\PrintKotButtonTests.cs(107,0): at HotelPOS.Client.Tests.PrintKotButtonTests.Click_ReservesThenFetchesAndOpensThePdf_ThenCompletesTheLog()
+[xUnit.net 00:00:06.65]         --- End of stack trace from previous location ---
+[xUnit.net 00:00:06.65]     HotelPOS.Client.Tests.WaiterHomePageTests.Home_CountsOnlyMyTables_Ready_AndBillRequests [FAIL]
+[xUnit.net 00:00:06.66]       System.InvalidOperationException : Cannot provide a value for property 'Toasts' on type 'HotelPOS.Client.Pages.Waiter.HomePage'. There is no registered service of type 'HotelPOS.Client.Services.ToastService'.
+[xUnit.net 00:00:06.66]       Stack Trace:
+[xUnit.net 00:00:06.66]            at Microsoft.AspNetCore.Components.ComponentFactory.<>c__DisplayClass11_0.<CreatePropertyInjector>g__Initialize|1(IServiceProvider serviceProvider, IComponent component)
+[xUnit.net 00:00:06.66]            at Microsoft.AspNetCore.Components.ComponentFactory.InstantiateComponent(IServiceProvider serviceProvider, Type componentType, IComponentRenderMode callerSpecifiedRenderMode, Nullable`1 parentComponentId)
+[xUnit.net 00:00:06.66]            at Microsoft.AspNetCore.Components.RenderTree.Renderer.InstantiateChildComponentOnFrame(RenderTreeFrame[] frames, Int32 frameIndex, Int32 parentComponentId)
+[xUnit.net 00:00:06.66]            at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.InitializeNewComponentFrame(DiffContext& diffContext, Int32 frameIndex)
+[xUnit.net 00:00:06.66]            at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.InitializeNewSubtree(DiffContext& diffContext, Int32 frameIndex)
+[xUnit.net 00:00:06.66]            at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.InsertNewFrame(DiffContext& diffContext, Int32 newFrameIndex)
+[xUnit.net 00:00:06.66]            at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.AppendDiffEntriesForRange(DiffContext& diffContext, Int32 oldStartIndex, Int32 oldEndIndexExcl, Int32 newStartIndex, Int32 newEndIndexExcl)
+[xUnit.net 00:00:06.66]            at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.ComputeDiff(Renderer renderer, RenderBatchBuilder batchBuilder, Int32 componentId, ArrayRange`1 oldTree, ArrayRange`1 newTree)
+[xUnit.net 00:00:06.66]            at Microsoft.AspNetCore.Components.Rendering.ComponentState.RenderIntoBatch(RenderBatchBuilder batchBuilder, RenderFragment renderFragment, Exception& renderFragmentException)
+[xUnit.net 00:00:06.66]            at Microsoft.AspNetCore.Components.RenderTree.Renderer.RenderInExistingBatch(RenderQueueEntry renderQueueEntry)
+[xUnit.net 00:00:06.66]            at Microsoft.AspNetCore.Components.RenderTree.Renderer.ProcessRenderQueue()
+[xUnit.net 00:00:06.66]         --- End of stack trace from previous location ---
+[xUnit.net 00:00:06.66]         /_/src/bunit.core/Rendering/TestRenderer.cs(708,0): at Bunit.Rendering.TestRenderer.AssertNoUnhandledExceptions()
+[xUnit.net 00:00:06.66]         /_/src/bunit.core/Rendering/TestRenderer.cs(553,0): at Bunit.Rendering.TestRenderer.Render[TResult](RenderFragment renderFragment, Func`2 activator)
+[xUnit.net 00:00:06.66]         /_/src/bunit.core/Rendering/TestRenderer.cs(116,0): at Bunit.Rendering.TestRenderer.RenderFragment(RenderFragment renderFragment)
+[xUnit.net 00:00:06.66]         /_/src/bunit.core/Extensions/TestContextBaseRenderExtensions.cs(43,0): at Bunit.Extensions.TestContextBaseRenderExtensions.RenderInsideRenderTree(TestContextBase testContext, RenderFragment renderFragment)
+[xUnit.net 00:00:06.66]         /_/src/bunit.core/Extensions/TestContextBaseRenderExtensions.cs(23,0): at Bunit.Extensions.TestContextBaseRenderExtensions.RenderInsideRenderTree[TComponent](TestContextBase testContext, RenderFragment renderFragment)
+[xUnit.net 00:00:06.66]         /_/src/bunit.web/TestContext.cs(68,0): at Bunit.TestContext.Render[TComponent](RenderFragment renderFragment)
+[xUnit.net 00:00:06.66]         /_/src/bunit.web/TestContext.cs(54,0): at Bunit.TestContext.RenderComponent[TComponent](Action`1 parameterBuilder)
+[xUnit.net 00:00:06.66]         C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\WaiterHomePageTests.cs(71,0): at HotelPOS.Client.Tests.WaiterHomePageTests.RenderHomeAsync(OrdersHandler handler)
+[xUnit.net 00:00:06.66]         C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\WaiterHomePageTests.cs(85,0): at HotelPOS.Client.Tests.WaiterHomePageTests.Home_CountsOnlyMyTables_Ready_AndBillRequests()
+[xUnit.net 00:00:06.66]         --- End of stack trace from previous location ---
+[xUnit.net 00:00:06.66]     HotelPOS.Client.Tests.WaiterHomePageTests.Home_WithNothingOpen_ShowsEmptyHints [FAIL]
+[xUnit.net 00:00:06.66]       System.InvalidOperationException : Cannot provide a value for property 'Toasts' on type 'HotelPOS.Client.Pages.Waiter.HomePage'. There is no registered service of type 'HotelPOS.Client.Services.ToastService'.
+[xUnit.net 00:00:06.66]       Stack Trace:
+[xUnit.net 00:00:06.66]            at Microsoft.AspNetCore.Components.ComponentFactory.<>c__DisplayClass11_0.<CreatePropertyInjector>g__Initialize|1(IServiceProvider serviceProvider, IComponent component)
+[xUnit.net 00:00:06.66]            at Microsoft.AspNetCore.Components.ComponentFactory.InstantiateComponent(IServiceProvider serviceProvider, Type componentType, IComponentRenderMode callerSpecifiedRenderMode, Nullable`1 parentComponentId)
+[xUnit.net 00:00:06.66]            at Microsoft.AspNetCore.Components.RenderTree.Renderer.InstantiateChildComponentOnFrame(RenderTreeFrame[] frames, Int32 frameIndex, Int32 parentComponentId)
+[xUnit.net 00:00:06.66]            at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.InitializeNewComponentFrame(DiffContext& diffContext, Int32 frameIndex)
+[xUnit.net 00:00:06.66]            at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.InitializeNewSubtree(DiffContext& diffContext, Int32 frameIndex)
+[xUnit.net 00:00:06.66]            at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.InsertNewFrame(DiffContext& diffContext, Int32 newFrameIndex)
+[xUnit.net 00:00:06.66]            at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.AppendDiffEntriesForRange(DiffContext& diffContext, Int32 oldStartIndex, Int32 oldEndIndexExcl, Int32 newStartIndex, Int32 newEndIndexExcl)
+[xUnit.net 00:00:06.66]            at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.ComputeDiff(Renderer renderer, RenderBatchBuilder batchBuilder, Int32 componentId, ArrayRange`1 oldTree, ArrayRange`1 newTree)
+[xUnit.net 00:00:06.66]            at Microsoft.AspNetCore.Components.Rendering.ComponentState.RenderIntoBatch(RenderBatchBuilder batchBuilder, RenderFragment renderFragment, Exception& renderFragmentException)
+[xUnit.net 00:00:06.66]            at Microsoft.AspNetCore.Components.RenderTree.Renderer.RenderInExistingBatch(RenderQueueEntry renderQueueEntry)
+[xUnit.net 00:00:06.66]            at Microsoft.AspNetCore.Components.RenderTree.Renderer.ProcessRenderQueue()
+[xUnit.net 00:00:06.66]         --- End of stack trace from previous location ---
+[xUnit.net 00:00:06.66]         /_/src/bunit.core/Rendering/TestRenderer.cs(708,0): at Bunit.Rendering.TestRenderer.AssertNoUnhandledExceptions()
+[xUnit.net 00:00:06.66]         /_/src/bunit.core/Rendering/TestRenderer.cs(553,0): at Bunit.Rendering.TestRenderer.Render[TResult](RenderFragment renderFragment, Func`2 activator)
+[xUnit.net 00:00:06.66]         /_/src/bunit.core/Rendering/TestRenderer.cs(116,0): at Bunit.Rendering.TestRenderer.RenderFragment(RenderFragment renderFragment)
+[xUnit.net 00:00:06.66]         /_/src/bunit.core/Extensions/TestContextBaseRenderExtensions.cs(43,0): at Bunit.Extensions.TestContextBaseRenderExtensions.RenderInsideRenderTree(TestContextBase testContext, RenderFragment renderFragment)
+[xUnit.net 00:00:06.66]         /_/src/bunit.core/Extensions/TestContextBaseRenderExtensions.cs(23,0): at Bunit.Extensions.TestContextBaseRenderExtensions.RenderInsideRenderTree[TComponent](TestContextBase testContext, RenderFragment renderFragment)
+[xUnit.net 00:00:06.66]         /_/src/bunit.web/TestContext.cs(68,0): at Bunit.TestContext.Render[TComponent](RenderFragment renderFragment)
+[xUnit.net 00:00:06.66]         /_/src/bunit.web/TestContext.cs(54,0): at Bunit.TestContext.RenderComponent[TComponent](Action`1 parameterBuilder)
+[xUnit.net 00:00:06.66]         C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\WaiterHomePageTests.cs(71,0): at HotelPOS.Client.Tests.WaiterHomePageTests.RenderHomeAsync(OrdersHandler handler)
+[xUnit.net 00:00:06.66]         C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\WaiterHomePageTests.cs(102,0): at HotelPOS.Client.Tests.WaiterHomePageTests.Home_WithNothingOpen_ShowsEmptyHints()
+[xUnit.net 00:00:06.66]         --- End of stack trace from previous location ---
+[xUnit.net 00:00:06.66]     HotelPOS.Client.Tests.PrintKotButtonTests.ShowsForTheRolesThatMayPrintAKot(role: "Waiter") [FAIL]
+[xUnit.net 00:00:06.66]       Bunit.ElementNotFoundException : No elements were found that matches the selector '[data-testid=print-kot]'
+[xUnit.net 00:00:06.66]       Stack Trace:
+[xUnit.net 00:00:06.66]         /_/src/bunit.web/Extensions/RenderedFragmentExtensions.cs(27,0): at Bunit.RenderedFragmentExtensions.Find(IRenderedFragment renderedFragment, String cssSelector)
+[xUnit.net 00:00:06.66]         C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\PrintKotButtonTests.cs(91,0): at HotelPOS.Client.Tests.PrintKotButtonTests.ShowsForTheRolesThatMayPrintAKot(String role)
+[xUnit.net 00:00:06.66]         --- End of stack trace from previous location ---
+[xUnit.net 00:00:06.66]     HotelPOS.Client.Tests.PrintKotButtonTests.ShowsForTheRolesThatMayPrintAKot(role: "Admin") [FAIL]
+[xUnit.net 00:00:06.66]       Bunit.ElementNotFoundException : No elements were found that matches the selector '[data-testid=print-kot]'
+[xUnit.net 00:00:06.66]       Stack Trace:
+[xUnit.net 00:00:06.66]         /_/src/bunit.web/Extensions/RenderedFragmentExtensions.cs(27,0): at Bunit.RenderedFragmentExtensions.Find(IRenderedFragment renderedFragment, String cssSelector)
+[xUnit.net 00:00:06.66]         C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\PrintKotButtonTests.cs(91,0): at HotelPOS.Client.Tests.PrintKotButtonTests.ShowsForTheRolesThatMayPrintAKot(String role)
+[xUnit.net 00:00:06.66]         --- End of stack trace from previous location ---
+[xUnit.net 00:00:06.66]     HotelPOS.Client.Tests.PrintKotButtonTests.ShowsForTheRolesThatMayPrintAKot(role: "Manager") [FAIL]
+[xUnit.net 00:00:06.66]       Bunit.ElementNotFoundException : No elements were found that matches the selector '[data-testid=print-kot]'
+[xUnit.net 00:00:06.66]       Stack Trace:
+[xUnit.net 00:00:06.66]         /_/src/bunit.web/Extensions/RenderedFragmentExtensions.cs(27,0): at Bunit.RenderedFragmentExtensions.Find(IRenderedFragment renderedFragment, String cssSelector)
+[xUnit.net 00:00:06.66]         C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\PrintKotButtonTests.cs(91,0): at HotelPOS.Client.Tests.PrintKotButtonTests.ShowsForTheRolesThatMayPrintAKot(String role)
+[xUnit.net 00:00:06.66]         --- End of stack trace from previous location ---
+[xUnit.net 00:00:06.66]     HotelPOS.Client.Tests.PrintKotButtonTests.ShowsForTheRolesThatMayPrintAKot(role: "Kitchen") [FAIL]
+[xUnit.net 00:00:06.67]       Bunit.ElementNotFoundException : No elements were found that matches the selector '[data-testid=print-kot]'
+[xUnit.net 00:00:06.67]       Stack Trace:
+[xUnit.net 00:00:06.67]         /_/src/bunit.web/Extensions/RenderedFragmentExtensions.cs(27,0): at Bunit.RenderedFragmentExtensions.Find(IRenderedFragment renderedFragment, String cssSelector)
+[xUnit.net 00:00:06.67]         C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\PrintKotButtonTests.cs(91,0): at HotelPOS.Client.Tests.PrintKotButtonTests.ShowsForTheRolesThatMayPrintAKot(String role)
+[xUnit.net 00:00:06.67]         --- End of stack trace from previous location ---
+[xUnit.net 00:00:06.67]     HotelPOS.Client.Tests.PrintKotButtonTests.ABlockedWindow_ShowsAToast_AndReportsTheCopyAsFailed [FAIL]
+[xUnit.net 00:00:06.67]       Bunit.ElementNotFoundException : No elements were found that matches the selector '[data-testid=print-kot]'
+[xUnit.net 00:00:06.67]       Stack Trace:
+[xUnit.net 00:00:06.67]         /_/src/bunit.web/Extensions/RenderedFragmentExtensions.cs(27,0): at Bunit.RenderedFragmentExtensions.Find(IRenderedFragment renderedFragment, String cssSelector)
+[xUnit.net 00:00:06.67]         C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\PrintKotButtonTests.cs(132,0): at HotelPOS.Client.Tests.PrintKotButtonTests.ABlockedWindow_ShowsAToast_AndReportsTheCopyAsFailed()
+[xUnit.net 00:00:06.67]         --- End of stack trace from previous location ---
+  Failed HotelPOS.Client.Tests.PrintKotButtonTests.Click_ReservesThenFetchesAndOpensThePdf_ThenCompletesTheLog [2 s]
+  Error Message:
+   Bunit.ElementNotFoundException : No elements were found that matches the selector '[data-testid=print-kot]'
+  Stack Trace:
+     at Bunit.RenderedFragmentExtensions.Find(IRenderedFragment renderedFragment, String cssSelector) in /_/src/bunit.web/Extensions/RenderedFragmentExtensions.cs:line 27
+   at HotelPOS.Client.Tests.PrintKotButtonTests.Click_ReservesThenFetchesAndOpensThePdf_ThenCompletesTheLog() in C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\PrintKotButtonTests.cs:line 107
+--- End of stack trace from previous location ---
+  Failed HotelPOS.Client.Tests.WaiterHomePageTests.Home_CountsOnlyMyTables_Ready_AndBillRequests [1 s]
+  Error Message:
+   System.InvalidOperationException : Cannot provide a value for property 'Toasts' on type 'HotelPOS.Client.Pages.Waiter.HomePage'. There is no registered service of type 'HotelPOS.Client.Services.ToastService'.
+  Stack Trace:
+     at Microsoft.AspNetCore.Components.ComponentFactory.<>c__DisplayClass11_0.<CreatePropertyInjector>g__Initialize|1(IServiceProvider serviceProvider, IComponent component)
+   at Microsoft.AspNetCore.Components.ComponentFactory.InstantiateComponent(IServiceProvider serviceProvider, Type componentType, IComponentRenderMode callerSpecifiedRenderMode, Nullable`1 parentComponentId)
+   at Microsoft.AspNetCore.Components.RenderTree.Renderer.InstantiateChildComponentOnFrame(RenderTreeFrame[] frames, Int32 frameIndex, Int32 parentComponentId)
+   at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.InitializeNewComponentFrame(DiffContext& diffContext, Int32 frameIndex)
+   at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.InitializeNewSubtree(DiffContext& diffContext, Int32 frameIndex)
+   at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.InsertNewFrame(DiffContext& diffContext, Int32 newFrameIndex)
+   at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.AppendDiffEntriesForRange(DiffContext& diffContext, Int32 oldStartIndex, Int32 oldEndIndexExcl, Int32 newStartIndex, Int32 newEndIndexExcl)
+   at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.ComputeDiff(Renderer renderer, RenderBatchBuilder batchBuilder, Int32 componentId, ArrayRange`1 oldTree, ArrayRange`1 newTree)
+   at Microsoft.AspNetCore.Components.Rendering.ComponentState.RenderIntoBatch(RenderBatchBuilder batchBuilder, RenderFragment renderFragment, Exception& renderFragmentException)
+   at Microsoft.AspNetCore.Components.RenderTree.Renderer.RenderInExistingBatch(RenderQueueEntry renderQueueEntry)
+   at Microsoft.AspNetCore.Components.RenderTree.Renderer.ProcessRenderQueue()
+--- End of stack trace from previous location ---
+   at Bunit.Rendering.TestRenderer.AssertNoUnhandledExceptions() in /_/src/bunit.core/Rendering/TestRenderer.cs:line 708
+   at Bunit.Rendering.TestRenderer.Render[TResult](RenderFragment renderFragment, Func`2 activator) in /_/src/bunit.core/Rendering/TestRenderer.cs:line 553
+   at Bunit.Rendering.TestRenderer.RenderFragment(RenderFragment renderFragment) in /_/src/bunit.core/Rendering/TestRenderer.cs:line 116
+   at Bunit.Extensions.TestContextBaseRenderExtensions.RenderInsideRenderTree(TestContextBase testContext, RenderFragment renderFragment) in /_/src/bunit.core/Extensions/TestContextBaseRenderExtensions.cs:line 43
+   at Bunit.Extensions.TestContextBaseRenderExtensions.RenderInsideRenderTree[TComponent](TestContextBase testContext, RenderFragment renderFragment) in /_/src/bunit.core/Extensions/TestContextBaseRenderExtensions.cs:line 23
+   at Bunit.TestContext.Render[TComponent](RenderFragment renderFragment) in /_/src/bunit.web/TestContext.cs:line 68
+   at Bunit.TestContext.RenderComponent[TComponent](Action`1 parameterBuilder) in /_/src/bunit.web/TestContext.cs:line 54
+   at HotelPOS.Client.Tests.WaiterHomePageTests.RenderHomeAsync(OrdersHandler handler) in C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\WaiterHomePageTests.cs:line 71
+   at HotelPOS.Client.Tests.WaiterHomePageTests.Home_CountsOnlyMyTables_Ready_AndBillRequests() in C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\WaiterHomePageTests.cs:line 85
+--- End of stack trace from previous location ---
+  Failed HotelPOS.Client.Tests.WaiterHomePageTests.Home_WithNothingOpen_ShowsEmptyHints [6 ms]
+  Error Message:
+   System.InvalidOperationException : Cannot provide a value for property 'Toasts' on type 'HotelPOS.Client.Pages.Waiter.HomePage'. There is no registered service of type 'HotelPOS.Client.Services.ToastService'.
+  Stack Trace:
+     at Microsoft.AspNetCore.Components.ComponentFactory.<>c__DisplayClass11_0.<CreatePropertyInjector>g__Initialize|1(IServiceProvider serviceProvider, IComponent component)
+   at Microsoft.AspNetCore.Components.ComponentFactory.InstantiateComponent(IServiceProvider serviceProvider, Type componentType, IComponentRenderMode callerSpecifiedRenderMode, Nullable`1 parentComponentId)
+   at Microsoft.AspNetCore.Components.RenderTree.Renderer.InstantiateChildComponentOnFrame(RenderTreeFrame[] frames, Int32 frameIndex, Int32 parentComponentId)
+   at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.InitializeNewComponentFrame(DiffContext& diffContext, Int32 frameIndex)
+   at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.InitializeNewSubtree(DiffContext& diffContext, Int32 frameIndex)
+   at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.InsertNewFrame(DiffContext& diffContext, Int32 newFrameIndex)
+   at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.AppendDiffEntriesForRange(DiffContext& diffContext, Int32 oldStartIndex, Int32 oldEndIndexExcl, Int32 newStartIndex, Int32 newEndIndexExcl)
+   at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.ComputeDiff(Renderer renderer, RenderBatchBuilder batchBuilder, Int32 componentId, ArrayRange`1 oldTree, ArrayRange`1 newTree)
+   at Microsoft.AspNetCore.Components.Rendering.ComponentState.RenderIntoBatch(RenderBatchBuilder batchBuilder, RenderFragment renderFragment, Exception& renderFragmentException)
+   at Microsoft.AspNetCore.Components.RenderTree.Renderer.RenderInExistingBatch(RenderQueueEntry renderQueueEntry)
+   at Microsoft.AspNetCore.Components.RenderTree.Renderer.ProcessRenderQueue()
+--- End of stack trace from previous location ---
+   at Bunit.Rendering.TestRenderer.AssertNoUnhandledExceptions() in /_/src/bunit.core/Rendering/TestRenderer.cs:line 708
+   at Bunit.Rendering.TestRenderer.Render[TResult](RenderFragment renderFragment, Func`2 activator) in /_/src/bunit.core/Rendering/TestRenderer.cs:line 553
+   at Bunit.Rendering.TestRenderer.RenderFragment(RenderFragment renderFragment) in /_/src/bunit.core/Rendering/TestRenderer.cs:line 116
+   at Bunit.Extensions.TestContextBaseRenderExtensions.RenderInsideRenderTree(TestContextBase testContext, RenderFragment renderFragment) in /_/src/bunit.core/Extensions/TestContextBaseRenderExtensions.cs:line 43
+   at Bunit.Extensions.TestContextBaseRenderExtensions.RenderInsideRenderTree[TComponent](TestContextBase testContext, RenderFragment renderFragment) in /_/src/bunit.core/Extensions/TestContextBaseRenderExtensions.cs:line 23
+   at Bunit.TestContext.Render[TComponent](RenderFragment renderFragment) in /_/src/bunit.web/TestContext.cs:line 68
+   at Bunit.TestContext.RenderComponent[TComponent](Action`1 parameterBuilder) in /_/src/bunit.web/TestContext.cs:line 54
+   at HotelPOS.Client.Tests.WaiterHomePageTests.RenderHomeAsync(OrdersHandler handler) in C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\WaiterHomePageTests.cs:line 71
+   at HotelPOS.Client.Tests.WaiterHomePageTests.Home_WithNothingOpen_ShowsEmptyHints() in C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\WaiterHomePageTests.cs:line 102
+--- End of stack trace from previous location ---
+  Failed HotelPOS.Client.Tests.PrintKotButtonTests.ShowsForTheRolesThatMayPrintAKot(role: "Waiter") [7 ms]
+  Error Message:
+   Bunit.ElementNotFoundException : No elements were found that matches the selector '[data-testid=print-kot]'
+  Stack Trace:
+     at Bunit.RenderedFragmentExtensions.Find(IRenderedFragment renderedFragment, String cssSelector) in /_/src/bunit.web/Extensions/RenderedFragmentExtensions.cs:line 27
+   at HotelPOS.Client.Tests.PrintKotButtonTests.ShowsForTheRolesThatMayPrintAKot(String role) in C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\PrintKotButtonTests.cs:line 91
+--- End of stack trace from previous location ---
+  Failed HotelPOS.Client.Tests.PrintKotButtonTests.ShowsForTheRolesThatMayPrintAKot(role: "Admin") [6 ms]
+  Error Message:
+   Bunit.ElementNotFoundException : No elements were found that matches the selector '[data-testid=print-kot]'
+  Stack Trace:
+     at Bunit.RenderedFragmentExtensions.Find(IRenderedFragment renderedFragment, String cssSelector) in /_/src/bunit.web/Extensions/RenderedFragmentExtensions.cs:line 27
+   at HotelPOS.Client.Tests.PrintKotButtonTests.ShowsForTheRolesThatMayPrintAKot(String role) in C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\PrintKotButtonTests.cs:line 91
+--- End of stack trace from previous location ---
+  Failed HotelPOS.Client.Tests.PrintKotButtonTests.ShowsForTheRolesThatMayPrintAKot(role: "Manager") [3 ms]
+  Error Message:
+   Bunit.ElementNotFoundException : No elements were found that matches the selector '[data-testid=print-kot]'
+  Stack Trace:
+     at Bunit.RenderedFragmentExtensions.Find(IRenderedFragment renderedFragment, String cssSelector) in /_/src/bunit.web/Extensions/RenderedFragmentExtensions.cs:line 27
+   at HotelPOS.Client.Tests.PrintKotButtonTests.ShowsForTheRolesThatMayPrintAKot(String role) in C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\PrintKotButtonTests.cs:line 91
+--- End of stack trace from previous location ---
+  Failed HotelPOS.Client.Tests.PrintKotButtonTests.ShowsForTheRolesThatMayPrintAKot(role: "Kitchen") [3 ms]
+  Error Message:
+   Bunit.ElementNotFoundException : No elements were found that matches the selector '[data-testid=print-kot]'
+  Stack Trace:
+     at Bunit.RenderedFragmentExtensions.Find(IRenderedFragment renderedFragment, String cssSelector) in /_/src/bunit.web/Extensions/RenderedFragmentExtensions.cs:line 27
+   at HotelPOS.Client.Tests.PrintKotButtonTests.ShowsForTheRolesThatMayPrintAKot(String role) in C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\PrintKotButtonTests.cs:line 91
+--- End of stack trace from previous location ---
+  Failed HotelPOS.Client.Tests.PrintKotButtonTests.ABlockedWindow_ShowsAToast_AndReportsTheCopyAsFailed [5 ms]
+  Error Message:
+   Bunit.ElementNotFoundException : No elements were found that matches the selector '[data-testid=print-kot]'
+  Stack Trace:
+     at Bunit.RenderedFragmentExtensions.Find(IRenderedFragment renderedFragment, String cssSelector) in /_/src/bunit.web/Extensions/RenderedFragmentExtensions.cs:line 27
+   at HotelPOS.Client.Tests.PrintKotButtonTests.ABlockedWindow_ShowsAToast_AndReportsTheCopyAsFailed() in C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\PrintKotButtonTests.cs:line 132
+--- End of stack trace from previous location ---
+[xUnit.net 00:00:06.70]     HotelPOS.Client.Tests.PrintKotButtonTests.AFailedFetch_ShowsAToast_AndReportsTheCopyAsFailed [FAIL]
+[xUnit.net 00:00:06.70]       Bunit.ElementNotFoundException : No elements were found that matches the selector '[data-testid=print-kot]'
+[xUnit.net 00:00:06.70]       Stack Trace:
+[xUnit.net 00:00:06.70]         /_/src/bunit.web/Extensions/RenderedFragmentExtensions.cs(27,0): at Bunit.RenderedFragmentExtensions.Find(IRenderedFragment renderedFragment, String cssSelector)
+[xUnit.net 00:00:06.70]         C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\PrintKotButtonTests.cs(120,0): at HotelPOS.Client.Tests.PrintKotButtonTests.AFailedFetch_ShowsAToast_AndReportsTheCopyAsFailed()
+[xUnit.net 00:00:06.70]         --- End of stack trace from previous location ---
+  Passed HotelPOS.Client.Tests.NotificationPreferenceTests.Preferences_StartAtTheRoleDefaults_AndPersistChanges [41 ms]
+  Passed HotelPOS.Client.Tests.PrintKotButtonTests.IsHiddenForACashier [25 ms]
+  Failed HotelPOS.Client.Tests.PrintKotButtonTests.AFailedFetch_ShowsAToast_AndReportsTheCopyAsFailed [5 ms]
+  Error Message:
+   Bunit.ElementNotFoundException : No elements were found that matches the selector '[data-testid=print-kot]'
+  Stack Trace:
+     at Bunit.RenderedFragmentExtensions.Find(IRenderedFragment renderedFragment, String cssSelector) in /_/src/bunit.web/Extensions/RenderedFragmentExtensions.cs:line 27
+   at HotelPOS.Client.Tests.PrintKotButtonTests.AFailedFetch_ShowsAToast_AndReportsTheCopyAsFailed() in C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\PrintKotButtonTests.cs:line 120
+--- End of stack trace from previous location ---
+  Passed HotelPOS.Client.Tests.IdempotentSenderTests.DoesNotRetry_DefiniteAnswers [3 ms]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.TicketCard_JoinedTables_ShowsTheTableEachDishIsServedAt [1 s]
+  Passed HotelPOS.Client.Tests.IdempotentSenderTests.Retries_UnknownOutcomes_WithTheSameKey_AndStopsOnSuccess [24 ms]
+  Passed HotelPOS.Client.Tests.IdempotentSenderTests.GivesUp_AfterTheLastDelay_AndReturnsTheLastOutcome [1 ms]
+  Passed HotelPOS.Client.Tests.NotificationPreferenceTests.Router_CallsTheSignalForTicketDelayed_WhenSoundIsOn_AndNotWhenItIsOff [44 ms]
+  Passed HotelPOS.Client.Tests.PrimitivesTests.OrderLine_ShowsQtyNameModifiersNoteAndPrice_WithInitialsPlaceholder [2 s]
+  Passed HotelPOS.Client.Tests.NotificationPreferenceTests.SettingsPage_WhenHostAllowsChangingServer_ShowsServerCardAndButton [62 ms]
+  Passed HotelPOS.Client.Tests.NotificationTests.Bell_ShowsTheUnreadCount_AndHidesTheBadgeWhenNothingIsUnread [1 s]
+  Passed HotelPOS.Client.Tests.NotificationTests.Bell_IsNotShownWhenSignedOut [4 ms]
+  Passed HotelPOS.Client.Tests.NotificationPreferenceTests.Preferences_IgnoreUnreadableStorage [41 ms]
+  Passed HotelPOS.Client.Tests.NotificationTests.Center_KeepsTheLast50_AndDedupsRepeatsInside30Seconds [51 ms]
+  Passed HotelPOS.Client.Tests.PrimitivesTests.Toasts_ShowToneIconTextAndAction [73 ms]
+  Passed HotelPOS.Client.Tests.NotificationTests.Panel_AcknowledgeButton_AcknowledgesAndHidesItself [16 ms]
+  Passed HotelPOS.Client.Tests.ChangePasswordPageTests.ARequiredChange_PostsTheNewPassword_RenewsTheSession_AndGoesToTheStartPage [3 s]
+  Passed HotelPOS.Client.Tests.PrimitivesTests.Icon_RendersSvgByName_AndFallsBackToCircle [7 ms]
+  Passed HotelPOS.Client.Tests.ShellTests.More_OpensSheet_WithNotifications_Settings_Profile_Device_AndSignOut [3 s]
+  Passed HotelPOS.Client.Tests.NotificationTests.Panel_ListsNewestFirst_MarksReadOnTap_AndNavigatesToTheTable [39 ms]
+  Passed HotelPOS.Client.Tests.PrimitivesTests.OrderTimeline_HighlightsCurrentStep_AndMarksDelayed [38 ms]
+  Passed HotelPOS.Client.Tests.NotificationPreferenceTests.SettingsPage_ListsEveryKind_SavesToggles_AndTestSoundCallsTheSignal [81 ms]
+  Passed HotelPOS.Client.Tests.ClientHostImageUrlTests.ImageUrl_ResolvesServerRelativePaths_AndKeepsOnlyHttpAbsoluteUrls(input: "images/menu/biryani.jpg", expected: "http://127.0.0.1:1/images/menu/biryani.jpg") [< 1 ms]
+  Passed HotelPOS.Client.Tests.ClientHostImageUrlTests.ImageUrl_ResolvesServerRelativePaths_AndKeepsOnlyHttpAbsoluteUrls(input: "/images/menu/biryani.jpg", expected: "http://127.0.0.1:1/images/menu/biryani.jpg") [< 1 ms]
+  Passed HotelPOS.Client.Tests.ClientHostImageUrlTests.ImageUrl_ResolvesServerRelativePaths_AndKeepsOnlyHttpAbsoluteUrls(input: "http://192.168.1.12:5000/images/menu/x.png", expected: "http://192.168.1.12:5000/images/menu/x.png") [< 1 ms]
+  Passed HotelPOS.Client.Tests.ClientHostImageUrlTests.ImageUrl_ResolvesServerRelativePaths_AndKeepsOnlyHttpAbsoluteUrls(input: "https://cdn.example.com/x.png", expected: "https://cdn.example.com/x.png") [< 1 ms]
+  Passed HotelPOS.Client.Tests.ClientHostImageUrlTests.ImageUrl_WithoutAPicture_IsNull(input: "") [< 1 ms]
+  Passed HotelPOS.Client.Tests.ClientHostImageUrlTests.ImageUrl_WithoutAPicture_IsNull(input: null) [< 1 ms]
+  Passed HotelPOS.Client.Tests.NotificationPreferenceTests.Router_TicketDelayed_IsIgnoredForAWaiter [3 ms]
+  Passed HotelPOS.Client.Tests.PrimitivesTests.DetailPane_ShowsHeaderBodyAndFooter [13 ms]
+  Passed HotelPOS.Client.Tests.ChangePasswordPageTests.MismatchedOrRefusedPasswords_ShowTheReason_AndStayOnThePage [56 ms]
+  Passed HotelPOS.Client.Tests.PrimitivesTests.Segmented_MarksSelected_AndRaisesSelectedChanged [9 ms]
+  Passed HotelPOS.Client.Tests.WebPolishTests.ThemeToggle_RestoresSavedMode_OnStart [14 ms]
+  Passed HotelPOS.Client.Tests.WebPolishTests.SharedCss_HasNoHasSelector_AndWaiterToastsSitAtTheTop [2 ms]
+  Passed HotelPOS.Client.Tests.PrimitivesTests.Tabs_MarkSelected_AndRaiseSelectedChanged [10 ms]
+  Passed HotelPOS.Client.Tests.WebPolishTests.ErrorState_ShowsMessage_AndRetryInvokesCallback [11 ms]
+  Passed HotelPOS.Client.Tests.PrimitivesTests.Icon_CoversEveryNameStatusPresentationEmits [5 ms]
+  Passed HotelPOS.Client.Tests.PrimitivesTests.SearchBox_ReportsInput_AndClears [9 ms]
+  Passed HotelPOS.Client.Tests.WebPolishTests.ThemeToggle_CyclesAndPersists_ThroughBrowserStorage [14 ms]
+  Passed HotelPOS.Client.Tests.WebPolishTests.KitchenCss_OnMobile_KeepsOverflowMenuAnchoredInsideViewport [1 ms]
+  Passed HotelPOS.Client.Tests.WebPolishTests.ErrorState_WithoutCallback_HasNoRetryButton [13 ms]
+  Passed HotelPOS.Client.Tests.AccessibilityFollowUpTests.Nav_HasExpectedEntries_AndCurrentPageIsMarked(role: "Kitchen", permission: "kitchen.operate", labelList: "Kitchen|Completed|Station|Settings", selector: "nav.headnav a", markedPath: "settings") [2 s]
+  Passed HotelPOS.Client.Tests.PrimitivesTests.OrderSummary_ComputesTotal_AndShowsDiscountOnlyWhenSet [25 ms]
+  Passed HotelPOS.Client.Tests.WebPolishTests.Skeleton_RendersRequestedCount_AsBusyStatus [9 ms]
+  Passed HotelPOS.Client.Tests.WebPolishTests.WaiterCss_UsesPastelTableCards_AndThreeColumnsOnMobile [1 ms]
+  Passed HotelPOS.Client.Tests.ShellTests.More_WhenHostAllowsChangingServer_ShowsChangeServerButton [99 ms]
+  Passed HotelPOS.Client.Tests.PrimitivesTests.FilterChip_ShowsCount_SelectedFill_AndClick [7 ms]
+  Passed HotelPOS.Client.Tests.WebPolishTests.EmptyState_RendersIconAndText [5 ms]
+  Passed HotelPOS.Client.Tests.ShellTests.Waiter_ShellCarriesWaiterClass_TheToastRuleKeysOn [12 ms]
+  Passed HotelPOS.Client.Tests.AccessibilityFollowUpTests.Nav_HasExpectedEntries_AndCurrentPageIsMarked(role: "Waiter", permission: "tables.view", labelList: "Home|Tables|Orders|New order|More", selector: "nav.bottomnav > *", markedPath: "my-orders") [21 ms]
+  Passed HotelPOS.Client.Tests.PrimitivesTests.KpiTile_ShowsValueLabelDelta_AndCompact [18 ms]
+  Passed HotelPOS.Client.Tests.AccessibilityFollowUpTests.Bell_AnnouncesUnreadCount_InAPoliteLiveRegion_AndLabelsItsControls [12 ms]
+[xUnit.net 00:00:07.04]     HotelPOS.Client.Tests.AccessibilityFollowUpTests.HomePage_ShowsSkeletonWhileLoading_ThenEmptyStates [FAIL]
+[xUnit.net 00:00:07.04]       System.InvalidOperationException : Cannot provide a value for property 'Toasts' on type 'HotelPOS.Client.Pages.Waiter.HomePage'. There is no registered service of type 'HotelPOS.Client.Services.ToastService'.
+[xUnit.net 00:00:07.04]       Stack Trace:
+[xUnit.net 00:00:07.04]            at Microsoft.AspNetCore.Components.ComponentFactory.<>c__DisplayClass11_0.<CreatePropertyInjector>g__Initialize|1(IServiceProvider serviceProvider, IComponent component)
+[xUnit.net 00:00:07.04]            at Microsoft.AspNetCore.Components.ComponentFactory.InstantiateComponent(IServiceProvider serviceProvider, Type componentType, IComponentRenderMode callerSpecifiedRenderMode, Nullable`1 parentComponentId)
+[xUnit.net 00:00:07.04]            at Microsoft.AspNetCore.Components.RenderTree.Renderer.InstantiateChildComponentOnFrame(RenderTreeFrame[] frames, Int32 frameIndex, Int32 parentComponentId)
+[xUnit.net 00:00:07.04]            at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.InitializeNewComponentFrame(DiffContext& diffContext, Int32 frameIndex)
+[xUnit.net 00:00:07.04]            at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.InitializeNewSubtree(DiffContext& diffContext, Int32 frameIndex)
+[xUnit.net 00:00:07.04]            at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.InsertNewFrame(DiffContext& diffContext, Int32 newFrameIndex)
+[xUnit.net 00:00:07.04]            at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.AppendDiffEntriesForRange(DiffContext& diffContext, Int32 oldStartIndex, Int32 oldEndIndexExcl, Int32 newStartIndex, Int32 newEndIndexExcl)
+[xUnit.net 00:00:07.04]            at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.ComputeDiff(Renderer renderer, RenderBatchBuilder batchBuilder, Int32 componentId, ArrayRange`1 oldTree, ArrayRange`1 newTree)
+[xUnit.net 00:00:07.04]            at Microsoft.AspNetCore.Components.Rendering.ComponentState.RenderIntoBatch(RenderBatchBuilder batchBuilder, RenderFragment renderFragment, Exception& renderFragmentException)
+[xUnit.net 00:00:07.04]            at Microsoft.AspNetCore.Components.RenderTree.Renderer.RenderInExistingBatch(RenderQueueEntry renderQueueEntry)
+[xUnit.net 00:00:07.04]            at Microsoft.AspNetCore.Components.RenderTree.Renderer.ProcessRenderQueue()
+[xUnit.net 00:00:07.04]         --- End of stack trace from previous location ---
+[xUnit.net 00:00:07.04]         /_/src/bunit.core/Rendering/TestRenderer.cs(708,0): at Bunit.Rendering.TestRenderer.AssertNoUnhandledExceptions()
+[xUnit.net 00:00:07.04]         /_/src/bunit.core/Rendering/TestRenderer.cs(553,0): at Bunit.Rendering.TestRenderer.Render[TResult](RenderFragment renderFragment, Func`2 activator)
+[xUnit.net 00:00:07.04]         /_/src/bunit.core/Rendering/TestRenderer.cs(116,0): at Bunit.Rendering.TestRenderer.RenderFragment(RenderFragment renderFragment)
+[xUnit.net 00:00:07.04]         /_/src/bunit.core/Extensions/TestContextBaseRenderExtensions.cs(43,0): at Bunit.Extensions.TestContextBaseRenderExtensions.RenderInsideRenderTree(TestContextBase testContext, RenderFragment renderFragment)
+[xUnit.net 00:00:07.04]         /_/src/bunit.core/Extensions/TestContextBaseRenderExtensions.cs(23,0): at Bunit.Extensions.TestContextBaseRenderExtensions.RenderInsideRenderTree[TComponent](TestContextBase testContext, RenderFragment renderFragment)
+[xUnit.net 00:00:07.04]         /_/src/bunit.web/TestContext.cs(68,0): at Bunit.TestContext.Render[TComponent](RenderFragment renderFragment)
+[xUnit.net 00:00:07.04]         /_/src/bunit.web/TestContext.cs(54,0): at Bunit.TestContext.RenderComponent[TComponent](Action`1 parameterBuilder)
+[xUnit.net 00:00:07.04]         C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\AccessibilityFollowUpTests.cs(144,0): at HotelPOS.Client.Tests.AccessibilityFollowUpTests.HomePage_ShowsSkeletonWhileLoading_ThenEmptyStates()
+[xUnit.net 00:00:07.04]         --- End of stack trace from previous location ---
+  Passed HotelPOS.Client.Tests.PrimitivesTests.BottomSheet_RendersOnlyWhenOpen_AndCloses [8 ms]
+  Failed HotelPOS.Client.Tests.AccessibilityFollowUpTests.HomePage_ShowsSkeletonWhileLoading_ThenEmptyStates [6 ms]
+  Error Message:
+   System.InvalidOperationException : Cannot provide a value for property 'Toasts' on type 'HotelPOS.Client.Pages.Waiter.HomePage'. There is no registered service of type 'HotelPOS.Client.Services.ToastService'.
+  Stack Trace:
+     at Microsoft.AspNetCore.Components.ComponentFactory.<>c__DisplayClass11_0.<CreatePropertyInjector>g__Initialize|1(IServiceProvider serviceProvider, IComponent component)
+   at Microsoft.AspNetCore.Components.ComponentFactory.InstantiateComponent(IServiceProvider serviceProvider, Type componentType, IComponentRenderMode callerSpecifiedRenderMode, Nullable`1 parentComponentId)
+   at Microsoft.AspNetCore.Components.RenderTree.Renderer.InstantiateChildComponentOnFrame(RenderTreeFrame[] frames, Int32 frameIndex, Int32 parentComponentId)
+   at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.InitializeNewComponentFrame(DiffContext& diffContext, Int32 frameIndex)
+   at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.InitializeNewSubtree(DiffContext& diffContext, Int32 frameIndex)
+   at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.InsertNewFrame(DiffContext& diffContext, Int32 newFrameIndex)
+   at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.AppendDiffEntriesForRange(DiffContext& diffContext, Int32 oldStartIndex, Int32 oldEndIndexExcl, Int32 newStartIndex, Int32 newEndIndexExcl)
+   at Microsoft.AspNetCore.Components.RenderTree.RenderTreeDiffBuilder.ComputeDiff(Renderer renderer, RenderBatchBuilder batchBuilder, Int32 componentId, ArrayRange`1 oldTree, ArrayRange`1 newTree)
+   at Microsoft.AspNetCore.Components.Rendering.ComponentState.RenderIntoBatch(RenderBatchBuilder batchBuilder, RenderFragment renderFragment, Exception& renderFragmentException)
+   at Microsoft.AspNetCore.Components.RenderTree.Renderer.RenderInExistingBatch(RenderQueueEntry renderQueueEntry)
+   at Microsoft.AspNetCore.Components.RenderTree.Renderer.ProcessRenderQueue()
+--- End of stack trace from previous location ---
+   at Bunit.Rendering.TestRenderer.AssertNoUnhandledExceptions() in /_/src/bunit.core/Rendering/TestRenderer.cs:line 708
+   at Bunit.Rendering.TestRenderer.Render[TResult](RenderFragment renderFragment, Func`2 activator) in /_/src/bunit.core/Rendering/TestRenderer.cs:line 553
+   at Bunit.Rendering.TestRenderer.RenderFragment(RenderFragment renderFragment) in /_/src/bunit.core/Rendering/TestRenderer.cs:line 116
+   at Bunit.Extensions.TestContextBaseRenderExtensions.RenderInsideRenderTree(TestContextBase testContext, RenderFragment renderFragment) in /_/src/bunit.core/Extensions/TestContextBaseRenderExtensions.cs:line 43
+   at Bunit.Extensions.TestContextBaseRenderExtensions.RenderInsideRenderTree[TComponent](TestContextBase testContext, RenderFragment renderFragment) in /_/src/bunit.core/Extensions/TestContextBaseRenderExtensions.cs:line 23
+   at Bunit.TestContext.Render[TComponent](RenderFragment renderFragment) in /_/src/bunit.web/TestContext.cs:line 68
+   at Bunit.TestContext.RenderComponent[TComponent](Action`1 parameterBuilder) in /_/src/bunit.web/TestContext.cs:line 54
+   at HotelPOS.Client.Tests.AccessibilityFollowUpTests.HomePage_ShowsSkeletonWhileLoading_ThenEmptyStates() in C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\AccessibilityFollowUpTests.cs:line 144
+--- End of stack trace from previous location ---
+  Passed HotelPOS.Client.Tests.PrimitivesTests.StatusBadge_ShowsLabelIconAndTone_AndSolidWhenAsked [46 ms]
+  Passed HotelPOS.Client.Tests.ShellTests.Kitchen_HasCompactHeader_NoBottomNav_AndSignOutInHeader [172 ms]
+  Passed HotelPOS.Client.Tests.ShellTests.NewOrder_PickingActiveTable_OpensAddItemsOnItsCurrentOrder [311 ms]
+  Passed HotelPOS.Client.Tests.ShellTests.NewOrder_OpensTableSheet_AvailableFirst_ThenMine_AndNavigates [56 ms]
+  Passed HotelPOS.Client.Tests.ShellTests.Waiter_HasFiveBottomTabs_WithIconsAndLabels [16 ms]
+  Passed HotelPOS.Client.Tests.WebUiFixTests.OrderReady_ReachesTheOwnWaitersBell_EvenWhenAPageSubscribedWithRawJsonFirst [3 s]
+  Passed HotelPOS.Client.Tests.WebUiFixTests.Count_Pluralises(count: 0, unit: "item", expected: "0 items") [< 1 ms]
+  Passed HotelPOS.Client.Tests.WebUiFixTests.Count_Pluralises(count: 2, unit: "guest", expected: "2 guests") [< 1 ms]
+  Passed HotelPOS.Client.Tests.WebUiFixTests.Count_Pluralises(count: 1, unit: "guest", expected: "1 guest") [< 1 ms]
+  Passed HotelPOS.Client.Tests.WebUiFixTests.Toast_NeedsNoSynchronizationContext_AndGoesAwayByItself [104 ms]
+  Passed HotelPOS.Client.Tests.WebUiFixTests.KitchenUser_WithTablesView_GetsTheKitchenNavigation [13 ms]
+  Passed HotelPOS.Client.Tests.WaiterMyTablesTests.HomeAndTables_RenderMyTablesFromServer_SeparateFromAllTables [4 s]
+  Passed HotelPOS.Client.Tests.TablesFloorMapTests.FloorLayoutChanged_ReloadsTheLayout_AndStatusStillComesFromTheTableList [3 s]
+  Passed HotelPOS.Client.Tests.KitchenBoardTests.OldestFirst_IsTheDefault_AndTheToggleFlipsIt [5 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Tables_ShowPastelCards_WithBadgeGuestsTimerAndOrderNumber_AndSectionChipsWithCounts [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.ChairTap_OpensAGroupTheViewerMaySee_AndOtherwiseSaysWhoseBill [6 ms]
+  Passed HotelPOS.Client.Tests.FavouritesTests.SearchAsYouType_FiltersByNameOrCode_AcrossAllCategories(text: "zzz", expected: []) [2 s]
+  Passed HotelPOS.Client.Tests.KitchenBoardTests.CompletedPage_ShowsTheSameCards_WithABackLink [2 s]
+  Passed HotelPOS.Client.Tests.WebUiFixTests.SendToKitchen_ClearsTheCart_AndOpensTheTable [2 s]
+  Passed HotelPOS.Client.Tests.WebUiFixTests.StatusLabels_ANewTicketReadsLikeASubmittedOrder [1 ms]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.ResolvedAppendDraft_IsRestoredAfterReload [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.DraftList_Retry_ADefiniteRefusal_BecomesFailed_AndKeepsTheItems [41 ms]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.DraftList_ShowsUnsent_WaitingForConfirmation_AndFailedWithItsMessage [11 ms]
+  Passed HotelPOS.Client.Tests.FavouritesTests.SearchAsYouType_FiltersByNameOrCode_AcrossAllCategories(text: "  BUTTER ", expected: ["Butter Naan"]) [2 s]
+  Passed HotelPOS.Client.Tests.TablesFloorMapTests.Toggle_PersistsTheChoice_AndAStoredChoiceWins [4 s]
+  Passed HotelPOS.Client.Tests.KitchenBoardTests.ItemPictures_ShowOnTheCards_WhenTheDeviceTurnedThemOn_AndOnlyForItemsWithAPicture [2 s]
+  Passed HotelPOS.Client.Tests.WebUiFixTests.RequestBill_ReloadsTheTable_SoTheBannerAndStatusShowWithoutAnotherTap [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.HeldOrder_Submit_CarriesAnIdempotencyKey [2 s]
+  Passed HotelPOS.Client.Tests.FavouritesTests.SearchAsYouType_FiltersByNameOrCode_AcrossAllCategories(text: "cb1", expected: ["Chicken Biryani"]) [2 s]
+  Passed HotelPOS.Client.Tests.TablesFloorMapTests.Map_FallsBackToTheList_WithAHint_WhenASectionHasNothingPlaced [2 s]
+  Passed HotelPOS.Client.Tests.KitchenBoardTests.KpiStrip_CountsEachColumn_Delayed_AndCompletedToday [2 s]
+  Passed HotelPOS.Client.Tests.TablesFloorMapTests.Map_RendersOneScaledTilePerPlacedTable_AndListsUnplacedTablesBelow [2 s]
+  Passed HotelPOS.Client.Tests.KitchenBoardTests.ItemPictures_AreOffOnTheCards_ByDefault_ButShownInTheDetailPane [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.ADraftOfTheSameParty_IsRestoredAsBefore [2 s]
+  Passed HotelPOS.Client.Tests.FavouritesTests.SearchAsYouType_FiltersByNameOrCode_AcrossAllCategories(text: "naan", expected: ["Butter Naan", "Garlic Naan"]) [2 s]
+  Passed HotelPOS.Client.Tests.WebUiFixTests.OfflineBanner_AppearsWithTheReconnectingPill_WithoutATap [4 s]
+  Passed HotelPOS.Client.Tests.KitchenBoardTests.DelayedFilter_NarrowsTheColumns_ButNotTheKpis [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.LayoutExport_TableDetails [2 s]
+  Passed HotelPOS.Client.Tests.WebUiFixTests.OptionsSheet_ClosesAfterAddToOrder_AndTheLineIsInTheCart [2 s]
+  Passed HotelPOS.Client.Tests.FavouritesTests.Favourites_ListPinnedFirst_ThenMostOrderedOnThisDevice [2 s]
+  Passed HotelPOS.Client.Tests.KitchenBoardTests.LayoutExport_Board_AndTicketDetail [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.DeliveryDraft_SurvivesReload_WithTheCustomerAndAddress [2 s]
+[xUnit.net 00:00:23.30]     HotelPOS.Client.Tests.KitchenBoardTests.EachStatus_OffersItsOwnBigButtons [FAIL]
+[xUnit.net 00:00:23.30]       Expected Actions("T03") to be equal to {"recall"}, but found empty collection.
+[xUnit.net 00:00:23.31]       Stack Trace:
+[xUnit.net 00:00:23.31]            at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+[xUnit.net 00:00:23.31]            at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+[xUnit.net 00:00:23.31]            at FluentAssertions.Execution.GivenSelector`1.FailWith(String message)
+[xUnit.net 00:00:23.31]            at FluentAssertions.Execution.GivenSelectorExtensions.AssertEitherCollectionIsNotEmpty[T](GivenSelector`1 givenSelector, Int32 length)
+[xUnit.net 00:00:23.31]            at FluentAssertions.Execution.GivenSelectorExtensions.AssertCollectionsHaveSameCount[T](GivenSelector`1 givenSelector, Int32 length)
+[xUnit.net 00:00:23.31]            at FluentAssertions.Collections.GenericCollectionAssertions`3.AssertSubjectEquality[TExpectation](IEnumerable`1 expectation, Func`3 equalityComparison, String because, Object[] becauseArgs)
+[xUnit.net 00:00:23.31]            at FluentAssertions.Collections.GenericCollectionAssertions`3.Equal(IEnumerable`1 expected, String because, Object[] becauseArgs)
+[xUnit.net 00:00:23.31]            at FluentAssertions.Collections.StringCollectionAssertions`2.Equal(String[] expected)
+[xUnit.net 00:00:23.31]         C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\KitchenBoardTests.cs(251,0): at HotelPOS.Client.Tests.KitchenBoardTests.EachStatus_OffersItsOwnBigButtons()
+[xUnit.net 00:00:23.31]         --- End of stack trace from previous location ---
+  Passed HotelPOS.Client.Tests.FavouritesTests.Pinning_ShowsTheFavouritesChip_PersistsOnThisDevice_AndUnpinningRemovesIt [2 s]
+  Passed HotelPOS.Client.Tests.FavouritesTests.TheStore_CapsItsCounters_KeepingTheMostOrdered [3 ms]
+  Failed HotelPOS.Client.Tests.KitchenBoardTests.EachStatus_OffersItsOwnBigButtons [2 s]
+  Error Message:
+   Expected Actions("T03") to be equal to {"recall"}, but found empty collection.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.GivenSelector`1.FailWith(String message)
+   at FluentAssertions.Execution.GivenSelectorExtensions.AssertEitherCollectionIsNotEmpty[T](GivenSelector`1 givenSelector, Int32 length)
+   at FluentAssertions.Execution.GivenSelectorExtensions.AssertCollectionsHaveSameCount[T](GivenSelector`1 givenSelector, Int32 length)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.AssertSubjectEquality[TExpectation](IEnumerable`1 expectation, Func`3 equalityComparison, String because, Object[] becauseArgs)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.Equal(IEnumerable`1 expected, String because, Object[] becauseArgs)
+   at FluentAssertions.Collections.StringCollectionAssertions`2.Equal(String[] expected)
+   at HotelPOS.Client.Tests.KitchenBoardTests.EachStatus_OffersItsOwnBigButtons() in C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\KitchenBoardTests.cs:line 251
+--- End of stack trace from previous location ---
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Details_OpenedByOrderId_ReadsTheOrderFirst_ThenItsTable_AndGoesBackToMyOrders [2 s]
+  Passed HotelPOS.Client.Tests.KitchenBoardTests.Search_FiltersByTableOrOrderNumber [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.AppendConflict_KeepsTheCart_AndOffersReviewAndResend [2 s]
+  Passed HotelPOS.Client.Tests.KitchenBoardTests.TappingATicket_OpensTheDetailWithoutPrices_AndCloseHidesIt [2 s]
+  Passed HotelPOS.Client.Tests.KitchenBoardTests.PressingAButton_PostsTheActionOnce_AndDoesNotOpenTheDetail [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.DraftFromPreviousParty_IsNotAutoRestored [2 s]
+  Passed HotelPOS.Client.Tests.KitchenBoardTests.LegacyAcceptedTicket_SitsInPreparing_WithMarkReadyOnly_AndNoStartButton [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.LayoutExport_Tables [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Details_HidesEditOrder_AndShowsContinueOrderPrimaryAction [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Details_CombineOrders_IsNotOfferedOnAFinishedOrder [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Card_TapAChip_HighlightsItAndUpdatesTheAddPrice_ThenAddPutsThatPortionInTheCart [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.HeldOrder_ASubmitWhoseReplyWasLost_IsRetriedWithoutReplacingTheItemsAgain [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.NotificationPanel_UsesLineIconsAndTones_KeepsMarkAllReadAndAcknowledge [7 ms]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.LayoutExport_Home [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.TableCard_JoinedTable_ShowsTheLinkBadge_InPlaceOfThePlainMergeChip [12 ms]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.LayoutExport_SignIn [27 ms]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Details_ActionList_OffersOnlyTheActionsValidForTheStatus_DestructiveLast(status: BillRequested, canModify: False, ticket: Completed, bill: True, expected: "withdraw-bill") [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Details_ActionList_OffersOnlyTheActionsValidForTheStatus_DestructiveLast(status: Served, canModify: False, ticket: Completed, bill: False, expected: "request-bill|merge") [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Details_ActionList_OffersOnlyTheActionsValidForTheStatus_DestructiveLast(status: Submitted, canModify: True, ticket: New, bill: False, expected: "add-items|merge|cancel") [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Details_ActionList_OffersOnlyTheActionsValidForTheStatus_DestructiveLast(status: Paid, canModify: False, ticket: Completed, bill: True, expected: "add-supplemental") [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Details_ActionList_OffersOnlyTheActionsValidForTheStatus_DestructiveLast(status: Preparing, canModify: True, ticket: Preparing, bill: False, expected: "add-items|merge|cancel") [2 s]
+[xUnit.net 00:00:58.32]     HotelPOS.Client.Tests.WaiterScreensTests.Details_ActionList_OffersOnlyTheActionsValidForTheStatus_DestructiveLast(status: Ready, canModify: True, ticket: Ready, bill: False, expected: "add-items|serve|request-bill|merge|cancel") [FAIL]
+[xUnit.net 00:00:58.32]       Expected keys to be equal to {"add-items", "serve", "request-bill", "merge", "cancel"}, but {"add-items", "request-bill", "merge", "cancel"} contains 1 item(s) less.
+[xUnit.net 00:00:58.32]       Stack Trace:
+[xUnit.net 00:00:58.32]            at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+[xUnit.net 00:00:58.32]            at FluentAssertions.Execution.GivenSelector`1.FailWith(String message, Func`2[] args)
+[xUnit.net 00:00:58.32]            at FluentAssertions.Execution.GivenSelectorExtensions.AssertCollectionHasEnoughItems[T](GivenSelector`1 givenSelector, Int32 length)
+[xUnit.net 00:00:58.32]            at FluentAssertions.Execution.GivenSelectorExtensions.AssertCollectionsHaveSameCount[T](GivenSelector`1 givenSelector, Int32 length)
+[xUnit.net 00:00:58.32]            at FluentAssertions.Collections.GenericCollectionAssertions`3.AssertSubjectEquality[TExpectation](IEnumerable`1 expectation, Func`3 equalityComparison, String because, Object[] becauseArgs)
+[xUnit.net 00:00:58.32]            at FluentAssertions.Collections.GenericCollectionAssertions`3.Equal(IEnumerable`1 expected, String because, Object[] becauseArgs)
+[xUnit.net 00:00:58.32]            at FluentAssertions.Collections.StringCollectionAssertions`2.Equal(String[] expected)
+[xUnit.net 00:00:58.32]         C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\WaiterScreensTests.cs(745,0): at HotelPOS.Client.Tests.WaiterScreensTests.Details_ActionList_OffersOnlyTheActionsValidForTheStatus_DestructiveLast(OrderStatus status, Boolean canModify, KitchenOrderStatus ticket, Boolean bill, String expected)
+[xUnit.net 00:00:58.33]         --- End of stack trace from previous location ---
+  Failed HotelPOS.Client.Tests.WaiterScreensTests.Details_ActionList_OffersOnlyTheActionsValidForTheStatus_DestructiveLast(status: Ready, canModify: True, ticket: Ready, bill: False, expected: "add-items|serve|request-bill|merge|cancel") [2 s]
+  Error Message:
+   Expected keys to be equal to {"add-items", "serve", "request-bill", "merge", "cancel"}, but {"add-items", "request-bill", "merge", "cancel"} contains 1 item(s) less.
+  Stack Trace:
+     at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.GivenSelector`1.FailWith(String message, Func`2[] args)
+   at FluentAssertions.Execution.GivenSelectorExtensions.AssertCollectionHasEnoughItems[T](GivenSelector`1 givenSelector, Int32 length)
+   at FluentAssertions.Execution.GivenSelectorExtensions.AssertCollectionsHaveSameCount[T](GivenSelector`1 givenSelector, Int32 length)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.AssertSubjectEquality[TExpectation](IEnumerable`1 expectation, Func`3 equalityComparison, String because, Object[] becauseArgs)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.Equal(IEnumerable`1 expected, String because, Object[] becauseArgs)
+   at FluentAssertions.Collections.StringCollectionAssertions`2.Equal(String[] expected)
+   at HotelPOS.Client.Tests.WaiterScreensTests.Details_ActionList_OffersOnlyTheActionsValidForTheStatus_DestructiveLast(OrderStatus status, Boolean canModify, KitchenOrderStatus ticket, Boolean bill, String expected) in C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\WaiterScreensTests.cs:line 745
+--- End of stack trace from previous location ---
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Details_ForATakeawayOrder_ShowsTheOrderWithoutLoadingATable [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.MyOrders_HeldTab_ShowsDrafts_AndResumeOpensTableOrder [2 s]
+[xUnit.net 00:01:05.34]     HotelPOS.Client.Tests.WaiterScreensTests.Builder_ActiveTableOrder_ShowsFormattedHeaderAndOccupiedWaiterDetails [FAIL]
+[xUnit.net 00:01:05.34]       Expected nodes[4].TextContent "C5Awaiting bill#35 · Kiran" to contain "Awaiting Bill".
+[xUnit.net 00:01:05.34]       Stack Trace:
+[xUnit.net 00:01:05.34]            at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+[xUnit.net 00:01:05.34]            at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+[xUnit.net 00:01:05.34]            at FluentAssertions.Primitives.StringAssertions`1.Contain(String expected, String because, Object[] becauseArgs)
+[xUnit.net 00:01:05.34]         C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\WaiterScreensTests.cs(381,0): at HotelPOS.Client.Tests.WaiterScreensTests.Builder_ActiveTableOrder_ShowsFormattedHeaderAndOccupiedWaiterDetails()
+[xUnit.net 00:01:05.34]         --- End of stack trace from previous location ---
+  Failed HotelPOS.Client.Tests.WaiterScreensTests.Builder_ActiveTableOrder_ShowsFormattedHeaderAndOccupiedWaiterDetails [2 s]
+  Error Message:
+   Expected nodes[4].TextContent "C5Awaiting bill#35 · Kiran" to contain "Awaiting Bill".
+  Stack Trace:
+     at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Primitives.StringAssertions`1.Contain(String expected, String because, Object[] becauseArgs)
+   at HotelPOS.Client.Tests.WaiterScreensTests.Builder_ActiveTableOrder_ShowsFormattedHeaderAndOccupiedWaiterDetails() in C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\WaiterScreensTests.cs:line 381
+--- End of stack trace from previous location ---
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.OfflineBanner_WhenReconnecting_ShowsConnectionLostBanner [2 ms]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Details_TableWithoutOrder_OffersNewOrder_AndReleaseOnlyWhenOccupiedAndAllowed [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Card_OfASoldOutItem_DisablesEveryChipAndTheAddButton [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.ChairConflict_KeepsTheCart_AndNamesTheChair [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.ATakeawayDraft_IsFoundAgainByItsId [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.MyOrders_HeldOrder_ResumeOpensTheBuilderOnThatOrder_NotTheTablePage [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Home_RecentActivity_IsTheBellFeedLastFive_AndViewAllAsksTheShellForTheMoreSheet [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.DraftList_Retry_ResendsTheStoredRequest_WithTheSameKeyAndBody [12 ms]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.TwoPartiesAtOneTable_GetTheirOwnBillLetterAndTheirOwnDraft [5 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.HeldOrder_SentFromAnotherDevice_IsNotSentAgainWithTheWholeCart [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Builder_ItemOptionsSheet_MergesOptionsNoteAndQuantity_AndEnforcesTheGroupRules [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.TwoTakeawayBuilders_KeepSeparateDrafts_NeitherRestoresTheOthersItems [3 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Builder_OnAPaidOrder_SendsTheItemsAsASupplementalOrder_NotAnAppend [2 s]
+[xUnit.net 00:01:38.05]     HotelPOS.Client.Tests.WaiterScreensTests.Details_ConfirmPickup_IsOfferedOnlyToWaitersAndManagers(role: "Manager", offered: True) [FAIL]
+[xUnit.net 00:01:38.05]       Expected page.FindAll("[data-testid=confirm-pickup]") to contain 1 item(s), but found 0: {empty}.
+[xUnit.net 00:01:38.05]       Stack Trace:
+[xUnit.net 00:01:38.05]            at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+[xUnit.net 00:01:38.05]            at FluentAssertions.Collections.GenericCollectionAssertions`3.HaveCount(Int32 expected, String because, Object[] becauseArgs)
+[xUnit.net 00:01:38.05]         C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\WaiterScreensTests.cs(778,0): at HotelPOS.Client.Tests.WaiterScreensTests.Details_ConfirmPickup_IsOfferedOnlyToWaitersAndManagers(String role, Boolean offered)
+[xUnit.net 00:01:38.05]         --- End of stack trace from previous location ---
+  Failed HotelPOS.Client.Tests.WaiterScreensTests.Details_ConfirmPickup_IsOfferedOnlyToWaitersAndManagers(role: "Manager", offered: True) [2 s]
+  Error Message:
+   Expected page.FindAll("[data-testid=confirm-pickup]") to contain 1 item(s), but found 0: {empty}.
+  Stack Trace:
+     at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.HaveCount(Int32 expected, String because, Object[] becauseArgs)
+   at HotelPOS.Client.Tests.WaiterScreensTests.Details_ConfirmPickup_IsOfferedOnlyToWaitersAndManagers(String role, Boolean offered) in C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\WaiterScreensTests.cs:line 778
+--- End of stack trace from previous location ---
+[xUnit.net 00:01:40.39]     HotelPOS.Client.Tests.WaiterScreensTests.Details_ConfirmPickup_IsOfferedOnlyToWaitersAndManagers(role: "Waiter", offered: True) [FAIL]
+[xUnit.net 00:01:40.39]       Expected page.FindAll("[data-testid=confirm-pickup]") to contain 1 item(s), but found 0: {empty}.
+[xUnit.net 00:01:40.39]       Stack Trace:
+[xUnit.net 00:01:40.39]            at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+[xUnit.net 00:01:40.39]            at FluentAssertions.Collections.GenericCollectionAssertions`3.HaveCount(Int32 expected, String because, Object[] becauseArgs)
+[xUnit.net 00:01:40.39]         C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\WaiterScreensTests.cs(778,0): at HotelPOS.Client.Tests.WaiterScreensTests.Details_ConfirmPickup_IsOfferedOnlyToWaitersAndManagers(String role, Boolean offered)
+[xUnit.net 00:01:40.39]         --- End of stack trace from previous location ---
+  Failed HotelPOS.Client.Tests.WaiterScreensTests.Details_ConfirmPickup_IsOfferedOnlyToWaitersAndManagers(role: "Waiter", offered: True) [2 s]
+  Error Message:
+   Expected page.FindAll("[data-testid=confirm-pickup]") to contain 1 item(s), but found 0: {empty}.
+  Stack Trace:
+     at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.HaveCount(Int32 expected, String because, Object[] becauseArgs)
+   at HotelPOS.Client.Tests.WaiterScreensTests.Details_ConfirmPickup_IsOfferedOnlyToWaitersAndManagers(String role, Boolean offered) in C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\WaiterScreensTests.cs:line 778
+--- End of stack trace from previous location ---
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Details_ConfirmPickup_IsOfferedOnlyToWaitersAndManagers(role: "Cashier", offered: False) [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.ChairPicker_JoinedGroup_ChoosingChairsOnBothTables_ReportsEveryChosenChair [18 ms]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Builder_EmptyOrUnsatisfiableModifierGroup_IsSkippedSoAddToOrderStaysEnabled [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.AppendWhileBillRequested_OffersWithdraw_WithAReason_ThenTheItemsGoThrough [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.ResumeHeldOrder_SendsViaSubmit_NeverAppend [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.LockChairsThenSend_SubmitsTheDraft [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Details_AnotherWaitersPaidOrder_OffersNoMarkDeparted_ButAManagerDoes [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.MyOrders_ActiveTab_ReadyFirstWithKitchenProgress_CompletedTab_LoadsTodaysFinishedOrdersOnDemand [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.DraftList_Resume_OpensTheDraftWhereItBelongs_AndDiscardRemovesAnUnsentOne [11 ms]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Sheet_ShowsThePortionsFirst_PricesTheChosenOne_AndTheLineKeepsIt [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.SignIn_HasRoleSegments_PasswordEye_TerminalName_AndServerBadge [5 ms]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.HoldThenSend_UnknownHoldOutcome_SubmitsTheHeldOrderOnce [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Details_PaidGroup_OffersMarkDeparted_AndPostsIt [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.ADraftOfThePreviousParty_CanBeKept_AndThenBelongsToTheNewOne [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Details_MarkDeparted_IsHiddenWithoutThePermission [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Builder_DraftKeepsOrderNotes_AndEditDeleteWorkFromTheReviewSheet [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Details_ItemsTab_CancelsOneLineThroughTheExistingEndpoint_AfterConfirming [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Builder_ContinueOrder_PerItemDineInOrParcel_DisablesPlaceOrderWhileSending_AndAppendsWithOrderType [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Details_WhenTicketTimesAreRefused_FallsBackToOrderTimes_AndSaysSo [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.LayoutExport_MyOrders [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.AppendWhileBillRequested_ByAnotherWaitersOrder_DoesNotOfferWithdraw [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Details_TimelineTab_ReadsTheKitchenTicketTimes_AndListsTheEvents [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.ADefiniteRefusalOnSend_KeepsTheCart_AndTheListShowsWhyItFailed [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.SignIn_WhenHostAllowsChangingServer_ShowsChangeServerButton_WithCurrentAddress [3 ms]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Builder_WhenAllChairsOccupied_BlocksNewPartyOrderWithMessage [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Details_CombineOrders_ABlockedPreviewCannotBeConfirmed [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Builder_SendsOrderLevelNotes_AndGuests_OnTheCreateOrderRequest [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Builder_MenuCards_ShowPictureOrInitials_PriceAndOptionsHint_AndTheHeaderNamesTheTable [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.ADraftOfAnotherUser_IsNotRestored_AndNotTouched [2 s]
+[xUnit.net 00:02:42.76]     HotelPOS.Client.Tests.WaiterScreensTests.ChairChips_ShowPaidSeatedAndCleaningWithIconAndLabel_AndAnotherGroupsChairAsOccupiedWithItsBill [FAIL]
+[xUnit.net 00:02:42.76]       Expected paid.QuerySelector(".chair-status-label")!.TextContent.Trim() to be "Paid, still seated" with a length of 18, but "Paid, seated" has a length of 12, differs near "eat" (index 7).
+[xUnit.net 00:02:42.76]       Stack Trace:
+[xUnit.net 00:02:42.76]            at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+[xUnit.net 00:02:42.76]            at FluentAssertions.Primitives.StringAssertions`1.Be(String expected, String because, Object[] becauseArgs)
+[xUnit.net 00:02:42.76]         C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\WaiterScreensTests.ChairGroups.cs(63,0): at HotelPOS.Client.Tests.WaiterScreensTests.ChairChips_ShowPaidSeatedAndCleaningWithIconAndLabel_AndAnotherGroupsChairAsOccupiedWithItsBill()
+[xUnit.net 00:02:42.76]            at System.RuntimeMethodHandle.InvokeMethod(ObjectHandleOnStack target, Void** arguments, ObjectHandleOnStack sig, BOOL isConstructor, ObjectHandleOnStack result)
+[xUnit.net 00:02:42.76]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+[xUnit.net 00:02:42.76]            at System.Reflection.RuntimeMethodInfo.Invoke(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+  Failed HotelPOS.Client.Tests.WaiterScreensTests.ChairChips_ShowPaidSeatedAndCleaningWithIconAndLabel_AndAnotherGroupsChairAsOccupiedWithItsBill [6 ms]
+  Error Message:
+   Expected paid.QuerySelector(".chair-status-label")!.TextContent.Trim() to be "Paid, still seated" with a length of 18, but "Paid, seated" has a length of 12, differs near "eat" (index 7).
+  Stack Trace:
+     at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Primitives.StringAssertions`1.Be(String expected, String because, Object[] becauseArgs)
+   at HotelPOS.Client.Tests.WaiterScreensTests.ChairChips_ShowPaidSeatedAndCleaningWithIconAndLabel_AndAnotherGroupsChairAsOccupiedWithItsBill() in C:\a-personal\Project\HotelPOS-t-client\Restaurant_Pos\tests\HotelPOS.Client.Tests\WaiterScreensTests.ChairGroups.cs:line 63
+   at System.RuntimeMethodHandle.InvokeMethod(ObjectHandleOnStack target, Void** arguments, ObjectHandleOnStack sig, BOOL isConstructor, ObjectHandleOnStack result)
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.RuntimeMethodInfo.Invoke(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Builder_WhenLockedByAnotherWaiter_ShowsLockBannerAndBlocksWrites [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.DraftList_CheckStatus_WhenTheServerHasIt_ClearsTheDraft_AndWhenItHasNot_MakesItUnsent [29 ms]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Builder_OnASlotHoldingAnotherUnconfirmedSend_NeverOverwritesIt [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Builder_RestoredAfterALostReply_ResendsTheStoredRequestWithTheSameKey_EvenThoughTheTableHasChanged [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.LayoutExport_OrderBuilder [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.ALegacyDraft_IsRestoredWithTheCheckBeforeSendingNotice [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.AppendMode_ShowsExistingBatchesReadOnly_AndNewItemsEditable [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Details_WithdrawBill_AsksForAReason_AndPostsItWithTheOrderVersion [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Details_CombineOrders_ShowsThePreviewBeforeAnythingIsSent_ThenPostsTheConsolidation [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Details_TappingAnotherGroupsChair_ShowsWhoseBillItIs_AndOpensNothing [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.AppendRefused_InvoiceFinalized_SaysAManagerMustReopen_AndOffersNothingElse [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.ChairPicker_SingleTable_KeepsThePlainChairNumbers [3 ms]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.ANewDraft_RemembersWhichPartyItWasStartedFor [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.PendingDraft_ShowsWaitingForConfirmation_AndCanBeChecked [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Card_WithTwoOrMoreActivePortions_OpensSheetWithPortions_DefaultSelected [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Details_GroupWithOneChair_HasNoReleaseChairAction [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.HeldOrder_SaveDraft_KeepsItHeld_WithoutSubmitting [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Details_OwnGroupWithSeveralChairs_CanReleaseOne_AndNotTheLastOne [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.ContinueOrder_WithARestoredLocalDraft_AppendsItemsToTheExistingOrder [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Builder_AConflictOnSend_SpendsTheKey_SoTheNextSendIsANewOperation [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Card_WithOneActivePortion_HasNoChips_AndAddsOnOneTap [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.TableCard_SaysHowManyAreSeated_AndWhichBills [2 ms]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Details_CleaningChairs_OfferMarkClean_ToThoseWhoOperateTables [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.AppendRefused_OrderPaid_SendsTheItemsAsASupplementalOrder_WithAKey [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Builder_ChairPicker_RendersExactCountAndShape_AndAllowsMultiChairSelection [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.HoldThenSend_UseDifferentKeys [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.OfflineBanner_ShowsBackOnlineBriefly_WithoutClaimingToSync [210 ms]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Home_QuickNewOrder_OpensThePickATableSheet_AndTheHeaderGreets [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.AnUnconfirmedSend_IsNeverTreatedAsStale [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Details_TableWithTwoGroups_OpensNoOrderByDefault_AndLeavesTheChoiceToTheChairPicker [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.ADraftOfThePreviousParty_CanBeDiscarded [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.ChairPicker_JoinedGroup_RendersQualifiedChairLabelsPerTable [4 ms]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.EditingACartLine_ToAnotherPortion_ChangesItsPortionAndPrice_AndKeepsItsPlace [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Tables_AvailableFirst_FlattensSectionsAndPutsFreeTablesFirst [2 s]
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.HoldingADraftWhosePortionIsGone_IsRefusedBeforeAnyServerCall_NamingTheDishAndPortion [2 s]
+[xUnit.net 00:04:00.39]   Finished:    HotelPOS.Client.Tests
+  Passed HotelPOS.Client.Tests.WaiterScreensTests.Details_CleaningChairs_NoMarkCleanWithoutTablesOperate [2 s]
+
+Test Run Failed.
+Total tests: 376
+     Passed: 360
+     Failed: 16
+ Total time: 4.0371 Minutes
+done

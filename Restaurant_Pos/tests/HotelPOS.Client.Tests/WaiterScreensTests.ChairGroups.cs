@@ -60,11 +60,11 @@ public sealed partial class WaiterScreensTests
 
         var nodes = picker.FindAll("[data-testid=chair-node]");
         var paid = nodes.Single(n => n.GetAttribute("data-chair-number") == "1");
-        paid.QuerySelector(".chair-status-label")!.TextContent.Trim().Should().Be("Paid, still seated");
+        paid.QuerySelector(".chair-status-label")!.TextContent.Trim().Should().Be("Paid, seated"); // Phase 13: chair nodes carry a StatusChip (StatusStates.For(ChairStatus)); the legend and tap messages keep the old wording
         paid.QuerySelector("[data-icon=check]").Should().NotBeNull();
         var cleaning = nodes.Single(n => n.GetAttribute("data-chair-number") == "2");
         cleaning.QuerySelector(".chair-status-label")!.TextContent.Trim().Should().Be("Cleaning");
-        cleaning.QuerySelector("[data-icon=clock]").Should().NotBeNull();
+        cleaning.QuerySelector("[data-icon=sparkles]").Should().NotBeNull(); // Phase 13: the Cleaning chip uses the sparkles icon
         var other = nodes.Single(n => n.GetAttribute("data-chair-number") == "3");
         other.QuerySelector(".chair-status-label")!.TextContent.Trim().Should().Be("Occupied");
         other.QuerySelector("[data-testid=chair-bill-letter]")!.TextContent.Trim().Should().Be("Bill B");

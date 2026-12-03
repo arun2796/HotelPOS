@@ -36,7 +36,7 @@ public class KitchenBoardTests : TestContext
             {
                 AccessToken = "token",
                 AccessTokenExpiresAtUtc = DateTime.UtcNow.AddHours(1),
-                User = new CurrentUserDto { Id = 9, Username = "kitchen1", DisplayName = "Ravi", Roles = new[] { Roles.Kitchen }, Permissions = new[] { Permissions.KitchenOperate } },
+                User = new CurrentUserDto { Id = 9, Username = "kitchen1", DisplayName = "Ravi", Roles = new[] { Roles.Kitchen }, Permissions = new[] { Permissions.KitchenOperate, Permissions.KitchenRecall } }, // Phase 12: recall is its own permission
             }, HttpStatusCode.OK));
 
         public Task<ApiResult<LoginResponse>> RefreshAsync(CancellationToken cancellationToken) =>
