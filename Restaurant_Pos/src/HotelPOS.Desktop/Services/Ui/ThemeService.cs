@@ -65,7 +65,8 @@ public sealed class ThemeService
             return;
         }
 
-        Swap(app, "Themes/Tokens.", $"Themes/Tokens.{Current}.xaml");
+        // Tokens.Light/Dark swap; Tokens.xaml (spacing, radii, type ramp) is theme-independent and stays.
+        Swap(app, source => source.Contains("Themes/Tokens.Light.xaml", StringComparison.Ordinal) || source.Contains("Themes/Tokens.Dark.xaml", StringComparison.Ordinal), $"Themes/Tokens.{Current}.xaml");
 
         // MaterialDesign's own brushes (calendar, context menus) follow the same base theme.
         foreach (var palette in app.Resources.MergedDictionaries.OfType<CustomColorTheme>())
@@ -84,7 +85,7 @@ public sealed class ThemeService
         CurrentDensity = string.Equals(density, Comfort, StringComparison.OrdinalIgnoreCase) ? Comfort : Compact;
         if (OwnApplication() is { } app)
         {
-            Swap(app, "Themes/Density.", $"Themes/Density.{CurrentDensity}.xaml");
+            Swap(app, source => source.Contains("Themes/Density.", StringComparison.Ordinal), $"Themes/Density.{CurrentDensity}.xaml");
         }
     }
 
@@ -102,14 +103,14 @@ public sealed class ThemeService
         }
     }
 
-    private static void Swap(Application app, string marker, string path)
+    private static void Swap(Application app, Func<string, bool> isCurrent, string path)
     {
         var dictionaries = app.Resources.MergedDictionaries;
         var replacement = new ResourceDictionary
         {
             Source = new Uri($"pack://application:,,,/HotelPOS.Desktop;component/{path}", UriKind.Absolute),
         };
-        var existing = dictionaries.FirstOrDefault(d => d.Source?.OriginalString.Contains(marker, StringComparison.Ordinal) == true);
+        var existing = dictionaries.FirstOrDefault(d => d.Source is { } source && isCurrent(source.OriginalString));
         if (existing is null)
         {
             dictionaries.Add(replacement);

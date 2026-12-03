@@ -1,0 +1,68 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+
+  <!-- Phase 13 design tokens that do not change with the theme or the density: spacing, radii, type ramp, touch target, motion.
+       The key IS the web custom property name minus its leading dashes (sp-3 is the web custom property named sp-3 with two leading dashes), with the same value in px/DIP, so the
+       two clients read from one vocabulary. wwwroot/css/tokens.css is the web twin; WebTokenContractTests (Phase 19) compares them.
+       Colours stay in Tokens.Light.xaml / Tokens.Dark.xaml (Brush.*), which ThemeService swaps; this file is merged once and never swapped.
+       The older keys (Radius.Input, Font.Size.*, Size.Control) keep their own definitions with the same values and remain valid. -->
+
+  <!-- Spacing scale 4 / 8 / 12 / 16 / 24 (+ 32 for page gutters) -->
+  <sys:Double x:Key="sp-1">4</sys:Double>
+  <sys:Double x:Key="sp-2">8</sys:Double>
+  <sys:Double x:Key="sp-3">12</sys:Double>
+  <sys:Double x:Key="sp-4">16</sys:Double>
+  <sys:Double x:Key="sp-5">24</sys:Double>
+  <sys:Double x:Key="sp-6">32</sys:Double>
+  <Thickness x:Key="sp-1-pad">4</Thickness>
+  <Thickness x:Key="sp-2-pad">8</Thickness>
+  <Thickness x:Key="sp-3-pad">12</Thickness>
+  <Thickness x:Key="sp-4-pad">16</Thickness>
+  <Thickness x:Key="sp-5-pad">24</Thickness>
+  <Thickness x:Key="sp-6-pad">32</Thickness>
+
+  <!-- Radii -->
+  <CornerRadius x:Key="radius-input">6</CornerRadius>
+  <CornerRadius x:Key="radius-button">8</CornerRadius>
+  <CornerRadius x:Key="radius-card">8</CornerRadius>
+  <CornerRadius x:Key="radius-dialog">10</CornerRadius>
+  <CornerRadius x:Key="radius-sm">8</CornerRadius>
+  <CornerRadius x:Key="radius-md">12</CornerRadius>
+  <CornerRadius x:Key="radius-lg">16</CornerRadius>
+  <CornerRadius x:Key="radius-sheet">20</CornerRadius>
+  <CornerRadius x:Key="radius-chip">6</CornerRadius>
+  <CornerRadius x:Key="radius-pill">999</CornerRadius>
+
+  <!-- Type ramp (px = DIP) and body line height -->
+  <sys:Double x:Key="fs-12">12</sys:Double>
+  <sys:Double x:Key="fs-13">13</sys:Double>
+  <sys:Double x:Key="fs-14">14</sys:Double>
+  <sys:Double x:Key="fs-16">16</sys:Double>
+  <sys:Double x:Key="fs-18">18</sys:Double>
+  <sys:Double x:Key="fs-20">20</sys:Double>
+  <sys:Double x:Key="fs-24">24</sys:Double>
+  <sys:Double x:Key="fs-28">28</sys:Double>
+  <sys:Double x:Key="fs-32">32</sys:Double>
+  <sys:Double x:Key="lh-body">1.4</sys:Double>
+
+  <!-- Named roles of the ramp (same names as the web) -->
+  <sys:Double x:Key="fs-title">24</sys:Double>
+  <sys:Double x:Key="fs-section">18</sys:Double>
+  <sys:Double x:Key="fs-body">16</sys:Double>
+  <sys:Double x:Key="fs-label">13</sys:Double>
+  <sys:Double x:Key="fs-caption">12</sys:Double>
+  <sys:Double x:Key="fs-amount">24</sys:Double>
+  <sys:Double x:Key="fs-amount-lg">32</sys:Double>
+  <sys:Double x:Key="fs-kpi">28</sys:Double>
+
+  <!-- Minimum touch target and focus ring (UIX-006: 2 DIP ring, 2 DIP gap to the control) -->
+  <sys:Double x:Key="touch">48</sys:Double>
+  <sys:Double x:Key="focus-ring-width">2</sys:Double>
+  <sys:Double x:Key="focus-ring-offset">2</sys:Double>
+
+  <!-- Motion (AND-008 twin): durations in milliseconds. MotionPolicy.Duration() returns zero when Windows animation effects are off. -->
+  <sys:Double x:Key="motion-fast">100</sys:Double>
+  <sys:Double x:Key="motion-base">160</sys:Double>
+
+</ResourceDictionary>
