@@ -61,7 +61,7 @@ open at least one screen in it. The sidebar collapses to an icon rail on its own
 \* Administrators only. That is 29 screens in the sidebar plus Customers. Where a screen has tabs they are listed in its
 section below (Sections & Tables, Menu, Payments & discounts, Restaurant Settings, Tax Returns). Phase 22 added Expenses
 (Finance group), the Hourly sales and Profit & Loss tabs under Reports and the "Expenses today" dashboard card
-(`docs/phases/phase-22-excluded-features.md` F1–F4). Low stock still has no data behind it and is not a screen. The floor-plan drawing of the mock-ups is the **Floor plan**
+(`docs/phases/phase-22-excluded-features.md` F1–F4). Low stock is the item's "Low stock at" level (`MenuItem.ReorderLevel`, set in the stock dialog or the import column) and shows on the kitchen stock screen. The floor-plan drawing of the mock-ups is the **Floor plan**
 editor (Admin, 6.6) and the Map view of the table map (3.2.1) since Phase 22 P2.
 
 After sign-in each person lands on a home screen: Admin and Manager on Dashboard, Kitchen on Kitchen Display, Cashier on the cashier home (shown as "Dashboard"), Waiter on Tables (in the browser and the Android app, on the waiter Home page at /home).
@@ -592,12 +592,12 @@ Buttons: **CHOOSE FILE...**, **Undo this import** (appears when a previous impor
 
 | Kind | Fields (hint) |
 |---|---|
-| Menu | Category*, Item name*, Price*, Tax (a rate such as 5 or 5%, or an existing tax name), Preparation station (blank = first active station), Item code, Description, HSN/SAC, Modifiers (example "Size: Small, Large +20; Extras: Cheese +15"). Items already present (same category and name) are updated. |
+| Menu | The 20 columns of the template (the same headings the Export menu writes): Category*, Item name*, Portion, Portion qty, Portion unit, Price*, Default portion, Portion active, Tax (a rate such as 5 or 5%, or an existing tax name; blank on a NEW dish takes the Billing.DefaultTaxId setting, and with none set the row is refused), Preparation station (blank = first active station), Item code, Packing charge, Description, HSN/SAC, Sort order, Available, Stock tracking (None/Exact/Approx), Stock count (portions sold: a Half and a Full each take 1), Low stock at, Modifiers (example "Size: Small, Large +20; Extras: Cheese +15"). One row per portion. Items already present (same category and name) are updated; a dish that already has a stock count keeps its live count unless **Reset stock counts** is ticked in step 3. Undo writes a compensating ledger row and never deletes ledger rows. |
 | Customers | Name*, Phone (matches existing customers), Email, GSTIN, Legal name, State code, Address. Customers are matched by phone, then GSTIN. |
 
 Buttons: **Back**, **CHECK THE ROWS**.
 
-**Step 3 - check the rows.** Summary "n rows: n ready (n new, n to update), n with errors"; error grid columns ROW, COLUMN, PROBLEM (first 200 shown). Checkbox **Skip the rows with errors and import the rest**. Buttons: **IMPORT** (needs at least one valid row, and either no errors or the checkbox ticked), **Back**.
+**Step 3 - check the rows.** Summary "n rows: n ready (n new, n to update), n with errors"; error grid columns ROW, COLUMN, PROBLEM (first 200 shown). Checkbox **Skip the rows with errors and import the rest**. Checkbox **Reset stock counts** (off by default; shown when the file would change the live count of counted dishes) lets the file overwrite those counts. Buttons: **IMPORT** (needs at least one valid row, and either no errors or the checkbox ticked), **Back**.
 
 **Step 4 - done.** Result text; **UNDO THIS IMPORT** removes the import completely; **Import another file**. Terminals pick up a new menu by themselves.
 
