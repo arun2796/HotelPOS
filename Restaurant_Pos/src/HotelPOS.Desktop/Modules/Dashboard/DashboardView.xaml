@@ -419,10 +419,15 @@
                         <controls:Icon Kind="clock" Width="12" Height="12" Margin="0,0,4,0" />
                         <TextBlock Text="{Binding ElapsedText}" FontSize="12" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center" />
                       </StackPanel>
-                      <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,0,0,2">
-                        <controls:Icon Kind="{Binding StatusIcon}" Width="14" Height="14" Margin="0,0,6,0" />
-                        <TextBlock Text="{Binding StatusLine}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                      </StackPanel>
+                          <Grid Grid.Row="2" Margin="0,0,0,2">
+                            <Grid.ColumnDefinitions>
+                              <ColumnDefinition Width="Auto" />
+                              <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <controls:StatusChip Status="{Binding Status}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="{Binding StatusDetail}" FontSize="12" FontWeight="SemiBold" Margin="6,0,0,0" VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis" Visibility="{Binding StatusDetail, Converter={StaticResource StringToVisibility}}" />
+                          </Grid>
                       <TextBlock Grid.Row="3" Text="{Binding GuestsText}" FontSize="12" Opacity="0.9" />
                     </Grid>
                   </Button>

@@ -197,6 +197,30 @@ public sealed partial class TableTileViewModel : ObservableObject
             + (HasCompanions ? $" + {string.Join(",", MergedTableCodes)}" : string.Empty)
             + (TotalText.Length > 0 ? $" · {TotalText}" : string.Empty);
 
+    /// <summary>
+    /// What follows the status word once the tile shows a <c>StatusChip</c> for <see cref="Status"/>: the order number, merged companions and
+    /// running total, or "Merged → T3". Empty when there is nothing to add.
+    /// </summary>
+    public string StatusDetail => IsMerged
+        ? $"Merged → {MergedIntoTableCode}"
+        : string.Join(" · ", new[]
+        {
+            CurrentOrderNumber is { } number ? $"#{number}" : null,
+            HasCompanions ? $"+ {string.Join(",", MergedTableCodes)}" : null,
+            TotalText.Length > 0 ? TotalText : null,
+        }.Where(part => part is not null));
+
+    // Every change that moves StatusLine moves the detail too, so the tile chip and its detail never disagree.
+    protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (e.PropertyName == nameof(StatusLine))
+        {
+            OnPropertyChanged(nameof(StatusDetail));
+        }
+    }
+
+
     public string GuestsText => GuestCount is { } guests
         ? $"{guests} / {Capacity} guests"
         : $"{Capacity} seats";

@@ -44,6 +44,7 @@ public sealed class ThemeService
 
     public void ApplySaved()
     {
+        HookHighContrast();
         var settings = _settings.Current;
         Apply(settings.Theme);
         ApplyDensity(ResolveDensity(settings));
@@ -78,7 +79,57 @@ public sealed class ThemeService
         {
             WindowBackdrop.Apply(window, IsDark);
         }
+
+        ApplyHighContrast();
     }
+
+    // Forced colours (Phase 13 gap): while Windows high-contrast is on, Themes/Tokens.HighContrast.xaml (system colours) is merged after the
+    // Light/Dark tokens so it wins; switching high-contrast on or off in Windows applies without a restart.
+    private const string HighContrastPath = "Themes/Tokens.HighContrast.xaml";
+    private bool _highContrastHooked;
+
+    public bool IsHighContrast => SystemParameters.HighContrast;
+
+    private void HookHighContrast()
+    {
+        if (_highContrastHooked)
+        {
+            return;
+        }
+
+        _highContrastHooked = true;
+        SystemParameters.StaticPropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(SystemParameters.HighContrast) && Application.Current is { } app)
+            {
+                app.Dispatcher.BeginInvoke(ApplyHighContrast);
+            }
+        };
+    }
+
+    public void ApplyHighContrast()
+    {
+        if (OwnApplication() is not { } app)
+        {
+            return;
+        }
+
+        var dictionaries = app.Resources.MergedDictionaries;
+        var existing = dictionaries.FirstOrDefault(d => d.Source is { } s && s.OriginalString.EndsWith(HighContrastPath, StringComparison.Ordinal));
+        if (existing is not null)
+        {
+            dictionaries.Remove(existing);
+        }
+
+        if (SystemParameters.HighContrast)
+        {
+            dictionaries.Add(new ResourceDictionary
+            {
+                Source = new Uri($"pack://application:,,,/HotelPOS.Desktop;component/{HighContrastPath}", UriKind.Absolute),
+            });
+        }
+    }
+
 
     public void ApplyDensity(string? density)
     {
