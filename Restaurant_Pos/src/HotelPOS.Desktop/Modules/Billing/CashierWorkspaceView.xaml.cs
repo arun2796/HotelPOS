@@ -78,11 +78,35 @@ public partial class CashierWorkspaceView : UserControl
         PayScroll.MaxHeight = Math.Max(260, height * 0.55);
     }
 
-    private void OnSizeChanged(object sender, SizeChangedEventArgs e)
+    // Phase 14 leftover: the layout is chosen from the width the view is offered, before its first measure, so a stacked width never gets one
+    // pass of wide columns. SizeChanged still applies it for every later resize.
+    private double _appliedWidth = -1;
+    private double _appliedHeight = -1;
+
+    protected override Size MeasureOverride(Size constraint)
     {
-        if (IsStacked(e.NewSize.Width))
+        if (!double.IsInfinity(constraint.Width) && !double.IsInfinity(constraint.Height))
         {
-            ApplyStacked(e.NewSize.Height);
+            ApplyLayout(constraint.Width, constraint.Height);
+        }
+
+        return base.MeasureOverride(constraint);
+    }
+
+    private void OnSizeChanged(object sender, SizeChangedEventArgs e) => ApplyLayout(e.NewSize.Width, e.NewSize.Height);
+
+    private void ApplyLayout(double width, double height)
+    {
+        if (width == _appliedWidth && height == _appliedHeight)
+        {
+            return;
+        }
+
+        _appliedWidth = width;
+        _appliedHeight = height;
+        if (IsStacked(width))
+        {
+            ApplyStacked(height);
             return;
         }
 
@@ -99,7 +123,7 @@ public partial class CashierWorkspaceView : UserControl
             PayScroll.MaxHeight = double.PositiveInfinity;
         }
 
-        var sizes = SizesFor(TierFor(e.NewSize.Width));
+        var sizes = SizesFor(TierFor(width));
         QueueColumn.Width = new GridLength(sizes.Queue);
         BillColumn.MinWidth = sizes.BillMin;
         PayColumn.Width = new GridLength(sizes.Pay);
