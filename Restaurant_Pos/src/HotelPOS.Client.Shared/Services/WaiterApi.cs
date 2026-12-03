@@ -13,6 +13,7 @@ public sealed class WaiterApi
 {
     private readonly WebApiClient _api;
     private MenuDto? _menu;
+    private MenuDto? _stale;
 
     public WaiterApi(WebApiClient api)
     {
@@ -58,16 +59,32 @@ public sealed class WaiterApi
             return ApiResult<MenuDto>.Ok(_menu, System.Net.HttpStatusCode.OK);
         }
 
-        var result = await _api.GetAsync<MenuDto>("api/menu", ct);
+        // PF5: an invalidated menu is asked for with the version still held; "not modified" (the usual answer when the event was
+        // only a stock patch that could not be applied, or a duplicate) costs a few bytes instead of the whole menu.
+        var stale = _stale;
+        var result = await _api.GetAsync<MenuDto>(stale is null ? "api/menu" : $"api/menu?version={stale.Version}", ct);
         if (result.Success && result.Data is { } menu)
         {
-            _menu = menu;
+            if (menu.NotModified && stale is not null)
+            {
+                _menu = stale;
+                return ApiResult<MenuDto>.Ok(stale, result.StatusCode ?? System.Net.HttpStatusCode.OK);
+            }
+
+            if (!menu.NotModified)
+            {
+                _menu = menu;
+            }
         }
 
         return result;
     }
 
-    public void InvalidateMenu() => _menu = null;
+    public void InvalidateMenu()
+    {
+        _stale = _menu ?? _stale;
+        _menu = null;
+    }
 
     /// <summary>The menu version held in the cache (null when nothing is cached).</summary>
     public int? CachedMenuVersion => _menu?.Version;

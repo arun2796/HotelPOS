@@ -24,6 +24,8 @@ public partial class App : Application
         try
         {
             await _host.StartAsync();
+            HotelPOS.Desktop.Services.Diagnostics.PerfTrace.Configure(_host.Services.GetRequiredService<HotelPOS.Desktop.Services.Configuration.IClientSettingsService>().Current.PerformanceTrace);
+            HotelPOS.Desktop.Services.Diagnostics.PerfTrace.Mark("host started");
             var services = _host.Services;
             var theme = services.GetRequiredService<ThemeService>();
             theme.ApplySaved();
@@ -32,8 +34,10 @@ public partial class App : Application
             theme.Attach(window);
             MainWindow = window;
             window.Show();
+            HotelPOS.Desktop.Services.Diagnostics.PerfTrace.Mark("main window shown");
 
             await services.GetRequiredService<StartupFlow>().RunAsync();
+            HotelPOS.Desktop.Services.Diagnostics.PerfTrace.Mark("start-up flow finished");
         }
         catch (Exception ex)
         {

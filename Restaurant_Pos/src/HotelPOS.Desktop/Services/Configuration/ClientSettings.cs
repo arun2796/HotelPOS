@@ -34,6 +34,9 @@ public sealed class ClientSettings
     // Phase 22 P5: kitchen display shows the menu item's picture beside each ticket line. Off until a cook turns it on.
     public bool ShowTicketPictures { get; set; }
 
+    // PF1/PF4: write start-up and screen-switch timings to the log (PERF lines). Off by default; HOTELPOS_PERF_TRACE=1 does the same.
+    public bool PerformanceTrace { get; set; }
+
     [JsonIgnore]
     public bool IsConfigured => !string.IsNullOrWhiteSpace(ApiBaseUrl) && !string.IsNullOrWhiteSpace(DeviceName);
 

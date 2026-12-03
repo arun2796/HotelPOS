@@ -120,7 +120,7 @@ internal sealed class AddPaymentHandler : ICommandHandler<AddPaymentCommand, Bil
                     payment.RecordInShift(cashShiftId);
                 }
 
-                _audit.Add(AuditActions.PaymentReceived, nameof(Bill), bill.Id.ToString(CultureInfo.InvariantCulture), newValues: new
+                _workflow.AuditWithInvoiceNumber(() => _audit.Add(AuditActions.PaymentReceived, nameof(Bill), bill.Id.ToString(CultureInfo.InvariantCulture), newValues: new
                 {
                     bill.InvoiceNumber,
                     Method = method!.Code,
@@ -132,7 +132,7 @@ internal sealed class AddPaymentHandler : ICommandHandler<AddPaymentCommand, Bil
                     CashShiftId = attribution.ShiftId,
                     OnBehalfOfCashierId = attribution.OnBehalfOfCashierId,
                     NoShiftApprovedBy = attribution.NoShiftApprovedBy,
-                });
+                }));
 
                 if (bill.Status == BillStatus.Settled)
                 {

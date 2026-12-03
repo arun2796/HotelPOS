@@ -69,6 +69,9 @@ public sealed partial class MenuTileViewModel : ObservableObject
 
     public string PortionsText => HasPortions ? $"{Item.Portions.Count} portions" : string.Empty;
 
+    // Set once the tile has asked for its picture, so rebuilding the list never asks twice.
+    public bool ImageRequested { get; set; }
+
     // Presentation only (Phase 17): the cached picture file for the tile, loaded after the tile is shown.
     [ObservableProperty]
     private string? _imageFile;
@@ -157,7 +160,10 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
 
     public ObservableCollection<MenuCategoryDto> Categories { get; } = new();
 
-    public ObservableCollection<MenuTileViewModel> Items { get; } = new();
+    public HotelPOS.Desktop.Controls.RangeObservableCollection<MenuTileViewModel> Items { get; } = new();
+
+    // PF4: the cards already built, by dish id, reused while the dish is unchanged.
+    private readonly Dictionary<int, MenuTileViewModel> _tiles = new();
 
     public ObservableCollection<CartItemViewModel> Cart { get; } = new();
 
@@ -1579,26 +1585,35 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
     {
         var menu = _menuCache.Menu;
         var selectedId = SelectedCategory?.Id;
-        Categories.Clear();
+        var wanted = new List<MenuCategoryDto>();
         if (menu is not null && FavouriteItems(menu).Count > 0)
         {
-            Categories.Add(new MenuCategoryDto(FavouritesCategoryId, FavouritesName, -1));
+            wanted.Add(new MenuCategoryDto(FavouritesCategoryId, FavouritesName, -1));
         }
 
-        foreach (var category in menu?.Categories ?? Array.Empty<MenuCategoryDto>())
+        wanted.AddRange(menu?.Categories ?? Array.Empty<MenuCategoryDto>());
+
+        // PF4: a stock patch or a small menu edit usually leaves the category list as it was; rebuilding it would drop the
+        // selection and rebuild the tiles two or three times for nothing.
+        if (!Categories.SequenceEqual(wanted))
         {
-            Categories.Add(category);
+            Categories.Clear();
+            foreach (var category in wanted)
+            {
+                Categories.Add(category);
+            }
+
+            SelectedCategory = Categories.FirstOrDefault(c => c.Id == selectedId) ?? Categories.FirstOrDefault();
         }
 
-        SelectedCategory = Categories.FirstOrDefault(c => c.Id == selectedId) ?? Categories.FirstOrDefault();
         ShowItems();
     }
 
     private void ShowItems()
     {
-        Items.Clear();
         if (_menuCache.Menu is not { } menu)
         {
+            Items.Clear();
             return;
         }
 
@@ -1615,6 +1630,7 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
         }
         else if (SelectedCategory is null)
         {
+            Items.Clear();
             return;
         }
         else if (SelectedCategory.Id == FavouritesCategoryId)
@@ -1627,14 +1643,36 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
         }
 
         var pins = _preferences.PinnedItemIds;
+        var tiles = new List<MenuTileViewModel>();
         foreach (var item in source)
         {
-            var tile = new MenuTileViewModel(item, $"{_currency}{item.Price.ToString("N2", CultureInfo.CurrentCulture)}")
+            // A tile is rebuilt only when its dish changed (a stock patch replaces just the dishes it touches): the other
+            // tiles, and their pictures, are reused, so a menu update or a new search does not re-create a thousand cards.
+            if (!_tiles.TryGetValue(item.Id, out var tile) || !ReferenceEquals(tile.Item, item))
             {
-                IsPinned = pins.Contains(item.Id),
-            };
-            Items.Add(tile);
-            _ = LoadImageAsync(tile);
+                var previous = tile;
+                tile = new MenuTileViewModel(item, $"{_currency}{item.Price.ToString("N2", CultureInfo.CurrentCulture)}");
+                if (previous is not null && previous.ImageFile is not null && previous.Item.ImageUrl == item.ImageUrl)
+                {
+                    tile.ImageFile = previous.ImageFile;
+                    tile.ImageRequested = true;
+                }
+
+                _tiles[item.Id] = tile;
+            }
+
+            tile.IsPinned = pins.Contains(item.Id);
+            tiles.Add(tile);
+        }
+
+        Items.ReplaceAll(tiles);
+        foreach (var tile in tiles)
+        {
+            if (!tile.ImageRequested)
+            {
+                tile.ImageRequested = true;
+                _ = LoadImageAsync(tile);
+            }
         }
     }
 

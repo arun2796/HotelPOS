@@ -181,13 +181,17 @@ else
     }
 
     <div class="items">
-        @foreach (var item in VisibleItems())
+        @foreach (var item in Visible.Take(_itemLimit))
         {
             var i = item;
-            <MenuItemCard Item="i" ImageUrl="@Host.ImageUrl(i.ImageUrl)" Pinned="@Favourites.IsPinned(i.Id)" OnPick="() => Pick(i)" OnPickPortion="p => Pick(i, p)" OnTogglePin="() => TogglePinAsync(i)" />
+            <MenuItemCard @key="i.Id" Item="i" ImageUrl="@Host.ImageUrl(i.ImageUrl)" Pinned="@Favourites.IsPinned(i.Id)" OnPick="() => Pick(i)" OnPickPortion="p => Pick(i, p)" OnTogglePin="() => TogglePinAsync(i)" />
         }
     </div>
-    @if (!VisibleItems().Any())
+    @if (Visible.Count > _itemLimit)
+    {
+        <button type="button" class="btn ghost" data-testid="menu-show-more" @onclick="() => _itemLimit += ItemPage">Show more (@(Visible.Count - _itemLimit) left)</button>
+    }
+    @if (Visible.Count == 0)
     {
         <EmptyState Small="true" Icon="search" Text="@(IsSearching ? "No dish matches that." : "Nothing in this category.")" />
     }
@@ -505,11 +509,44 @@ else
                 ? Favourites.Items(_menu!)
                 : _menu!.Items.Where(i => i.CategoryId == _categoryId).OrderBy(i => i.SortOrder);
 
+    // PF5: the dishes on show are worked out once per change of menu, chip, search text, favourites or frequent list, not on every
+    // render (a cart tap re-renders the whole page), and at most one page of cards is built at a time; "Show more" adds the next.
+    private const int ItemPage = 60;
+    private List<MenuEntryDto> _visible = new();
+    private MenuDto? _visibleMenu;
+    private int _visibleCategory = -1;
+    private string? _visibleSearch;
+    private IReadOnlyList<int>? _visibleFrequent;
+    private int _pinStamp;
+    private int _visiblePinStamp = -1;
+    private int _itemLimit = ItemPage;
+
+    private List<MenuEntryDto> Visible
+    {
+        get
+        {
+            if (!ReferenceEquals(_visibleMenu, _menu) || _visibleCategory != _categoryId || _visibleSearch != SearchText
+                || !ReferenceEquals(_visibleFrequent, _frequentIds) || _visiblePinStamp != _pinStamp)
+            {
+                if (_visibleCategory != _categoryId || _visibleSearch != SearchText)
+                {
+                    _itemLimit = ItemPage;
+                }
+
+                _visible = VisibleItems().ToList();
+                (_visibleMenu, _visibleCategory, _visibleSearch, _visibleFrequent, _visiblePinStamp) = (_menu, _categoryId, SearchText, _frequentIds, _pinStamp);
+            }
+
+            return _visible;
+        }
+    }
+
     private string? LineImage(CartLine line) => Host.ImageUrl(_menu?.Items.FirstOrDefault(i => i.Id == line.MenuItemId)?.ImageUrl);
 
     private async Task TogglePinAsync(MenuEntryDto item)
     {
         await Favourites.TogglePinAsync(item.Id);
+        _pinStamp++;
         if (_categoryId == FavouritesStore.CategoryId && Favourites.Items(_menu!).Count == 0)
         {
             _categoryId = _menu!.Categories.OrderBy(c => c.SortOrder).FirstOrDefault()?.Id ?? 0;

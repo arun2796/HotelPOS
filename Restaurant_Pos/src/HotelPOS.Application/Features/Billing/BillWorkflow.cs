@@ -63,6 +63,44 @@ internal sealed class BillWorkflow
         _events = events;
     }
 
+    // A finalize in this command's step leaves the bill without an invoice number; it is allocated just before the save.
+    private Bill? _numberBill;
+    private DateTime _numberNow;
+    private readonly List<Action> _afterNumber = new();
+
+    // Audit entries that quote the invoice number are queued while it is still to be allocated (kept in call order) and
+    // added once it is known; with no allocation pending they are added at once.
+    public void AuditWithInvoiceNumber(Action add)
+    {
+        if (_numberBill is null)
+        {
+            add();
+        }
+        else
+        {
+            _afterNumber.Add(add);
+        }
+    }
+
+    private async Task AssignPendingInvoiceNumberAsync(CancellationToken cancellationToken)
+    {
+        var bill = _numberBill;
+        if (bill is null)
+        {
+            return;
+        }
+
+        var number = await _invoices.NextAsync(_numberNow, cancellationToken);
+        bill.AssignInvoiceNumber(number);
+        _numberBill = null;
+        foreach (var add in _afterNumber)
+        {
+            add();
+        }
+
+        _afterNumber.Clear();
+    }
+
     // prepare runs before anything changes (approvals); step changes the bill and may return a business error.
     public async Task<Result<BillDetailDto>> RunAsync(
         int id,
@@ -72,6 +110,8 @@ internal sealed class BillWorkflow
         Func<BillScope, Task<AppError?>> step,
         CancellationToken cancellationToken)
     {
+        _numberBill = null;
+        _afterNumber.Clear();
         var scope = await _bills.LoadAsync(id, cancellationToken);
         if (scope is null)
         {
@@ -107,6 +147,9 @@ internal sealed class BillWorkflow
                 return error;
             }
 
+            // The invoice number is taken here, as the last thing before the save: its counter row stays locked until
+            // the transaction commits, so every query of the step above runs outside that lock (PERF-001).
+            await AssignPendingInvoiceNumberAsync(cancellationToken);
             await _db.SaveChangesAsync(cancellationToken);
         }
         catch (DomainException ex)
@@ -142,7 +185,9 @@ internal sealed class BillWorkflow
                 .ToListAsync(cancellationToken);
             bill.StampSeatingLabel(order.OrderType, scope.Table?.Code ?? bill.TableCode, order.BillLetter, chairs);
         }
-        bill.Finalize(await _invoices.NextAsync(now, cancellationToken), _bills.UserId, now);
+        bill.FinalizeWithoutNumber(_bills.UserId, now);
+        _numberBill = bill;
+        _numberNow = now;
         bill.StampSeller(await SellerSnapshots.CaptureAsync(_db, cancellationToken));
         await GstSettings.StampAsync(_db, bill, cancellationToken);
         // The first part to be finalized bills the order; the other parts of a split bill find it already billed.
@@ -151,8 +196,9 @@ internal sealed class BillWorkflow
             order.MarkBilled();
         }
 
-        _audit.Add(AuditActions.BillFinalized, nameof(Bill), bill.Id.ToString(CultureInfo.InvariantCulture),
-            newValues: new { bill.BillNumber, bill.InvoiceNumber, bill.GrandTotal, order.OrderNumber });
+        var (finalizedBillNumber, finalizedTotal, finalizedOrderNumber) = (bill.BillNumber, bill.GrandTotal, order.OrderNumber);
+        AuditWithInvoiceNumber(() => _audit.Add(AuditActions.BillFinalized, nameof(Bill), bill.Id.ToString(CultureInfo.InvariantCulture),
+            newValues: new { BillNumber = finalizedBillNumber, bill.InvoiceNumber, GrandTotal = finalizedTotal, OrderNumber = finalizedOrderNumber }));
         _afterCommit.Enqueue(() => _events.PublishOrderUpdatedAsync(order, OrderChangeTypes.Billed));
         if (bill.Status == BillStatus.Settled)
         {
@@ -183,7 +229,7 @@ internal sealed class BillWorkflow
             && b.Status != BillStatus.Voided && b.Status != BillStatus.Settled, cancellationToken);
         if (otherPartsPending)
         {
-            _audit.Add(AuditActions.BillSettled, nameof(Bill), bill.Id.ToString(CultureInfo.InvariantCulture), newValues: new
+            AuditWithInvoiceNumber(() => _audit.Add(AuditActions.BillSettled, nameof(Bill), bill.Id.ToString(CultureInfo.InvariantCulture), newValues: new
             {
                 bill.InvoiceNumber,
                 bill.GrandTotal,
@@ -191,7 +237,7 @@ internal sealed class BillWorkflow
                 Payments = bill.Payments.Count,
                 order.OrderNumber,
                 Part = BillParts.Letter(bill.SplitIndex),
-            });
+            }));
             _afterCommit.Enqueue(() => _events.PublishPaymentCompletedAsync(bill, order, table));
             _afterCommit.Enqueue(() => _events.PublishBillUpdatedAsync(bill, BillChangeTypes.PaymentReceived));
             return;
@@ -214,7 +260,7 @@ internal sealed class BillWorkflow
 
         await _chairs.MarkPaidAsync(order, table, _merges, cancellationToken);
 
-        _audit.Add(AuditActions.BillSettled, nameof(Bill), bill.Id.ToString(CultureInfo.InvariantCulture), newValues: new
+        AuditWithInvoiceNumber(() => _audit.Add(AuditActions.BillSettled, nameof(Bill), bill.Id.ToString(CultureInfo.InvariantCulture), newValues: new
         {
             bill.InvoiceNumber,
             bill.GrandTotal,
@@ -222,7 +268,7 @@ internal sealed class BillWorkflow
             Payments = bill.Payments.Count,
             order.OrderNumber,
             OrderStatus = order.Status,
-        });
+        }));
 
         _afterCommit.Enqueue(() => _events.PublishPaymentCompletedAsync(bill, order, table));
         if (table != null)
