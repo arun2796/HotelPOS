@@ -51,6 +51,16 @@
           <StackPanel>
             <TextBlock Text="Bills" Style="{StaticResource Text.Subtitle}" />
             <TextBlock Text="{Binding Header}" Style="{StaticResource Text.Caption}" />
+            <!-- BIL-011: the other cashier destinations are one tap away, inside this workspace's queue. -->
+            <WrapPanel Margin="0,8,0,0">
+              <Button Content="New takeaway" Command="{Binding NewTakeawayCommand}" Style="{StaticResource Button.Secondary}" MinHeight="36" Margin="0,0,6,6" />
+              <Button Content="Tables" Command="{Binding OpenTablesCommand}" Style="{StaticResource Button.Secondary}" MinHeight="36" Margin="0,0,6,6" />
+              <Button Content="Closed &amp; refunds" Command="{Binding OpenClosedBillsCommand}" Style="{StaticResource Button.Secondary}" MinHeight="36" Margin="0,0,6,6" />
+              <Button Content="Shift" Command="{Binding OpenShiftCommand}" Style="{StaticResource Button.Secondary}" MinHeight="36" Margin="0,0,6,6"
+                      Visibility="{Binding CanOpenShift, Converter={StaticResource BoolToVisibility}}" />
+            </WrapPanel>
+            <Button Content="{Binding CombineText}" Command="{Binding CombineCommand}" Style="{StaticResource Button.Primary}" MinHeight="40" Margin="0,0,0,2"
+                    Visibility="{Binding CanCombine, Converter={StaticResource BoolToVisibility}}" AutomationProperties.Name="Combine ticked bills" />
           </StackPanel>
           <Button Command="{Binding RefreshListCommand}" Style="{StaticResource Button.Ghost}" HorizontalAlignment="Right" VerticalAlignment="Top"
                   ToolTip="Reload from the server" AutomationProperties.Name="Reload bills">
@@ -101,7 +111,7 @@
         </ItemsControl>
 
         <ListBox Grid.Row="4" Style="{StaticResource Segmented}" SelectedIndex="{Binding SortIndex}" Margin="16,8,16,10"
-                 Visibility="{Binding IsPaidFilter, Converter={StaticResource InverseBoolToVisibility}}" AutomationProperties.Name="Sort bills">
+                 Visibility="{Binding ShowSort, Converter={StaticResource BoolToVisibility}}" AutomationProperties.Name="Sort bills">
           <ListBoxItem Content="Oldest first" />
           <ListBoxItem Content="Highest amount" />
         </ListBox>
@@ -116,7 +126,40 @@
 
         <ListBox Grid.Row="6" ItemsSource="{Binding Bills}" SelectedItem="{Binding SelectedBill, Mode=TwoWay}"
                  Style="{StaticResource Cashier.Queue}" ItemContainerStyle="{StaticResource Cashier.QueueItem}"
-                 ItemTemplate="{StaticResource Cashier.BillCard}" AutomationProperties.Name="Bill queue" />
+                 ItemTemplate="{StaticResource Cashier.BillCard}" AutomationProperties.Name="Bill queue"
+                 Visibility="{Binding ShowBillList, Converter={StaticResource BoolToVisibility}}" />
+
+        <!-- Active orders, Held and Hand over: rows with one action each (Open / Resume / Bill / Hand over). -->
+        <ScrollViewer Grid.Row="6" VerticalScrollBarVisibility="Auto" Focusable="False"
+                      Visibility="{Binding IsRowFilter, Converter={StaticResource BoolToVisibility}}">
+          <ItemsControl ItemsSource="{Binding Rows}" Focusable="False" Margin="12,0,12,12" AutomationProperties.Name="Orders list">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="{x:Type billing:WorkspaceRowViewModel}">
+                <Border Style="{StaticResource Card}" Margin="0,0,0,8" Padding="12">
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                      <TextBlock Text="{Binding Title}" Style="{StaticResource Text.Subtitle}" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Text.Body}" Foreground="{DynamicResource Brush.TextSecondary}" TextWrapping="Wrap" />
+                      <TextBlock Text="{Binding Detail}" Style="{StaticResource Text.Caption}" Margin="0,2,0,0" />
+                      <Border Style="{StaticResource Chip.Warning}" HorizontalAlignment="Left" Margin="0,6,0,0"
+                              Visibility="{Binding HasBadge, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Text="{Binding Badge}" />
+                      </Border>
+                    </StackPanel>
+                    <Button Grid.Column="1" Content="{Binding ActionLabel}" VerticalAlignment="Center" MinHeight="44" MinWidth="88" Margin="10,0,0,0"
+                            Style="{StaticResource Button.Primary}"
+                            Command="{Binding DataContext.RunRowActionCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                            CommandParameter="{Binding}" Visibility="{Binding CanAct, Converter={StaticResource BoolToVisibility}}" />
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
       </Grid>
     </Border>
 
