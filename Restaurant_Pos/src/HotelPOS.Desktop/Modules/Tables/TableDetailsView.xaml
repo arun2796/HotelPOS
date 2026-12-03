@@ -259,6 +259,18 @@
                               <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
                                 <TextBlock Text="{Binding Total}" Foreground="{DynamicResource Brush.TextSecondary}" Margin="8,0,0,0" />
                                 <Button Style="{StaticResource Button.Ghost}" MinWidth="36" MinHeight="32" Padding="6,0" Margin="4,-6,0,0"
+                                        ToolTip="Make fewer" CommandParameter="{Binding}"
+                                        Command="{Binding DataContext.ReduceItemCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        Visibility="{Binding CanReduce, Converter={StaticResource BoolToVisibility}}">
+                                  <TextBlock Text="&#xE738;" Style="{StaticResource Text.Icon}" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" />
+                                </Button>
+                                <Button Style="{StaticResource Button.Ghost}" MinWidth="36" MinHeight="32" Padding="6,0" Margin="4,-6,0,0"
+                                        ToolTip="Change the note" CommandParameter="{Binding}"
+                                        Command="{Binding DataContext.EditItemNoteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        Visibility="{Binding CanEditNote, Converter={StaticResource BoolToVisibility}}">
+                                  <TextBlock Text="&#xE70F;" Style="{StaticResource Text.Icon}" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" />
+                                </Button>
+                                <Button Style="{StaticResource Button.Ghost}" MinWidth="36" MinHeight="32" Padding="6,0" Margin="4,-6,0,0"
                                         ToolTip="Cancel this item" CommandParameter="{Binding}"
                                         Command="{Binding DataContext.CancelItemCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                         Visibility="{Binding CanCancel, Converter={StaticResource BoolToVisibility}}">

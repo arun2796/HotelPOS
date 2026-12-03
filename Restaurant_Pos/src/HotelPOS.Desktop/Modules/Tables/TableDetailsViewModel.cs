@@ -45,9 +45,17 @@ public sealed record OrderTicketRowViewModel(
     bool IsPicked,
     bool CanConfirmPickup);
 
-public sealed record OrderLineViewModel(int ItemId, string Text, string Detail, string Total, bool IsCancelled, bool CanCancel)
+public sealed record OrderLineViewModel(int ItemId, string Text, string Detail, string Total, bool IsCancelled, bool CanCancel,
+    int Quantity = 1, KitchenOrderStatus? TicketStatus = null, string? NoteText = null)
 {
     public bool HasDetail => Detail.Length > 0;
+
+    // ORD-007: a line the kitchen has had can be reduced (more than one portion) or re-noted (not once the dish is ready).
+    public bool CanReduce => CanCancel && Quantity > 1;
+
+    public bool CanEditNote => CanCancel && TicketStatus != KitchenOrderStatus.Ready;
+
+    public bool StartedInKitchen => TicketStatus is KitchenOrderStatus.Preparing or KitchenOrderStatus.Ready;
 }
 
 public sealed partial class TableDetailsViewModel : ViewModelBase
@@ -465,7 +473,7 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
     public bool ShowAddSupplemental => _canTakeOrders && Order is { Status: OrderStatus.Paid or OrderStatus.Completed } order
         && (order.TableId is null || order.Chairs.Any(c => c.IsActive) || Table is { Status: not TableStatus.Available });
 
-    public bool ShowServe => _canTakeOrders && Order is { } order && order.Tickets.Any(t => t.Status == KitchenOrderStatus.Ready);
+    public bool ShowServe => _canConfirmPickup && _canTakeOrders && Order is { } order && order.Tickets.Any(t => t.Status == KitchenOrderStatus.Ready);
 
     public bool ShowCancelOrder => Order is { CanModify: true } order
         && order.Status is OrderStatus.Draft or OrderStatus.Submitted or OrderStatus.Accepted or OrderStatus.Preparing or OrderStatus.Ready;
@@ -922,7 +930,8 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
         var order = Order!;
         await ExecuteAsync(async () =>
         {
-            var result = await _ordersApi.ServeAsync(order.Id);
+            var readyIds = order.Tickets.Where(t => t.Status == KitchenOrderStatus.Ready).Select(t => t.Id).ToList();
+            var result = readyIds.Count == 0 ? await _ordersApi.ServeAsync(order.Id) : await _ordersApi.ServeAsync(order.Id, readyIds);
             if (result.Success)
             {
                 _notifications.Success($"Order #{order.OrderNumber} served.");
@@ -1125,6 +1134,12 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
             return;
         }
 
+        if (line.StartedInKitchen)
+        {
+            await AmendAsync(order, line, new AmendItemRequest { Kind = AmendKind.Cancel, Reason = reason.Trim() }, $"{line.Text} cancelled.");
+            return;
+        }
+
         await ExecuteAsync(async () =>
         {
             var result = await _ordersApi.CancelItemAsync(order.Id, line.ItemId, new CancelOrderItemRequest { Reason = reason });
@@ -1140,11 +1155,85 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
         await ReloadOrderAsync();
     }
 
+    // ORD-007: make fewer of a line the kitchen already has; the station prints "MAKE n (was m)".
+    [RelayCommand]
+    private async Task ReduceItemAsync(OrderLineViewModel? line)
+    {
+        var order = Order;
+        if (line is null || order is null || !line.CanReduce)
+        {
+            return;
+        }
+
+        var typed = await _dialogs.PromptAsync("Make fewer", $"{line.Text}: how many should the kitchen make now (1 to {line.Quantity - 1})?", "Next", cancelText: "Keep as is");
+        if (!int.TryParse(typed?.Trim(), NumberStyles.Integer, CultureInfo.CurrentCulture, out var quantity) || quantity < 1 || quantity >= line.Quantity)
+        {
+            return;
+        }
+
+        var reason = await _dialogs.PromptAsync("Make fewer", $"Why does {line.Text} change? The kitchen sees this on the AMEND slip.", "Tell the kitchen", cancelText: "Keep as is");
+        if (reason is null)
+        {
+            return;
+        }
+
+        await AmendAsync(order, line, new AmendItemRequest { Kind = AmendKind.QtyReduce, NewQuantity = quantity, Reason = reason.Trim() }, $"{line.Text}: the kitchen will make {quantity}.");
+    }
+
+    // ORD-007: correct the note of a line (for example "no onion"); the station prints the new note.
+    [RelayCommand]
+    private async Task EditItemNoteAsync(OrderLineViewModel? line)
+    {
+        var order = Order;
+        if (line is null || order is null || !line.CanEditNote)
+        {
+            return;
+        }
+
+        var note = await _dialogs.PromptAsync("Change note", $"New note for the kitchen on {line.Text} (empty clears it):", "Tell the kitchen", cancelText: "Keep as is");
+        if (note is null)
+        {
+            return;
+        }
+
+        await AmendAsync(order, line, new AmendItemRequest { Kind = AmendKind.NoteFix, NewNote = note.Trim(), Reason = "Note corrected" }, $"{line.Text}: note sent to the kitchen.");
+    }
+
+    // One amend call; a refusal that needs a manager asks for the approval once and sends the same change again.
+    private async Task AmendAsync(OrderDetailDto order, OrderLineViewModel line, AmendItemRequest request, string successMessage)
+    {
+        if (!_isManager && request.Kind is AmendKind.Cancel or AmendKind.QtyReduce && line.StartedInKitchen)
+        {
+            var approval = await _dialogs.RequestApprovalAsync("Manager approval", $"{line.Text} is already being cooked. A manager must approve changing it.");
+            if (approval is null)
+            {
+                return;
+            }
+
+            request = request with { Approval = approval };
+        }
+
+        await ExecuteAsync(async () =>
+        {
+            var result = await _ordersApi.AmendItemAsync(order.Id, line.ItemId, request);
+            if (result.Success)
+            {
+                _notifications.Success(successMessage);
+            }
+            else
+            {
+                ErrorMessage = ApiFailures.Describe(result);
+            }
+        });
+        await ReloadOrderAsync();
+    }
+
     protected override void OnBusyChanged() => RefreshCommands();
 
+    // Phase 8: a dish the kitchen has started (Preparing or Ready) can still be cancelled through the amend route: a reason and a
+    // manager approval (unless the user is a manager), the food is written off and the station prints a CANCEL slip.
     private bool CanCancelItem(OrderDetailDto order, OrderItemDto item) => order.CanModify && item.Status == OrderItemStatus.Sent
-        && (item.TicketStatus is KitchenOrderStatus.New or KitchenOrderStatus.Accepted
-            || (item.TicketStatus == KitchenOrderStatus.Preparing && _isManager));
+        && item.TicketStatus is KitchenOrderStatus.New or KitchenOrderStatus.Accepted or KitchenOrderStatus.Preparing or KitchenOrderStatus.Ready;
 
     private OrderTicketRowViewModel ToTicketRow(OrderTicketDto ticket)
     {
@@ -1230,7 +1319,10 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
             .Concat(item.Notes is null ? Array.Empty<string>() : new[] { $"“{item.Notes}”" })),
         item.LineTotal.ToString("N2", CultureInfo.CurrentCulture),
         item.Status == OrderItemStatus.Cancelled,
-        canCancel);
+        canCancel,
+        item.Quantity,
+        item.TicketStatus,
+        item.Notes);
 
     private void HandleFailure(ApiResult<TableDto> result, string action)
     {
