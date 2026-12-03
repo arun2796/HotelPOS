@@ -268,7 +268,12 @@ public sealed class Bill : BaseEntity, IHasRowVersion
         EnsureOpen("discounted");
         var line = _items.FirstOrDefault(i => i.Id == billItemId)
             ?? throw new DomainException("That line is not on this bill.", ErrorCodes.NotFound);
-        Discount.CheckValue(type, value);
+        // Value 0 removes the line discount (the API accepts it and skips the approval for it); every other value is checked like a bill discount.
+        if (value != 0)
+        {
+            Discount.CheckValue(type, value);
+        }
+
         var amount = type == Contracts.Enums.DiscountType.Percentage
             ? BillCalculator.Money(line.LineGross * value / 100m)
             : value;

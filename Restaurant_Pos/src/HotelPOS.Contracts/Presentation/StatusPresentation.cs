@@ -72,6 +72,8 @@ public static class StatusPresentation
         ReservationStatus.Seated => new("Seated", StatusTone.Success, "check", StatusFill.Solid),
         ReservationStatus.Cancelled => new("Cancelled", StatusTone.Danger, "ban"),
         ReservationStatus.NoShow => new("No-show", StatusTone.Warning, "alert"),
+        // Phase 4 added AutoReleased (the hold ran out) but no wording; without it the reverse map of StatusStates threw for every chip (found in Phase 19).
+        ReservationStatus.AutoReleased => new("Released", StatusTone.Neutral, "clock"),
         _ => throw Unmapped(status),
     };
 
