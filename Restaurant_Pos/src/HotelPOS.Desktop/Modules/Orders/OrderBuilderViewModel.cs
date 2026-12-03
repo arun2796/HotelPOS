@@ -33,7 +33,8 @@ public sealed record OrderBuilderContext(
     int? OrderId = null,
     int? OrderNumber = null,
     OrderType OrderType = OrderType.DineIn,
-    Guid? DraftId = null);
+    Guid? DraftId = null,
+    bool QuickBill = false);
 
 public sealed partial class MenuTileViewModel : ObservableObject
 {
@@ -466,8 +467,15 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
     // A takeaway is paid at the counter while the kitchen cooks: sending it also generates the bill.
     public bool BillOnSend => Mode == OrderBuilderMode.NewOrder && IsTakeaway;
 
+    // Phase 14 (Phase 9 gap, BD-18): the counter-sale screen. A takeaway order built only from items that need no kitchen; sending it records the
+    // order and goes straight to the bill (BillOnSend), so one screen takes the sale from tap to payment.
+    public bool IsQuickBill => _context.QuickBill;
+
+    private IEnumerable<MenuEntryDto> Pool(MenuDto menu) => IsQuickBill ? menu.Items.Where(i => !i.RequiresPreparation) : menu.Items;
+
     public string Title => Mode switch
     {
+        _ when IsQuickBill && Mode == OrderBuilderMode.NewOrder => "Quick bill · counter sale",
         OrderBuilderMode.AppendItems => $"{_context.TableCode} · Adding to order #{_context.OrderNumber}",
         OrderBuilderMode.EditDraft => $"{_context.TableCode} · Draft order #{_context.OrderNumber}",
         _ => OrderType switch
@@ -1624,7 +1632,7 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
     // Pinned items first (in pin order), then the most-ordered ones on this terminal; only items still on the menu.
     private List<MenuEntryDto> FavouriteItems(MenuDto menu)
     {
-        var byId = menu.Items.ToDictionary(i => i.Id);
+        var byId = Pool(menu).ToDictionary(i => i.Id);
         var pinned = _preferences.PinnedItemIds.Where(byId.ContainsKey).Distinct().ToList();
         var frequent = _preferences.ItemOrderCounts
             .Where(p => p.Value > 0 && byId.ContainsKey(p.Key) && !pinned.Contains(p.Key))
@@ -1655,7 +1663,7 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
 
     private List<MenuEntryDto> FrequentItems(MenuDto menu)
     {
-        var byId = menu.Items.ToDictionary(i => i.Id);
+        var byId = Pool(menu).ToDictionary(i => i.Id);
         return _frequentIds.Where(byId.ContainsKey).Distinct().Select(id => byId[id]).ToList();
     }
 
@@ -1676,7 +1684,15 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
             wanted.Add(new MenuCategoryDto(FrequentCategoryId, FrequentName, -1));
         }
 
-        wanted.AddRange(menu?.Categories ?? Array.Empty<MenuCategoryDto>());
+        if (menu is not null && IsQuickBill)
+        {
+            var quickCategories = Pool(menu).Select(i => i.CategoryId).ToHashSet();
+            wanted.AddRange(menu.Categories.Where(c => quickCategories.Contains(c.Id)));
+        }
+        else
+        {
+            wanted.AddRange(menu?.Categories ?? Array.Empty<MenuCategoryDto>());
+        }
 
         // PF4: a stock patch or a small menu edit usually leaves the category list as it was; rebuilding it would drop the
         // selection and rebuild the tiles two or three times for nothing.
@@ -1706,7 +1722,7 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
         var query = SearchText.Trim();
         if (query.Length > 0)
         {
-            source = menu.Items
+            source = Pool(menu)
                 .Where(i => i.Name.Contains(query, StringComparison.OrdinalIgnoreCase)
                     || (i.Code?.Contains(query, StringComparison.OrdinalIgnoreCase) ?? false))
                 // Short code first (Phase 7 WT3): exact code, then code prefix, then menu order.
@@ -1728,7 +1744,7 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
         }
         else
         {
-            source = menu.Items.Where(i => i.CategoryId == SelectedCategory.Id);
+            source = Pool(menu).Where(i => i.CategoryId == SelectedCategory.Id);
         }
 
         var pins = _preferences.PinnedItemIds;
