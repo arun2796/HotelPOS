@@ -20,14 +20,17 @@ public sealed class RestaurantHub : Hub
     private readonly IAppDbContext _db;
     private readonly IRealtimeNotifier _realtime;
     private readonly ILogger<RestaurantHub> _logger;
+    private readonly RealtimeSequencer? _sequencer;
 
     public RestaurantHub(
         ConnectionTracker tracker,
         ISender sender,
         IAppDbContext db,
         IRealtimeNotifier realtime,
-        ILogger<RestaurantHub> logger)
+        ILogger<RestaurantHub> logger,
+        RealtimeSequencer? sequencer = null)
     {
+        _sequencer = sequencer;
         _tracker = tracker;
         _sender = sender;
         _db = db;
@@ -74,8 +77,31 @@ public sealed class RestaurantHub : Hub
             return;
         }
 
+        // Phase 17 (RT-008): a station-bound kitchen screen names its station in the connection URL, so it is in the
+        // station group from the first moment and never in the all-stations kitchen group (no window after a reconnect).
+        var stationId = RequestedStation();
+        var stationJoined = false;
+        if (stationId is { } station)
+        {
+            try
+            {
+                EnsureKitchenBoardAccess();
+                await Groups.AddToGroupAsync(Context.ConnectionId, HubGroups.Station(station));
+                stationJoined = true;
+            }
+            catch (HubException)
+            {
+                // No kitchen permission: it falls back to the ordinary role groups, as before.
+            }
+        }
+
         foreach (var role in roles)
         {
+            if (stationJoined && string.Equals(role, Roles.Kitchen, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
             await Groups.AddToGroupAsync(Context.ConnectionId, HubGroups.Role(role));
         }
 
@@ -114,6 +140,15 @@ public sealed class RestaurantHub : Hub
     }
 
     public DateTime Ping() => DateTime.UtcNow;
+
+    // Phase 17 (RT-006): the counter a client compares the sync marks against.
+    public SyncState GetSyncState() => _sequencer?.Current() ?? new SyncState(string.Empty, 0);
+
+    private int? RequestedStation()
+    {
+        var raw = Context.GetHttpContext()?.Request.Query[HubRoutes.StationQuery].ToString();
+        return int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out var id) && id > 0 ? id : null;
+    }
 
     // Station groups carry that station's kitchen tickets, so only the roles that work with the kitchen board may join
     // them: only users who may view the kitchen board. Anyone else is refused.

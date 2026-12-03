@@ -3,6 +3,9 @@ namespace HotelPOS.Contracts.Realtime;
 public static class HubRoutes
 {
     public const string Restaurant = "/hubs/restaurant";
+
+    // Phase 17 (RT-008): a station-bound kitchen screen connects with ?stationId=N so the hub joins only that station.
+    public const string StationQuery = "stationId";
 }
 
 public static class HubEvents
@@ -46,6 +49,9 @@ public static class HubEvents
     public const string TableJoined = "TableJoined";
     public const string TableGroupChanged = "TableGroupChanged";
     public const string GroupDeparted = "GroupDeparted";
+
+    // Phase 17 (RT-006): broadcast to every connection after each event; see SyncMarkEvent.
+    public const string SyncMark = "SyncMark";
 }
 
 public static class HubMethods
@@ -53,6 +59,9 @@ public static class HubMethods
     public const string Ping = "Ping";
     public const string JoinStation = "JoinStation";
     public const string LeaveStation = "LeaveStation";
+
+    // Phase 17: returns the current SyncState (epoch + last sequence).
+    public const string GetSyncState = "GetSyncState";
 }
 
 public abstract record RealtimeEvent
@@ -61,6 +70,11 @@ public abstract record RealtimeEvent
     public DateTime OccurredAtUtc { get; init; }
     public int EntityId { get; init; }
     public string? EntityVersion { get; init; }
+
+    // Phase 17 (RT-006): stamped by the server on send; optional so older clients and tests ignore it.
+    public long? Sequence { get; init; }
+
+    public string? Epoch { get; init; }
 }
 
 // A reserved print copy was reported failed. Sent to the reporting terminal and to managers.
