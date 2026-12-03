@@ -1,4 +1,5 @@
 using System.Globalization;
+using HotelPOS.Application.Common;
 using HotelPOS.Application.Common.Interfaces;
 using HotelPOS.Application.Features.Reports;
 using HotelPOS.Application.Features.Shifts;
@@ -108,6 +109,7 @@ internal sealed class DayEndChecks
                                  select new DayEndAdjustmentRowDto { ShiftId = s.Id, CashierName = u.DisplayName, Amount = a.Amount, Reason = a.Reason, AtUtc = a.At })
             .ToListAsync(cancellationToken);
         var bridge = await _reports.DayEndReconciliationAsync(window, cancellationToken);
+        var exceptions = await NoShiftExceptionsAsync(window, cancellationToken);
         return new DayEndSummaryDto
         {
             Bills = sales?.Bills ?? 0,
@@ -148,6 +150,7 @@ internal sealed class DayEndChecks
             CashVariance = shifts.Sum(s => s.Variance ?? 0m),
             CashAdjustmentsTotal = adjustments.Sum(a => a.Amount),
             Adjustments = adjustments,
+            Exceptions = exceptions,
             Reconciliation = new DayEndReconciliationDto
             {
                 CollectedOnTodaysInvoices = bridge.CollectedOnTodaysInvoices,
@@ -164,6 +167,77 @@ internal sealed class DayEndChecks
                 OutsideAnyShiftNet = bridge.OutsideAnyShiftNet,
             },
         };
+    }
+
+    // BD-30: payments, refunds and reversals with no shift id taken after the attribution cut-over. Older rows are not exceptions (they
+    // never had a shift). The approving manager is read from the audit row of the same bill that names NoShiftApprovedBy.
+    private async Task<IReadOnlyList<DayEndExceptionRowDto>> NoShiftExceptionsAsync(ReportWindow window, CancellationToken cancellationToken)
+    {
+        var cutover = await _shifts.AttributionCutoverAsync(cancellationToken);
+        var rows = await (from p in _db.Payments.AsNoTracking()
+                          join b in _db.Bills.AsNoTracking() on p.BillId equals b.Id
+                          join m in _db.PaymentMethods.AsNoTracking() on p.PaymentMethodId equals m.Id
+                          join u in _db.Users.AsNoTracking() on p.ReceivedBy equals u.Id
+                          where p.CashShiftId == null && p.Status != PaymentRecordStatus.Voided
+                              && p.PaidAt >= window.FromUtc && p.PaidAt < window.ToUtc && p.PaidAt >= cutover
+                          orderby p.PaidAt, p.Id
+                          select new { p.Id, p.BillId, b.BillNumber, b.InvoiceNumber, Method = m.Name, p.Amount, Cashier = u.DisplayName, p.PaidAt })
+            .Take(200)
+            .ToListAsync(cancellationToken);
+        if (rows.Count == 0)
+        {
+            return Array.Empty<DayEndExceptionRowDto>();
+        }
+
+        var billIds = rows.Select(r => r.BillId.ToString(CultureInfo.InvariantCulture)).Distinct().ToList();
+        var audits = await _db.AuditLogs.AsNoTracking()
+            .Where(a => a.EntityType == "Bill" && a.EntityId != null && billIds.Contains(a.EntityId) && a.NewValues != null
+                && (a.Action == AuditActions.PaymentReceived || a.Action == AuditActions.PaymentRefunded || a.Action == AuditActions.PaymentReversed)
+                && a.NewValues.Contains("NoShiftApprovedBy"))
+            .Select(a => new { a.EntityId, a.NewValues, a.Timestamp })
+            .ToListAsync(cancellationToken);
+        var approvals = new List<(string BillId, DateTime At, int ApprovedBy)>();
+        foreach (var audit in audits)
+        {
+            try
+            {
+                using var doc = System.Text.Json.JsonDocument.Parse(audit.NewValues!);
+                foreach (var property in doc.RootElement.EnumerateObject())
+                {
+                    if (string.Equals(property.Name, "NoShiftApprovedBy", StringComparison.OrdinalIgnoreCase) && property.Value.ValueKind == System.Text.Json.JsonValueKind.Number)
+                    {
+                        approvals.Add((audit.EntityId!, audit.Timestamp, property.Value.GetInt32()));
+                    }
+                }
+            }
+            catch (System.Text.Json.JsonException)
+            {
+                // An audit row that is not JSON is skipped; the exception row then shows no approver.
+            }
+        }
+
+        var approverIds = approvals.Select(a => a.ApprovedBy).Distinct().ToList();
+        var names = approverIds.Count == 0
+            ? new Dictionary<int, string>()
+            : await _db.Users.AsNoTracking().Where(u => approverIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.DisplayName, cancellationToken);
+        return rows.Select(r =>
+        {
+            var match = approvals.Where(a => a.BillId == r.BillId.ToString(CultureInfo.InvariantCulture))
+                .OrderBy(a => Math.Abs((a.At - r.PaidAt).TotalSeconds))
+                .Select(a => ((int, DateTime, int)?)(0, a.At, a.ApprovedBy))
+                .FirstOrDefault();
+            return new DayEndExceptionRowDto
+            {
+                PaymentId = r.Id,
+                BillId = r.BillId,
+                BillLabel = r.InvoiceNumber ?? $"Bill {r.BillNumber}",
+                Method = r.Method,
+                Amount = r.Amount,
+                CashierName = r.Cashier,
+                ApprovedByName = match is { } m && names.TryGetValue(m.Item3, out var name) ? name : null,
+                AtUtc = r.PaidAt,
+            };
+        }).ToList();
     }
 
     public async Task<IReadOnlyList<NonTillCollectionDto>> NonTillAsync(DateOnly day, CancellationToken cancellationToken)

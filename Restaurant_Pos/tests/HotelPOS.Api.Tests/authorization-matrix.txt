@@ -29,7 +29,9 @@ AM--C  DELETE api/billing/{id:int}/discount
 AM--C  PUT    api/billing/{id:int}/discount
 AM--C  POST   api/billing/{id:int}/finalize
 AM--C  PUT    api/billing/{id:int}/items/discount
+AM--C  GET    api/billing/{id:int}/payment-plan
 AM--C  POST   api/billing/{id:int}/payments
+AM--C  POST   api/billing/{id:int}/payments/{paymentId:int}/verify
 AM--C  POST   api/billing/{id:int}/payments/reverse
 AM--C  POST   api/billing/{id:int}/refunds
 AM--C  POST   api/billing/{id:int}/release

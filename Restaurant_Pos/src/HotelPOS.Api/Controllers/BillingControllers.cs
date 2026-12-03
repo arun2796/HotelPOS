@@ -1,4 +1,5 @@
 using HotelPOS.Api.Common;
+using HotelPOS.Application.Common.Results;
 using HotelPOS.Application.Features.Billing.Commands;
 using HotelPOS.Application.Features.Billing.Queries;
 using HotelPOS.Contracts.Billing;
@@ -121,6 +122,33 @@ public sealed class BillingController : ApiControllerBase
     [ProducesResponseType<ApiResponse<BillDetailDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Combine(CombineBillsRequest request, CancellationToken cancellationToken) =>
         FromResult(await Sender.Send(new CombineBillsCommand(request), cancellationToken), message: "Bills combined.");
+
+    // Phase 49 (BIL-004): equal or by-amount shares of the balance, worked out on the server. Read-only; `amounts` is comma separated (invariant culture).
+    [Authorize(Policy = Permissions.BillingOperate)]
+    [HttpGet("{id:int}/payment-plan")]
+    [ProducesResponseType<ApiResponse<PaymentPlanDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> PaymentPlan(int id, [FromQuery] PaymentPlanMode mode, [FromQuery] int parts, [FromQuery] string? amounts, CancellationToken cancellationToken)
+    {
+        var parsed = new List<decimal>();
+        foreach (var piece in (amounts ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            if (!decimal.TryParse(piece, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var value))
+            {
+                return Failure(AppErrors.Validation("amounts", "Amounts must be numbers."));
+            }
+
+            parsed.Add(value);
+        }
+
+        return FromResult(await Sender.Send(new GetPaymentPlanQuery(id, mode, parts, parsed), cancellationToken));
+    }
+
+    // Phase 49 (PAY-003): confirms or rejects a payment that waits for verification; only a verified payment counts.
+    [Authorize(Policy = Permissions.BillingOperate)]
+    [HttpPost("{id:int}/payments/{paymentId:int}/verify")]
+    [ProducesResponseType<ApiResponse<BillDetailDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> VerifyPayment(int id, int paymentId, VerifyPaymentRequest request, CancellationToken cancellationToken) =>
+        FromResult(await Sender.Send(new VerifyPaymentCommand(id, paymentId, request), cancellationToken), message: "Payment verification saved.");
 
     // Phase 10 (BIL-002): takes a mistaken payment back off a finalized invoice. The caller needs a manager approval unless they are one.
     [Authorize(Policy = Permissions.BillingOperate)]

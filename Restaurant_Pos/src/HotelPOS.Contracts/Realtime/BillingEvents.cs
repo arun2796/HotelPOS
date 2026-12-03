@@ -15,6 +15,7 @@ public static class BillChangeTypes
     public const string Refunded = "Refunded";
     public const string Split = "Split";
     public const string PaymentReversed = "PaymentReversed";
+    public const string PaymentVerified = "PaymentVerified";
 }
 
 public sealed record BillRequestedEvent : RealtimeEvent

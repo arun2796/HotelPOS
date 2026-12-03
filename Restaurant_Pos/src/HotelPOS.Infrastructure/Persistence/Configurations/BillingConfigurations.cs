@@ -124,6 +124,7 @@ internal sealed class PaymentConfiguration : IEntityTypeConfiguration<Payment>
         });
         builder.Property(p => p.Reference).HasMaxLength(BillingLimits.ReferenceMaxLength);
         builder.Property(p => p.RefundReason).HasMaxLength(BillingLimits.ReasonMaxLength);
+        builder.Property(p => p.ExternalTxnId).HasMaxLength(100);
         builder.Property(p => p.ReceiptPrintStatus).HasDefaultValue(ReceiptPrintStatus.NotRequested);
         builder.HasIndex(p => p.BillId);
         builder.HasIndex(p => p.PaidAt);

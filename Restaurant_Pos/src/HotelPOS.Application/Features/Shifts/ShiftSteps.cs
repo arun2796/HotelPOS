@@ -586,7 +586,7 @@ internal sealed class ShiftSteps
         return result;
     }
 
-    private async Task<DateTime> AttributionCutoverAsync(CancellationToken cancellationToken) =>
+    internal async Task<DateTime> AttributionCutoverAsync(CancellationToken cancellationToken) =>
         DateTime.TryParse(await _db.SettingAsync(SettingKeys.CashAttributionCutoverUtc, cancellationToken), System.Globalization.CultureInfo.InvariantCulture,
             System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal, out var at)
             ? at

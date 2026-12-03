@@ -83,7 +83,7 @@ internal sealed class SetItemDiscountHandler : ICommandHandler<SetItemDiscountCo
             step: async scope =>
             {
                 var bill = scope.Bill;
-                bill.SetItemDiscount(request.BillItemId, request.Type, request.Value, request.Reason, await _bills.RoundOffAsync(cancellationToken));
+                bill.SetItemDiscount(request.BillItemId, request.Type, request.Value, request.Reason, await _bills.RoundOffAsync(cancellationToken), approvedBy == 0 ? null : approvedBy);
                 _audit.Add(AuditActions.BillItemDiscounted, nameof(Bill), bill.Id.ToString(CultureInfo.InvariantCulture), newValues: new
                 {
                     request.BillItemId,

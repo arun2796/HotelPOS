@@ -375,6 +375,9 @@ public sealed record DayEndSummaryDto
     public decimal CashAdjustmentsTotal { get; init; }
     public IReadOnlyList<DayEndAdjustmentRowDto> Adjustments { get; init; } = Array.Empty<DayEndAdjustmentRowDto>();
     public DayEndReconciliationDto? Reconciliation { get; init; }
+
+    // Phase 49 (BD-30): money taken or returned with no shift (the manager no-shift override), for the manager to read before closing.
+    public IReadOnlyList<DayEndExceptionRowDto> Exceptions { get; init; } = Array.Empty<DayEndExceptionRowDto>();
 }
 
 public sealed record DayEndAdjustmentRowDto
@@ -474,4 +477,21 @@ public sealed record ReopenDayRequest
 {
     public string Reason { get; init; } = string.Empty;
     public ManagerApprovalDto? Approval { get; init; }
+}
+
+// Phase 49 (BD-30): one payment, refund or reversal recorded without an open shift (an audited manager override).
+public sealed record DayEndExceptionRowDto
+{
+    [NoTotal]
+    public int PaymentId { get; init; }
+
+    [NoTotal]
+    public int BillId { get; init; }
+
+    public string BillLabel { get; init; } = string.Empty;
+    public string Method { get; init; } = string.Empty;
+    public decimal Amount { get; init; }
+    public string CashierName { get; init; } = string.Empty;
+    public string? ApprovedByName { get; init; }
+    public DateTime AtUtc { get; init; }
 }

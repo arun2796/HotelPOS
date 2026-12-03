@@ -95,7 +95,8 @@ internal sealed class GstDataLoader
         string? CustomerLegalName,
         string? CustomerStateCode,
         string? PlaceOfSupply,
-        GstSupplyType? SupplyType);
+        GstSupplyType? SupplyType,
+        string? SellerSnapshotJson);
 
     private sealed record ItemRow(int BillId, decimal Rate, decimal LineSubtotal, decimal DiscountShare, decimal TaxAmount, int Quantity, string? Hsn);
 
@@ -163,7 +164,7 @@ internal sealed class GstDataLoader
 
     private async Task<List<BillRow>> ReadBillsAsync(IQueryable<Domain.Billing.Bill> bills, CancellationToken cancellationToken) =>
         await bills.Select(b => new BillRow(b.Id, b.InvoiceNumber, b.BillNumber, b.FinalizedAt ?? b.SettledAt, b.GrandTotal, b.TaxAmount, b.CustomerGstin,
-            b.CustomerName, b.CustomerLegalName, b.CustomerStateCode, b.PlaceOfSupply, b.SupplyType)).ToListAsync(cancellationToken);
+            b.CustomerName, b.CustomerLegalName, b.CustomerStateCode, b.PlaceOfSupply, b.SupplyType, b.SellerSnapshotJson)).ToListAsync(cancellationToken);
 
     private async Task<List<ItemRow>> ReadItemsAsync(IQueryable<Domain.Billing.Bill> bills, CancellationToken cancellationToken) =>
         await (from b in bills
@@ -194,8 +195,17 @@ internal sealed class GstDataLoader
                 $"The customer state {GstStates.Label(bill.CustomerStateCode)} does not match the GSTIN state {GstStates.Label(ctin[..2])}."));
         }
 
-        var pos = bill.PlaceOfSupply ?? settings.StateCode ?? string.Empty;
-        var inter = GstSupply.IsInterState(settings.StateCode, pos);
+        // Phase 49 (BIL-007): the seller block frozen at Finalize decides intra/inter-state; the live setting is only for older bills.
+        var seller = Features.Billing.SellerSnapshots.Read(bill.SellerSnapshotJson);
+        var sellerState = string.IsNullOrEmpty(seller?.StateCode) ? settings.StateCode : seller.StateCode;
+        if (!string.IsNullOrEmpty(seller?.Gstin) && settings.Gstin.Length > 0 && !string.Equals(seller.Gstin, settings.Gstin, StringComparison.OrdinalIgnoreCase))
+        {
+            issues.Add(Issue(GstIssueSeverity.Warning, GstIssueCodes.SellerGstinChanged, number,
+                $"The invoice was issued under GSTIN {seller.Gstin} but the return is filed under {settings.Gstin}."));
+        }
+
+        var pos = bill.PlaceOfSupply ?? sellerState ?? string.Empty;
+        var inter = GstSupply.IsInterState(sellerState, pos);
         var type = bill.SupplyType is { } stored && (stored != GstSupplyType.B2B || ctin is not null)
             ? stored
             : GstSupply.Classify(ctin is not null, inter, bill.GrandTotal, settings.B2clThreshold);

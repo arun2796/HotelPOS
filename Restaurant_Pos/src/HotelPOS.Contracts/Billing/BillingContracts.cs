@@ -114,6 +114,7 @@ public sealed record BillItemDto
     // Phase 10 (BIL-005, BD-13): the discount given on this line before the bill-level discount. Included in DiscountShare.
     public decimal ItemDiscountAmount { get; init; }
     public string? ItemDiscountReason { get; init; }
+    public int? ItemDiscountApprovedBy { get; init; }
 }
 
 public sealed record TaxBreakupDto
@@ -147,6 +148,13 @@ public sealed record PaymentDto
 
     // Phase 10 (BIL-002): the payment can be reversed now (invoice Finalized, payment not yet returned).
     public bool CanReverse { get; init; }
+
+    // Phase 49 (PAY-003): Pending rows wait for VerifyPayment and are not counted anywhere; Verified/Failed show the outcome.
+    public PaymentVerificationStatus VerificationStatus { get; init; }
+
+    public string? ExternalTxnId { get; init; }
+
+    public bool CanVerify { get; init; }
 }
 
 public sealed record BillDetailDto
@@ -433,4 +441,38 @@ public sealed record BillSellerSnapshot
     public string? Phone { get; init; }
     public string? Gstin { get; init; }
     public string? StateCode { get; init; }
+}
+
+// Phase 49 (PAY-003): confirms or rejects a Pending gateway payment. Only a Verified payment counts toward the bill.
+public sealed record VerifyPaymentRequest
+{
+    public bool Verified { get; init; } = true;
+    public string? ExternalTxnId { get; init; }
+    public string RowVersion { get; init; } = string.Empty;
+}
+
+// Phase 49 (BIL-004): how one bill is paid in several shares (a table that splits the cheque). Nothing is saved; each share is then
+// taken as an ordinary payment, so the existing balance, shift and settle rules apply to every share.
+public enum PaymentPlanMode
+{
+    Equal = 0,
+    ByAmount = 1,
+}
+
+public sealed record PaymentPlanDto
+{
+    public PaymentPlanMode Mode { get; init; }
+    public decimal BalanceDue { get; init; }
+    public IReadOnlyList<PaymentShareDto> Shares { get; init; } = Array.Empty<PaymentShareDto>();
+
+    // Balance still uncovered by the shares (ByAmount while the cashier is typing); 0 when the plan covers the bill exactly.
+    public decimal Remaining { get; init; }
+
+    public bool IsComplete { get; init; }
+}
+
+public sealed record PaymentShareDto
+{
+    public int Index { get; init; }
+    public decimal Amount { get; init; }
 }

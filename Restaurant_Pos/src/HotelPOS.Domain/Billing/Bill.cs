@@ -263,7 +263,7 @@ public sealed class Bill : BaseEntity, IHasRowVersion
     }
 
     // A discount on one line (BD-13). Percentage or fixed amount off the line subtotal; value 0 removes it.
-    public void SetItemDiscount(int billItemId, DiscountType type, decimal value, string? reason, bool roundOff)
+    public void SetItemDiscount(int billItemId, DiscountType type, decimal value, string? reason, bool roundOff, int? approvedBy = null)
     {
         EnsureOpen("discounted");
         var line = _items.FirstOrDefault(i => i.Id == billItemId)
@@ -277,7 +277,7 @@ public sealed class Bill : BaseEntity, IHasRowVersion
             throw new DomainException($"A discount of {amount:0.00} is more than the line of {line.LineGross:0.00}.", ErrorCodes.ValidationError);
         }
 
-        line.SetItemDiscount(amount, Clean(reason));
+        line.SetItemDiscount(amount, Clean(reason), approvedBy);
         Recalculate(roundOff);
     }
 
@@ -461,6 +461,13 @@ public sealed class Bill : BaseEntity, IHasRowVersion
 
         var payment = new Payment(method.Id, applied, tenderedAmount, change, cleanReference, userId, deviceId, idempotencyKey, nowUtc);
         _payments.Add(payment);
+        if (method.Verification == PaymentVerification.Gateway && !method.IsCash)
+        {
+            // PAY-003: only a verified payment counts toward PaidAmount; this one waits for VerifyPayment.
+            payment.MarkPending();
+            return payment;
+        }
+
         PaidAmount += applied;
         if (PaidAmount >= GrandTotal)
         {
@@ -565,11 +572,55 @@ public sealed class Bill : BaseEntity, IHasRowVersion
         return refund;
     }
 
+    // PAY-003: confirms (verified) or rejects a Pending gateway payment. Only now does the money count; a rejected one never does.
+    public Payment VerifyPayment(int paymentId, bool verified, string? externalTxnId, int userId, DateTime nowUtc)
+    {
+        EnsurePending("verified");
+        var payment = _payments.FirstOrDefault(p => p.Id == paymentId && !p.IsRefund)
+            ?? throw new DomainException("That payment does not belong to this bill.", ErrorCodes.NotFound);
+        if (!payment.IsPendingVerification)
+        {
+            throw new DomainException("That payment is not waiting for verification.", ErrorCodes.InvalidStateTransition);
+        }
+
+        var cleanTxn = Clean(externalTxnId);
+        if (!verified)
+        {
+            payment.MarkVerificationFailed(cleanTxn);
+            return payment;
+        }
+
+        if (payment.Amount > BalanceDue)
+        {
+            throw new DomainException(
+                $"The payment of {payment.Amount:0.00} is more than the balance due of {BalanceDue:0.00}.",
+                ErrorCodes.PaymentExceedsBalance);
+        }
+
+        payment.MarkVerified(cleanTxn);
+        PaidAmount += payment.Amount;
+        if (PaidAmount >= GrandTotal)
+        {
+            Settle(userId, nowUtc);
+        }
+        else
+        {
+            PaymentStatus = PaymentStatus.PartiallyPaid;
+        }
+
+        return payment;
+    }
+
     public decimal RefundableAmount(Payment payment) =>
-        payment.IsRefund ? 0m : payment.Amount + _payments.Where(p => p.RefundOfPaymentId == payment.Id).Sum(p => p.Amount);
+        payment.IsRefund || payment.VerificationStatus is PaymentVerificationStatus.Pending or PaymentVerificationStatus.Failed ? 0m : payment.Amount + _payments.Where(p => p.RefundOfPaymentId == payment.Id).Sum(p => p.Amount);
 
     private void Settle(int userId, DateTime nowUtc)
     {
+        foreach (var pending in _payments.Where(p => p.IsPendingVerification))
+        {
+            pending.MarkVerificationFailed(null);
+        }
+
         Status = BillStatus.Settled;
         PaymentStatus = PaymentStatus.Paid;
         SettledAt = nowUtc;
@@ -582,6 +633,11 @@ public sealed class Bill : BaseEntity, IHasRowVersion
         if (PaidAmount > 0)
         {
             throw new DomainException("Payments were already taken on this bill. Refund them instead.");
+        }
+
+        foreach (var pending in _payments.Where(p => p.IsPendingVerification))
+        {
+            pending.MarkVerificationFailed(null);
         }
 
         Status = BillStatus.Voided;
@@ -657,10 +713,11 @@ public sealed class BillItem
         ItemDiscountReason = line.ItemDiscountReason;
     }
 
-    internal void SetItemDiscount(decimal amount, string? reason)
+    internal void SetItemDiscount(decimal amount, string? reason, int? approvedBy = null)
     {
         ItemDiscountAmount = amount;
         ItemDiscountReason = amount > 0 ? reason : null;
+        ItemDiscountApprovedBy = amount > 0 ? approvedBy : null;
     }
 
     // Moves `quantity` units to a new line with the same snapshot; this line keeps the rest. A line discount follows the units.
@@ -683,6 +740,7 @@ public sealed class BillItem
             ModifiersSummary = ModifiersSummary,
             HsnSac = HsnSac,
             ItemDiscountReason = ItemDiscountReason,
+            ItemDiscountApprovedBy = ItemDiscountApprovedBy,
             ItemDiscountAmount = BillCalculator.Money(ItemDiscountAmount * quantity / Quantity),
         };
         ItemDiscountAmount -= moved.ItemDiscountAmount;
@@ -707,6 +765,9 @@ public sealed class BillItem
     // Discount on this line alone, taken before the bill discount (BD-13, BIL-005).
     public decimal ItemDiscountAmount { get; private set; }
     public string? ItemDiscountReason { get; private set; }
+
+    // Phase 49: the manager who approved a line discount above the cashier cap (null when none was needed).
+    public int? ItemDiscountApprovedBy { get; private set; }
 
     // Price of the line before any discount; the base a line discount is taken from.
     public decimal LineGross => BillCalculator.Money((UnitPrice + ModifiersAmount) * Quantity);
@@ -826,6 +887,34 @@ public sealed class Payment : BaseEntity
     // Phase 10 (BIL-002): a reversal of a payment on an invoice not yet paid in full. Counts as money returned in reports
     // (a negative payment row) but never as a refund of a sale.
     public bool IsReversal { get; private set; }
+
+    // Phase 49 (PAY-003): a Gateway method's payment waits as Pending (Status Voided, so no total counts it) until VerifyPayment confirms it.
+    public PaymentVerificationStatus VerificationStatus { get; private set; }
+
+    // The gateway or terminal transaction id, set when the payment is verified or rejected.
+    public string? ExternalTxnId { get; private set; }
+
+    public bool IsPendingVerification => VerificationStatus == PaymentVerificationStatus.Pending;
+
+    internal void MarkPending()
+    {
+        VerificationStatus = PaymentVerificationStatus.Pending;
+        Status = PaymentRecordStatus.Voided;
+    }
+
+    internal void MarkVerified(string? externalTxnId)
+    {
+        VerificationStatus = PaymentVerificationStatus.Verified;
+        ExternalTxnId = externalTxnId;
+        Status = PaymentRecordStatus.Completed;
+    }
+
+    internal void MarkVerificationFailed(string? externalTxnId)
+    {
+        VerificationStatus = PaymentVerificationStatus.Failed;
+        ExternalTxnId = externalTxnId;
+        Status = PaymentRecordStatus.Voided;
+    }
 
     internal static Payment ReversalOf(Payment original, decimal amount, string reason, int userId, Guid? deviceId, Guid idempotencyKey, DateTime nowUtc)
     {

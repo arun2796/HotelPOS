@@ -128,6 +128,7 @@ public static class AuditActions
     public const string PaymentReceived = "Payment.Received";
     public const string PaymentRefunded = "Payment.Refunded";
     public const string PaymentReversed = "Payment.Reversed";
+    public const string PaymentVerified = "Payment.Verified";
     public const string BillItemDiscounted = "Bill.ItemDiscounted";
     public const string ApprovalRejected = "Approval.Rejected";
 
