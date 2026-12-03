@@ -12,6 +12,31 @@
              d:DataContext="{d:DesignInstance shell:ShellViewModel}"
              d:DesignWidth="1366" d:DesignHeight="800">
 
+
+  <UserControl.Resources>
+    <!-- Footer action row: horizontal in the 232 DIP sidebar, stacked in the 68 DIP rail. -->
+    <Style x:Key="Shell.FooterActions" TargetType="StackPanel">
+      <Setter Property="Orientation" Value="Horizontal" />
+      <Setter Property="Margin" Value="-6,8,0,0" />
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding IsSidebarCollapsed}" Value="True">
+          <Setter Property="Orientation" Value="Vertical" />
+          <Setter Property="Margin" Value="0,8,0,0" />
+          <Setter Property="HorizontalAlignment" Value="Center" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <!-- A small read-only chip in the top bar (business date, shift). -->
+    <Style x:Key="Shell.TopChip" TargetType="Border">
+      <Setter Property="CornerRadius" Value="14" />
+      <Setter Property="Padding" Value="10,4" />
+      <Setter Property="Background" Value="{DynamicResource Brush.SurfaceAlt}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+  </UserControl.Resources>
+
   <Grid>
     <Grid.ColumnDefinitions>
       <ColumnDefinition Width="Auto" />
@@ -22,9 +47,8 @@
       <RowDefinition Height="28" />
     </Grid.RowDefinitions>
 
-    <!-- ============================ Sidebar ============================ -->
-    <!-- Fixed narrower sidebar (Option B) so the right workspace never shifts or shrinks. -->
-    <Border x:Name="Sidebar" Width="196" Background="{DynamicResource Brush.Sidebar}" BorderBrush="{DynamicResource Brush.SidebarDivider}" BorderThickness="0,0,1,0" ClipToBounds="True">
+    <!-- ============================ Sidebar (BD-23: 232 DIP expanded, 68 DIP rail below 1280 DIP or when pinned) ============================ -->
+    <Border x:Name="Sidebar" Width="{Binding SidebarWidth}" Background="{DynamicResource Brush.Sidebar}" BorderBrush="{DynamicResource Brush.SidebarDivider}" BorderThickness="0,0,1,0" ClipToBounds="True">
       <Grid>
         <Grid.RowDefinitions>
           <RowDefinition Height="Auto" />
@@ -32,20 +56,32 @@
           <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <Grid Margin="14,16,12,8" Height="44">
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="Auto" />
-            <ColumnDefinition Width="*" />
-          </Grid.ColumnDefinitions>
-          <Border Width="36" Height="36" CornerRadius="10" Background="{DynamicResource Brush.PrimarySoft}" VerticalAlignment="Center">
-            <controls:Icon Kind="utensils" Width="18" Height="18" Foreground="{DynamicResource Brush.Primary}" />
-          </Border>
-          <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
-            <TextBlock Text="HotelPOS" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource Brush.SidebarTextActive}" />
-            <TextBlock Text="{Binding RestaurantName}" FontSize="11" ToolTip="{Binding RestaurantName}" Foreground="{DynamicResource Brush.SidebarTextMuted}"
-                       TextTrimming="CharacterEllipsis" />
-          </StackPanel>
-        </Grid>
+        <StackPanel>
+          <Grid Margin="14,16,12,4" Height="44">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Border Width="36" Height="36" CornerRadius="10" Background="{DynamicResource Brush.PrimarySoft}" VerticalAlignment="Center"
+                    ToolTip="{Binding RestaurantName}">
+              <controls:Icon Kind="utensils" Width="18" Height="18" Foreground="{DynamicResource Brush.Primary}" />
+            </Border>
+            <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center"
+                        Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource InverseBoolToVisibility}}">
+              <TextBlock Text="HotelPOS" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource Brush.SidebarTextActive}" />
+              <TextBlock Text="{Binding RestaurantName}" FontSize="12" ToolTip="{Binding RestaurantName}" Foreground="{DynamicResource Brush.SidebarTextMuted}"
+                         TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+          </Grid>
+          <!-- UIX-002: the toggle (remembered on this terminal). -->
+          <Button Command="{Binding ToggleSidebarCommand}" Style="{StaticResource Button.Icon}" Width="36" Height="32" MinWidth="36" MinHeight="32"
+                  Margin="14,0,12,4" HorizontalAlignment="Left" Foreground="{DynamicResource Brush.SidebarText}"
+                  ToolTip="Collapse or expand the sidebar" AutomationProperties.Name="Collapse or expand the sidebar"
+                  AutomationProperties.AutomationId="SidebarToggle">
+            <controls:Icon Kind="menu" Width="16" Height="16" Foreground="{DynamicResource Brush.SidebarText}" />
+          </Button>
+        </StackPanel>
 
         <ListBox Grid.Row="1"
                  ItemsSource="{Binding NavItems}"
@@ -83,13 +119,9 @@
         </ListBox.Resources>
         </ListBox>
 
-        <!-- Footer: the terminal and connection card, then the signed-in user. Name and role get the full width; the three actions sit
-             on their own row underneath. -->
-        <StackPanel Grid.Row="2">
-        <controls:DeviceStatusCard Margin="10,0,10,10" Display="{Binding StatusBar.ConnectionDisplay}" TerminalName="{Binding StatusBar.DeviceName}"
-                                   Version="{Binding StatusBar.Version}" IsCompact="False"
-                                   AutomationProperties.AutomationId="DeviceStatusCard" />
-        <Border BorderBrush="{DynamicResource Brush.SidebarDivider}" BorderThickness="0,1,0,0" Padding="14,12">
+        <!-- Footer (UIX-003/007): the signed-in user, this terminal's name (the live connection is the top-bar chip only) and three actions.
+             In the rail only the avatar and the actions remain, stacked. -->
+        <Border Grid.Row="2" BorderBrush="{DynamicResource Brush.SidebarDivider}" BorderThickness="0,1,0,0" Padding="14,10">
           <Grid>
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="Auto" />
@@ -99,21 +131,29 @@
               <RowDefinition Height="Auto" />
               <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
-            <Border Width="38" Height="38" CornerRadius="19" Background="{DynamicResource Brush.Primary}" ToolTip="{Binding UserDisplayName}">
+            <Border Width="38" Height="38" CornerRadius="19" Background="{DynamicResource Brush.Primary}" HorizontalAlignment="Center">
+              <Border.ToolTip>
+                <TextBlock>
+                  <Run Text="{Binding UserDisplayName, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding RolesText, Mode=OneWay}" /><Run Text=" · terminal " /><Run Text="{Binding StatusBar.DeviceName, Mode=OneWay}" />
+                </TextBlock>
+              </Border.ToolTip>
               <TextBlock Text="{Binding UserInitials}" Foreground="White" FontWeight="SemiBold"
                          HorizontalAlignment="Center" VerticalAlignment="Center" />
             </Border>
-            <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+            <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center"
+                        Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource InverseBoolToVisibility}}">
               <TextBlock Text="{Binding UserDisplayName}" Foreground="{DynamicResource Brush.SidebarTextActive}" FontWeight="SemiBold"
                          FontSize="13" TextTrimming="CharacterEllipsis" ToolTip="{Binding UserDisplayName}" />
               <TextBlock Text="{Binding RolesText}" Foreground="{DynamicResource Brush.SidebarTextMuted}" FontSize="12"
                          TextTrimming="CharacterEllipsis" ToolTip="{Binding RolesText}" />
+              <TextBlock Text="{Binding StatusBar.DeviceName}" Foreground="{DynamicResource Brush.SidebarTextMuted}" FontSize="12"
+                         TextTrimming="CharacterEllipsis" ToolTip="This terminal" AutomationProperties.AutomationId="TerminalName" />
             </StackPanel>
-            <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="-6,8,0,0">
+            <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Style="{StaticResource Shell.FooterActions}">
               <Button Style="{StaticResource Button.Icon}" Width="36" Height="36" MinWidth="36" MinHeight="36"
                       Foreground="{DynamicResource Brush.SidebarText}" Command="{Binding OpenNotificationPreferencesCommand}"
-                      ToolTip="Notifications…" AutomationProperties.Name="Notifications…" AutomationProperties.AutomationId="NotificationPreferencesButton">
-                <controls:Icon Kind="bell" Width="16" Height="16" Foreground="{DynamicResource Brush.SidebarText}" />
+                      ToolTip="Notification settings…" AutomationProperties.Name="Notifications…" AutomationProperties.AutomationId="NotificationPreferencesButton">
+                <controls:Icon Kind="settings" Width="16" Height="16" Foreground="{DynamicResource Brush.SidebarText}" />
               </Button>
               <Button Style="{StaticResource Button.Icon}" Width="36" Height="36" MinWidth="36" MinHeight="36"
                       Foreground="{DynamicResource Brush.SidebarText}" Command="{Binding ChangePasswordCommand}" ToolTip="Change my password">
@@ -127,7 +167,6 @@
             </StackPanel>
           </Grid>
         </Border>
-        </StackPanel>
       </Grid>
     </Border>
 
@@ -139,80 +178,120 @@
         <RowDefinition Height="*" />
       </Grid.RowDefinitions>
 
-      <!-- Cash shift bar on billing terminals (phase 13) -->
-      <StackPanel Grid.Row="1">
-        <cash:ShiftBarView DataContext="{Binding ShiftBar}"
-                           Visibility="{Binding IsVisible, Converter={StaticResource BoolToVisibility}}" />
-
-        <!-- Licence (trial / expiry near / expired) and update notes (phase 16) -->
-        <Border DataContext="{Binding Banner}" Margin="16,8,16,0" Visibility="{Binding ShowLicense, Converter={StaticResource BoolToVisibility}}">
-          <Border.Style>
-            <Style TargetType="Border" BasedOn="{StaticResource Banner.Warning}">
-              <Style.Triggers>
-                <DataTrigger Binding="{Binding LicenseIsCritical}" Value="True">
-                  <Setter Property="Background" Value="{DynamicResource Brush.DangerSoft}" />
-                </DataTrigger>
-              </Style.Triggers>
-            </Style>
-          </Border.Style>
+      <!-- UIX-004: one merged, dismissible strip for the licence note, the update offer and the business-day notice. -->
+      <Border Grid.Row="1" Margin="16,8,16,0" Style="{StaticResource Banner.Warning}"
+              Visibility="{Binding IsStripVisible, Converter={StaticResource BoolToVisibility}}" AutomationProperties.AutomationId="BannerStrip">
+        <StackPanel>
           <DockPanel>
-            <Button DockPanel.Dock="Right" Content="Licence" Command="{Binding OpenLicenseCommand}" Margin="12,0,0,0"
-                    Visibility="{Binding CanOpenLicense, Converter={StaticResource BoolToVisibility}}" />
-            <TextBlock Text="{Binding LicenseText}" Style="{StaticResource Text.Body}" TextWrapping="Wrap" VerticalAlignment="Center" />
+            <Button DockPanel.Dock="Right" Style="{StaticResource Button.Icon}" Width="28" Height="28" MinWidth="28" MinHeight="28"
+                    Command="{Binding DismissStripCommand}" ToolTip="Dismiss" AutomationProperties.Name="Dismiss notes">
+              <controls:Icon Kind="x" Width="12" Height="12" Foreground="{DynamicResource Brush.TextSecondary}" />
+            </Button>
+            <Button DockPanel.Dock="Right" Content="Details" Command="{Binding ToggleStripCommand}" Style="{StaticResource Button.Ghost}"
+                    Margin="0,0,8,0" Visibility="{Binding IsStripMulti, Converter={StaticResource BoolToVisibility}}" />
+            <TextBlock Text="{Binding StripSummary}" Style="{StaticResource Text.Body}" TextWrapping="Wrap" VerticalAlignment="Center"
+                       Visibility="{Binding IsStripMulti, Converter={StaticResource BoolToVisibility}}" />
           </DockPanel>
-        </Border>
-        <Border DataContext="{Binding Banner}" Margin="16,8,16,0" Style="{StaticResource Banner.Info}"
-                Visibility="{Binding ShowUpdate, Converter={StaticResource BoolToVisibility}}">
-          <DockPanel>
-            <Button DockPanel.Dock="Right" Content="Update now" Command="{Binding UpdateNowCommand}" Style="{StaticResource Button.Primary}"
-                    Margin="12,0,0,0" IsEnabled="{Binding IsUpdating, Converter={StaticResource InverseBool}}" />
-            <StackPanel VerticalAlignment="Center">
-              <TextBlock Text="{Binding UpdateText}" Style="{StaticResource Text.Body}" TextWrapping="Wrap" />
-              <TextBlock Text="{Binding UpdateError}" Style="{StaticResource Text.Error}" TextWrapping="Wrap"
-                         Visibility="{Binding UpdateError, Converter={StaticResource StringToVisibility}}" />
-            </StackPanel>
-          </DockPanel>
-        </Border>
-      </StackPanel>
+          <StackPanel Visibility="{Binding ShowStripRows, Converter={StaticResource BoolToVisibility}}">
+            <DockPanel DataContext="{Binding Banner}" Visibility="{Binding ShowLicense, Converter={StaticResource BoolToVisibility}}" Margin="0,2">
+              <Button DockPanel.Dock="Right" Content="Licence" Command="{Binding OpenLicenseCommand}" Margin="12,0,0,0"
+                      Visibility="{Binding CanOpenLicense, Converter={StaticResource BoolToVisibility}}" />
+              <TextBlock Text="{Binding LicenseText}" Style="{StaticResource Text.Body}" TextWrapping="Wrap" VerticalAlignment="Center" />
+            </DockPanel>
+            <DockPanel DataContext="{Binding Banner}" Visibility="{Binding ShowUpdate, Converter={StaticResource BoolToVisibility}}" Margin="0,2">
+              <Button DockPanel.Dock="Right" Content="Update now" Command="{Binding UpdateNowCommand}" Style="{StaticResource Button.Primary}"
+                      Margin="12,0,0,0" IsEnabled="{Binding IsUpdating, Converter={StaticResource InverseBool}}" />
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="{Binding UpdateText}" Style="{StaticResource Text.Body}" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding UpdateError}" Style="{StaticResource Text.Error}" TextWrapping="Wrap"
+                           Visibility="{Binding UpdateError, Converter={StaticResource StringToVisibility}}" />
+              </StackPanel>
+            </DockPanel>
+            <DockPanel DataContext="{Binding ShiftBar}" Visibility="{Binding HasDayNotice, Converter={StaticResource BoolToVisibility}}" Margin="0,2">
+              <Button DockPanel.Dock="Right" Content="Dismiss" Command="{Binding DismissDayNoticeCommand}" Style="{StaticResource Button.Ghost}" Margin="12,0,0,0" />
+              <TextBlock Text="{Binding DayNotice}" Style="{StaticResource Text.Body}" TextWrapping="Wrap" VerticalAlignment="Center" />
+            </DockPanel>
+          </StackPanel>
+        </StackPanel>
+      </Border>
 
-      <!-- White top bar (64 px): page title and subtitle on the left; search (opens the Ctrl+K palette), the clock, theme, notices bell,
-           help and the connection pill on the right. -->
+      <!-- Top bar (64 DIP, UIX-004): Group > Title breadcrumb, business-date chip, shift chip (billing terminals), search (an icon below 1280 DIP),
+           notices bell, the one connection chip (UIX-003) and the overflow menu (theme, notification settings, shortcuts, version). -->
       <Border Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,0,0,1"
-              Padding="24,0,16,0">
+              Padding="24,0,12,0">
         <Grid>
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" MinWidth="160" />
             <ColumnDefinition Width="Auto" />
           </Grid.ColumnDefinitions>
-          <!-- The subtitle takes whatever the title column has and trims with a tooltip, never a hard cut. -->
           <StackPanel VerticalAlignment="Center">
-            <TextBlock Text="{Binding SelectedNavItem.Title}" FontSize="{DynamicResource Font.Size.Section}" FontWeight="SemiBold"
-                       TextTrimming="CharacterEllipsis" />
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="{Binding PageGroup}" Style="{StaticResource Text.Caption}" VerticalAlignment="Center"
+                         Visibility="{Binding PageGroup, Converter={StaticResource StringToVisibility}}" />
+              <TextBlock Text="  ›  " Style="{StaticResource Text.Caption}" VerticalAlignment="Center"
+                         Visibility="{Binding PageGroup, Converter={StaticResource StringToVisibility}}" />
+              <TextBlock Text="{Binding SelectedNavItem.Title}" FontSize="{DynamicResource Font.Size.Section}" FontWeight="SemiBold"
+                         TextTrimming="CharacterEllipsis" />
+            </StackPanel>
             <TextBlock Text="{Binding PageDescription}" Style="{StaticResource Text.Caption}" TextWrapping="NoWrap"
                        TextTrimming="CharacterEllipsis" ToolTip="{Binding PageDescription}" />
           </StackPanel>
 
-          <controls:SearchBox Grid.Column="1" Width="{Binding TopBarSearchWidth}" Margin="12,0" VerticalAlignment="Center" IsReadOnly="True"
-                              Command="{Binding OpenPaletteCommand}" Placeholder="Search or jump to…" ShortcutHint="Ctrl K"
-                              AutomationProperties.Name="Search (Ctrl+K)" AutomationProperties.AutomationId="TopBarSearch" />
+          <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+            <Border Style="{StaticResource Shell.TopChip}" Margin="0,0,8,0" ToolTip="{Binding Clock}" AutomationProperties.AutomationId="BusinessDateChip">
+              <StackPanel Orientation="Horizontal">
+                <controls:Icon Kind="calendar" Width="14" Height="14" Foreground="{DynamicResource Brush.TextSecondary}" />
+                <TextBlock Text="{Binding BusinessDateText}" Style="{StaticResource Text.Caption}" Margin="6,0,0,0" VerticalAlignment="Center" />
+              </StackPanel>
+            </Border>
 
-          <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-            <TextBlock Text="{Binding Clock}" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" Margin="0,0,8,0" />
-            <Button Style="{StaticResource Button.Icon}" Command="{Binding ToggleThemeCommand}" ToolTip="Switch light / dark theme">
-              <controls:Icon Width="18" Height="18" Foreground="{DynamicResource Brush.TextSecondary}">
-                <controls:Icon.Style>
-                  <Style TargetType="controls:Icon" BasedOn="{StaticResource {x:Type controls:Icon}}">
-                    <Setter Property="Kind" Value="moon" />
-                    <Style.Triggers>
-                      <DataTrigger Binding="{Binding IsDarkTheme}" Value="True">
-                        <Setter Property="Kind" Value="sun" />
-                      </DataTrigger>
-                    </Style.Triggers>
-                  </Style>
-                </controls:Icon.Style>
-              </controls:Icon>
+            <Button x:Name="ShiftChip" Click="OnShiftChipClick" Margin="0,0,8,0" Cursor="Hand" Focusable="True" VerticalAlignment="Center"
+                    DataContext="{Binding ShiftBar}" Visibility="{Binding IsVisible, Converter={StaticResource BoolToVisibility}}"
+                    ToolTip="{Binding StatusText}" AutomationProperties.Name="Cash shift" AutomationProperties.AutomationId="ShiftChip">
+              <Button.Template>
+                <ControlTemplate TargetType="Button">
+                  <Border x:Name="Chip" CornerRadius="14" Padding="10,4" Background="{DynamicResource Brush.SuccessSoft}" BorderThickness="1"
+                          BorderBrush="{DynamicResource Brush.Border}">
+                    <StackPanel Orientation="Horizontal">
+                      <controls:Icon Kind="clock" Width="14" Height="14" Foreground="{DynamicResource Brush.TextSecondary}" />
+                      <TextBlock Text="{Binding ChipText}" Style="{StaticResource Text.Caption}" FontWeight="SemiBold" Margin="6,0,0,0" VerticalAlignment="Center" />
+                      <TextBlock Text="&#xE70D;" Style="{StaticResource Text.Icon}" FontSize="9" Margin="6,0,0,0" VerticalAlignment="Center" />
+                    </StackPanel>
+                  </Border>
+                  <ControlTemplate.Triggers>
+                    <DataTrigger Binding="{Binding HasNoShift}" Value="True">
+                      <Setter TargetName="Chip" Property="Background" Value="{DynamicResource Brush.WarningSoft}" />
+                    </DataTrigger>
+                    <Trigger Property="IsKeyboardFocused" Value="True">
+                      <Setter TargetName="Chip" Property="BorderBrush" Value="{DynamicResource Brush.Focus}" />
+                      <Setter TargetName="Chip" Property="BorderThickness" Value="2" />
+                    </Trigger>
+                  </ControlTemplate.Triggers>
+                </ControlTemplate>
+              </Button.Template>
+              <Button.ContextMenu>
+                <ContextMenu>
+                  <MenuItem Header="Open shift" Command="{Binding OpenShiftCommand}" Visibility="{Binding HasNoShift, Converter={StaticResource BoolToVisibility}}" />
+                  <MenuItem Header="X report" Command="{Binding XReportCommand}" Visibility="{Binding HasShift, Converter={StaticResource BoolToVisibility}}" />
+                  <MenuItem Header="No sale (open drawer)" Command="{Binding OpenDrawerCommand}"
+                            Visibility="{Binding CanOpenDrawer, Converter={StaticResource BoolToVisibility}}" />
+                  <MenuItem Header="Pay in / out" Command="{Binding PayInOutCommand}" Visibility="{Binding HasShift, Converter={StaticResource BoolToVisibility}}" />
+                  <MenuItem Header="Hand over" Command="{Binding HandOverCommand}" Visibility="{Binding HasShift, Converter={StaticResource BoolToVisibility}}" />
+                  <MenuItem Header="Close shift" Command="{Binding CloseShiftCommand}" Visibility="{Binding HasShift, Converter={StaticResource BoolToVisibility}}" />
+                </ContextMenu>
+              </Button.ContextMenu>
             </Button>
+
+            <controls:SearchBox Width="{Binding TopBarSearchWidth}" Margin="0,0,4,0" VerticalAlignment="Center" IsReadOnly="True"
+                                Visibility="{Binding IsTopBarCompact, Converter={StaticResource InverseBoolToVisibility}}"
+                                Command="{Binding OpenPaletteCommand}" Placeholder="Search or jump to…" ShortcutHint="Ctrl K"
+                                AutomationProperties.Name="Search (Ctrl+K)" AutomationProperties.AutomationId="TopBarSearch" />
+            <Button Style="{StaticResource Button.Icon}" Command="{Binding OpenPaletteCommand}" ToolTip="Search or jump to… (Ctrl+K)"
+                    Visibility="{Binding IsTopBarCompact, Converter={StaticResource BoolToVisibility}}" AutomationProperties.Name="Search (Ctrl+K)"
+                    AutomationProperties.AutomationId="TopBarSearchIcon">
+              <controls:Icon Kind="search" Width="18" Height="18" Foreground="{DynamicResource Brush.TextSecondary}" />
+            </Button>
+
             <Button Style="{StaticResource Button.Icon}" Command="{Binding ToggleNoticesCommand}" ToolTip="Notices from the server">
               <Grid>
                 <controls:Icon Kind="bell" Width="18" Height="18" Foreground="{DynamicResource Brush.TextSecondary}" />
@@ -224,67 +303,49 @@
                 </Border>
               </Grid>
             </Button>
-            <Button Style="{StaticResource Button.Icon}" Command="{Binding ShowHelpCommand}" ToolTip="Keyboard shortcuts (F1)">
-              <controls:Icon Kind="info" Width="18" Height="18" Foreground="{DynamicResource Brush.TextSecondary}" />
+
+            <!-- UIX-003: the single live connection indicator. -->
+            <controls:StatusChip Display="{Binding StatusBar.ConnectionDisplay}" Margin="8,0,4,0" AutomationProperties.AutomationId="ConnectionPill" />
+
+            <Button x:Name="OverflowButton" Style="{StaticResource Button.Icon}" Click="OnOverflowClick" ToolTip="More" AutomationProperties.Name="More"
+                    AutomationProperties.AutomationId="TopBarOverflow">
+              <controls:Icon Kind="more" Width="18" Height="18" Foreground="{DynamicResource Brush.TextSecondary}" />
+              <Button.ContextMenu>
+                <ContextMenu>
+                  <MenuItem Header="Switch light / dark theme" Command="{Binding ToggleThemeCommand}" />
+                  <MenuItem Header="Notification settings…" Command="{Binding OpenNotificationPreferencesCommand}" />
+                  <MenuItem Header="Change my password" Command="{Binding ChangePasswordCommand}" />
+                  <MenuItem Header="Keyboard shortcuts (F1)" Command="{Binding ShowHelpCommand}" />
+                  <Separator />
+                  <MenuItem Header="{Binding StatusBar.Version, Mode=OneWay}" IsEnabled="False" />
+                </ContextMenu>
+              </Button.ContextMenu>
             </Button>
-            <controls:StatusBadge Display="{Binding StatusBar.ConnectionDisplay}" Margin="8,0,0,0" AutomationProperties.AutomationId="ConnectionPill" />
           </StackPanel>
         </Grid>
       </Border>
-      <controls:TransitioningContentControl Grid.Row="2" Content="{Binding CurrentPage}" />
 
-      <!-- Shift dialogs (open, count, pay in/out, X/Z report) over the bar and the page -->
-      <Grid Grid.Row="1" Grid.RowSpan="2" Background="{DynamicResource Brush.Overlay}" DataContext="{Binding ShiftBar}"
-            Visibility="{Binding IsPanelOpen, Converter={StaticResource BoolToVisibility}}">
-        <ContentControl Content="{Binding Panel}" HorizontalAlignment="Center" VerticalAlignment="Center" Focusable="False" />
-      </Grid>
-
-      <!-- "Notifications…" dialog (every role) -->
-      <Grid Grid.Row="1" Grid.RowSpan="2" Background="{DynamicResource Brush.Overlay}"
-            Visibility="{Binding IsPreferencesOpen, Converter={StaticResource BoolToVisibility}}">
-        <ContentControl Content="{Binding Preferences}" HorizontalAlignment="Center" VerticalAlignment="Center" Focusable="False" />
-      </Grid>
+      <!-- UIX-001: the page scrolls below 880 x 520 DIP instead of clipping. -->
+      <controls:MinSizeScrollViewer Grid.Row="2" MinContentWidth="880" MinContentHeight="520" AutomationProperties.AutomationId="PageHost">
+        <controls:TransitioningContentControl Content="{Binding CurrentPage}" />
+      </controls:MinSizeScrollViewer>
     </Grid>
 
-    <!-- ============================ Status bar ============================ -->
+    <!-- ============================ Status bar (UIX-003): server address and print problems; the connection state is the top-bar chip ============================ -->
     <Border Grid.Row="1" Grid.ColumnSpan="2" Background="{DynamicResource Brush.Surface}"
             BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,1,0,0" Padding="16,0"
             DataContext="{Binding StatusBar}">
       <Grid VerticalAlignment="Center">
         <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="*" />
           <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
-        <StackPanel Orientation="Horizontal">
-          <Ellipse Width="10" Height="10" VerticalAlignment="Center">
-            <Ellipse.Style>
-              <Style TargetType="Ellipse">
-                <Setter Property="Fill" Value="{DynamicResource Brush.Danger}" />
-                <Style.Triggers>
-                  <DataTrigger Binding="{Binding Status}" Value="Connected">
-                    <Setter Property="Fill" Value="{DynamicResource Brush.Success}" />
-                  </DataTrigger>
-                  <DataTrigger Binding="{Binding Status}" Value="Connecting">
-                    <Setter Property="Fill" Value="{DynamicResource Brush.Warning}" />
-                  </DataTrigger>
-                  <DataTrigger Binding="{Binding Status}" Value="Reconnecting">
-                    <Setter Property="Fill" Value="{DynamicResource Brush.Warning}" />
-                  </DataTrigger>
-                </Style.Triggers>
-              </Style>
-            </Ellipse.Style>
-          </Ellipse>
-          <TextBlock Text="{Binding StatusText}" FontSize="13" FontWeight="SemiBold" Margin="8,0,0,0" VerticalAlignment="Center" />
-        </StackPanel>
-        <TextBlock Grid.Column="1" Style="{StaticResource Text.Caption}" Margin="24,0,0,0" VerticalAlignment="Center">
+        <TextBlock Style="{StaticResource Text.Caption}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
           <Run Text="Server" />
           <Run Text="{Binding ServerAddress, Mode=OneWay}" />
-          <Run Text="  ·  Terminal" />
-          <Run Text="{Binding DeviceName, Mode=OneWay}" />
         </TextBlock>
-        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-          <Border Background="{DynamicResource Brush.DangerSoft}" CornerRadius="8" Padding="8,2" Margin="0,0,16,0"
+        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+          <Border Background="{DynamicResource Brush.DangerSoft}" CornerRadius="8" Padding="8,2" Margin="16,0,0,0"
                   Visibility="{Binding HasFailedPrints, Converter={StaticResource BoolToVisibility}}">
             <StackPanel Orientation="Horizontal">
               <TextBlock Text="&#xE749;" Style="{StaticResource Text.Icon}" FontSize="12" Foreground="{DynamicResource Brush.Danger}" VerticalAlignment="Center" />
@@ -294,7 +355,7 @@
               <Button Content="Discard" Command="{Binding DiscardPrintsCommand}" Style="{StaticResource Button.Link}" FontSize="12" Padding="4,0" MinHeight="20" Margin="4,0,0,0" />
             </StackPanel>
           </Border>
-          <Border Background="{DynamicResource Brush.WarningSoft}" CornerRadius="8" Padding="8,2" Margin="0,0,16,0"
+          <Border Background="{DynamicResource Brush.WarningSoft}" CornerRadius="8" Padding="8,2" Margin="16,0,0,0"
                   Visibility="{Binding HasOfflinePrinters, Converter={StaticResource BoolToVisibility}}">
             <StackPanel Orientation="Horizontal">
               <TextBlock Text="&#xE749;" Style="{StaticResource Text.Icon}" FontSize="12" Foreground="{DynamicResource Brush.Warning}" VerticalAlignment="Center" />
@@ -302,10 +363,21 @@
                          Foreground="{DynamicResource Brush.Warning}" />
             </StackPanel>
           </Border>
-          <TextBlock Text="{Binding Version}" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" />
         </StackPanel>
       </Grid>
     </Border>
+
+    <!-- ============================ Modal panels (UIX-005): shift dialogs and notification settings cover the whole window ============================ -->
+    <Grid Grid.RowSpan="2" Grid.ColumnSpan="2" Background="{DynamicResource Brush.Overlay}" DataContext="{Binding ShiftBar}"
+          Visibility="{Binding IsPanelOpen, Converter={StaticResource BoolToVisibility}}"
+          KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle" FocusManager.IsFocusScope="True">
+      <ContentControl Content="{Binding Panel}" HorizontalAlignment="Center" VerticalAlignment="Center" Focusable="False" />
+    </Grid>
+    <Grid Grid.RowSpan="2" Grid.ColumnSpan="2" Background="{DynamicResource Brush.Overlay}"
+          Visibility="{Binding IsPreferencesOpen, Converter={StaticResource BoolToVisibility}}"
+          KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle" FocusManager.IsFocusScope="True">
+      <ContentControl Content="{Binding Preferences}" HorizontalAlignment="Center" VerticalAlignment="Center" Focusable="False" />
+    </Grid>
 
     <!-- ============================ Notices panel (click anywhere outside to close) ============================ -->
     <Grid Grid.RowSpan="2" Grid.ColumnSpan="2" Background="Transparent"

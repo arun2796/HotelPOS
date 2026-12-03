@@ -129,6 +129,12 @@ public sealed record WaiterGroupRow(
         Plural.Count(dto.ItemCount, "item"));
 }
 
+/// <summary>Phase 7 (WT2): a free table offered on the waiter home.</summary>
+public sealed record WaiterFreeTableRow(int TableId, string Code, string SectionName, string CapacityText)
+{
+    public static WaiterFreeTableRow From(WaiterAvailableTableDto dto) => new(dto.Id, dto.Code, dto.SectionName, Plural.Count(dto.Capacity, "seat"));
+}
+
 /// <summary>Phase 7 (WT4): one Ready kitchen ticket of the signed-in waiter; Confirm pickup acts on this ticket only.</summary>
 public sealed record WaiterTicketRow(int TicketId, string TicketNumber, string Label, string ItemSummary, string ReadyText)
 {
@@ -229,7 +235,8 @@ public sealed partial class DashboardViewModel : ViewModelBase, INavigationAware
         IFloorApi floor,
         IAuditApi audit,
         NoticeCenter notices,
-        IMenuCache menuCache)
+        IMenuCache menuCache,
+        ILocalDraftStore? drafts = null)
     {
         _api = api;
         _realtime = realtime;
@@ -241,6 +248,8 @@ public sealed partial class DashboardViewModel : ViewModelBase, INavigationAware
         _notices = notices;
         _menuCache = menuCache;
         var user = session.User;
+        // Phase 7 (WT2): unsent orders kept on this terminal, next to the held and free-table lists of the waiter home.
+        Drafts = drafts is null ? null : new DraftListViewModel(drafts, orders, navigation, session.User?.Id ?? 0);
         var roles = user?.Roles ?? Array.Empty<string>();
         IsManagerView = roles.Contains(Roles.Admin) || roles.Contains(Roles.Manager);
         // api/admin/devices is administrator-only, so a manager sees the kitchen and staff panels but not the devices one.
@@ -373,6 +382,15 @@ public sealed partial class DashboardViewModel : ViewModelBase, INavigationAware
     public bool HasReadyTickets => ReadyTickets.Count > 0;
 
     public bool HasHeldGroups => HeldGroups.Count > 0;
+
+    // Phase 14 (Phase 7 gaps): free tables and unsent drafts on the waiter home.
+    public ObservableCollection<WaiterFreeTableRow> AvailableTables { get; } = new();
+
+    public bool HasAvailableTables => AvailableTables.Count > 0;
+
+    public DraftListViewModel? Drafts { get; }
+
+    private readonly Dictionary<int, OrderSummaryDto> _heldById = new();
 
     [ObservableProperty]
     private string _kitchenAveragePrep = "—";
@@ -553,6 +571,24 @@ public sealed partial class DashboardViewModel : ViewModelBase, INavigationAware
             ? _navigation.NavigateToPageAsync<OrderBuilderViewModel>(new OrderBuilderContext(tableId, row.TableCode, OrderBuilderMode.AppendItems, row.GuestCount, row.OrderId, row.OrderNumber))
             : row.TableId is { } openTableId ? _navigation.NavigateToAsync(ModuleRegistry.Tables, openTableId) : _navigation.NavigateToAsync(ModuleRegistry.Orders);
     }
+
+    // Held order (a kept draft): resume it in the builder.
+    [RelayCommand]
+    private Task ResumeHeldAsync(WaiterGroupRow? row)
+    {
+        if (row is null || !_heldById.TryGetValue(row.OrderId, out var held))
+        {
+            return Task.CompletedTask;
+        }
+
+        return _navigation.NavigateToPageAsync<OrderBuilderViewModel>(new OrderBuilderContext(
+            held.TableId, held.TableCode, OrderBuilderMode.EditDraft, held.GuestCount, held.Id, held.OrderNumber, held.OrderType));
+    }
+
+    // A free table: open it on the floor map (seat guests, start an order).
+    [RelayCommand]
+    private Task OpenFreeTableAsync(WaiterFreeTableRow? row) =>
+        row is null ? Task.CompletedTask : _navigation.NavigateToAsync(ModuleRegistry.Tables, row.TableId);
 
     // Acts on exactly this ticket; the server refuses one that is not Ready.
     [RelayCommand]
@@ -992,6 +1028,7 @@ public sealed partial class DashboardViewModel : ViewModelBase, INavigationAware
 
     private async Task LoadWaiterHomeAsync()
     {
+        Drafts?.Reload();
         ApiResult<WaiterHomeDto>? home;
         try
         {
@@ -1010,6 +1047,14 @@ public sealed partial class DashboardViewModel : ViewModelBase, INavigationAware
         Replace(MyGroups, data.Groups.Select(WaiterGroupRow.From));
         Replace(ReadyTickets, data.ReadyTickets.Select(WaiterTicketRow.From));
         Replace(HeldGroups, data.HeldOrders.Select(WaiterGroupRow.From));
+        _heldById.Clear();
+        foreach (var held in data.HeldOrders)
+        {
+            _heldById[held.Id] = held;
+        }
+
+        Replace(AvailableTables, data.AvailableTables.Select(WaiterFreeTableRow.From));
+        OnPropertyChanged(nameof(HasAvailableTables));
         WaiterHomeSummary = $"{Plural.Count(data.Groups.Count, "group")} · {data.PendingTickets.Count} in kitchen · {data.ReadyTickets.Count} ready · {data.BillRequests.Count} payment pending · {data.HeldOrders.Count} held · {data.AvailableTableCount} free tables";
         OnPropertyChanged(nameof(HasMyGroups));
         OnPropertyChanged(nameof(HasReadyTickets));

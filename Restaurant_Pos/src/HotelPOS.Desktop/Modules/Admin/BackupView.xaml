@@ -65,6 +65,7 @@
     </Border>
 
     <Grid Grid.Row="4">
+      <controls:DataPage  ItemCount="{Binding Backups.Count}" IsBusy="{Binding IsBusy}">
       <DataGrid ItemsSource="{Binding Backups}" HorizontalScrollBarVisibility="Auto">
         <DataGrid.Columns>
           <DataGridTextColumn Header="STARTED" Binding="{Binding Started}" Width="165" MinWidth="165" ElementStyle="{StaticResource Text.GridTrim}" />
@@ -99,6 +100,7 @@
           <DataGridTextColumn Header="ERROR" Binding="{Binding Backup.Error}" Width="1.5*" MinWidth="100" ElementStyle="{StaticResource Text.GridTrim}" />
         </DataGrid.Columns>
       </DataGrid>
+      </controls:DataPage>
       <ProgressBar IsIndeterminate="True" Height="3" VerticalAlignment="Top"
                    Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
     </Grid>

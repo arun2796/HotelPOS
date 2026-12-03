@@ -39,17 +39,19 @@
     </Border>
 
     <Grid Grid.Row="2">
-      <DataGrid ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}" controls:SelectorBehaviors.ScrollSelectedIntoView="True" HorizontalScrollBarVisibility="Disabled">
+      <controls:DataPage  ItemCount="{Binding Categories.Count}" IsBusy="{Binding IsBusy}">
+      <DataGrid ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}" controls:SelectorBehaviors.ScrollSelectedIntoView="True" HorizontalScrollBarVisibility="Auto">
         <DataGrid.InputBindings>
           <MouseBinding Gesture="LeftDoubleClick" Command="{Binding EditCommand}" />
         </DataGrid.InputBindings>
         <DataGrid.Columns>
-          <DataGridTextColumn Header="ORDER" Binding="{Binding SortOrder}" Width="0.5*" MinWidth="70" />
+          <DataGridTextColumn Header="ORDER" Binding="{Binding SortOrder}" Width="0.5*" MinWidth="70" HeaderStyle="{StaticResource DataGrid.NumberHeader}" ElementStyle="{StaticResource Text.GridNumber}" />
           <DataGridTextColumn Header="NAME" Binding="{Binding Name}" Width="2*" MinWidth="140" />
           <DataGridTextColumn Header="ACTIVE ITEMS" Binding="{Binding ItemCount}" Width="1*" MinWidth="110" />
           <DataGridTextColumn Header="STATUS" Binding="{Binding IsActive, Converter={StaticResource ActiveText}}" Width="0.8*" MinWidth="80" />
         </DataGrid.Columns>
       </DataGrid>
+      </controls:DataPage>
       <ProgressBar IsIndeterminate="True" Height="3" VerticalAlignment="Top"
                    Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
     </Grid>

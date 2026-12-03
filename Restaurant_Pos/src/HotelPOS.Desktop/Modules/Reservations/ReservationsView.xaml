@@ -78,6 +78,7 @@
 
     <!-- Reservations DataGrid -->
     <Grid Grid.Row="2">
+      <controls:DataPage  ItemCount="{Binding Reservations.Count}" IsBusy="{Binding IsBusy}">
       <DataGrid ItemsSource="{Binding Reservations}" SelectedItem="{Binding SelectedReservation}"
                 controls:SelectorBehaviors.ScrollSelectedIntoView="True" HorizontalScrollBarVisibility="Auto">
         <DataGrid.InputBindings>
@@ -93,6 +94,7 @@
           <DataGridTextColumn Header="NOTES" Binding="{Binding Notes}" Width="1.8*" MinWidth="120" />
         </DataGrid.Columns>
       </DataGrid>
+      </controls:DataPage>
 
       <ProgressBar IsIndeterminate="True" Height="3" VerticalAlignment="Top"
                    Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />

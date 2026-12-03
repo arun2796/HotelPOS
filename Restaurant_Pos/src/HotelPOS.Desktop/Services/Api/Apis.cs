@@ -192,6 +192,9 @@ public interface IFloorApi
     /// <summary>Phase 7 (WT2): the waiter home (my groups, tickets, bill requests, held orders, free tables) in one call.</summary>
     Task<ApiResult<WaiterHomeDto>> GetWaiterHomeAsync(CancellationToken cancellationToken = default);
 
+    /// <summary>Phase 7 (WT3): the dishes the floor ordered most in the last days (the order builder's Frequent chip).</summary>
+    Task<ApiResult<List<FrequentItemDto>>> GetFrequentItemsAsync(CancellationToken cancellationToken = default);
+
     Task<ApiResult<TableOrderOverviewDto>> GetTableOverviewAsync(IReadOnlyCollection<int>? selectedTableIds = null, CancellationToken cancellationToken = default);
 
     Task<ApiResult<TableDetailDto>> GetTableAsync(int id, CancellationToken cancellationToken = default);
@@ -238,6 +241,9 @@ public sealed class FloorApi : IFloorApi
 
     public Task<ApiResult<WaiterHomeDto>> GetWaiterHomeAsync(CancellationToken cancellationToken = default) =>
         _api.GetAsync<WaiterHomeDto>("api/waiter/home", cancellationToken);
+
+    public Task<ApiResult<List<FrequentItemDto>>> GetFrequentItemsAsync(CancellationToken cancellationToken = default) =>
+        _api.GetAsync<List<FrequentItemDto>>("api/waiter/frequent-items", cancellationToken);
 
     public Task<ApiResult<TableOrderOverviewDto>> GetTableOverviewAsync(IReadOnlyCollection<int>? selectedTableIds = null, CancellationToken cancellationToken = default)
     {

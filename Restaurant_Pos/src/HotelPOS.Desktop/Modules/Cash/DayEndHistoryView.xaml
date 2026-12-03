@@ -37,7 +37,7 @@
       <TextBlock Text="{Binding ErrorMessage}" Style="{StaticResource Text.Error}" />
     </Border>
 
-    <DataGrid Grid.Row="1" ItemsSource="{Binding Days}" SelectedItem="{Binding SelectedDay}" HorizontalScrollBarVisibility="Disabled">
+    <DataGrid Grid.Row="1" ItemsSource="{Binding Days}" SelectedItem="{Binding SelectedDay}" HorizontalScrollBarVisibility="Auto">
       <DataGrid.Columns>
         <DataGridTextColumn Header="BUSINESS DAY" Binding="{Binding DayText}" Width="1.2*" MinWidth="130" />
         <DataGridTextColumn Header="STATUS" Binding="{Binding StatusText}" Width="0.7*" MinWidth="90" />

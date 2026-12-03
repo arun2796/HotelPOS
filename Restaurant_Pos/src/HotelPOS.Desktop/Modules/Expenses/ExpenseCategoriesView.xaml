@@ -54,18 +54,20 @@
 
     <!-- Categories DataGrid -->
     <Grid Grid.Row="2">
+      <controls:DataPage  ItemCount="{Binding Categories.Count}" IsBusy="{Binding IsBusy}">
       <DataGrid ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}"
                 controls:SelectorBehaviors.ScrollSelectedIntoView="True" HorizontalScrollBarVisibility="Disabled">
         <DataGrid.InputBindings>
           <MouseBinding Gesture="LeftDoubleClick" Command="{Binding EditCommand}" />
         </DataGrid.InputBindings>
         <DataGrid.Columns>
-          <DataGridTextColumn Header="ORDER" Binding="{Binding SortOrder}" Width="0.5*" MinWidth="70" />
+          <DataGridTextColumn Header="ORDER" Binding="{Binding SortOrder}" Width="0.5*" MinWidth="70" HeaderStyle="{StaticResource DataGrid.NumberHeader}" ElementStyle="{StaticResource Text.GridNumber}" />
           <DataGridTextColumn Header="NAME" Binding="{Binding Name}" Width="1.5*" MinWidth="150" />
           <DataGridTextColumn Header="DESCRIPTION" Binding="{Binding Description}" Width="2*" MinWidth="200" />
           <DataGridTextColumn Header="STATUS" Binding="{Binding StatusText}" Width="0.8*" MinWidth="90" />
         </DataGrid.Columns>
       </DataGrid>
+      </controls:DataPage>
 
       <ProgressBar IsIndeterminate="True" Height="3" VerticalAlignment="Top"
                    Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />

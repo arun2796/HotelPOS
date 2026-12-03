@@ -174,7 +174,7 @@
               <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel VerticalAlignment="Center">
-              <TextBlock Text="{TemplateBinding Title}" Style="{StaticResource Text.Title}" />
+              <TextBlock x:Name="PartTitle" Text="{TemplateBinding Title}" Style="{StaticResource Text.Title}" />
               <TextBlock x:Name="Description" Text="{TemplateBinding Description}" Style="{StaticResource Text.Caption}" Margin="0,2,0,0" />
             </StackPanel>
             <ContentPresenter Grid.Column="1" VerticalAlignment="Center" Margin="16,0,0,0" />
@@ -182,6 +182,9 @@
           <ControlTemplate.Triggers>
             <Trigger Property="Description" Value="">
               <Setter TargetName="Description" Property="Visibility" Value="Collapsed" />
+            </Trigger>
+            <Trigger Property="ShowTitle" Value="False">
+              <Setter TargetName="PartTitle" Property="Visibility" Value="Collapsed" />
             </Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
@@ -836,6 +839,43 @@
             <Trigger Property="IsCompact" Value="True">
               <Setter TargetName="Card" Property="Visibility" Value="Collapsed" />
               <Setter TargetName="Dot" Property="Visibility" Value="Visible" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!-- ============================ DataPage (UIX-010): loading / empty / error wrapper for a list ============================ -->
+  <Style TargetType="controls:DataPage">
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="VerticalContentAlignment" Value="Stretch" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="controls:DataPage">
+          <Grid>
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <Border x:Name="PartError" Style="{StaticResource Banner.Error}" Margin="0,0,0,12" Visibility="Collapsed">
+              <TextBlock Text="{TemplateBinding ErrorMessage}" Style="{StaticResource Text.Error}" TextWrapping="Wrap" />
+            </Border>
+            <controls:BusyOverlay Grid.Row="1" IsBusy="{TemplateBinding IsBusy}" Message="{TemplateBinding BusyMessage}">
+              <Grid>
+                <ContentPresenter />
+                <controls:EmptyState x:Name="PartEmpty" Icon="{TemplateBinding EmptyIcon}" Title="{TemplateBinding EmptyTitle}"
+                                     Message="{TemplateBinding EmptyMessage}" Visibility="Collapsed" IsHitTestVisible="False" />
+              </Grid>
+            </controls:BusyOverlay>
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="ShowEmpty" Value="True">
+              <Setter TargetName="PartEmpty" Property="Visibility" Value="Visible" />
+            </Trigger>
+            <Trigger Property="HasError" Value="True">
+              <Setter TargetName="PartError" Property="Visibility" Value="Visible" />
             </Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>

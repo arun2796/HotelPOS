@@ -64,7 +64,7 @@ public sealed partial class ShiftBarViewModel : ObservableObject, ICashDrawer, I
     }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasShift), nameof(HasNoShift), nameof(StatusText), nameof(ExpectedText))]
+    [NotifyPropertyChangedFor(nameof(HasShift), nameof(HasNoShift), nameof(StatusText), nameof(ExpectedText), nameof(ChipText), nameof(BusinessDayText))]
     private CashShiftDto? _shift;
 
     [ObservableProperty]
@@ -84,6 +84,14 @@ public sealed partial class ShiftBarViewModel : ObservableObject, ICashDrawer, I
     public bool HasShift => Shift is not null;
 
     public bool HasNoShift => Shift is null;
+
+    /// <summary>UIX-004: the short shift state for the top-bar chip (the full sentence stays in StatusText and the chip tooltip).</summary>
+    public string ChipText => Shift is { } shift
+        ? $"Shift open {shift.OpenedAtUtc.ToLocalTime().ToString("HH:mm", CultureInfo.CurrentCulture)}"
+        : "No shift";
+
+    /// <summary>The business day of the open shift ("Mon 02 Dec"), or null when no shift is open (the shell then shows the calendar date).</summary>
+    public string? BusinessDayText => Shift is { } shift ? shift.BusinessDay.ToString("ddd dd MMM", CultureInfo.CurrentCulture) : null;
 
     public bool IsPanelOpen => Panel is not null;
 
@@ -279,7 +287,19 @@ public sealed partial class ShiftBarViewModel : ObservableObject, ICashDrawer, I
         }
 
         var sheet = new DenominationSheetViewModel(denominations, shift.ExpectedCash, blind: shift.ExpectedCash is null);
-        return new ShiftCountPanelViewModel(mode, sheet, $"{shift.DeviceName} · {shift.CashierName}", SubmitCountAsync, () => Panel = null, cashiers);
+        var panel = new ShiftCountPanelViewModel(mode, sheet, $"{shift.DeviceName} · {shift.CashierName}", SubmitCountAsync, () => Panel = null, cashiers);
+
+        // Phase 10 (PAY-005, SHF-008): the other non-cash methods to reconcile and the bills still in hand, from the live X report.
+        if (mode is ShiftCountMode.Close or ShiftCountMode.HandOver)
+        {
+            var report = await _cashApi.GetReportAsync(shift.Id);
+            if (report is { Success: true, Data: { } data })
+            {
+                panel.SetReport(data);
+            }
+        }
+
+        return panel;
     }
 
     private async Task<List<DenominationDto>?> DenominationsAsync()
@@ -330,6 +350,7 @@ public sealed partial class ShiftBarViewModel : ObservableObject, ICashDrawer, I
                     Counts = panel.Sheet.ToCounts(),
                     VarianceReason = reason,
                     NextCashierUserId = panel.SelectedCashier!.UserId,
+                    MethodReconciliations = panel.MethodReconciliations,
                     Approval = approval,
                     RowVersion = shift.RowVersion,
                 }));
@@ -352,6 +373,7 @@ public sealed partial class ShiftBarViewModel : ObservableObject, ICashDrawer, I
                 Approval = approval,
                 UpiReconciledAmount = panel.UpiReconciledAmount,
                 CardReconciledAmount = panel.CardReconciledAmount,
+                MethodReconciliations = panel.MethodReconciliations,
                 RowVersion = shift.RowVersion,
             }));
         if (CountFailed(panel, closed))

@@ -30,6 +30,17 @@ public sealed record CompletedTicketRow(KitchenTicketDto Ticket)
 
     public string TotalText => Minutes(Ticket.CreatedAtUtc, Ticket.CompletedAtUtc ?? Ticket.CancelledAtUtc);
 
+    // UIX-008: numeric sort keys for the IN / WAIT / PREP / TOTAL columns (the text columns would sort "10 min" before "9 min").
+    public DateTime CreatedSort => Ticket.CreatedAtUtc;
+
+    public double WaitMinutes => Span(Ticket.CreatedAtUtc, Ticket.AcceptedAtUtc ?? Ticket.StartedAtUtc);
+
+    public double PrepMinutes => Span(Ticket.StartedAtUtc, Ticket.ReadyAtUtc);
+
+    public double TotalMinutes => Span(Ticket.CreatedAtUtc, Ticket.CompletedAtUtc ?? Ticket.CancelledAtUtc);
+
+    private static double Span(DateTime? from, DateTime? to) => from is { } a && to is { } b ? Math.Max(0, (b - a).TotalMinutes) : -1;
+
     private static string Minutes(DateTime? from, DateTime? to) =>
         from is { } a && to is { } b ? $"{Math.Max(0, (int)Math.Round((b - a).TotalMinutes))} min" : "—";
 }

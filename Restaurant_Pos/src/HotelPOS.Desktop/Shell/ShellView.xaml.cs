@@ -43,8 +43,8 @@ public partial class ShellView : UserControl
         }
     }
 
-    // Phase 21: the sidebar collapses by itself below 1440 px (see ShellViewModel.ApplyWindowWidth); in a rendering test host there
-    // is no window, so nothing collapses there.
+    // BD-23: the sidebar is the 68 DIP rail below 1280 DIP unless pinned (ShellViewModel.ApplyWindowWidth); in a rendering test host there
+    // is no window, so the sidebar keeps the width the view model reports.
     private void OnWindowSizeChanged(object sender, SizeChangedEventArgs e) => ViewModel?.ApplyWindowWidth(e.NewSize.Width);
 
     private void OnWindowPreviewKeyDown(object sender, KeyEventArgs e)
@@ -122,6 +122,24 @@ public partial class ShellView : UserControl
 
     // Clicks inside the palette must not reach the scrim behind it.
     private void OnPaletteClicked(object sender, MouseButtonEventArgs e) => e.Handled = true;
+
+    // The shift chip and the overflow button open their context menus on a plain click (the menu takes its commands from the button's data context).
+    private void OnShiftChipClick(object sender, RoutedEventArgs e) => OpenMenu(sender as Button);
+
+    private void OnOverflowClick(object sender, RoutedEventArgs e) => OpenMenu(sender as Button);
+
+    private static void OpenMenu(Button? button)
+    {
+        if (button?.ContextMenu is not { } menu)
+        {
+            return;
+        }
+
+        menu.DataContext = button.DataContext;
+        menu.PlacementTarget = button;
+        menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+        menu.IsOpen = true;
+    }
 
     private void OnNoticesScrimClicked(object sender, MouseButtonEventArgs e) => ViewModel?.CloseNoticesCommand.Execute(null);
 

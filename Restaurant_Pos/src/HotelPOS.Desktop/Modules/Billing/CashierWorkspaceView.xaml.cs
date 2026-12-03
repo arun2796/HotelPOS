@@ -53,8 +53,52 @@ public partial class CashierWorkspaceView : UserControl
     // Keyboard focus inside the view makes the payment hotkeys and Esc work straight away.
     private void OnLoaded(object sender, RoutedEventArgs e) => Focus();
 
+    /// <summary>Below this page width (a 1280 DIP window with the sidebar open) the layout is stacked: the queue on the left, the bill above the payment panel, which stays pinned at the bottom.</summary>
+    public const double StackedBelowWidth = 1104;
+
+    public static bool IsStacked(double width) => width > 0 && width < StackedBelowWidth;
+
+    private bool _stacked;
+
+    private void ApplyStacked(double height)
+    {
+        _stacked = true;
+        QueueColumn.Width = new GridLength(300);
+        GapOneColumn.Width = new GridLength(12);
+        BillColumn.MinWidth = 380;
+        GapTwoColumn.Width = new GridLength(0);
+        PayColumn.Width = new GridLength(0);
+        BillHost.SetValue(Grid.ColumnSpanProperty, 3);
+        Grid.SetRow(PayHost, 1);
+        Grid.SetColumn(PayHost, 2);
+        Grid.SetColumnSpan(PayHost, 3);
+        PayHost.Margin = new Thickness(0, 12, 0, 0);
+        StackedPayRow.Height = GridLength.Auto;
+        PayScroll.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
+        PayScroll.MaxHeight = Math.Max(260, height * 0.55);
+    }
+
     private void OnSizeChanged(object sender, SizeChangedEventArgs e)
     {
+        if (IsStacked(e.NewSize.Width))
+        {
+            ApplyStacked(e.NewSize.Height);
+            return;
+        }
+
+        if (_stacked)
+        {
+            _stacked = false;
+            BillHost.SetValue(Grid.ColumnSpanProperty, 1);
+            Grid.SetRow(PayHost, 0);
+            Grid.SetColumn(PayHost, 4);
+            Grid.SetColumnSpan(PayHost, 1);
+            PayHost.Margin = new Thickness(0);
+            StackedPayRow.Height = new GridLength(0);
+            PayScroll.VerticalScrollBarVisibility = ScrollBarVisibility.Disabled;
+            PayScroll.MaxHeight = double.PositiveInfinity;
+        }
+
         var sizes = SizesFor(TierFor(e.NewSize.Width));
         QueueColumn.Width = new GridLength(sizes.Queue);
         BillColumn.MinWidth = sizes.BillMin;

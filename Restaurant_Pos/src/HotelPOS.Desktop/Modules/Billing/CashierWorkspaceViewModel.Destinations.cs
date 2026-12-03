@@ -97,6 +97,11 @@ public sealed partial class CashierWorkspaceViewModel
     [RelayCommand]
     private Task NewTakeawayAsync() => _navigation.NavigateToAsync(ModuleRegistry.Takeaway);
 
+    // Phase 14 (BD-18): counter sale of items that need no kitchen: pick, send, pay.
+    [RelayCommand]
+    private Task QuickBillAsync() => _navigation.NavigateToPageAsync<OrderBuilderViewModel>(
+        new OrderBuilderContext(null, string.Empty, OrderBuilderMode.NewOrder, 1, OrderType: OrderType.Takeaway, QuickBill: true));
+
     [RelayCommand]
     private Task OpenTablesAsync() => _navigation.NavigateToAsync(ModuleRegistry.Tables);
 

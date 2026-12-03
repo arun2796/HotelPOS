@@ -34,7 +34,7 @@
     <TextBlock Grid.Row="2" Text="{Binding StatusText}" Margin="0,0,0,12" FontWeight="SemiBold"
                Visibility="{Binding StatusText, Converter={StaticResource StringToVisibility}}" />
 
-    <DataGrid Grid.Row="3" ItemsSource="{Binding Rows}" HorizontalScrollBarVisibility="Disabled">
+    <DataGrid Grid.Row="3" ItemsSource="{Binding Rows}" HorizontalScrollBarVisibility="Auto">
       <DataGrid.Columns>
         <DataGridTextColumn Header="WHEN" Binding="{Binding WhenText}" Width="0.7*" MinWidth="110" />
         <DataGridTextColumn Header="DOCUMENT" Binding="{Binding Title}" Width="1.6*" MinWidth="200" ElementStyle="{StaticResource Text.GridTrim}" />

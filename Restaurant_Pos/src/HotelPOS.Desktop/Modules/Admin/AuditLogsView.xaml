@@ -75,7 +75,7 @@
 
       <!-- Grid -->
       <controls:BusyOverlay IsBusy="{Binding IsBusy}" Message="Loading the audit log…">
-        <DataGrid ItemsSource="{Binding AuditEntries}" SelectedItem="{Binding SelectedEntry}" HorizontalScrollBarVisibility="Disabled">
+        <DataGrid ItemsSource="{Binding AuditEntries}" SelectedItem="{Binding SelectedEntry}" HorizontalScrollBarVisibility="Auto">
           <DataGrid.Columns>
             <DataGridTextColumn Header="TIME" Binding="{Binding TimestampUtc, Converter={StaticResource UtcToLocal}}" Width="136" MinWidth="136" />
             <DataGridTextColumn Header="ACTION" Binding="{Binding Action}" Width="1.4*" MinWidth="132" ElementStyle="{StaticResource Text.GridTrim}" />

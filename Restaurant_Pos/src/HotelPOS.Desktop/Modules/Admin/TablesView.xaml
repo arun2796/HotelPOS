@@ -49,7 +49,8 @@
     </Border>
 
     <Grid Grid.Row="2">
-      <DataGrid ItemsSource="{Binding Tables}" SelectedItem="{Binding SelectedRow}" controls:SelectorBehaviors.ScrollSelectedIntoView="True" HorizontalScrollBarVisibility="Disabled">
+      <controls:DataPage  ItemCount="{Binding Tables.Count}" IsBusy="{Binding IsBusy}">
+      <DataGrid ItemsSource="{Binding Tables}" SelectedItem="{Binding SelectedRow}" controls:SelectorBehaviors.ScrollSelectedIntoView="True" HorizontalScrollBarVisibility="Auto">
         <DataGrid.InputBindings>
           <MouseBinding Gesture="LeftDoubleClick" Command="{Binding EditCommand}" />
         </DataGrid.InputBindings>
@@ -58,11 +59,12 @@
           <DataGridTextColumn Header="NAME" Binding="{Binding Table.Name}" Width="1.3*" MinWidth="100" />
           <DataGridTextColumn Header="SECTION" Binding="{Binding Table.SectionName}" Width="1.2*" MinWidth="100" />
           <DataGridTextColumn Header="CHAIRS" Binding="{Binding DisplayChairCount}" Width="0.6*" MinWidth="65" />
-          <DataGridTextColumn Header="ORDER" Binding="{Binding Table.SortOrder}" Width="0.6*" MinWidth="60" />
+          <DataGridTextColumn Header="ORDER" Binding="{Binding Table.SortOrder}" Width="0.6*" MinWidth="60" SortMemberPath="Table.SortOrder" HeaderStyle="{StaticResource DataGrid.NumberHeader}" ElementStyle="{StaticResource Text.GridNumber}" />
           <DataGridTextColumn Header="STATUS" Binding="{Binding StatusText}" Width="1*" MinWidth="136" />
           <DataGridTextColumn Header="ACTIVE" Binding="{Binding Table.IsActive, Converter={StaticResource ActiveText}}" Width="0.8*" MinWidth="70" />
         </DataGrid.Columns>
       </DataGrid>
+      </controls:DataPage>
       <ProgressBar IsIndeterminate="True" Height="3" VerticalAlignment="Top"
                    Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
     </Grid>

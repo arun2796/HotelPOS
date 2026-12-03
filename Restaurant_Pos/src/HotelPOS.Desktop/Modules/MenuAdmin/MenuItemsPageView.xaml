@@ -62,7 +62,8 @@
     </Border>
 
     <Grid Grid.Row="2">
-      <DataGrid ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}" controls:SelectorBehaviors.ScrollSelectedIntoView="True" HorizontalScrollBarVisibility="Disabled">
+      <controls:DataPage  ItemCount="{Binding Rows.Count}" IsBusy="{Binding IsBusy}">
+      <DataGrid ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}" controls:SelectorBehaviors.ScrollSelectedIntoView="True" HorizontalScrollBarVisibility="Auto">
         <DataGrid.RowStyle>
           <Style TargetType="DataGridRow">
             <Style.Triggers>
@@ -146,7 +147,7 @@
           </DataGridTemplateColumn>
           <DataGridTextColumn Header="PACKING" Binding="{Binding Item.PackagingCharge, StringFormat=N2}" Width="0.6*" MinWidth="84"
                               ElementStyle="{StaticResource Text.GridNumber}" HeaderStyle="{StaticResource DataGrid.NumberHeader}" />
-          <DataGridTextColumn Header="TAX" Binding="{Binding Item.TaxRatePercent, StringFormat={}{0:0.##}%}" Width="0.45*" MinWidth="52" />
+          <DataGridTextColumn Header="TAX" Binding="{Binding Item.TaxRatePercent, StringFormat={}{0:0.##}%}" Width="0.45*" MinWidth="52" SortMemberPath="Item.TaxRatePercent" HeaderStyle="{StaticResource DataGrid.NumberHeader}" ElementStyle="{StaticResource Text.GridNumber}" />
           <DataGridTextColumn Header="SOURCE" Binding="{Binding Item.StationName}" Width="1.1*" MinWidth="100" />
           <DataGridTextColumn Header="STOCK" Binding="{Binding Item, Converter={StaticResource StockText}, Mode=OneWay}" Width="0.8*" MinWidth="96" />
           <!-- A template column so the themed CheckBox is used (DataGridCheckBoxColumn draws the plain WPF one). -->
@@ -160,6 +161,7 @@
           </DataGridTemplateColumn>
         </DataGrid.Columns>
       </DataGrid>
+      </controls:DataPage>
       <ProgressBar IsIndeterminate="True" Height="3" VerticalAlignment="Top"
                    Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
     </Grid>

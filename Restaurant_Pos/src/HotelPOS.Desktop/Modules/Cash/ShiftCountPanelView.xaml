@@ -120,6 +120,7 @@
           <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
           </Grid.RowDefinitions>
           <Grid Visibility="{Binding ShowNonCashReconciliation, Converter={StaticResource BoolToVisibility}}" Margin="0,0,0,10">
             <Grid.ColumnDefinitions>
@@ -136,7 +137,39 @@
               <TextBox Text="{Binding CardReconciledInput, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Card reconciled total" />
             </StackPanel>
           </Grid>
-          <StackPanel Grid.Row="1" Visibility="{Binding NeedsReason, Converter={StaticResource BoolToVisibility}}">
+          <!-- Phase 14 (Phase 10 gaps, PAY-005 / SHF-008): other non-cash methods to count, and the bills still in hand. -->
+          <StackPanel Grid.Row="1">
+          <StackPanel Visibility="{Binding HasOtherMethods, Converter={StaticResource BoolToVisibility}}" Margin="0,0,0,10">
+            <TextBlock Text="Other methods counted (optional)" Style="{StaticResource Text.Label}" />
+            <ItemsControl ItemsSource="{Binding OtherMethods}" Focusable="False">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="{x:Type cash:MethodCountRow}">
+                  <Grid Margin="0,2">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="110" />
+                      <ColumnDefinition Width="130" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="{Binding Method}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="1" Text="{Binding ExpectedText}" Style="{StaticResource Text.GridNumber}" VerticalAlignment="Center" Margin="0,0,8,0"
+                               ToolTip="Expected from the bills" />
+                    <TextBox Grid.Column="2" Text="{Binding Input, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding Method}" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+          <Border Style="{StaticResource Banner.Warning}" Margin="0,0,0,10" Visibility="{Binding HasWarnings, Converter={StaticResource BoolToVisibility}}">
+            <ItemsControl ItemsSource="{Binding Warnings}" Focusable="False">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <TextBlock Text="{Binding}" Style="{StaticResource Text.Body}" TextWrapping="Wrap" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </Border>
+          </StackPanel>
+          <StackPanel Grid.Row="2" Visibility="{Binding NeedsReason, Converter={StaticResource BoolToVisibility}}">
             <TextBlock Text="{Binding ReasonLabel}" Style="{StaticResource Text.Label}" />
             <TextBox Text="{Binding Reason, UpdateSourceTrigger=PropertyChanged}" MaxLength="300" AutomationProperties.Name="{Binding ReasonLabel}" />
           </StackPanel>

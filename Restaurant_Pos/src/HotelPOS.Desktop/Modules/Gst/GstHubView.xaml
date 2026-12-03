@@ -19,7 +19,7 @@
       <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
 
-    <controls:PageHeader Title="GST returns" Description="GSTR-1, GSTR-3B and the HSN/SAC summary from settled bills; export the GSTR-1 JSON for the GST portal.">
+    <controls:PageHeader Title="GST returns" ShowTitle="False" Description="GSTR-1, GSTR-3B and the HSN/SAC summary from settled bills; export the GSTR-1 JSON for the GST portal.">
       <StackPanel Orientation="Horizontal">
         <Button Command="{Binding ExportJsonCommand}" MinWidth="140" AutomationProperties.Name="Export JSON">
           <StackPanel Orientation="Horizontal">

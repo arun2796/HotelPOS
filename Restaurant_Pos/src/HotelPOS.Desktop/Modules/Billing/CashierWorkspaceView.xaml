@@ -25,7 +25,11 @@
     <KeyBinding Key="Escape" Command="{Binding Detail.BackCommand}" />
   </UserControl.InputBindings>
 
-  <Grid Margin="16,12,16,12">
+  <Grid x:Name="Root" Margin="16,12,16,12">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="*" />
+      <RowDefinition x:Name="StackedPayRow" Height="0" />
+    </Grid.RowDefinitions>
     <Grid.ColumnDefinitions>
       <ColumnDefinition x:Name="QueueColumn" Width="400" />
       <ColumnDefinition x:Name="GapOneColumn" Width="16" />
@@ -35,7 +39,7 @@
     </Grid.ColumnDefinitions>
 
     <!-- ============ Queue ============ -->
-    <Border Style="{StaticResource Card}" Padding="0">
+    <Border Style="{StaticResource Card}" Padding="0" Grid.RowSpan="2">
       <Grid>
         <Grid.RowDefinitions>
           <RowDefinition Height="Auto" />
@@ -53,6 +57,8 @@
             <TextBlock Text="{Binding Header}" Style="{StaticResource Text.Caption}" />
             <!-- BIL-011: the other cashier destinations are one tap away, inside this workspace's queue. -->
             <WrapPanel Margin="0,8,0,0">
+              <Button Content="Quick bill" Command="{Binding QuickBillCommand}" Style="{StaticResource Button.Secondary}" MinHeight="36" Margin="0,0,6,6"
+                      ToolTip="Counter sale of items that need no kitchen" AutomationProperties.Name="Quick bill" />
               <Button Content="New takeaway" Command="{Binding NewTakeawayCommand}" Style="{StaticResource Button.Secondary}" MinHeight="36" Margin="0,0,6,6" />
               <Button Content="Tables" Command="{Binding OpenTablesCommand}" Style="{StaticResource Button.Secondary}" MinHeight="36" Margin="0,0,6,6" />
               <Button Content="Closed &amp; refunds" Command="{Binding OpenClosedBillsCommand}" Style="{StaticResource Button.Secondary}" MinHeight="36" Margin="0,0,6,6" />
@@ -164,7 +170,7 @@
     </Border>
 
     <!-- ============ Bill ============ -->
-    <Grid Grid.Column="2">
+    <Grid x:Name="BillHost" Grid.Column="2">
       <Border Style="{StaticResource Card}" Visibility="{Binding HasSelection, Converter={StaticResource InverseBoolToVisibility}}">
         <controls:EmptyState Icon="receipt" Title="Select a bill" Message="Pick a bill from the queue to see its items, totals and payment." />
       </Border>
@@ -173,7 +179,7 @@
     </Grid>
 
     <!-- ============ Payment ============ -->
-    <Grid Grid.Column="4">
+    <Grid x:Name="PayHost" Grid.Column="4">
       <Border Style="{StaticResource PaymentPanel}" VerticalAlignment="Top" Visibility="{Binding HasSelection, Converter={StaticResource InverseBoolToVisibility}}">
         <StackPanel>
           <TextBlock Text="Payment" Style="{StaticResource Text.Subtitle}" />
@@ -182,12 +188,15 @@
           <TextBlock Text="The payment form opens with the selected bill." Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="0,8,0,0" />
         </StackPanel>
       </Border>
-      <ContentControl Content="{Binding Detail}" ContentTemplate="{StaticResource Cashier.PaymentTemplate}" Focusable="False"
-                      Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}" />
+      <!-- Disabled scrolling measures the payment form to the column (as before); in the stacked layout it scrolls inside its pinned row. -->
+      <ScrollViewer x:Name="PayScroll" VerticalScrollBarVisibility="Disabled" HorizontalScrollBarVisibility="Disabled" Focusable="False"
+                    Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}">
+        <ContentControl Content="{Binding Detail}" ContentTemplate="{StaticResource Cashier.PaymentTemplate}" Focusable="False" />
+      </ScrollViewer>
     </Grid>
 
     <!-- Discount, customer and invoice preview stay overlays; payment and the paid state are inline (right column). -->
-    <Grid Grid.ColumnSpan="5" Margin="-16,-12" Background="{DynamicResource Brush.Overlay}"
+    <Grid Grid.ColumnSpan="5" Grid.RowSpan="2" Margin="-16,-12" Background="{DynamicResource Brush.Overlay}"
           Visibility="{Binding Detail.IsOverlayOpen, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
       <ContentControl Content="{Binding Detail}" ContentTemplate="{StaticResource Cashier.PanelsTemplate}" Focusable="False"
                       HorizontalAlignment="Center" VerticalAlignment="Center" />

@@ -281,6 +281,10 @@ public sealed record MenuEntryDto
     public StockTrackingMode StockMode { get; init; }
     public int? StockRemaining { get; init; }
     public int? ReorderLevel { get; init; }
+
+    // Phase 14 (BD-18): false = no kitchen ticket for this item (the Quick bill counter sale lists only these). Older servers omit it: true.
+    public bool RequiresPreparation { get; init; } = true;
+
     public string? ImageUrl { get; init; }
     public int SortOrder { get; init; }
     public IReadOnlyList<int> ModifierGroupIds { get; init; } = Array.Empty<int>();
