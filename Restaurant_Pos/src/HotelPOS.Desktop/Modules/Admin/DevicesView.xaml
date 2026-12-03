@@ -116,6 +116,28 @@
               </DataTemplate>
             </DataGridTemplateColumn.CellTemplate>
           </DataGridTemplateColumn>
+          <DataGridTemplateColumn Header="ENROLMENT" Width="0.9*" MinWidth="112" SortMemberPath="HasSecret">
+            <DataGridTemplateColumn.CellTemplate>
+              <DataTemplate>
+                <controls:StatusBadge ToolTip="A terminal with a secret proves who it is at every sign-in (Phase 12). Not enrolled: it enrols at its next sign-in.">
+                  <controls:StatusBadge.Style>
+                    <Style TargetType="controls:StatusBadge" BasedOn="{StaticResource {x:Type controls:StatusBadge}}">
+                      <Setter Property="Tone" Value="Warning" />
+                      <Setter Property="Label" Value="Not enrolled" />
+                      <Setter Property="Icon" Value="alert" />
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding HasSecret}" Value="True">
+                          <Setter Property="Tone" Value="Success" />
+                          <Setter Property="Label" Value="Enrolled" />
+                          <Setter Property="Icon" Value="lock" />
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </controls:StatusBadge.Style>
+                </controls:StatusBadge>
+              </DataTemplate>
+            </DataGridTemplateColumn.CellTemplate>
+          </DataGridTemplateColumn>
           <DataGridTextColumn Header="LAST SEEN" Binding="{Binding LastSeenAtUtc, Converter={StaticResource UtcToLocal}}" Width="1.3*" MinWidth="130" />
         </DataGrid.Columns>
       </DataGrid>
@@ -146,6 +168,8 @@
       <StackPanel Orientation="Horizontal">
         <Button Content="Rename terminal" Command="{Binding RenameCommand}" MinWidth="130" />
         <Button Content="{Binding ToggleActiveText}" Command="{Binding ToggleActiveCommand}" Margin="8,0,0,0" MinWidth="120" />
+        <Button Content="Reset secret" Command="{Binding ResetSecretCommand}" Margin="8,0,0,0" MinWidth="120"
+                ToolTip="Clears this terminal's device secret; it enrols again at its next sign-in" />
         <TextBlock Text="Kitchen station" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" Margin="24,0,8,0" />
         <ComboBox ItemsSource="{Binding Stations}" SelectedItem="{Binding SelectedStation}" DisplayMemberPath="Name"
                   MinWidth="220" IsEnabled="{Binding HasSelection}" />

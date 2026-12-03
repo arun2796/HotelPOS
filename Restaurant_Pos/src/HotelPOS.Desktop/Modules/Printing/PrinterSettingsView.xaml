@@ -8,44 +8,9 @@
              d:DataContext="{d:DesignInstance printing:PrinterSettingsViewModel}"
              d:DesignWidth="1100" d:DesignHeight="760">
 
-  <Grid Margin="24">
-    <Grid.RowDefinitions>
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="*" />
-      <RowDefinition Height="Auto" />
-    </Grid.RowDefinitions>
-
-    <!-- The page's one primary action sits in the header row, where every admin screen keeps it (Phase 25). -->
-    <StackPanel Margin="0,0,0,12">
-      <Grid>
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="*" />
-          <ColumnDefinition Width="Auto" />
-        </Grid.ColumnDefinitions>
-        <TextBlock Style="{StaticResource Text.Caption}" FontSize="14" VerticalAlignment="Center" TextWrapping="Wrap">
-          <Run Text="Printers attached to terminal" />
-          <Run Text="{Binding DeviceName, Mode=OneWay}" FontWeight="SemiBold" />
-          <Run Text="· saved on this PC only. Thermal printers on USB need the “Generic / Text Only” Windows driver." />
-        </TextBlock>
-        <Button Grid.Column="1" Content="Save printer settings" Command="{Binding SaveCommand}" Style="{StaticResource Button.Primary}"
-                MinWidth="180" Margin="16,0,16,0" VerticalAlignment="Center" />
-      </Grid>
-      <Border Style="{StaticResource Banner.Error}" Margin="0,10,0,0"
-              Visibility="{Binding ErrorMessage, Converter={StaticResource StringToVisibility}}">
-        <TextBlock Text="{Binding ErrorMessage}" Style="{StaticResource Text.Error}" />
-      </Border>
-    </StackPanel>
-
-    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-      <ItemsControl ItemsSource="{Binding Profiles}" Focusable="False">
-        <ItemsControl.ItemsPanel>
-          <ItemsPanelTemplate>
-            <UniformGrid Columns="3" />
-          </ItemsPanelTemplate>
-        </ItemsControl.ItemsPanel>
-        <ItemsControl.ItemTemplate>
-          <DataTemplate DataType="{x:Type printing:PrinterProfileEditor}">
-            <Border Style="{StaticResource Card}" Margin="0,0,16,0" Padding="20">
+  <UserControl.Resources>
+          <DataTemplate x:Key="PrinterEditorTemplate" DataType="{x:Type printing:PrinterProfileEditor}">
+            <Border Style="{StaticResource Card}" Width="380" Margin="0,0,16,16" Padding="20">
               <StackPanel>
                 <Grid>
                   <TextBlock Text="{Binding Title}" Style="{StaticResource Text.Subtitle}" />
@@ -114,7 +79,12 @@
                     <TextBlock Text="Open the cash drawer after a cash payment (printer drawer port, thermal printers only)" TextWrapping="Wrap" />
                   </CheckBox>
 
-                  <CheckBox IsChecked="{Binding AutoPrint}">
+                  <StackPanel Visibility="{Binding ShowDrawerPin, Converter={StaticResource BoolToVisibility}}" Margin="0,0,0,12">
+                    <TextBlock Text="Drawer connector (pin 2 or pin 5 of the printer's drawer port)" Style="{StaticResource Text.Label}" />
+                    <ComboBox ItemsSource="{Binding DrawerPins}" SelectedItem="{Binding DrawerPin}" Width="120" HorizontalAlignment="Left" />
+                  </StackPanel>
+
+                  <CheckBox IsChecked="{Binding AutoPrint}" Visibility="{Binding ShowAutoPrint, Converter={StaticResource BoolToVisibility}}">
                     <TextBlock Text="{Binding AutoPrintText}" TextWrapping="Wrap" />
                   </CheckBox>
                 </StackPanel>
@@ -170,8 +140,65 @@
               </StackPanel>
             </Border>
           </DataTemplate>
+  </UserControl.Resources>
+
+  <Grid Margin="24">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+
+    <!-- The page's one primary action sits in the header row, where every admin screen keeps it (Phase 25). -->
+    <StackPanel Margin="0,0,0,12">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <TextBlock Style="{StaticResource Text.Caption}" FontSize="14" VerticalAlignment="Center" TextWrapping="Wrap">
+          <Run Text="Printers attached to terminal" />
+          <Run Text="{Binding DeviceName, Mode=OneWay}" FontWeight="SemiBold" />
+          <Run Text="· saved on this PC only. Thermal printers on USB need the “Generic / Text Only” Windows driver." />
+        </TextBlock>
+        <Button Grid.Column="1" Content="Save printer settings" Command="{Binding SaveCommand}" Style="{StaticResource Button.Primary}"
+                MinWidth="180" Margin="16,0,16,0" VerticalAlignment="Center" />
+      </Grid>
+      <Border Style="{StaticResource Banner.Error}" Margin="0,10,0,0"
+              Visibility="{Binding ErrorMessage, Converter={StaticResource StringToVisibility}}">
+        <TextBlock Text="{Binding ErrorMessage}" Style="{StaticResource Text.Error}" />
+      </Border>
+    </StackPanel>
+
+    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+      <StackPanel>
+      <ItemsControl ItemsSource="{Binding Profiles}" Focusable="False">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <WrapPanel />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <StaticResource ResourceKey="PrinterEditorTemplate" />
         </ItemsControl.ItemTemplate>
       </ItemsControl>
+
+      <!-- Phase 18 (PRN-008): a kitchen printer per preparation station (kitchen terminal); a station without one prints on the Kitchen printer above. -->
+      <StackPanel Visibility="{Binding HasStationProfiles, Converter={StaticResource BoolToVisibility}}" Margin="0,8,0,0">
+        <TextBlock Text="Kitchen printers per station" Style="{StaticResource Text.Subtitle}" />
+        <TextBlock Text="Switch a station on to print its tickets on its own printer. A station left off uses the Kitchen printer above." Style="{StaticResource Text.Caption}" Margin="0,2,0,12" TextWrapping="Wrap" />
+        <ItemsControl ItemsSource="{Binding StationProfiles}" Focusable="False">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <WrapPanel />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <StaticResource ResourceKey="PrinterEditorTemplate" />
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+      </StackPanel>
     </ScrollViewer>
 
   </Grid>

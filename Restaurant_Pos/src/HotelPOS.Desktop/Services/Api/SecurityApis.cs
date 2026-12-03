@@ -17,6 +17,9 @@ public interface IDevicesApi
     Task<ApiResult<DeviceDto>> ActivateAsync(Guid id, CancellationToken cancellationToken = default);
 
     Task<ApiResult<DeviceDto>> DeactivateAsync(Guid id, CancellationToken cancellationToken = default);
+
+    /// <summary>Phase 12 (SEC-001): clears the terminal's secret and its sessions; it enrols again at its next sign-in.</summary>
+    Task<ApiResult<DeviceDto>> ResetSecretAsync(Guid id, CancellationToken cancellationToken = default);
 }
 
 public sealed class DevicesApi : IDevicesApi
@@ -39,6 +42,9 @@ public sealed class DevicesApi : IDevicesApi
 
     public Task<ApiResult<DeviceDto>> DeactivateAsync(Guid id, CancellationToken cancellationToken = default) =>
         _api.PostAsync<DeviceDto>($"api/admin/devices/{id}/deactivate", null, cancellationToken);
+
+    public Task<ApiResult<DeviceDto>> ResetSecretAsync(Guid id, CancellationToken cancellationToken = default) =>
+        _api.PostAsync<DeviceDto>($"api/admin/devices/{id}/reset-secret", null, cancellationToken);
 }
 
 public interface IAuditApi
