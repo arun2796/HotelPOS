@@ -2185,6 +2185,13 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("RegisteredAt")
                         .HasColumnType("timestamp(3) with time zone");
 
+                    b.Property<string>("SecretHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTime?>("SecretIssuedAt")
+                        .HasColumnType("timestamp(3) with time zone");
+
                     b.Property<int?>("StationId")
                         .HasColumnType("integer");
 
