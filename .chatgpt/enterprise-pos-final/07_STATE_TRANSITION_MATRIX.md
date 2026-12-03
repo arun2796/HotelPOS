@@ -46,9 +46,9 @@ Persisted: New=1, Accepted=2, Preparing=3, Ready=4, Completed=5, Cancelled=6. `C
 | Accepted (legacy rows only) | Preparing | `Accept` or `Start` | same endpoints | kitchen.operate | keeps its AcceptedAt/By; StartedAt stamped now |
 | Accepted (legacy rows only) | Ready | `MarkReady` | `POST .../ready` | kitchen.operate | ReadyAt; same as from Preparing. Nothing moves *to* Accepted any more |
 | Preparing | Ready | `MarkReady` | `POST .../ready` | kitchen.operate | ReadyAt; `OrderReady` to waiter/cashier/manager; table Ready |
-| Ready | Preparing | `Recall` | `POST .../recall` | kitchen.operate | ReadyAt cleared (no reason/approval today, Phase 8) |
+| Ready | Preparing | `Recall` | `POST .../recall` | perm `kitchen.recall` (K, M; never Admin) | **Phase 8 (coded, untested):** reason required (+ manager approval when `Kitchen.RecallNeedsApproval`); ReadyAt cleared; `RecallCount`, `LastRecallReason`, `LastRecalledAt` set; event `KitchenTicketRecalled` to the waiter + managers; audit with reason. No body (old clients) = fixed legacy reason |
 | Ready | Completed | `Complete` (kind `WaiterPickup`; `ManagerOverride` is the Phase 8 manager path) | `POST .../complete`, `.../pickup`; bulk `POST orders/{id}/serve` (recorded as WaiterPickup until Phase 8 splits it) | complete/pickup: W, M. serve: orders.create | CompletedAt/By, `PickupKind`; order derived (all tickets done -> Served) |
-| Ready | Completed | `HandOver` (kind `CounterHandover`) | none yet (command in Phase 8, BD-05) | cashier or manager | same stamps |
+| Ready | Completed | `HandOver` (kind `CounterHandover`) | `POST kitchen/orders/{id}/handover` (Phase 8, coded, untested) | perm `kitchen.handover` (C, M; never Admin) and setting `Kitchen.AllowCounterHandover`; takeaway/delivery orders only | same stamps; optional `CollectedBy`; event `KitchenTicketHandedOver`; an unpaid order may be handed over (Phase 9 ruling, shows "Payment pending") |
 | Ready | Completed | `CloseOnSettle` (not through the state machine check) | bill settled | cashier settling | only Ready tickets close; New/Accepted/Preparing stay open (BD-04). Kind `SettledHandover` (never counted as a waiter pickup) |
 | New / Accepted / Preparing / Ready | Cancelled | `Cancel`, `CancelItem` (last item) | cancel order / cancel item / merge (cancelled source tickets only) | orders.create (+approval rules) | items marked cancelled, stock per BD-21 |
 
@@ -170,3 +170,12 @@ Active=1, Closed=2 (`Domain/Floor/TableGroup.cs`). Pinned by example in `tests/H
 
 Membership rows (`TableGroupMembers`): open (`LeftAtUtc` null) -> left; a table has at most one open row (unique index). The group never changes `TableStatus`
 by itself: `TableOccupancy` stays the single writer (a primary counts the chairs of its members; a member table keeps the status Occupied while joined).
+
+## 9. Phase 8 changes (kitchen ticket; coded, UNTESTED - from `evidence/p8-notes.md`)
+- **Ready -> Preparing (recall):** needs a reason; manager approval optional by setting `Kitchen.RecallNeedsApproval`; notifies the waiter and managers.
+- **Ready -> Completed now has three authorisations:** waiter pickup (`WaiterPickup`: the order's waiter), manager (`ManagerOverride`), counter handover for non-dine-in (`CounterHandover`, new command). `POST orders/{id}/serve` follows the same pickup rule (`PickupPolicy`: owning waiter or Manager; never Admin, Cashier or Kitchen) and takes optional ticket ids; it is no longer open to Admin/Cashier.
+- **Item amendments never change the ticket status** (`POST orders/{id}/items/{itemId}/amend`: Cancel, QtyReduce, NoteFix, ModifierFix). A ticket whose last open line is cancelled through amend follows the existing recompute (all lines cancelled -> Cancelled). A Ready ticket can have a line cancelled or reduced (stock written off, BD-21), but notes/options cannot change once Ready. Each amendment creates a `KitchenVoidTicket` (CANCEL or AMEND slip, number `-X1/-A1` per ticket) with `KitchenOrderAmendment` rows; New/Accepted lines are restocked, Preparing/Ready lines are written off.
+- **Ready tickets not collected** re-ping the waiter + managers (+ cashiers for counter food) every `Kitchen.PickupReminderMinutes` (default 5) as `KitchenTicketUncollected`; this changes no state.
+- **Ticket header** (`TableLabelAtCreate`, `ChairsLabelAtCreate`, `WaiterNameAtCreate`) is frozen at creation; a ticket whose order moved shows "now at T07".
+- **Order item cancel with disposition (Phase 11, coded, untested):** a cancelled line's stock is restocked or written off by kitchen progress unless the request carries an explicit `Disposition`; a cancelled-after-cooking line writes a `PreparedCancelled` (7) ledger row.
+- **No-kitchen lines (Phase 9, coded, untested):** a menu item with `RequiresPreparation = false` creates no ticket; an order with only such lines goes straight to Served so its bill can be requested.

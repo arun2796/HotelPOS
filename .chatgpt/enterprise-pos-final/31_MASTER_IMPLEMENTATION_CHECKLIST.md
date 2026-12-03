@@ -60,11 +60,11 @@ Tick only with evidence (commit id + test name or evidence file). `[~]` = in pro
 - [x] T8 Phase gate - **build + affected tests only; the full five-project suite was NOT run (owner decision)**. See evidence/p06-summary.txt. Merges `4fe7250`, `52c2f88`; notes 03, 07, 08, 28, 32, 33, 39 updated. Phase 6 complete in code; not verified on a device or screenshot; resume at Phase 7.
 
 ## Phases 7–22 (write plan file at phase start from the brief in 30)
-- [ ] 7 Waiter workflow
-- [ ] 8 Kitchen/KOT/pickup/KOT printing
-- [ ] 9 Cashier workspace
-- [ ] 10 GST/payment/shift
-- [ ] 11 Menu/portions/stock
+- [~] 7 Waiter workflow - CODED, UNTESTED (evidence/p7-notes.md): waiter home + frequent items API, Continue order, per-ticket pickup, short-code ranking; no schema. Open: desktop held/available-table sections, bUnit/Application tests (Phase 19)
+- [~] 8 Kitchen/KOT/pickup/KOT printing - CODED, UNTESTED (evidence/p8-notes.md). Open: RT-008, PRN-003/004/006, KOT reprint reason, Android approval sheet, KDS uncollected flash
+- [~] 9 Cashier workspace - CODED, UNTESTED (evidence/p9-notes.md). Open: stacked layout below 1280 px, Quick Bill screen, Refunds list tab, Shift tab, per-item no-kitchen badge, cashier notification for Ready counter food
+- [~] 10 GST/payment/shift - CODED, UNTESTED (evidence/p10-notes.md, p9-10-merge-notes.md). Open: cashier UI for reverse / line discount / no-shift / reconciliation / adjustments, day-end + P&L reading CashAdjustments, day-end no-shift exceptions, PAY-003 verification status, gate tests
+- [~] 11 Menu/portions/stock - CODED, UNTESTED (evidence/p11-notes.md). Open: Android menu admin, Restock/Waste choice dialog on cancel, subcategory + image columns in export, stock overview of uncounted hand-switched dishes, StockChanged from import
 - [ ] 12 Roles/security
 - [ ] 13 Design system
 - [ ] 14 Windows shell + screens
@@ -76,3 +76,9 @@ Tick only with evidence (commit id + test name or evidence file). `[~]` = in pro
 - [ ] 20 Regression + device + perf validation — 23, 33
 - [ ] 21 Release builds / installer / APK (owner go-ahead needed) — 36
 - [ ] 22 UAT + final readiness — 35, 37
+
+### Integration step for Phases 7-11 (2026-12-03, code-only)
+- [x] Migration `20261203072655_Phase43_Phases7to11` created (one migration for all five phases; not split, not applied); snapshot consistent (`has-pending-model-changes`). Whole-solution build 0 errors.
+- [x] Shared docs consolidated (03, 07, 28, 31, 32, 33, 39). **Phases 7-11 are coded but UNTESTED: nothing is Fixed or Verified until Phases 19-20.**
+- [ ] Phases 12/16/17/18 run in worktrees p12/p16/p17/p18 (migration names Phase47+): merge them, then add their migrations
+- [ ] Phases 13-15 (design system, Windows shell, Android responsive), then 19-20 test phases
