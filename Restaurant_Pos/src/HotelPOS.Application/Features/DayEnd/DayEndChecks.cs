@@ -99,6 +99,15 @@ internal sealed class DayEndChecks
         }
 
         var shiftDtos = await _shifts.ToDtosAsync(shiftRows, cancellationToken);
+        // Phase 18: shortages and excesses of the day's shifts (SHF-007) and the sales-versus-collections bridge (RPT-002, RPT-008).
+        var adjustments = await (from a in _db.CashAdjustments.AsNoTracking()
+                                 join s in _db.CashShifts.AsNoTracking() on a.ShiftId equals s.Id
+                                 join u in _db.Users.AsNoTracking() on s.CashierUserId equals u.Id
+                                 where s.BusinessDay == day
+                                 orderby a.At, a.Id
+                                 select new DayEndAdjustmentRowDto { ShiftId = s.Id, CashierName = u.DisplayName, Amount = a.Amount, Reason = a.Reason, AtUtc = a.At })
+            .ToListAsync(cancellationToken);
+        var bridge = await _reports.DayEndReconciliationAsync(window, cancellationToken);
         return new DayEndSummaryDto
         {
             Bills = sales?.Bills ?? 0,
@@ -137,6 +146,23 @@ internal sealed class DayEndChecks
                 CardVariance = s.CardVariance,
             }).ToList(),
             CashVariance = shifts.Sum(s => s.Variance ?? 0m),
+            CashAdjustmentsTotal = adjustments.Sum(a => a.Amount),
+            Adjustments = adjustments,
+            Reconciliation = new DayEndReconciliationDto
+            {
+                CollectedOnTodaysInvoices = bridge.CollectedOnTodaysInvoices,
+                CollectedOnEarlierInvoices = bridge.CollectedOnEarlierInvoices,
+                CollectedOnLaterInvoices = bridge.CollectedOnLaterInvoices,
+                CollectedOnBillsWithoutInvoice = bridge.CollectedOnBillsWithoutInvoice,
+                RefundsToday = bridge.RefundsToday,
+                ReversalsToday = bridge.ReversalsToday,
+                NetCollections = bridge.NetCollections,
+                UnpaidOnTodaysInvoices = bridge.UnpaidOnTodaysInvoices,
+                ShiftsNet = bridge.ShiftsNet,
+                ShiftsNetOutsideWindow = bridge.ShiftsNetOutsideWindow,
+                OtherDaysShiftsNetInWindow = bridge.OtherDaysShiftsNetInWindow,
+                OutsideAnyShiftNet = bridge.OutsideAnyShiftNet,
+            },
         };
     }
 

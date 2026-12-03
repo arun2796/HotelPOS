@@ -23,10 +23,16 @@ public sealed class InvoiceNumberService : IInvoiceNumberService
 
         var settings = await _db.Settings.AsNoTracking()
             .Where(s => s.Key == SettingKeys.InvoicePrefix || s.Key == SettingKeys.InvoiceResetPolicy
-                || s.Key == SettingKeys.BillingInvoiceResetPeriod || s.Key == SettingKeys.BusinessTimeZoneId)
+                || s.Key == SettingKeys.BillingInvoiceResetPeriod || s.Key == SettingKeys.BusinessTimeZoneId
+                || s.Key == SettingKeys.BusinessDayStartTime)
             .ToDictionaryAsync(s => s.Key, s => s.Value, cancellationToken);
         // The venue's zone (BD-24, BIL-008), not the server's: the invoice month and period follow the business, wherever the server is.
         var local = TimeZoneInfo.ConvertTimeFromUtc(nowUtc, HotelPOS.Domain.Common.BusinessTimeZone.Resolve(settings.GetValueOrDefault(SettingKeys.BusinessTimeZoneId)));
+        // RPT-010: an invoice issued at 01:30 on 1 April belongs to business day 31 March (the day GSTR-1 dates it), so its number carries March.
+        var start = TimeOnly.TryParseExact(settings.GetValueOrDefault(SettingKeys.BusinessDayStartTime), "HH:mm", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var parsedStart)
+            ? parsedStart
+            : HotelPOS.Domain.Common.BusinessDay.DefaultStart;
+        local = HotelPOS.Domain.Common.BusinessDay.Of(local, start).ToDateTime(TimeOnly.FromDateTime(local));
         var period = InvoiceNumberFormatter.PeriodKey(settings.GetValueOrDefault(SettingKeys.InvoiceResetPolicy), local, settings.GetValueOrDefault(SettingKeys.BillingInvoiceResetPeriod));
 
         // The upsert locks the period's row until commit, so concurrent finalisations take numbers one after another

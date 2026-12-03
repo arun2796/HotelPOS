@@ -83,4 +83,29 @@ public interface IReportQueries
     Task<IReadOnlyList<KitchenPerformanceRowDto>> KitchenAsync(ReportWindow window, int lateMinutes, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<FloorPerformanceRowDto>> FloorPerformanceAsync(ReportWindow window, CancellationToken cancellationToken);
+
+    // RPT-007: open bills and issued invoices with a balance, created before the window ends; oldest first.
+    Task<IReadOnlyList<OutstandingBillRowDto>> OutstandingAsync(ReportWindow window, DateTime nowUtc, CancellationToken cancellationToken);
+
+    // SHF-007 / BD-25: net shortage (negative) or excess (positive) posted by the shifts whose business day is inside the window.
+    Task<decimal> CashAdjustmentsAsync(ReportWindow window, CancellationToken cancellationToken);
+
+    // RPT-002 / RPT-008: how the invoice-day sales of one business day relate to its payment-day collections and to its shifts.
+    Task<DayEndReconciliationFigures> DayEndReconciliationAsync(ReportWindow day, CancellationToken cancellationToken);
+}
+
+public sealed record DayEndReconciliationFigures
+{
+    public decimal CollectedOnTodaysInvoices { get; init; }
+    public decimal CollectedOnEarlierInvoices { get; init; }
+    public decimal CollectedOnLaterInvoices { get; init; }
+    public decimal CollectedOnBillsWithoutInvoice { get; init; }
+    public decimal RefundsToday { get; init; }
+    public decimal ReversalsToday { get; init; }
+    public decimal NetCollections { get; init; }
+    public decimal UnpaidOnTodaysInvoices { get; init; }
+    public decimal ShiftsNet { get; init; }
+    public decimal ShiftsNetOutsideWindow { get; init; }
+    public decimal OtherDaysShiftsNetInWindow { get; init; }
+    public decimal OutsideAnyShiftNet { get; init; }
 }

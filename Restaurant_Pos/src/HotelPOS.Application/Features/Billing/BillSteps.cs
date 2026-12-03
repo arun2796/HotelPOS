@@ -154,6 +154,10 @@ internal sealed class BillSteps
         var sellerState = seller is not null ? seller.StateCode : Contracts.Gst.Gstin.StateCode(restaurantSettings.GetValueOrDefault(SettingKeys.Gstin));
         var interState = GstSupply.IsInterState(sellerState, bill.PlaceOfSupply);
         var zone = HotelPOS.Domain.Common.BusinessTimeZone.Resolve(await _db.SettingAsync(SettingKeys.BusinessTimeZoneId, cancellationToken));
+        // RPT-010: the printed date is the invoice business day (04:00 cut-off by default; request time until finalized), the day the reports and GSTR-1 use.
+        var businessDayStart = TimeOnly.TryParseExact(await _db.SettingAsync(SettingKeys.BusinessDayStartTime, cancellationToken), "HH:mm", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var parsedStart)
+            ? parsedStart
+            : HotelPOS.Domain.Common.BusinessDay.DefaultStart;
         var parcelCharges = BillCalculator.Money(bill.Items.Sum(i => i.PackagingCharge * i.Quantity));
         var foodSubtotal = Math.Max(0m, bill.Subtotal - parcelCharges);
         var siblingIds = await _db.Bills.AsNoTracking()
@@ -210,7 +214,7 @@ internal sealed class BillSteps
             Subtotal = bill.Subtotal,
             ParcelCharges = parcelCharges,
             FoodSubtotal = foodSubtotal,
-            BusinessDay = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(bill.CreatedAt, DateTimeKind.Utc), zone)),
+            BusinessDay = HotelPOS.Domain.Common.BusinessDay.Of(TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(bill.FinalizedAt ?? bill.CreatedAt, DateTimeKind.Utc), zone), businessDayStart),
             RestaurantName = seller is not null ? seller.Name : restaurantSettings.GetValueOrDefault(SettingKeys.RestaurantName),
             RestaurantAddress = seller is not null ? seller.Address : restaurantSettings.GetValueOrDefault(SettingKeys.Address),
             RestaurantPhone = seller is not null ? seller.Phone : restaurantSettings.GetValueOrDefault(SettingKeys.Phone),

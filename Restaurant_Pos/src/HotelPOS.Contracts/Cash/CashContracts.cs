@@ -369,6 +369,51 @@ public sealed record DayEndSummaryDto
     public decimal NonTillTotal { get; init; }
     public IReadOnlyList<DayEndShiftRowDto> Shifts { get; init; } = Array.Empty<DayEndShiftRowDto>();
     public decimal CashVariance { get; init; }
+
+    // Phase 18 (RPT-002/008, SHF-007): shortage (negative) or excess (positive) postings of this day's shifts, and how the day's
+    // sales (invoice day) and collections (payment day) fit together. Null/empty on snapshots stored before Phase 18.
+    public decimal CashAdjustmentsTotal { get; init; }
+    public IReadOnlyList<DayEndAdjustmentRowDto> Adjustments { get; init; } = Array.Empty<DayEndAdjustmentRowDto>();
+    public DayEndReconciliationDto? Reconciliation { get; init; }
+}
+
+public sealed record DayEndAdjustmentRowDto
+{
+    [NoTotal]
+    public int ShiftId { get; init; }
+
+    public string CashierName { get; init; } = string.Empty;
+    public decimal Amount { get; init; }
+    public string Reason { get; init; } = string.Empty;
+    public DateTime AtUtc { get; init; }
+}
+
+// RPT-002 / RPT-008 / BD-09. Sales are recognised on the invoice day, collections on the payment day, so the two differ by
+// (a) money taken today for invoices of earlier days, (b) money taken on bills that have no invoice yet, (c) invoices of today
+// still unpaid, (d) refunds and reversals. Every figure here is a sum over the day's payment window (cut-off aware) except where noted.
+public sealed record DayEndReconciliationDto
+{
+    // Payments that are not refunds/reversals, by when their bill was invoiced.
+    public decimal CollectedOnTodaysInvoices { get; init; }
+    public decimal CollectedOnEarlierInvoices { get; init; }
+    public decimal CollectedOnLaterInvoices { get; init; }
+    public decimal CollectedOnBillsWithoutInvoice { get; init; }
+
+    // Money returned today (negative payment rows) as positive magnitudes.
+    public decimal RefundsToday { get; init; }
+    public decimal ReversalsToday { get; init; }
+
+    // Sum of the payments report's Net column; equals the four collected figures minus refunds and reversals.
+    public decimal NetCollections { get; init; }
+
+    // Balance still due on invoices dated today (live, so it changes when they are paid later).
+    public decimal UnpaidOnTodaysInvoices { get; init; }
+
+    // RPT-008: collections by shift (ShiftId) versus by payment time.
+    public decimal ShiftsNet { get; init; }
+    public decimal ShiftsNetOutsideWindow { get; init; }
+    public decimal OtherDaysShiftsNetInWindow { get; init; }
+    public decimal OutsideAnyShiftNet { get; init; }
 }
 
 public sealed record DayEndPrecheckDto

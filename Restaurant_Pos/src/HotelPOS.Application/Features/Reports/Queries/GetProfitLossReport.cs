@@ -29,7 +29,8 @@ internal sealed class GetProfitLossReportHandler : IQueryHandler<GetProfitLossRe
         {
             var sales = await _queries.DailySalesAsync(window, ct);
             var expenses = await _queries.ExpensesByCategoryAsync(window, ct);
-            return ProfitLossStatement.Compose(sales, expenses);
+            var cashAdjustments = await _queries.CashAdjustmentsAsync(window, ct);
+            return ProfitLossStatement.Compose(sales, expenses, cashAdjustments);
         }, cancellationToken);
 }
 
@@ -48,10 +49,11 @@ public static class ProfitLossStatement
     public const string GrossSalesLine = "Gross sales (billed)";
     public const string RefundsLine = "Less: Refunds";
     public const string NetSalesLine = "Net sales";
+    public const string CashShortageLine = "Cash shortage (net of excess)";
     public const string TotalExpensesLine = "Less: Total expenses";
     public const string ProfitLine = "Profit (net sales minus expenses)";
 
-    public static IReadOnlyList<ProfitLossRowDto> Compose(IReadOnlyList<DailySalesRowDto> sales, IReadOnlyList<ExpenseCategoryTotal> expenses)
+    public static IReadOnlyList<ProfitLossRowDto> Compose(IReadOnlyList<DailySalesRowDto> sales, IReadOnlyList<ExpenseCategoryTotal> expenses, decimal cashAdjustments = 0m)
     {
         var subtotal = sales.Sum(d => d.Subtotal);
         var discounts = sales.Sum(d => d.Discounts);
@@ -62,7 +64,9 @@ public static class ProfitLossStatement
 
         // GrandTotal = Subtotal − Discount + Tax + RoundOff (BillCalculator), so the round-off is whatever remains.
         var roundOff = gross - (subtotal - discounts + tax);
-        var totalExpenses = expenses.Sum(e => e.Amount);
+        // SHF-007: till shortages and excesses posted by the shifts of these days (negative adjustment = shortage = a cost).
+        var cashShortage = -cashAdjustments;
+        var totalExpenses = expenses.Sum(e => e.Amount) + cashShortage;
 
         var rows = new List<ProfitLossRowDto>(9 + expenses.Count)
         {
@@ -82,6 +86,11 @@ public static class ProfitLossStatement
         foreach (var expense in expenses)
         {
             rows.Add(Row(ExpensesSection, expense.Category, expense.Amount));
+        }
+
+        if (cashShortage != 0m)
+        {
+            rows.Add(Row(ExpensesSection, CashShortageLine, cashShortage));
         }
 
         rows.Add(Row(ExpensesSection, TotalExpensesLine, totalExpenses));

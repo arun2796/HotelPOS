@@ -42,6 +42,7 @@ public sealed partial class ReportsViewModel : ViewModelBase, INavigationAware
         new ReportDefinition(ReportKeys.ProfitLoss, "Profit & Loss", "Sales minus expenses by category for the range; no cost of goods"),
         new ReportDefinition(ReportKeys.Waiters, "Waiter performance", "Orders, covers, sales and cancellations per waiter"),
         new ReportDefinition(ReportKeys.Kitchen, "Kitchen performance", "Tickets, accept and preparation times per station"),
+        new ReportDefinition(ReportKeys.Outstanding, "Outstanding", "Open bills and unpaid invoices with balance and age (as of now)"),
     };
 
     private readonly IReportsApi _api;
@@ -195,6 +196,7 @@ public sealed partial class ReportsViewModel : ViewModelBase, INavigationAware
                 ReportKeys.Taxes => await LoadAsync(_api.GetRowsAsync<TaxCollectionRowDto>(ReportKeys.Taxes, from, to)),
                 ReportKeys.ProfitLoss => await LoadAsync(_api.GetRowsAsync<ProfitLossRowDto>(ReportKeys.ProfitLoss, from, to)),
                 ReportKeys.Waiters => await LoadAsync(_api.GetRowsAsync<WaiterPerformanceRowDto>(ReportKeys.Waiters, from, to)),
+                ReportKeys.Outstanding => await LoadAsync(_api.GetRowsAsync<OutstandingBillRowDto>(ReportKeys.Outstanding, from, to)),
                 _ => await LoadAsync(_api.GetRowsAsync<KitchenPerformanceRowDto>(ReportKeys.Kitchen, from, to)),
             };
             if (!loaded)

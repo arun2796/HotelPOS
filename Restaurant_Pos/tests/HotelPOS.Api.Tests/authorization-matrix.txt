@@ -171,6 +171,7 @@ AM---  GET    api/reports/discounts
 AM---  GET    api/reports/floor-performance
 AM---  GET    api/reports/kitchen
 AMWKC  GET    api/reports/my-day
+AM---  GET    api/reports/outstanding
 AM---  GET    api/reports/payments
 AM---  GET    api/reports/profit-loss
 AM---  GET    api/reports/sales/categories
