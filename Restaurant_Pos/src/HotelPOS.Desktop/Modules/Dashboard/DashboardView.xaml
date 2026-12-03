@@ -232,16 +232,42 @@
               <TextBlock Text="{Binding Drafts.HeaderText}" FontWeight="SemiBold" />
               <TextBlock Text="{Binding Drafts.StatusMessage}" Style="{StaticResource Text.Caption}" TextWrapping="Wrap"
                          Visibility="{Binding Drafts.StatusMessage, Converter={StaticResource StringToVisibility}}" />
-              <ItemsControl ItemsSource="{Binding Drafts.Rows}" Margin="0,4,0,0">
+              <ItemsControl ItemsSource="{Binding Drafts.Rows}" Margin="0,4,0,0" Focusable="False">
                 <ItemsControl.ItemTemplate>
-                  <DataTemplate>
-                    <DockPanel Margin="0,2">
-                      <Button DockPanel.Dock="Right" Content="Discard" Margin="6,0,0,0"
-                              Command="{Binding DataContext.Drafts.DiscardCommand, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" CommandParameter="{Binding}" />
-                      <Button DockPanel.Dock="Right" Content="Resume" Margin="6,0,0,0"
-                              Command="{Binding DataContext.Drafts.ResumeCommand, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" CommandParameter="{Binding}" />
-                      <TextBlock Text="{Binding Title}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                    </DockPanel>
+                  <DataTemplate DataType="{x:Type orders:DraftRowViewModel}">
+                    <Grid Margin="0,4">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                      </Grid.ColumnDefinitions>
+                      <StackPanel VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal">
+                          <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Text=" · " Style="{StaticResource Text.Caption}" />
+                          <TextBlock Text="{Binding ItemsText}" Style="{StaticResource Text.Caption}" />
+                          <TextBlock Text=" · " Style="{StaticResource Text.Caption}" />
+                          <TextBlock Text="{Binding StateText}" FontWeight="SemiBold" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding Message}" Style="{StaticResource Text.Error}" TextWrapping="Wrap"
+                                   Visibility="{Binding HasMessage, Converter={StaticResource BoolToVisibility}}" />
+                        <TextBlock Text="{Binding NeedsReviewText}" Style="{StaticResource Text.Caption}" TextWrapping="Wrap"
+                                   Visibility="{Binding NeedsReview, Converter={StaticResource BoolToVisibility}}" />
+                      </StackPanel>
+                      <!-- Resume always; Retry and Check status only for a send that may already be in the kitchen; Discard never for that one. -->
+                      <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Content="Resume" Style="{StaticResource Button.Link}" Margin="6,0,0,0"
+                                Command="{Binding DataContext.Drafts.ResumeCommand, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" CommandParameter="{Binding}" />
+                        <Button Content="Retry" Style="{StaticResource Button.Link}" Margin="6,0,0,0"
+                                Command="{Binding DataContext.Drafts.RetryCommand, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" CommandParameter="{Binding}"
+                                Visibility="{Binding CanRetry, Converter={StaticResource BoolToVisibility}}" />
+                        <Button Content="Check status" Style="{StaticResource Button.Link}" Margin="6,0,0,0"
+                                Command="{Binding DataContext.Drafts.CheckStatusCommand, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" CommandParameter="{Binding}"
+                                Visibility="{Binding CanRetry, Converter={StaticResource BoolToVisibility}}" />
+                        <Button Content="Discard" Style="{StaticResource Button.Link}" Margin="6,0,0,0"
+                                Command="{Binding DataContext.Drafts.DiscardCommand, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" CommandParameter="{Binding}"
+                                Visibility="{Binding CanDiscard, Converter={StaticResource BoolToVisibility}}" />
+                      </StackPanel>
+                    </Grid>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
