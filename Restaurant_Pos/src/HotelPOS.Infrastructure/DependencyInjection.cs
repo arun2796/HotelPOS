@@ -30,6 +30,7 @@ public static class DependencyInjection
         services.Configure<BackupOptions>(configuration.GetSection(BackupOptions.SectionName));
 
         services.AddScoped<AuditableEntityInterceptor>();
+        services.AddSingleton<QueryTimingInterceptor>();
         services.AddDbContext<AppDbContext>((sp, options) =>
         {
             var connectionString = configuration.GetConnectionString(ConnectionStringName);
@@ -40,7 +41,7 @@ public static class DependencyInjection
             }
 
             options.UseNpgsql(connectionString, npgsql => npgsql.MigrationsAssembly(typeof(AppDbContext).Assembly.FullName));
-            options.AddInterceptors(sp.GetRequiredService<AuditableEntityInterceptor>());
+            options.AddInterceptors(sp.GetRequiredService<AuditableEntityInterceptor>(), sp.GetRequiredService<QueryTimingInterceptor>());
         });
         services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<AppDbContext>());
 

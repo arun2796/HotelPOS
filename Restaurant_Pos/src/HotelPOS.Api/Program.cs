@@ -105,6 +105,7 @@ app.UseStatusCodePages(async context =>
 
 if (app.Environment.IsDevelopment())
 {
+    app.UseMiddleware<ServerTimingMiddleware>(); // PF3: where a slow call spent its time (never outside Development)
     app.UseSwagger();
     app.UseSwaggerUI(options => options.DocumentTitle = "HotelPOS API");
 }
