@@ -45,6 +45,55 @@ public sealed class MenuAdminApi
     public Task<ApiResult<List<ModifierGroupDto>>> GetModifierGroupsAsync(CancellationToken ct = default) =>
         _api.GetAsync<List<ModifierGroupDto>>("api/modifier-groups", ct);
 
+    // ---- Taxes, stations, option groups (the same routes and policies as the desktop setup screens) ----
+    // The setup lists include switched-off rows so they can be switched on again; the dish form keeps using the active-only calls above.
+    public Task<ApiResult<List<TaxDto>>> GetAllTaxesAsync(CancellationToken ct = default) =>
+        _api.GetAsync<List<TaxDto>>("api/taxes?includeInactive=true", ct);
+
+    public Task<ApiResult<TaxDto>> CreateTaxAsync(SaveTaxRequest request, CancellationToken ct = default) =>
+        _api.PostAsync<TaxDto>("api/taxes", request, null, ct);
+
+    public Task<ApiResult<TaxDto>> UpdateTaxAsync(int id, SaveTaxRequest request, CancellationToken ct = default) =>
+        _api.PutAsync<TaxDto>($"api/taxes/{id}", request, null, ct);
+
+    /// <summary>DELETE api/taxes/{id} is a deactivation: bills already issued keep the tax.</summary>
+    public Task<ApiResult<TaxDto>> DeactivateTaxAsync(int id, CancellationToken ct = default) =>
+        _api.DeleteAsync<TaxDto>($"api/taxes/{id}", ct);
+
+    public Task<ApiResult<List<StationDto>>> GetAllStationsAsync(CancellationToken ct = default) =>
+        _api.GetAsync<List<StationDto>>("api/stations?includeInactive=true", ct);
+
+    public Task<ApiResult<StationDto>> CreateStationAsync(SaveStationRequest request, CancellationToken ct = default) =>
+        _api.PostAsync<StationDto>("api/stations", request, null, ct);
+
+    public Task<ApiResult<StationDto>> UpdateStationAsync(int id, SaveStationRequest request, CancellationToken ct = default) =>
+        _api.PutAsync<StationDto>($"api/stations/{id}", request, null, ct);
+
+    public Task<ApiResult<StationDto>> DeactivateStationAsync(int id, CancellationToken ct = default) =>
+        _api.DeleteAsync<StationDto>($"api/stations/{id}", ct);
+
+    public Task<ApiResult<List<ModifierGroupDto>>> GetAllModifierGroupsAsync(CancellationToken ct = default) =>
+        _api.GetAsync<List<ModifierGroupDto>>("api/modifier-groups?includeInactive=true", ct);
+
+    public Task<ApiResult<ModifierGroupDto>> CreateModifierGroupAsync(SaveModifierGroupRequest request, CancellationToken ct = default) =>
+        _api.PostAsync<ModifierGroupDto>("api/modifier-groups", request, null, ct);
+
+    public Task<ApiResult<ModifierGroupDto>> UpdateModifierGroupAsync(int id, SaveModifierGroupRequest request, CancellationToken ct = default) =>
+        _api.PutAsync<ModifierGroupDto>($"api/modifier-groups/{id}", request, null, ct);
+
+    public Task<ApiResult<ModifierGroupDto>> DeactivateModifierGroupAsync(int id, CancellationToken ct = default) =>
+        _api.DeleteAsync<ModifierGroupDto>($"api/modifier-groups/{id}", ct);
+
+    /// <summary>The answer is the whole group with its options.</summary>
+    public Task<ApiResult<ModifierGroupDto>> AddModifierOptionAsync(int groupId, SaveModifierOptionRequest request, CancellationToken ct = default) =>
+        _api.PostAsync<ModifierGroupDto>($"api/modifier-groups/{groupId}/options", request, null, ct);
+
+    public Task<ApiResult<ModifierGroupDto>> UpdateModifierOptionAsync(int groupId, int optionId, SaveModifierOptionRequest request, CancellationToken ct = default) =>
+        _api.PutAsync<ModifierGroupDto>($"api/modifier-groups/{groupId}/options/{optionId}", request, null, ct);
+
+    public Task<ApiResult<ModifierGroupDto>> DeactivateModifierOptionAsync(int groupId, int optionId, CancellationToken ct = default) =>
+        _api.DeleteAsync<ModifierGroupDto>($"api/modifier-groups/{groupId}/options/{optionId}", ct);
+
     /// <summary>POST api/menu-items/{id}/image (multipart field "file"; JPEG or PNG, the server checks type and size).</summary>
     public Task<ApiResult<MenuItemDto>> UploadImageAsync(int id, PickedFile file, CancellationToken ct = default) =>
         _api.UploadAsync<MenuItemDto>($"api/menu-items/{id}/image", file.Content, file.Name,

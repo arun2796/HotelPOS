@@ -107,7 +107,7 @@
             {
                 <NavLink class="btn block more-link" href="kitchen" data-testid="more-kitchen" @onclick="() => _more = false"><Icon Name="flame" /> Kitchen view</NavLink>
             }
-            @if (Auth.Has(Permissions.MenuManage) || Auth.Has(Permissions.ImportRun))
+            @if (Auth.Has(Permissions.MenuManage) || Auth.Has(Permissions.ImportRun) || Auth.Has(Permissions.BillingSetupManage) || Auth.Has(Permissions.MenuStationsManage))
             {
                 <NavLink class="btn block more-link" href="menu-admin" data-testid="more-menu-admin" @onclick="() => _more = false"><Icon Name="utensils" /> Menu setup</NavLink>
             }

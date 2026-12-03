@@ -64,7 +64,8 @@ public static class ShellModes
         var path = (relativePath ?? string.Empty).Split('?', '#')[0].Trim('/');
         if (path == "menu-admin")
         {
-            return auth.Has(Permissions.MenuManage) || auth.Has(Permissions.ImportRun);
+            return auth.Has(Permissions.MenuManage) || auth.Has(Permissions.ImportRun)
+                || auth.Has(Permissions.BillingSetupManage) || auth.Has(Permissions.MenuStationsManage);
         }
 
         return FamilyOf(path) switch

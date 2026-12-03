@@ -1,0 +1,341 @@
+@using HotelPOS.Contracts.Menu
+@inject MenuAdminApi Api
+@inject ToastService Toasts
+
+@* Menu setup > Options (menu.manage): option groups (modifiers such as "Spice level") with their options. Create and edit a
+   group (name, how many a guest must / may pick), add, change and switch off options, switch a group off. "Remove" is the server's
+   deactivation: dishes and past orders keep it. *@
+<div class="option-setup" data-testid="option-setup">
+    <div class="row" style="margin-top: 12px; gap: 8px;">
+        <div class="grow muted small">Choices offered with a dish, such as spice level or add-ons.</div>
+        <button type="button" class="btn primary" data-testid="group-new" @onclick="OpenNew" disabled="@(_groups is null)"><Icon Name="plus" /> New group</button>
+    </div>
+    @if (_error is not null)
+    {
+        <ErrorState Message="@_error" OnRetry="LoadAsync" />
+    }
+    else if (_groups is null)
+    {
+        <Skeleton Variant="Skeleton.SkeletonVariant.Card" Count="3" Label="Loading option groups" />
+    }
+    else if (_groups.Count == 0)
+    {
+        <EmptyState Small="true" Icon="search" Text="No option group yet." />
+    }
+    else
+    {
+        <div class="stack" data-testid="group-list" style="margin-top: 8px;">
+            @foreach (var group in _groups)
+            {
+                var g = group;
+                <button type="button" class="card order-card" data-testid="group-row" @onclick="() => OpenEdit(g)">
+                    <div class="row between">
+                        <div class="grow">
+                            <div class="bold">@g.Name</div>
+                            <div class="muted small">@RuleText(g.MinSelections, g.MaxSelections) · @TextFormat.Count(g.Options.Count(o => o.IsActive), "option")</div>
+                        </div>
+                        @if (!g.IsActive)
+                        {
+                            <span class="chip">Off</span>
+                        }
+                    </div>
+                </button>
+            }
+        </div>
+    }
+</div>
+
+@if (_open)
+{
+    <BottomSheet Open="true" Title="@(_edit is null ? "New option group" : _edit.Name)" OnClose="Close">
+        <label class="field"><span>Group name</span>
+            <input class="input" type="text" data-testid="group-name" @bind="_name" maxlength="@MenuLimits.NameMaxLength" /></label>
+        <div class="row" style="gap: 8px;">
+            <label class="field grow"><span>Pick at least</span>
+                <input class="input num" type="text" inputmode="numeric" data-testid="group-min" @bind="_min" /></label>
+            <label class="field grow"><span>Pick at most</span>
+                <input class="input num" type="text" inputmode="numeric" data-testid="group-max" @bind="_max" /></label>
+        </div>
+        @if (_edit is not null)
+        {
+            <label class="row toggle" style="gap: 8px;"><input type="checkbox" checked="@_active" @onchange="e => _active = e.Value is true" data-testid="group-active" /> In use</label>
+        }
+        @if (_formError is not null)
+        {
+            <div class="banner error" role="alert" data-testid="group-error">@_formError</div>
+        }
+        <div class="actions">
+            @if (_edit is { IsActive: true })
+            {
+                <button class="btn danger-outline" data-testid="group-remove" @onclick="RemoveGroupAsync" disabled="@_busy"><Icon Name="trash" /> Switch off</button>
+            }
+            <button class="btn" @onclick="Close">Close</button>
+            <button class="btn primary" data-testid="group-save" @onclick="SaveGroupAsync" disabled="@_busy">@(_edit is null ? "Create group" : "Save group")</button>
+        </div>
+
+        @if (_edit is not null)
+        {
+            <div class="field" data-testid="group-options" style="margin-top: 12px;"><span>Options</span>
+                <div class="stack" style="gap: 8px;">
+                    @foreach (var row in _optionRows)
+                    {
+                        var r = row;
+                        <div class="card" style="padding: 8px;" data-testid="option-row">
+                            <div class="row" style="gap: 8px;">
+                                <label class="field grow"><span>Name</span>
+                                    <input class="input" type="text" @bind="r.Name" maxlength="@MenuLimits.NameMaxLength" data-testid="option-name" /></label>
+                                <label class="field" style="max-width: 7rem;"><span>Extra price</span>
+                                    <input class="input num" type="text" inputmode="decimal" @bind="r.PriceDelta" data-testid="option-price" /></label>
+                            </div>
+                            <div class="row" style="gap: 8px; align-items: center;">
+                                <label class="row toggle" style="gap: 6px;"><input type="checkbox" checked="@r.IsActive" @onchange="e => r.IsActive = e.Value is true" data-testid="option-active" /> On</label>
+                                <span class="grow"></span>
+                                <button type="button" class="btn primary" data-testid="option-save" @onclick="() => SaveOptionAsync(r)" disabled="@_busy">@(r.Id is null ? "Add" : "Save")</button>
+                                @if (r.Id is not null && r.IsActive)
+                                {
+                                    <button type="button" class="btn danger-outline" data-testid="option-remove" @onclick="() => RemoveOptionAsync(r)" disabled="@_busy"><Icon Name="trash" /></button>
+                                }
+                            </div>
+                        </div>
+                    }
+                    <button type="button" class="btn" data-testid="option-add" @onclick="AddOptionRow"><Icon Name="plus" /> Add an option</button>
+                </div>
+                @if (_optionError is not null)
+                {
+                    <div class="banner error" role="alert" data-testid="option-error">@_optionError</div>
+                }
+            </div>
+        }
+    </BottomSheet>
+}
+
+@code {
+    /// <summary>Raised after a change so the dish form reloads its option groups.</summary>
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private sealed class OptionRow
+    {
+        public int? Id { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public string PriceDelta { get; set; } = "0";
+        public bool IsActive { get; set; } = true;
+        public int SortOrder { get; set; }
+    }
+
+    private List<ModifierGroupDto>? _groups;
+    private string? _error;
+    private bool _open;
+    private bool _busy;
+    private ModifierGroupDto? _edit;
+    private string _name = string.Empty;
+    private string _min = "0";
+    private string _max = "1";
+    private bool _active = true;
+    private string? _formError;
+    private string? _optionError;
+    private List<OptionRow> _optionRows = new();
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private static string RuleText(int min, int max) =>
+        min == 0 ? $"optional, up to {max}" : min == max ? $"pick {max}" : $"pick {min} to {max}";
+
+    private async Task LoadAsync()
+    {
+        _error = null;
+        var result = await Api.GetAllModifierGroupsAsync();
+        if (!result.Success)
+        {
+            _error = result.Message;
+            return;
+        }
+
+        _groups = (result.Data ?? new List<ModifierGroupDto>()).OrderByDescending(g => g.IsActive).ThenBy(g => g.Name).ToList();
+    }
+
+    private void OpenNew()
+    {
+        (_edit, _name, _min, _max, _active, _formError, _optionError, _open) = (null, string.Empty, "0", "1", true, null, null, true);
+        _optionRows = new();
+    }
+
+    private void OpenEdit(ModifierGroupDto group)
+    {
+        Show(group);
+        _formError = null;
+        _open = true;
+    }
+
+    private void Show(ModifierGroupDto group)
+    {
+        (_edit, _name, _min, _max, _active, _optionError) = (group, group.Name, group.MinSelections.ToString(), group.MaxSelections.ToString(), group.IsActive, null);
+        _optionRows = group.Options.OrderBy(o => o.SortOrder).ThenBy(o => o.Id)
+            .Select(o => new OptionRow { Id = o.Id, Name = o.Name, PriceDelta = o.PriceDelta.ToString("0.##"), IsActive = o.IsActive, SortOrder = o.SortOrder })
+            .ToList();
+    }
+
+    private void Close() => _open = false;
+
+    private void AddOptionRow() => _optionRows.Add(new OptionRow { SortOrder = _optionRows.Count });
+
+    private SaveModifierGroupRequest? ReadGroup()
+    {
+        if (string.IsNullOrWhiteSpace(_name))
+        {
+            _formError = "Give the group a name.";
+            return null;
+        }
+
+        if (!int.TryParse(_min.Trim(), out var min) || !int.TryParse(_max.Trim(), out var max) || min < 0 || max < 1 || max > MenuLimits.MaxModifierSelections)
+        {
+            _formError = $"Pick at least is 0 or more; pick at most is 1 to {MenuLimits.MaxModifierSelections}.";
+            return null;
+        }
+
+        if (max < min)
+        {
+            _formError = "The maximum must be at least the minimum.";
+            return null;
+        }
+
+        _formError = null;
+        return new SaveModifierGroupRequest { Name = _name.Trim(), MinSelections = min, MaxSelections = max, IsActive = _edit is null || _active };
+    }
+
+    private async Task SaveGroupAsync()
+    {
+        if (ReadGroup() is not { } request)
+        {
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            var result = _edit is null ? await Api.CreateModifierGroupAsync(request) : await Api.UpdateModifierGroupAsync(_edit.Id, request);
+            if (!result.Success || result.Data is null)
+            {
+                _formError = result.Message;
+                return;
+            }
+
+            Toasts.Success($"{request.Name} saved.");
+            await LoadAsync();
+            await OnChanged.InvokeAsync();
+            if (_edit is null)
+            {
+                Show(result.Data); // stay open on the new group so its options can be added
+            }
+            else
+            {
+                _open = false;
+            }
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task RemoveGroupAsync()
+    {
+        if (_edit is null)
+        {
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            var result = await Api.DeactivateModifierGroupAsync(_edit.Id);
+            if (!result.Success)
+            {
+                _formError = result.Message;
+                return;
+            }
+
+            Toasts.Success($"{_edit.Name} switched off.");
+            _open = false;
+            await LoadAsync();
+            await OnChanged.InvokeAsync();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task SaveOptionAsync(OptionRow row)
+    {
+        if (_edit is null)
+        {
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(row.Name))
+        {
+            _optionError = "Give the option a name.";
+            return;
+        }
+
+        if (!decimal.TryParse(row.PriceDelta.Trim(), System.Globalization.NumberStyles.Number | System.Globalization.NumberStyles.AllowLeadingSign,
+                System.Globalization.CultureInfo.CurrentCulture, out var delta)
+            || Math.Abs(delta) > MenuLimits.MaxPriceDelta || decimal.Round(delta, 2) != delta)
+        {
+            _optionError = $"The extra price is a number (a minus takes money off) with at most 2 decimals, up to {MenuLimits.MaxPriceDelta:0.##}.";
+            return;
+        }
+
+        _optionError = null;
+        var request = new SaveModifierOptionRequest { Name = row.Name.Trim(), PriceDelta = delta, SortOrder = row.SortOrder, IsActive = row.IsActive };
+        _busy = true;
+        try
+        {
+            var result = row.Id is { } id
+                ? await Api.UpdateModifierOptionAsync(_edit.Id, id, request)
+                : await Api.AddModifierOptionAsync(_edit.Id, request);
+            if (!result.Success || result.Data is null)
+            {
+                _optionError = result.Message;
+                return;
+            }
+
+            Toasts.Success($"{request.Name} saved.");
+            Show(result.Data);
+            await LoadAsync();
+            await OnChanged.InvokeAsync();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task RemoveOptionAsync(OptionRow row)
+    {
+        if (_edit is null || row.Id is not { } id)
+        {
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            var result = await Api.DeactivateModifierOptionAsync(_edit.Id, id);
+            if (!result.Success || result.Data is null)
+            {
+                _optionError = result.Message;
+                return;
+            }
+
+            Toasts.Success($"{row.Name} switched off.");
+            Show(result.Data);
+            await LoadAsync();
+            await OnChanged.InvokeAsync();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

@@ -15,7 +15,7 @@
    and get the blank template or the live menu as a file. Same server rules as the desktop screens. *@
 <PageTitle>Menu · HotelPOS</PageTitle>
 
-@if (!CanManage && !CanImport)
+@if (!CanManage && !CanImport && !CanTaxes && !CanStations)
 {
     <div class="banner error">You do not have access to the menu setup.</div>
 }
@@ -83,6 +83,18 @@ else
                 </div>
             }
         }
+    }
+    else if (_tab == OptionsTab && CanManage)
+    {
+        <OptionGroupSetupPanel OnChanged="InvalidateLookups" />
+    }
+    else if (_tab == TaxesTab && CanTaxes)
+    {
+        <TaxSetupPanel OnChanged="InvalidateLookups" />
+    }
+    else if (_tab == StationsTab && CanStations)
+    {
+        <StationSetupPanel OnChanged="InvalidateLookups" />
     }
     else if (_tab == ImportTab && CanImport)
     {
@@ -296,6 +308,9 @@ else
 @code {
     private const string DishesTab = "dishes";
     private const string ImportTab = "import";
+    private const string OptionsTab = "options";
+    private const string TaxesTab = "taxes";
+    private const string StationsTab = "stations";
 
     private string _tab = DishesTab;
     private List<MenuItemDto>? _items;
@@ -353,8 +368,23 @@ else
 
     private bool CanImport => Auth.Has(Permissions.ImportRun);
 
+    // Taxes and stations have their own rights on the server (billing.setup.manage, menu.stations.manage); option groups follow menu.manage.
+    private bool CanTaxes => Auth.Has(Permissions.BillingSetupManage);
+
+    private bool CanStations => Auth.Has(Permissions.MenuStationsManage);
+
+    // A tax, station or option group changed: the dish form re-reads its pick lists the next time it opens.
+    private void InvalidateLookups() => _lookupsLoaded = false;
+
     private IReadOnlyList<TabItem> TabItems =>
-        new[] { CanManage ? new TabItem(DishesTab, "Dishes") : null, CanImport ? new TabItem(ImportTab, "Import") : null }.OfType<TabItem>().ToList();
+        new[]
+        {
+            CanManage ? new TabItem(DishesTab, "Dishes") : null,
+            CanManage ? new TabItem(OptionsTab, "Options") : null,
+            CanTaxes ? new TabItem(TaxesTab, "Taxes") : null,
+            CanStations ? new TabItem(StationsTab, "Stations") : null,
+            CanImport ? new TabItem(ImportTab, "Import") : null,
+        }.OfType<TabItem>().ToList();
 
     private string Search
     {
@@ -373,8 +403,8 @@ else
 
     protected override async Task OnInitializedAsync()
     {
-        Shell.Set("Menu setup", "Dishes and import");
-        _tab = CanManage ? DishesTab : ImportTab;
+        Shell.Set("Menu setup", "Dishes, options, taxes, stations and import");
+        _tab = TabItems.FirstOrDefault()?.Key ?? DishesTab;
         if (CanManage)
         {
             await LoadAsync();

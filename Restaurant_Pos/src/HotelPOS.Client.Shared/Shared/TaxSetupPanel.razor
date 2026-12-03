@@ -1,0 +1,196 @@
+@using HotelPOS.Contracts.Menu
+@inject MenuAdminApi Api
+@inject ToastService Toasts
+
+@* Menu setup > Taxes (billing.setup.manage): list, create, edit, switch off / on. Same routes and rules as the desktop tax screen.
+   "Remove" is the server's deactivation, so bills already issued keep the tax. *@
+<div class="tax-setup" data-testid="tax-setup">
+    <div class="row" style="margin-top: 12px; gap: 8px;">
+        <div class="grow muted small">Tax rates a dish can use. A switched-off tax stays on past bills.</div>
+        <button type="button" class="btn primary" data-testid="tax-new" @onclick="OpenNew" disabled="@(_taxes is null)"><Icon Name="plus" /> New tax</button>
+    </div>
+    @if (_error is not null)
+    {
+        <ErrorState Message="@_error" OnRetry="LoadAsync" />
+    }
+    else if (_taxes is null)
+    {
+        <Skeleton Variant="Skeleton.SkeletonVariant.Card" Count="3" Label="Loading taxes" />
+    }
+    else if (_taxes.Count == 0)
+    {
+        <EmptyState Small="true" Icon="search" Text="No tax is set up yet." />
+    }
+    else
+    {
+        <div class="stack" data-testid="tax-list" style="margin-top: 8px;">
+            @foreach (var tax in _taxes)
+            {
+                var t = tax;
+                <button type="button" class="card order-card" data-testid="tax-row" @onclick="() => OpenEdit(t)">
+                    <div class="row between">
+                        <div class="grow">
+                            <div class="bold">@t.Name</div>
+                            <div class="muted small">@t.Code</div>
+                        </div>
+                        <div style="text-align: right;">
+                            <b class="num-tab">@t.RatePercent.ToString("0.##")%</b>
+                            @if (!t.IsActive)
+                            {
+                                <div><span class="chip">Off</span></div>
+                            }
+                        </div>
+                    </div>
+                </button>
+            }
+        </div>
+    }
+</div>
+
+@if (_open)
+{
+    <BottomSheet Open="true" Title="@(_edit is null ? "New tax" : _edit.Name)" OnClose="Close">
+        <label class="field"><span>Name</span>
+            <input class="input" type="text" data-testid="tax-name" @bind="_name" maxlength="@MenuLimits.NameMaxLength" /></label>
+        <div class="row" style="gap: 8px;">
+            <label class="field grow"><span>Code</span>
+                <input class="input" type="text" data-testid="tax-code" @bind="_code" maxlength="@MenuLimits.CodeMaxLength" /></label>
+            <label class="field grow"><span>Rate (%)</span>
+                <input class="input num" type="text" inputmode="decimal" data-testid="tax-rate" @bind="_rate" /></label>
+        </div>
+        @if (_edit is not null)
+        {
+            <label class="row toggle" style="gap: 8px;"><input type="checkbox" checked="@_active" @onchange="e => _active = e.Value is true" data-testid="tax-active" /> In use</label>
+        }
+        @if (_formError is not null)
+        {
+            <div class="banner error" role="alert" data-testid="tax-error">@_formError</div>
+        }
+        <div class="actions">
+            @if (_edit is { IsActive: true })
+            {
+                <button class="btn danger-outline" data-testid="tax-remove" @onclick="RemoveAsync" disabled="@_busy"><Icon Name="trash" /> Switch off</button>
+            }
+            <button class="btn" @onclick="Close">Close</button>
+            <button class="btn primary" data-testid="tax-save" @onclick="SaveAsync" disabled="@_busy">@(_edit is null ? "Create tax" : "Save")</button>
+        </div>
+    </BottomSheet>
+}
+
+@code {
+    /// <summary>Raised after a change so the dish form reloads its tax list.</summary>
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private List<TaxDto>? _taxes;
+    private string? _error;
+    private bool _open;
+    private bool _busy;
+    private TaxDto? _edit;
+    private string _name = string.Empty;
+    private string _code = string.Empty;
+    private string _rate = "0";
+    private bool _active = true;
+    private string? _formError;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _error = null;
+        var result = await Api.GetAllTaxesAsync();
+        if (!result.Success)
+        {
+            _error = result.Message;
+            return;
+        }
+
+        _taxes = (result.Data ?? new List<TaxDto>()).OrderByDescending(t => t.IsActive).ThenBy(t => t.Name).ToList();
+    }
+
+    private void OpenNew()
+    {
+        (_edit, _name, _code, _rate, _active, _formError, _open) = (null, string.Empty, string.Empty, "0", true, null, true);
+    }
+
+    private void OpenEdit(TaxDto tax)
+    {
+        (_edit, _name, _code, _rate, _active, _formError, _open) = (tax, tax.Name, tax.Code, tax.RatePercent.ToString("0.##"), tax.IsActive, null, true);
+    }
+
+    private void Close() => _open = false;
+
+    private SaveTaxRequest? Read()
+    {
+        if (string.IsNullOrWhiteSpace(_name) || string.IsNullOrWhiteSpace(_code))
+        {
+            _formError = "Give the tax a name and a code.";
+            return null;
+        }
+
+        if (!decimal.TryParse(_rate.Trim(), System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.CurrentCulture, out var rate)
+            || rate < 0 || rate > 100 || decimal.Round(rate, 2) != rate)
+        {
+            _formError = "The rate is a number from 0 to 100 with at most 2 decimals.";
+            return null;
+        }
+
+        _formError = null;
+        return new SaveTaxRequest { Name = _name.Trim(), Code = _code.Trim(), RatePercent = rate, IsActive = _edit is null || _active };
+    }
+
+    private async Task SaveAsync()
+    {
+        if (Read() is not { } request)
+        {
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            var result = _edit is null ? await Api.CreateTaxAsync(request) : await Api.UpdateTaxAsync(_edit.Id, request);
+            if (!result.Success)
+            {
+                _formError = result.Message;
+                return;
+            }
+
+            Toasts.Success($"{request.Name} saved.");
+            _open = false;
+            await LoadAsync();
+            await OnChanged.InvokeAsync();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task RemoveAsync()
+    {
+        if (_edit is null)
+        {
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            var result = await Api.DeactivateTaxAsync(_edit.Id);
+            if (!result.Success)
+            {
+                _formError = result.Message;
+                return;
+            }
+
+            Toasts.Success($"{_edit.Name} switched off.");
+            _open = false;
+            await LoadAsync();
+            await OnChanged.InvokeAsync();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}
