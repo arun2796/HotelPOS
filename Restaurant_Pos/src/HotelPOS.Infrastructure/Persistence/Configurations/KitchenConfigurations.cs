@@ -26,6 +26,8 @@ internal sealed class KitchenOrderConfiguration : IEntityTypeConfiguration<Kitch
         builder.HasIndex(k => k.TicketNumber).IsUnique();
         builder.HasIndex(k => k.OrderId);
         builder.HasIndex(k => new { k.PreparationStationId, k.Status });
+        // PF3: the kitchen board without a station filter reads the open tickets by status, oldest first; the station index above needs a station.
+        builder.HasIndex(k => new { k.Status, k.CreatedAt }).HasDatabaseName("IX_KitchenOrders_Status_CreatedAt");
         builder.Property(k => k.RowVersion).IsRowVersion();
         builder.HasOne(k => k.Order).WithMany().HasForeignKey(k => k.OrderId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<PreparationStation>().WithMany().HasForeignKey(k => k.PreparationStationId).OnDelete(DeleteBehavior.Restrict);

@@ -43,6 +43,7 @@ internal sealed class GetTableMapHandler : IQueryHandler<GetTableMapQuery, Table
             .ToListAsync(cancellationToken);
         var tables = await _db.Tables.AsNoTracking()
             .Include(t => t.CurrentOrder).Include(t => t.MergedInto).Include(t => t.MergedTables).Include(t => t.Chairs)
+            .AsSplitQuery() // two collections (merged tables, chairs): one joined query would repeat every table tables x chairs times
             .Where(t => includeInactive || t.IsActive)
             .ToListAsync(cancellationToken);
 
