@@ -64,8 +64,17 @@ internal sealed class PrintLog
         string? printerName,
         Guid? idempotencyKey,
         CancellationToken cancellationToken,
-        bool autoPrint = false)
+        bool autoPrint = false,
+        bool isReprint = false,
+        string? reprintReason = null)
     {
+        // Phase 18: a person printing a kitchen ticket or slip again must say why (the old clients that send nothing are unaffected).
+        var kitchen = type is PrintDocumentType.Kot or PrintDocumentType.KotAmendment;
+        if (isReprint && kitchen && string.IsNullOrWhiteSpace(reprintReason))
+        {
+            return AppErrors.Validation("reason", "Enter the reason for printing this kitchen ticket again.");
+        }
+
         // The document is built first, so a missing bill or another waiter's invoice never takes a copy number.
         var built = await _documents.BuildAsync(type, documentId, cancellationToken);
         if (built.IsFailure)
@@ -91,7 +100,7 @@ internal sealed class PrintLog
             || (p.Result == PrintResult.Reserved && p.CreatedAt >= inFlightSince), cancellationToken);
 
         var copy = await _allocator.NextCopyNumberAsync(type, documentId, cancellationToken);
-        var entry = new PrintLogEntry(type, documentId, copy, output, printerName, _currentUser.DeviceId, _currentUser.UserId, now, idempotencyKey, isOriginal, autoPrint);
+        var entry = new PrintLogEntry(type, documentId, copy, output, printerName, _currentUser.DeviceId, _currentUser.UserId, now, idempotencyKey, isOriginal, autoPrint, kitchen && isReprint ? reprintReason : null);
         _db.PrintLogs.Add(entry);
         await _db.SaveChangesAsync(cancellationToken);
 
@@ -103,6 +112,7 @@ internal sealed class PrintLog
             Output = output,
             Printer = entry.PrinterName,
             Device = _currentUser.DeviceName,
+            Reason = entry.ReprintReason,
         });
         Announce(entry);
         return new ReservedCopy(PrintDocuments.WithCopy(built.Value, entry), entry);
@@ -209,6 +219,7 @@ internal sealed class PrintLog
             CreatedAtUtc = e.CreatedAt,
             Result = e.Result,
             Error = e.Error,
+            ReprintReason = e.ReprintReason,
         }).ToList();
     }
 }

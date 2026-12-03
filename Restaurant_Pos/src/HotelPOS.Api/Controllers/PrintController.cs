@@ -36,6 +36,13 @@ public sealed class PrintController : ApiControllerBase
     public async Task<IActionResult> Receipt(int paymentId, CancellationToken cancellationToken) =>
         FromResult(await Sender.Send(new GetReceiptDocumentQuery(paymentId), cancellationToken));
 
+    // Phase 18 (PRN-006): audit of a manual cash drawer opening; the terminal pulses the drawer only after this succeeds.
+    [HttpPost("drawer")]
+    [Authorize(Roles = Desk)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Drawer(DrawerOpenRequest request, CancellationToken cancellationToken) =>
+        FromResult(await Sender.Send(new RecordDrawerOpenedCommand(request), cancellationToken), "Drawer opening recorded.");
+
     [HttpPost("reprints")]
     [Authorize(Roles = Desk)]
     [ProducesResponseType(StatusCodes.Status200OK)]
@@ -117,6 +124,13 @@ public sealed class PrintController : ApiControllerBase
     [Produces("application/pdf", "application/json")]
     public Task<IActionResult> ReceiptPdf(int paymentId, [FromQuery] string? paper, CancellationToken cancellationToken) =>
         PdfAsync(PrintDocumentType.Receipt, paymentId, paper, cancellationToken);
+
+    // Phase 18 (PRN-007): copies this terminal printed that are failed or unconfirmed, from the server log (survives a restart).
+    // Managers may pass deviceId or allDevices. No role gate: every role prints something and the handler scopes the answer.
+    [HttpGet("failures")]
+    [ProducesResponseType<ApiResponse<IReadOnlyList<PrintFailureDto>>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Failures([FromQuery] Guid? deviceId, [FromQuery] bool allDevices, CancellationToken cancellationToken) =>
+        FromResult(await Sender.Send(new GetPrintFailuresQuery(deviceId, allDevices), cancellationToken));
 
     [HttpGet("{type}/{id:int}/history")]
     [Authorize(Policy = Permissions.BillingOperate)]

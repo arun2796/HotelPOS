@@ -130,6 +130,7 @@ public static class AuditActions
     public const string ApprovalRejected = "Approval.Rejected";
 
     public const string PrintReprint = "Print.Reprint";
+    public const string CashDrawerOpened = "Cash.DrawerOpened";
     public const string PrintedCopy = "Print.Copy";
     public const string PrintCopyCompleted = "Print.CopyCompleted";
 

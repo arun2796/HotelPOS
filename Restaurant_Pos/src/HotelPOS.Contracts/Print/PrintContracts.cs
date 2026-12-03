@@ -45,6 +45,11 @@ public sealed record PrinterProfile
     public PrinterModel Model { get; init; } = PrinterModel.Generic;
     public string? CurrencyFallback { get; init; } = "Rs.";
 
+    // Phase 18 (PRN-006): the cash drawer is wired to this printer's drawer port; the receipt of a cash payment ends with the
+    // ESC p kick. DrawerPin 0 = pin 2 (connector 1), 1 = pin 5 (connector 2).
+    public bool OpenDrawer { get; init; }
+    public int DrawerPin { get; init; }
+
     public string Target => Kind switch
     {
         PrinterKind.Network => $"{Host}:{Port}",
@@ -126,6 +131,9 @@ public sealed record KitchenTicketDocument
     public string? OrderNotes { get; init; }
     public DateTime CreatedAtUtc { get; init; }
     public DateTime PrintedAtUtc { get; init; }
+
+    // Phase 18: printed under the copy label of a ticket or slip that a person asked to print again.
+    public string? ReprintReason { get; init; }
     public bool ShowPrices { get; init; }
     public string CurrencySymbol { get; init; } = string.Empty;
     public IReadOnlyList<KotLine> Items { get; init; } = Array.Empty<KotLine>();
@@ -264,6 +272,10 @@ public sealed record ReceiptDocument
     public bool ShowChairColumn { get; init; }
     public int OrderNumber { get; init; }
     public string Method { get; init; } = string.Empty;
+
+    // Phase 18 (PRN-006): the payment method is cash, so a printer wired to the cash drawer opens it after this receipt
+    // (also for a cash refund or reversal: the drawer is opened to hand money out).
+    public bool IsCash { get; init; }
     public decimal Amount { get; init; }
     public decimal? TenderedAmount { get; init; }
     public decimal? ChangeAmount { get; init; }

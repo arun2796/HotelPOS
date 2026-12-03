@@ -61,7 +61,7 @@ internal sealed class PrintDocuments
     // printed original makes later copies DUPLICATEs).
     public static object WithCopy(object document, PrintLogEntry entry) => document switch
     {
-        KitchenTicketDocument kot => kot with { CopyNumber = entry.CopyNumber, CopyLabel = entry.CopyLabel, PrintLogId = entry.Id },
+        KitchenTicketDocument kot => kot with { CopyNumber = entry.CopyNumber, CopyLabel = entry.KitchenCopyLabel, PrintLogId = entry.Id, ReprintReason = entry.ReprintReason },
         InvoiceDocument invoice => invoice with { CopyNumber = entry.CopyNumber, CopyLabel = entry.CopyLabel, PrintLogId = entry.Id },
         ReceiptDocument receipt => receipt with { CopyNumber = entry.CopyNumber, CopyLabel = entry.CopyLabel, PrintLogId = entry.Id },
         _ => document,
@@ -379,7 +379,7 @@ internal sealed class PrintDocuments
             : seating.IsEmpty ? null : seating.FormatHeader();
         var settings = await _sources.SettingsAsync(cancellationToken);
         var template = await TemplateAsync(PrintDocumentType.Receipt, layout, cancellationToken);
-        var method = await _db.PaymentMethods.AsNoTracking().Where(m => m.Id == payment.PaymentMethodId).Select(m => m.Name).FirstOrDefaultAsync(cancellationToken);
+        var method = await _db.PaymentMethods.AsNoTracking().Where(m => m.Id == payment.PaymentMethodId).Select(m => new { m.Name, m.Code }).FirstOrDefaultAsync(cancellationToken);
 
         return new ReceiptDocument
         {
@@ -396,7 +396,8 @@ internal sealed class PrintDocuments
             ChairNumbers = chairNumbers,
             SeatingLabel = seatingText,
             OrderNumber = order.OrderNumber,
-            Method = method ?? string.Empty,
+            Method = method?.Name ?? string.Empty,
+            IsCash = method?.Code == HotelPOS.Contracts.Billing.PaymentMethodCodes.Cash,
             Amount = Math.Abs(payment.Amount),
             TenderedAmount = payment.TenderedAmount,
             ChangeAmount = payment.ChangeAmount,
@@ -461,6 +462,7 @@ internal sealed class PrintDocuments
                     TableCode = "T04",
                     OrderNumber = 1019,
                     Method = "Cash",
+                    IsCash = true,
                     Amount = 964m,
                     TenderedAmount = 1000m,
                     ChangeAmount = 36m,
