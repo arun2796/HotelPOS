@@ -34,6 +34,9 @@
 
         <StackPanel Grid.Column="1" Orientation="Horizontal" Visibility="{Binding HasShift, Converter={StaticResource BoolToVisibility}}">
           <Button Content="X report" Command="{Binding XReportCommand}" MinHeight="{DynamicResource Size.Control}" Margin="0,0,8,0" />
+          <Button Content="No sale" Command="{Binding OpenDrawerCommand}" MinHeight="{DynamicResource Size.Control}" Margin="0,0,8,0"
+                  ToolTip="Open the cash drawer without a sale (reason required)"
+                  Visibility="{Binding CanOpenDrawer, Converter={StaticResource BoolToVisibility}}" />
           <Button Content="Pay in / out" Command="{Binding PayInOutCommand}" MinHeight="{DynamicResource Size.Control}" Margin="0,0,8,0" />
           <Button Content="Hand over" Command="{Binding HandOverCommand}" MinHeight="{DynamicResource Size.Control}" Margin="0,0,8,0" />
           <Button Content="Close shift" Command="{Binding CloseShiftCommand}" Style="{StaticResource Button.Primary}" MinHeight="{DynamicResource Size.Control}" />

@@ -91,7 +91,9 @@ public static class AppHost
         services.AddSingleton<NetworkPrinterChannel>();
         services.AddSingleton<IWindowsPrinterChannel, WindowsPrinterChannel>();
         services.AddSingleton<IPrintService, PrintService>();
+        services.AddSingleton<IPrinterStatusProbe, PrinterStatusProbe>();
         services.AddSingleton<IPrintQueue, PrintQueue>();
+        services.AddSingleton<IPrintFailureTracker, PrintFailureTracker>();
         services.AddSingleton<IPrinterProfiles, PrinterProfiles>();
         services.AddSingleton<IDocumentPrinter, DocumentPrinter>();
         services.AddSingleton<IKotAutoPrinter, KotAutoPrinter>();

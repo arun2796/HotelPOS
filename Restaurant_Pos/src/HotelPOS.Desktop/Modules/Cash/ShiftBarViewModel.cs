@@ -13,6 +13,7 @@ using HotelPOS.Desktop.Services.Api;
 using HotelPOS.Desktop.Services.Auth;
 using HotelPOS.Desktop.Services.Configuration;
 using HotelPOS.Desktop.Services.Navigation;
+using HotelPOS.Desktop.Services.Printing;
 using HotelPOS.Desktop.Services.Realtime;
 using HotelPOS.Desktop.Services.Ui;
 
@@ -38,6 +39,7 @@ public sealed partial class ShiftBarViewModel : ObservableObject, ICashDrawer, I
     private readonly ShiftReportPrinting _printing;
     private readonly List<IDisposable> _subscriptions = new();
     private List<DenominationDto>? _denominations;
+    private readonly IDocumentPrinter? _documents;
 
     public ShiftBarViewModel(
         ICashApi cashApi,
@@ -47,8 +49,10 @@ public sealed partial class ShiftBarViewModel : ObservableObject, ICashDrawer, I
         IClientSettingsService settings,
         IDialogService dialogs,
         INotificationService notifications,
-        ShiftReportPrinting printing)
+        ShiftReportPrinting printing,
+        IDocumentPrinter? documents = null)
     {
+        _documents = documents;
         _cashApi = cashApi;
         _billingApi = billingApi;
         _realtime = realtime;
@@ -165,6 +169,24 @@ public sealed partial class ShiftBarViewModel : ObservableObject, ICashDrawer, I
         if (await _dialogs.ConfirmAsync("No cash shift open", "Cash needs an open shift on this terminal. Count the float and open a shift now?", "Open shift"))
         {
             await OpenShiftAsync();
+        }
+    }
+
+    // PRN-006: a terminal whose receipt printer is wired to the drawer can open it without a sale; the reason is audited on the server first.
+    public bool CanOpenDrawer => _documents?.CanOpenDrawer == true;
+
+    [RelayCommand]
+    private async Task OpenDrawerAsync()
+    {
+        if (_documents is null)
+        {
+            return;
+        }
+
+        var reason = await _dialogs.PromptAsync("Open cash drawer", "Why is the drawer opened without a sale? (recorded in the audit log)", "Open drawer");
+        if (!string.IsNullOrWhiteSpace(reason))
+        {
+            await _documents.OpenDrawerAsync(reason.Trim());
         }
     }
 

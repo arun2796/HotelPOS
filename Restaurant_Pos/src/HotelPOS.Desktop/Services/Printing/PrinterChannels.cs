@@ -20,25 +20,55 @@ public interface IWindowsPrinterChannel
     IReadOnlyList<string> InstalledPrinters();
 }
 
+// PRN-004: the connect phase and the write phase have their own timeouts. A failure before the first byte left this PC is a plain
+// PrintException (safe to retry on its own); a failure after bytes were handed to the printer throws PrintUncertainException, because the
+// printer may already have printed part or all of it and a blind resend would give the kitchen a second ticket.
 public sealed class NetworkPrinterChannel : IEscPosChannel
 {
     private static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan WriteTimeout = TimeSpan.FromSeconds(10);
+    private const int ChunkSize = 1024;
 
     public async Task SendAsync(byte[] data, PrinterProfile profile, CancellationToken cancellationToken)
     {
-        using var client = new TcpClient();
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(ConnectTimeout);
+        using var client = new TcpClient { NoDelay = true };
         try
         {
-            await client.ConnectAsync(profile.Host, profile.Port, timeout.Token);
-            await using var stream = client.GetStream();
-            await stream.WriteAsync(data, timeout.Token);
-            await stream.FlushAsync(timeout.Token);
+            using (var connect = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
+            {
+                connect.CancelAfter(ConnectTimeout);
+                await client.ConnectAsync(profile.Host, profile.Port, connect.Token);
+            }
         }
         catch (Exception ex) when (ex is SocketException or IOException or OperationCanceledException && !cancellationToken.IsCancellationRequested)
         {
             throw new PrintException($"Printer {profile.Host}:{profile.Port} did not answer. Check that it is on and connected to the network.", ex);
+        }
+
+        var written = 0;
+        try
+        {
+            await using var stream = client.GetStream();
+            using var write = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            write.CancelAfter(WriteTimeout);
+            while (written < data.Length)
+            {
+                var count = Math.Min(ChunkSize, data.Length - written);
+                await stream.WriteAsync(data.AsMemory(written, count), write.Token);
+                written += count;
+            }
+
+            await stream.FlushAsync(write.Token);
+        }
+        catch (Exception ex) when (ex is SocketException or IOException or OperationCanceledException && !cancellationToken.IsCancellationRequested)
+        {
+            if (written == 0)
+            {
+                throw new PrintException($"Printer {profile.Host}:{profile.Port} did not accept the data. Check that it is on and has paper.", ex);
+            }
+
+            throw new PrintUncertainException(
+                $"The connection to printer {profile.Host}:{profile.Port} dropped while printing. Part of the document may have come out; check the printer before printing it again.", ex);
         }
     }
 }

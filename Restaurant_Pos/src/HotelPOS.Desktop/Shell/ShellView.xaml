@@ -294,6 +294,14 @@
               <Button Content="Discard" Command="{Binding DiscardPrintsCommand}" Style="{StaticResource Button.Link}" FontSize="12" Padding="4,0" MinHeight="20" Margin="4,0,0,0" />
             </StackPanel>
           </Border>
+          <Border Background="{DynamicResource Brush.WarningSoft}" CornerRadius="8" Padding="8,2" Margin="0,0,16,0"
+                  Visibility="{Binding HasOfflinePrinters, Converter={StaticResource BoolToVisibility}}">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="&#xE749;" Style="{StaticResource Text.Icon}" FontSize="12" Foreground="{DynamicResource Brush.Warning}" VerticalAlignment="Center" />
+              <TextBlock Text="{Binding OfflinePrinterText}" FontSize="12" FontWeight="SemiBold" Margin="6,0,0,0" VerticalAlignment="Center"
+                         Foreground="{DynamicResource Brush.Warning}" />
+            </StackPanel>
+          </Border>
           <TextBlock Text="{Binding Version}" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" />
         </StackPanel>
       </Grid>

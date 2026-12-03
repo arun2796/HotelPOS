@@ -27,6 +27,8 @@ public sealed partial class PrinterProfileEditor : ObservableObject
         _copies = Math.Clamp(p.Copies, 1, PrintLimits.MaxCopies);
         _model = p.Model;
         _currencyFallback = p.CurrencyFallback ?? string.Empty;
+        _openDrawer = p.OpenDrawer;
+        _drawerPin = p.DrawerPin == 1 ? 1 : 0;
     }
 
     public PrintDocumentType Type { get; }
@@ -79,6 +81,27 @@ public sealed partial class PrinterProfileEditor : ObservableObject
     [ObservableProperty]
     private string _currencyFallback;
 
+    // PRN-006: this printer's drawer port is wired to the cash drawer (receipts of cash payments kick it, ESC p).
+    [ObservableProperty]
+    private bool _openDrawer;
+
+    [ObservableProperty]
+    private int _drawerPin;
+
+    public IReadOnlyList<int> DrawerPins { get; } = new[] { 0, 1 };
+
+    // PRN-004: the answer of the last "Check printer" (paper, cover, reachable).
+    [ObservableProperty]
+    private string? _statusText;
+
+    [ObservableProperty]
+    private bool _statusFailed;
+
+    [ObservableProperty]
+    private bool _isChecking;
+
+    public bool ShowsDrawer => Type != PrintDocumentType.Kot;
+
     [ObservableProperty]
     private string? _error;
 
@@ -122,6 +145,8 @@ public sealed partial class PrinterProfileEditor : ObservableObject
             Copies = Math.Clamp(Copies, 1, PrintLimits.MaxCopies),
             Model = Model,
             CurrencyFallback = string.IsNullOrWhiteSpace(CurrencyFallback) ? null : CurrencyFallback.Trim(),
+            OpenDrawer = OpenDrawer && IsThermal && ShowsDrawer,
+            DrawerPin = DrawerPin == 1 ? 1 : 0,
         };
         if (!PrinterProfiles.IsUsable(profile))
         {
@@ -140,8 +165,11 @@ public sealed partial class PrinterSettingsViewModel : ViewModelBase, INavigatio
     private readonly IWindowsPrinterChannel _windows;
     private readonly INotificationService _notifications;
 
-    public PrinterSettingsViewModel(IClientSettingsService settings, IDocumentPrinter printer, IWindowsPrinterChannel windows, INotificationService notifications)
+    private readonly IPrinterStatusProbe? _probe;
+
+    public PrinterSettingsViewModel(IClientSettingsService settings, IDocumentPrinter printer, IWindowsPrinterChannel windows, INotificationService notifications, IPrinterStatusProbe? probe = null)
     {
+        _probe = probe;
         _settings = settings;
         _printer = printer;
         _windows = windows;
@@ -253,6 +281,39 @@ public sealed partial class PrinterSettingsViewModel : ViewModelBase, INavigatio
         finally
         {
             editor.IsTesting = false;
+        }
+    }
+
+    // PRN-004: connects to the printer and reads its status (paper, cover) without printing anything.
+    [RelayCommand]
+    private async Task CheckStatusAsync(PrinterProfileEditor? editor)
+    {
+        if (editor is null || editor.IsChecking || _probe is null)
+        {
+            return;
+        }
+
+        var profile = editor.Build(out var error);
+        editor.Error = error;
+        if (profile is null)
+        {
+            editor.StatusFailed = true;
+            editor.StatusText = error ?? "Enable the printer first.";
+            return;
+        }
+
+        editor.IsChecking = true;
+        editor.StatusFailed = false;
+        editor.StatusText = "Checking…";
+        try
+        {
+            var status = await _probe.ProbeAsync(profile);
+            editor.StatusFailed = !status.IsUsable;
+            editor.StatusText = $"{profile.Target}: {status.Message}";
+        }
+        finally
+        {
+            editor.IsChecking = false;
         }
     }
 

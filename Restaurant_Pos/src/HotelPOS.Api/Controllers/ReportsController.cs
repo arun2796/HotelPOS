@@ -99,6 +99,12 @@ public sealed class ReportsController : ApiControllerBase
     public Task<IActionResult> FloorPerformance([FromQuery] ReportQuery query, CancellationToken cancellationToken) =>
         ReportAsync(query, "floor-performance", new GetFloorPerformanceReportQuery(query), cancellationToken);
 
+    // Phase 18 (RPT-007): open bills and issued invoices with a balance (receivables).
+    [HttpGet("outstanding")]
+    [Authorize(Policy = Permissions.ReportsView)]
+    public Task<IActionResult> Outstanding([FromQuery] ReportQuery query, CancellationToken cancellationToken) =>
+        ReportAsync(query, "outstanding", new GetOutstandingReportQuery(query), cancellationToken);
+
     private async Task<IActionResult> ReportAsync<T>(ReportQuery query, string name, IRequest<Result<IReadOnlyList<T>>> report, CancellationToken cancellationToken)
     {
         var result = await Sender.Send(report, cancellationToken);
@@ -121,6 +127,7 @@ public sealed class ReportsController : ApiControllerBase
         ["waiters"] = "Waiter performance",
         ["kitchen"] = "Kitchen performance",
         ["floor-performance"] = "Floor & chair performance",
+        ["outstanding"] = "Outstanding bills and invoices",
     };
 
     // JSON in the usual envelope, the rows as a CSV download, or (Phase 14) an Excel workbook or a PDF with the

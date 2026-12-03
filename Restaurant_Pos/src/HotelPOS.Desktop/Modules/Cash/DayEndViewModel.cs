@@ -110,9 +110,13 @@ public sealed partial class DayEndViewModel : ViewModelBase, INavigationAware, I
     public bool CanContinue => Precheck is not null && !IsAlreadyClosed && Items.All(i => i.IsOverridden);
 
     public IReadOnlyList<ReportLine> Totals => Precheck?.Summary is { } s
-        ? new[]
+        ? BaseTotals(s).Concat(BridgeLines(s)).ToList()
+        : Array.Empty<ReportLine>();
+
+    private static IReadOnlyList<ReportLine> BaseTotals(DayEndSummaryDto s) =>
+        new[]
         {
-            new ReportLine("Bills settled", s.Bills.ToString(CultureInfo.CurrentCulture)),
+            new ReportLine("Bills invoiced", s.Bills.ToString(CultureInfo.CurrentCulture)),
             new ReportLine("Gross sales", Money.Format(s.GrossSales)),
             new ReportLine("Discounts", Money.Format(s.Discounts)),
             new ReportLine("Tax", Money.Format(s.Tax)),
@@ -120,8 +124,57 @@ public sealed partial class DayEndViewModel : ViewModelBase, INavigationAware, I
             new ReportLine("Net sales", Money.Format(s.NetSales), IsTotal: true),
             new ReportLine("Non-till collections", Money.Format(s.NonTillTotal)),
             new ReportLine("Cash variance (closed shifts)", Money.Format(s.CashVariance)),
+        };
+
+    // Phase 18 (RPT-002, RPT-008, SHF-007): sales are by invoice day, collections by payment day; these lines bridge the two and
+    // show till shortages and any payment that sits outside its shift. Snapshots from before Phase 18 have no bridge.
+    private static IEnumerable<ReportLine> BridgeLines(DayEndSummaryDto s)
+    {
+        if (s.CashAdjustmentsTotal != 0m)
+        {
+            yield return new ReportLine("Cash shortage (-) / excess (+) posted", Money.Format(s.CashAdjustmentsTotal));
         }
-        : Array.Empty<ReportLine>();
+
+        if (s.Reconciliation is not { } r)
+        {
+            yield break;
+        }
+
+        yield return new ReportLine("Collected on today's invoices", Money.Format(r.CollectedOnTodaysInvoices));
+        yield return new ReportLine("Collected on earlier invoices", Money.Format(r.CollectedOnEarlierInvoices));
+        if (r.CollectedOnBillsWithoutInvoice != 0m)
+        {
+            yield return new ReportLine("Collected on bills not yet invoiced", Money.Format(r.CollectedOnBillsWithoutInvoice));
+        }
+
+        if (r.CollectedOnLaterInvoices != 0m)
+        {
+            yield return new ReportLine("Collected on later invoices", Money.Format(r.CollectedOnLaterInvoices));
+        }
+
+        yield return new ReportLine("Refunds returned today", Money.Format(-r.RefundsToday));
+        if (r.ReversalsToday != 0m)
+        {
+            yield return new ReportLine("Payment reversals today", Money.Format(-r.ReversalsToday));
+        }
+
+        yield return new ReportLine("Net collections", Money.Format(r.NetCollections), IsTotal: true);
+        yield return new ReportLine("Unpaid on today's invoices", Money.Format(r.UnpaidOnTodaysInvoices));
+        if (r.ShiftsNetOutsideWindow != 0m)
+        {
+            yield return new ReportLine("Shift payments taken after the day's cut-off", Money.Format(r.ShiftsNetOutsideWindow));
+        }
+
+        if (r.OtherDaysShiftsNetInWindow != 0m)
+        {
+            yield return new ReportLine("Payments of shifts opened on other days", Money.Format(r.OtherDaysShiftsNetInWindow));
+        }
+
+        if (r.OutsideAnyShiftNet != 0m)
+        {
+            yield return new ReportLine("Payments outside any shift", Money.Format(r.OutsideAnyShiftNet));
+        }
+    }
 
     public IReadOnlyList<ReportLine> Payments => Precheck?.Summary.Payments.Select(p => new ReportLine($"{p.Method} · {p.Payments}", Money.Format(p.Net))).ToList()
         ?? new List<ReportLine>();

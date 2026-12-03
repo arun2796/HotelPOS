@@ -23,7 +23,8 @@ public sealed class PrintLogEntry
         DateTime createdAtUtc,
         Guid? idempotencyKey,
         bool? isOriginal = null,
-        bool isAutoPrint = false)
+        bool isAutoPrint = false,
+        string? reprintReason = null)
     {
         if (copyNumber < 1)
         {
@@ -41,6 +42,7 @@ public sealed class PrintLogEntry
         IdempotencyKey = idempotencyKey;
         OriginalFlag = isOriginal;
         IsAutoPrint = isAutoPrint;
+        ReprintReason = string.IsNullOrWhiteSpace(reprintReason) ? null : reprintReason.Trim();
 
         // A PDF is complete the moment it is built; a printer copy waits for the terminal's answer.
         Result = output == PrintOutput.Printer ? PrintResult.Reserved : PrintResult.Printed;
@@ -68,9 +70,17 @@ public sealed class PrintLogEntry
     // PRN-001: reserved by a terminal's automatic KOT printing (the claim that stops two kitchen PCs both printing).
     public bool IsAutoPrint { get; private set; }
 
+    // Phase 18: why a person asked for this copy of a kitchen ticket or slip (reprint reason); null for automatic and first copies.
+    public string? ReprintReason { get; private set; }
+
     public bool IsOriginal => OriginalFlag ?? CopyNumber == 1;
 
     public string? CopyLabel => IsOriginal ? null : TemplateLimits.DuplicateLabel;
+
+    // Phase 18 (PRN-002): kitchen documents say "not a new order" instead of DUPLICATE so a station never cooks a reprint twice.
+    public bool IsKitchenDocument => DocumentType is PrintDocumentType.Kot or PrintDocumentType.KotAmendment;
+
+    public string? KitchenCopyLabel => IsOriginal ? null : TemplateLimits.KotReprintLabel;
 
     public void Complete(bool succeeded, string? error, DateTime atUtc)
     {

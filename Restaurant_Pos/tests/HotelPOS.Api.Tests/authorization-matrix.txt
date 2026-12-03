@@ -150,6 +150,8 @@ A----  POST   api/periods/close
 A----  GET    api/periods/precheck
 A----  POST   api/periods/reopen
 AMWKC  PUT    api/print/copies/{logId:long}
+AM--C  POST   api/print/drawer
+AMWKC  GET    api/print/failures
 AMW-C  GET    api/print/invoice/{billId:int}
 AMW-C  GET    api/print/invoice/{billId:int}.pdf
 AMW-C  POST   api/print/invoice/{billId:int}/copies
@@ -171,6 +173,7 @@ AM---  GET    api/reports/discounts
 AM---  GET    api/reports/floor-performance
 AM---  GET    api/reports/kitchen
 AMWKC  GET    api/reports/my-day
+AM---  GET    api/reports/outstanding
 AM---  GET    api/reports/payments
 AM---  GET    api/reports/profit-loss
 AM---  GET    api/reports/sales/categories

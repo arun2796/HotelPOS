@@ -59,6 +59,7 @@ internal sealed class BillConfiguration : IEntityTypeConfiguration<Bill>
         builder.HasIndex(b => b.RequestKey).IsUnique().HasFilter("\"RequestKey\" IS NOT NULL AND \"SplitIndex\" = 0").HasDatabaseName("IX_Bills_RequestKey");
         builder.HasIndex(b => new { b.Status, b.CreatedAt });
         builder.HasIndex(b => b.SettledAt);
+        builder.HasIndex(b => b.FinalizedAt);
 
         builder.Property(b => b.TableCode).HasMaxLength(20).IsRequired();
         builder.Property(b => b.BillLetter).HasMaxLength(2);

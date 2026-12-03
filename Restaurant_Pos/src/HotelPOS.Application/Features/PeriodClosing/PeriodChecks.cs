@@ -56,7 +56,7 @@ internal sealed class PeriodChecks
         }
 
         var window = ReportRanges.Window(calendar, start, end);
-        var traded = (await _db.Bills.AsNoTracking().Where(b => b.SettledAt >= window.FromUtc && b.SettledAt < window.ToUtc).Select(b => b.SettledAt!.Value).ToListAsync(cancellationToken))
+        var traded = (await _db.Bills.AsNoTracking().Where(b => (b.FinalizedAt ?? b.SettledAt) >= window.FromUtc && (b.FinalizedAt ?? b.SettledAt) < window.ToUtc).Select(b => (b.FinalizedAt ?? b.SettledAt)!.Value).ToListAsync(cancellationToken))
             .Concat(await _db.Payments.AsNoTracking().Where(p => p.PaidAt >= window.FromUtc && p.PaidAt < window.ToUtc).Select(p => p.PaidAt).ToListAsync(cancellationToken))
             .Select(calendar.DayOf).Distinct().OrderBy(d => d).ToList();
         var closedDays = await _db.BusinessDayCloses.AsNoTracking()

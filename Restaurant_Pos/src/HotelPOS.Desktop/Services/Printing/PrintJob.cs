@@ -56,9 +56,18 @@ public sealed class PrintCopyReporter : IPrintCopyReporter
     }
 }
 
-public sealed class PrintException : Exception
+public class PrintException : Exception
 {
     public PrintException(string message, Exception? inner = null)
+        : base(message, inner)
+    {
+    }
+}
+
+// PRN-004: the printer already received some bytes, so the document may be partly or fully printed. The queue does not resend it by itself.
+public sealed class PrintUncertainException : PrintException
+{
+    public PrintUncertainException(string message, Exception? inner = null)
         : base(message, inner)
     {
     }
@@ -67,6 +76,9 @@ public sealed class PrintException : Exception
 public interface IPrinterProfiles
 {
     PrinterProfile? For(PrintDocumentType type);
+
+    // PRN-008: the kitchen printer of one preparation station on this terminal (Settings.KotPrinters), or null to use the terminal's Kot profile.
+    PrinterProfile? ForKotStation(int stationId);
 
     bool AutoPrint(PrintDocumentType type);
 }
@@ -82,6 +94,9 @@ public sealed class PrinterProfiles : IPrinterProfiles
 
     public PrinterProfile? For(PrintDocumentType type) =>
         _settings.Current.Printers.TryGetValue(type, out var profile) && IsUsable(profile) ? profile : null;
+
+    public PrinterProfile? ForKotStation(int stationId) =>
+        _settings.Current.KotPrinters.TryGetValue(stationId, out var profile) && IsUsable(profile) ? profile : null;
 
     public bool AutoPrint(PrintDocumentType type)
     {
