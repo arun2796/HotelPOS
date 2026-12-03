@@ -389,7 +389,7 @@ internal sealed class PrintDocuments
             PaymentId = payment.Id,
             BillId = bill.Id,
             InvoiceNumber = bill.InvoiceNumber,
-            RestaurantName = settings.GetValueOrDefault(SettingKeys.RestaurantName) ?? string.Empty,
+            RestaurantName = (SellerSnapshots.Read(bill.SellerSnapshotJson)?.Name ?? settings.GetValueOrDefault(SettingKeys.RestaurantName)) ?? string.Empty,
             CurrencySymbol = settings.GetValueOrDefault(SettingKeys.CurrencySymbol) ?? string.Empty,
             TableCode = bill.TableCode,
             BillLetter = billLetter,

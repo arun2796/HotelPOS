@@ -216,7 +216,7 @@ internal sealed class GstDataLoader
     private async Task<List<GstNote>> BuildNotesAsync(ReportWindow window, GstSettings settings, BusinessDayCalculator calendar, CancellationToken cancellationToken)
     {
         var refunds = await _db.Payments.AsNoTracking()
-            .Where(p => p.RefundOfPaymentId != null && p.PaidAt >= window.FromUtc && p.PaidAt < window.ToUtc)
+            .Where(p => p.RefundOfPaymentId != null && !p.IsReversal && p.PaidAt >= window.FromUtc && p.PaidAt < window.ToUtc)
             .OrderBy(p => p.PaidAt).ThenBy(p => p.Id)
             .Select(p => new { p.Id, p.BillId, p.Amount, p.PaidAt })
             .ToListAsync(cancellationToken);
@@ -225,7 +225,7 @@ internal sealed class GstDataLoader
             return new List<GstNote>();
         }
 
-        var allRefundIds = await _db.Payments.AsNoTracking().Where(p => p.RefundOfPaymentId != null).OrderBy(p => p.Id).Select(p => p.Id).ToListAsync(cancellationToken);
+        var allRefundIds = await _db.Payments.AsNoTracking().Where(p => p.RefundOfPaymentId != null && !p.IsReversal).OrderBy(p => p.Id).Select(p => p.Id).ToListAsync(cancellationToken);
         var noteNumber = allRefundIds.Select((id, index) => (id, number: index + 1)).ToDictionary(x => x.id, x => x.number);
         var billIds = refunds.Select(r => r.BillId).Distinct().ToList();
         var bills = _db.Bills.AsNoTracking().Where(b => billIds.Contains(b.Id));

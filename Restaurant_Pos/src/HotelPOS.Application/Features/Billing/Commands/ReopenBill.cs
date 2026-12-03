@@ -84,6 +84,12 @@ internal sealed class ReopenBillHandler : ICommandHandler<ReopenBillCommand, Bil
                     return null;
                 }
 
+                // An issued invoice is cancelled by this: the reason is part of the record, never a default text (BIL-003).
+                if (string.IsNullOrWhiteSpace(request.Reason))
+                {
+                    return AppErrors.Validation("reason", "Enter the reason for cancelling invoice " + scope.Bill.InvoiceNumber + ".");
+                }
+
                 var approval = await _approvals.ApproveAsync(request.Approval, ApprovalActions.Reopen, "reopening an invoiced bill", cancellationToken);
                 approvedBy = approval.IsSuccess ? approval.Value : null;
                 return approval.Error;
