@@ -56,6 +56,9 @@ public sealed record ImportPreviewDto
     public int ErrorRows { get; init; }
     public int ToCreate { get; init; }
     public int ToUpdate { get; init; }
+
+    // STK-007: existing counted dishes whose count in the file differs from the live count. They keep the live count unless the apply asks to reset stock counts.
+    public int StockCountsDiffer { get; init; }
     public IReadOnlyList<ImportRowErrorDto> Errors { get; init; } = Array.Empty<ImportRowErrorDto>();
     public bool ErrorsTruncated { get; init; }
 }
@@ -79,4 +82,16 @@ public sealed record ImportBatchDto
     public DateTime AppliedAtUtc { get; init; }
     public DateTime? UndoneAtUtc { get; init; }
     public bool CanUndo { get; init; }
+}
+
+// The menu import's column headings in file order. The Excel template and the menu export both write exactly these, so an
+// exported file imports back unchanged (STK-012) and the template never drifts from the importer's field list (STK-010).
+public static class MenuImportColumns
+{
+    public static readonly IReadOnlyList<string> Headers = new[]
+    {
+        "Category", "Item name", "Portion", "Portion qty", "Portion unit", "Price", "Default portion", "Portion active",
+        "Tax", "Preparation station", "Item code", "Packing charge", "Description", "HSN/SAC",
+        "Sort order", "Available", "Stock tracking", "Stock count", "Low stock at", "Modifiers",
+    };
 }

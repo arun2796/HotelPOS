@@ -112,4 +112,7 @@ public static class SettingKeys
     public const string KitchenPickupReminderMinutes = "Kitchen.PickupReminderMinutes";
     public const string KitchenAllowCounterHandover = "Kitchen.AllowCounterHandover";
     public const string KitchenRecallNeedsApproval = "Kitchen.RecallNeedsApproval";
+
+    // Phase 11 (BD-22, STK-006): the tax a new menu item gets when an import row leaves Tax blank. 0 = none set, then such a row is refused.
+    public const string DefaultTaxId = "Billing.DefaultTaxId";
 }

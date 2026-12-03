@@ -74,6 +74,7 @@ AM---  GET    api/gst/hsn-summary
 AM---  GET    api/gst/validation
 AM---  POST   api/import/apply
 AM---  GET    api/import/last
+AM---  GET    api/import/menu-export
 AM---  POST   api/import/preview
 AM---  GET    api/import/template
 AM---  POST   api/import/undo

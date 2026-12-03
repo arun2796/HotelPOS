@@ -34,6 +34,7 @@ internal static class SettingRules
             SettingKeys.AuditRetentionDays => Range(v, 0, 3650, "Audit retention days"),
             SettingKeys.MaxCashierDiscountPercent => Range(v, 0, 100, "The cashier discount limit"),
             SettingKeys.DefaultPackagingCharge => Range(v, 0, 1000, "The packing charge"),
+            SettingKeys.DefaultTaxId => Range(v, 0, 1000000, "The default tax id"),
             SettingKeys.FloorReleaseChairsOn => ReleaseModes.Contains(v, StringComparer.OrdinalIgnoreCase) ? null : "Choose Departure or Payment.",
             SettingKeys.FloorPaidSeatedReleaseMinutes => Range(v, 1, 1440, "Minutes before a paid group is released"),
             SettingKeys.FloorDraftHoldMinutes => Range(v, 1, 1440, "Minutes an unsent order holds its chairs"),

@@ -44,12 +44,15 @@ internal sealed class ImportExecutor
     private sealed record ItemBefore(
         int CategoryId, string Name, string? Code, string? Description, decimal Price, int? TaxId, int StationId, int SortOrder, string? HsnSac, bool IsActive,
         int[] GroupIds, decimal PackagingCharge, bool IsAvailable, StockTrackingMode StockMode, int? StockOpening, int? StockRemaining, int? ReorderLevel,
-        PortionBefore[] Portions);
+        PortionBefore[] Portions, bool ManuallyUnavailable = false);
 
     private sealed record CustomerBefore(string Name, string? Phone, string? Email, string? Gstin, string? LegalName, string? StateCode, string? Address, bool IsActive);
 
-    public async Task ApplyMenuAsync(ImportBatch batch, IReadOnlyList<MenuRowData> rows, CancellationToken cancellationToken)
+    // resetStock (STK-007): false keeps the live count of dishes that are already counted; the sheet's stock columns only
+    // set up dishes that are new or not counted yet.
+    public async Task ApplyMenuAsync(ImportBatch batch, IReadOnlyList<MenuRowData> rows, bool resetStock, CancellationToken cancellationToken)
     {
+        var defaultTaxId = await ImportPlanner.DefaultTaxIdAsync(_db, cancellationToken);
         var categories = (await _db.Categories.ToListAsync(cancellationToken)).GroupBy(c => c.Name.ToUpperInvariant()).ToDictionary(g => g.Key, g => g.First());
         var taxes = await _db.Taxes.ToListAsync(cancellationToken);
         var stations = await _db.PreparationStations.ToListAsync(cancellationToken);
@@ -181,7 +184,7 @@ internal sealed class ImportExecutor
         var items = await _db.MenuItems.Include(i => i.ModifierGroups).Include(i => i.Portions).Where(i => categoryIds.Contains(i.CategoryId)).ToListAsync(cancellationToken);
         var itemsByKey = items.GroupBy(i => (i.CategoryId, i.Name.ToUpperInvariant())).ToDictionary(g => g.Key, g => g.First());
         var createdItems = new List<MenuItem>();
-        var pendingStockMovements = new List<(MenuItem Item, int Previous, int Now)>();
+        var pendingStockMovements = new List<(MenuItem Item, int Previous, int Now, StockMovementType Type, string Remarks)>();
         var sort = 0;
         foreach (var row in rows)
         {
@@ -203,33 +206,43 @@ internal sealed class ImportExecutor
                     item.ModifierGroups.OrderBy(l => l.SortOrder).Select(l => l.ModifierGroupId).ToArray(),
                     item.PackagingCharge, item.IsAvailable, item.StockMode, item.StockOpening, item.StockRemaining, item.ReorderLevel,
                     item.Portions.OrderBy(p => p.SortOrder).ThenBy(p => p.Id)
-                        .Select(p => new PortionBefore(p.Id, p.Name, p.Quantity, p.Unit, p.Price, p.IsDefault, p.IsActive, p.SortOrder)).ToArray())));
+                        .Select(p => new PortionBefore(p.Id, p.Name, p.Quantity, p.Unit, p.Price, p.IsDefault, p.IsActive, p.SortOrder)).ToArray(),
+                    item.ManuallyUnavailable)));
                 item.Update(category.Id, item.Name, row.Code ?? item.Code, row.Description ?? item.Description, row.Price, tax?.Id ?? item.TaxId, station.Id, row.SortOrder ?? item.SortOrder);
                 if (row.Hsn is not null) { item.SetHsnSac(row.Hsn); }
                 if (row.PackingCharge is { } packing) { item.SetPackagingCharge(packing); }
                 if (row.HasExplicitPortions) { item.SetPortions(ToPortionSpecs(row, item.Portions)); }
                 if (groupIds.Count > 0) { item.SetModifierGroups(groupIds); }
-                if (row.StockMode is { } stockMode)
+                if (row.StockMode is { } stockMode && (resetStock || !item.IsStockTracked))
                 {
                     var previous = item.StockRemaining ?? 0;
+                    var wasTracked = item.IsStockTracked;
                     item.ConfigureStock(stockMode, stockMode == StockTrackingMode.None ? null : row.StockCount);
                     if (stockMode != StockTrackingMode.None)
                     {
-                        pendingStockMovements.Add((item, previous, item.StockRemaining ?? 0));
+                        pendingStockMovements.Add((item, previous, item.StockRemaining ?? 0, StockMovementType.Opening, "Opening stock set (import)"));
+                    }
+                    else if (wasTracked)
+                    {
+                        pendingStockMovements.Add((item, previous, 0, StockMovementType.Adjustment, "Tracking turned off (import)"));
                     }
                 }
 
                 if (row.ReorderLevel is { } reorder) { item.SetReorderLevel(reorder); }
-                if (row.IsAvailable is { } available)
+
+                // STK-004: the sheet's Available column is the manual switch. A "Yes" does not switch a dish back on that the kitchen
+                // switched off during service, unless stock is being reset; "No" always switches it off.
+                if (row.IsAvailable is { } available && (!available || resetStock || !item.ManuallyUnavailable))
                 {
-                    item.SetAvailability(available && !(item.IsStockTracked && (item.StockRemaining ?? 0) <= 0));
+                    item.SetAvailability(available);
                 }
 
                 item.Activate();
             }
             else
             {
-                item = new MenuItem(category.Id, row.Item, row.Code, row.Description, row.Price, tax?.Id, station.Id, row.SortOrder ?? Math.Min(sort, 9999));
+                // BD-22: a blank Tax takes the default tax (the planner already refused the row when none is set).
+                item = new MenuItem(category.Id, row.Item, row.Code, row.Description, row.Price, tax?.Id ?? defaultTaxId, station.Id, row.SortOrder ?? Math.Min(sort, 9999));
                 item.SetHsnSac(row.Hsn);
                 if (row.PackingCharge is { } packing) { item.SetPackagingCharge(packing); }
                 if (row.HasExplicitPortions) { item.SetPortions(ToPortionSpecs(row, null)); }
@@ -237,14 +250,11 @@ internal sealed class ImportExecutor
                 if (row.StockMode is { } stockMode && stockMode != StockTrackingMode.None)
                 {
                     item.ConfigureStock(stockMode, row.StockCount);
-                    pendingStockMovements.Add((item, 0, item.StockRemaining ?? 0));
+                    pendingStockMovements.Add((item, 0, item.StockRemaining ?? 0, StockMovementType.Opening, "Opening stock set (import)"));
                 }
 
                 if (row.ReorderLevel is { } reorder) { item.SetReorderLevel(reorder); }
-                if (row.IsAvailable is { } available)
-                {
-                    item.SetAvailability(available && !(item.IsStockTracked && (item.StockRemaining ?? 0) <= 0));
-                }
+                if (row.IsAvailable is { } available) { item.SetAvailability(available); }
 
                 createdItems.Add(item);
                 _db.MenuItems.Add(item);
@@ -257,9 +267,9 @@ internal sealed class ImportExecutor
         if (pendingStockMovements.Count > 0)
         {
             var movements = new List<StockMovement>(pendingStockMovements.Count);
-            foreach (var (item, previous, now) in pendingStockMovements)
+            foreach (var (item, previous, now, type, remarks) in pendingStockMovements)
             {
-                var movement = new StockMovement(item.Id, StockMovementType.Opening, previous, now - previous, now, null, "Opening stock set (import)");
+                var movement = new StockMovement(item.Id, type, previous, now - previous, now, null, remarks);
                 movements.Add(movement);
                 _db.StockMovements.Add(movement);
             }
@@ -302,6 +312,14 @@ internal sealed class ImportExecutor
 
     public async Task UndoAsync(ImportBatch batch, CancellationToken cancellationToken)
     {
+        // STK-005: the ledger is never rewritten. What the import did to each count (the sum of its own rows) is taken back with one
+        // compensating row, so sales made since the import stay in the count and the ledger still adds up.
+        var movementIds = batch.Entries.Where(e => e.EntityType == TStockMovement).Select(e => e.EntityId).ToList();
+        var importDeltas = movementIds.Count == 0
+            ? new Dictionary<int, int>()
+            : (await _db.StockMovements.AsNoTracking().Where(m => movementIds.Contains(m.Id)).Select(m => new { m.MenuItemId, Changed = m.QuantityChanged }).ToListAsync(cancellationToken))
+                .GroupBy(m => m.MenuItemId).ToDictionary(g => g.Key, g => g.Sum(m => m.Changed));
+
         var previous = string.Empty;
         foreach (var entry in batch.Entries.OrderByDescending(e => e.Seq))
         {
@@ -318,7 +336,7 @@ internal sealed class ImportExecutor
             }
             else
             {
-                await RestoreAsync(entry, cancellationToken);
+                await RestoreAsync(entry, batch.Id, importDeltas, cancellationToken);
             }
         }
 
@@ -335,11 +353,7 @@ internal sealed class ImportExecutor
         switch (entry.EntityType)
         {
             case TStockMovement:
-                if (await _db.StockMovements.FirstOrDefaultAsync(m => m.Id == id, cancellationToken) is { } movement)
-                {
-                    _db.StockMovements.Remove(movement);
-                }
-
+                // STK-005: a ledger row is never deleted; the item's compensating row is written when its state is restored.
                 break;
             case TItem:
                 if (await _db.MenuItems.FirstOrDefaultAsync(i => i.Id == id, cancellationToken) is { } item)
@@ -396,7 +410,7 @@ internal sealed class ImportExecutor
         }
     }
 
-    private async Task RestoreAsync(ImportEntry entry, CancellationToken cancellationToken)
+    private async Task RestoreAsync(ImportEntry entry, int batchId, IReadOnlyDictionary<int, int> importDeltas, CancellationToken cancellationToken)
     {
         var id = entry.EntityId;
         switch (entry.EntityType)
@@ -426,13 +440,44 @@ internal sealed class ImportExecutor
 
                 item.SetModifierGroups(b.GroupIds);
                 item.SetReorderLevel(b.ReorderLevel);
-                item.RestoreStockState(b.StockMode, b.StockOpening, b.StockRemaining, b.IsAvailable);
+                RestoreStock(item, b, batchId, importDeltas.GetValueOrDefault(item.Id), importDeltas.ContainsKey(item.Id));
                 if (b.IsActive) { item.Activate(); } else { item.Deactivate(); }
                 break;
             case TCustomer when await _db.Customers.FirstOrDefaultAsync(c => c.Id == id, cancellationToken) is { } customer:
                 var c = Deserialize<CustomerBefore>(entry);
                 customer.Update(c.Name, c.Phone, c.Email, c.Gstin, c.LegalName, c.StateCode, c.Address);
                 break;
+        }
+    }
+
+    // Puts the stock settings back as they were before the import without losing what happened since (STK-005).
+    private void RestoreStock(MenuItem item, ItemBefore b, int batchId, int importDelta, bool importTouchedStock)
+    {
+        if (!importTouchedStock)
+        {
+            // The import left the count alone: keep the live count and mode, only the manual switch goes back.
+            item.RestoreStockState(item.StockMode, item.StockOpening, item.StockRemaining, item.IsAvailable, b.ManuallyUnavailable);
+            item.RefreshAvailability();
+            return;
+        }
+
+        var current = item.StockRemaining ?? 0;
+        var countedNow = item.IsStockTracked;
+        var wasCounted = b.StockMode != StockTrackingMode.None && b.StockRemaining is not null;
+        var target = wasCounted ? Math.Max(0, current - importDelta) : 0;
+        if (wasCounted)
+        {
+            item.RestoreStockState(b.StockMode, b.StockOpening, target, b.IsAvailable, b.ManuallyUnavailable);
+        }
+        else
+        {
+            item.RestoreStockState(StockTrackingMode.None, null, null, b.IsAvailable, b.ManuallyUnavailable);
+        }
+
+        item.RefreshAvailability();
+        if (target != current || wasCounted != countedNow)
+        {
+            _db.StockMovements.Add(new StockMovement(item.Id, StockMovementType.Adjustment, current, target - current, target, null, $"Import #{batchId} undone"));
         }
     }
 
