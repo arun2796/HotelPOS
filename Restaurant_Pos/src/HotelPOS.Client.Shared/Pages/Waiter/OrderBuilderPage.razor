@@ -140,7 +140,7 @@ else
             @if (ShowChairPicker && _table is not null)
             {
                 <div class="chair-picker-panel" data-testid="chair-picker-panel">
-                    <ChairPicker Table="_table"
+                    <ChairPicker Table="_table" Companions="_companions"
                                  SelectedChairIds="_selectedChairIds"
                                  SelectedChairIdsChanged="OnSelectedChairsChanged"
                                  @bind-SelectedBillLetter="_selectedBillLetter"
@@ -332,24 +332,45 @@ else
     private IReadOnlyList<int> _activeOrderChairNumbers = Array.Empty<int>();
     private bool _parcel;
 
+    // Phase 15 (Phase 5 gap): tables joined to this one (MT3/MT4). Their chairs are offered, named by table, and an order may sit on
+    // chairs of several joined tables; the server already accepts chair ids from the whole group.
+    private IReadOnlyList<TableDto> _companions = Array.Empty<TableDto>();
+
+    private IEnumerable<ChairDto> GroupChairs => _table is null ? Array.Empty<ChairDto>() : _table.Chairs.Concat(_companions.SelectMany(t => t.Chairs));
+
+    private async Task<IReadOnlyList<TableDto>> LoadCompanionsAsync(TableDto table)
+    {
+        var list = new List<TableDto>();
+        foreach (var id in table.MergedTableIds)
+        {
+            var companion = await Api.GetTableAsync(id);
+            if (companion.Success && companion.Data is { } companionDetail)
+            {
+                list.Add(companionDetail.Table);
+            }
+        }
+
+        return list;
+    }
+
     private bool ShowChairPicker => _orderType == OrderType.DineIn && _table is { Chairs.Count: > 0 };
 
     private IReadOnlyList<ChairDto> _freeChairs =>
         _table is null
             ? Array.Empty<ChairDto>()
-            : _table.Chairs.Where(c => c.Status == ChairStatus.Free).OrderBy(c => c.Number).ToList();
+            : GroupChairs.Where(c => c.Status == ChairStatus.Free).OrderBy(c => c.Number).ToList();
 
     private IReadOnlyList<int> ActiveOrderChairNumbers =>
         _activeOrderChairNumbers.Count > 0
             ? _activeOrderChairNumbers
             : EffectiveOrderId is { } oid && _table is not null
-                ? _table.Chairs.Where(c => c.ActiveOrderId == oid).Select(c => c.Number).OrderBy(n => n).ToList()
+                ? GroupChairs.Where(c => c.ActiveOrderId == oid).Select(c => c.Number).OrderBy(n => n).ToList()
                 : Array.Empty<int>();
 
     private IReadOnlyList<int> SelectedChairNumbers =>
         _table is null
             ? Array.Empty<int>()
-            : _table.Chairs.Where(c => _selectedChairIds.Contains(c.Id)).Select(c => c.Number).OrderBy(n => n).ToList();
+            : GroupChairs.Where(c => _selectedChairIds.Contains(c.Id)).Select(c => c.Number).OrderBy(n => n).ToList();
 
     private Task OnSelectedChairsChanged(IReadOnlyList<int> ids)
     {
@@ -791,6 +812,7 @@ else
         {
             _table = detail.Table;
             _tableCode = detail.Table.Code;
+            _companions = await LoadCompanionsAsync(detail.Table);
 
             if (applyQueryChairs && !string.IsNullOrWhiteSpace(Chairs))
             {
@@ -810,7 +832,7 @@ else
             }
             else if (!applyQueryChairs && _selectedChairIds.Count > 0)
             {
-                var takenNow = _table.Chairs.Where(c => _selectedChairIds.Contains(c.Id) && c.Status != ChairStatus.Free).ToList();
+                var takenNow = GroupChairs.Where(c => _selectedChairIds.Contains(c.Id) && c.Status != ChairStatus.Free).ToList();
                 foreach (var taken in takenNow)
                 {
                     _selectedChairIds.Remove(taken.Id);
@@ -1032,7 +1054,7 @@ else
         _restoredDraft = !_cart.IsEmpty;
         if (_table is not null && string.IsNullOrWhiteSpace(Chairs) && !IsAppend)
         {
-            foreach (var chairId in draft.ChairIds.Where(id => _table.Chairs.Any(c => c.Id == id && c.Status == ChairStatus.Free)))
+            foreach (var chairId in draft.ChairIds.Where(id => GroupChairs.Any(c => c.Id == id && c.Status == ChairStatus.Free)))
             {
                 _selectedChairIds.Add(chairId);
             }

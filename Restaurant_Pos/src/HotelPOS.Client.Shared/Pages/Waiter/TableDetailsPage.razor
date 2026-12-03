@@ -391,6 +391,45 @@ else
     </BottomSheet>
 }
 
+@* B3 (Phase 4/5 gap): the whole party moves to other chairs (release reason "Moved"), also onto chairs of a joined table. *@
+@if (_moveSeatsOpen && _order is { } moveOrder)
+{
+    <BottomSheet Open="true" Title="Change seats" OnClose="() => _moveSeatsOpen = false">
+        <p class="muted small">Tap the chairs the party leaves, then the free chairs it takes. The order and its dishes stay as they are.</p>
+        <div class="picker-head">Leaving</div>
+        <div class="options" role="group" aria-label="Chairs the party leaves" data-testid="move-leave">
+            @foreach (var chair in moveOrder.Chairs.Where(c => c.IsActive).OrderBy(c => c.TableCode).ThenBy(c => c.ChairNumber))
+            {
+                var item = chair;
+                var on = _moveRemove.Contains(item.ChairId);
+                <button type="button" class="chip-btn @(on ? "on" : null)" aria-pressed="@(on ? "true" : "false")" data-testid="move-leave-chair"
+                        @onclick="() => ToggleMove(_moveRemove, item.ChairId)">@ChairDto.LabelFor(item.TableCode, item.ChairNumber)</button>
+            }
+        </div>
+        <div class="picker-head" style="margin-top:12px">Taking</div>
+        @if (MoveTargets.Count == 0)
+        {
+            <p class="muted small" data-testid="move-none">No free chair on this table right now.</p>
+        }
+        else
+        {
+            <div class="options" role="group" aria-label="Free chairs" data-testid="move-take">
+                @foreach (var chair in MoveTargets)
+                {
+                    var item = chair;
+                    var on = _moveAdd.Contains(item.Id);
+                    <button type="button" class="chip-btn @(on ? "on" : null)" aria-pressed="@(on ? "true" : "false")" data-testid="move-take-chair"
+                            @onclick="() => ToggleMove(_moveAdd, item.Id)">@ChairDto.LabelFor(string.IsNullOrEmpty(item.TableCode) ? MoveTableCode(item) : item.TableCode, item.Number)</button>
+                }
+            </div>
+        }
+        <div class="actions">
+            <button class="btn" @onclick="() => _moveSeatsOpen = false">Keep seats</button>
+            <button class="btn primary" data-testid="confirm-move-seats" @onclick="MoveSeatsAsync" disabled="@(_busy || !MoveReady(moveOrder))">Change seats</button>
+        </div>
+    </BottomSheet>
+}
+
 @if (_confirmRelease)
 {
     <BottomSheet Open="true" Title="@($"Release {_detail?.Table.Code}?")" OnClose="() => _confirmRelease = false">
@@ -781,6 +820,7 @@ else
             if (ShowRequestBill) { list.Add(new ActionItem("request-bill", "Request bill", "receipt")); }
             if (ShowMarkDeparted) { list.Add(new ActionItem("depart", "Mark departed", "check")); }
             if (ShowReleaseChair) { list.Add(new ActionItem("release-chair", "Release a chair", "user")); }
+            if (ShowChangeSeats) { list.Add(new ActionItem("change-seats", "Change seats", "swap")); }
             if (ShowCleanChairs) { list.Add(new ActionItem("clean-chairs", "Mark chairs clean", "check")); }
             if (ShowOpenPrimary) { list.Add(new ActionItem("open-primary", $"Go to {_detail!.Table.MergedIntoTableCode}", "table", ActionStyle.Primary)); }
             if (ShowMerge) { list.Add(new ActionItem("merge", "Merge table", "swap")); }
@@ -982,6 +1022,11 @@ else
                 return RequestBillAsync();
             case "depart":
                 return MarkDepartedAsync();
+            case "change-seats":
+                _moveRemove.Clear();
+                _moveAdd.Clear();
+                _moveSeatsOpen = true;
+                break;
             case "release-chair":
                 _releaseChairOpen = true;
                 break;
@@ -1115,6 +1160,53 @@ else
         {
             var result = await Api.MarkDepartedAsync(_order!.Id);
             return (result.Success, result.Message, result.Success ? "Group marked as departed." : null, result.IsConflict);
+        });
+    }
+
+    // ---- Change seats (Moved) ----
+    private bool _moveSeatsOpen;
+    private readonly HashSet<int> _moveRemove = new();
+    private readonly HashSet<int> _moveAdd = new();
+
+    // Same gate as releasing a chair (orders.create on a modifiable order), but a single-chair party may move too.
+    private bool ShowChangeSeats => OrderId is null && CanTakeOrders && _order is { CanModify: true } o && o.Chairs.Any(c => c.IsActive) && _detail is not null
+        && (_caps is null || _caps.Has(OrderActions.AddItems) || _caps.Has(OrderActions.ReleaseChair));
+
+    private IReadOnlyList<ChairDto> MoveTargets =>
+        _detail is null
+            ? Array.Empty<ChairDto>()
+            : _detail.Table.Chairs.Concat(_companions.SelectMany(t => t.Chairs)).Where(c => c.Status == ChairStatus.Free).OrderBy(c => c.TableCode).ThenBy(c => c.Number).ToList();
+
+    private string MoveTableCode(ChairDto chair) =>
+        _detail?.Table.Id == chair.TableId ? _detail.Table.Code : _companions.FirstOrDefault(t => t.Id == chair.TableId)?.Code ?? string.Empty;
+
+    private static void ToggleMove(HashSet<int> set, int id)
+    {
+        if (!set.Remove(id))
+        {
+            set.Add(id);
+        }
+    }
+
+    // A group always keeps at least one chair, and something must change.
+    private bool MoveReady(OrderDetailDto order) =>
+        (_moveRemove.Count > 0 || _moveAdd.Count > 0) && order.Chairs.Count(c => c.IsActive) - _moveRemove.Count + _moveAdd.Count >= 1;
+
+    private async Task MoveSeatsAsync()
+    {
+        var order = _order!;
+        var request = new ChangeOrderChairsRequest
+        {
+            AddChairIds = _moveAdd.ToList(),
+            RemoveChairIds = _moveRemove.ToList(),
+            Reason = ChairReleaseReason.Moved,
+            RowVersion = order.RowVersion,
+        };
+        _moveSeatsOpen = false;
+        await RunAsync(async () =>
+        {
+            var result = await Api.ChangeOrderChairsAsync(order.Id, request);
+            return (result.Success, result.Message, result.Success ? "Seats changed." : null, result.IsConflict);
         });
     }
 
