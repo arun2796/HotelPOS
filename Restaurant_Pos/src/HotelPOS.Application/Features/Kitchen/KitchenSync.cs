@@ -172,7 +172,8 @@ internal static class KitchenAudiences
         new() { StationIds = new[] { stationId }, Roles = new[] { Roles.Kitchen, Roles.Manager, Roles.Admin } };
 
     public static RealtimeAudience Monitoring(int stationId, int waiterId) =>
-        new() { StationIds = new[] { stationId }, Roles = new[] { Roles.Kitchen, Roles.Manager, Roles.Admin }, UserIds = new[] { waiterId } };
+        // Phase 49 (Phase 9 gap): the cashier counter (billing.operate) hears ticket updates too, so its Ready counter list needs no 60 s poll.
+        new() { StationIds = new[] { stationId }, Roles = new[] { Roles.Kitchen, Roles.Manager, Roles.Admin }, Permissions = new[] { Permissions.BillingOperate }, UserIds = new[] { waiterId } };
 }
 
 public sealed class TicketFactory

@@ -15,8 +15,8 @@ namespace HotelPOS.Application.Features.Billing.Commands;
 // BIL-012: two counter customers join into one bill after their bills were already requested. The unpaid bills are taken back (withdrawn),
 // the orders are combined (the existing consolidation rules and kitchen/stock handling apply unchanged), and one new bill is requested for the
 // combined order. Allowed only while every bill is Open (not finalized, nothing paid) and not held at another counter. Nothing here changes a
-// tax, payment or shift rule: it only strings together the commands that already own those rules. If a step fails, the bills already taken back
-// stay withdrawn (a safe state: the orders are open again) and the error says so.
+// tax, payment or shift rule: it only strings together the commands that already own those rules. It is ONE transaction (the inner commands
+// join this command's transaction): if any step fails everything, withdrawals included, is rolled back and the error says nothing changed.
 public sealed record CombineBillsCommand(CombineBillsRequest Input)
     : ICommand<BillDetailDto>, IHasInput<CombineBillsRequest>, IRequirePermission
 {
@@ -60,8 +60,19 @@ internal sealed class CombineBillsHandler : ICommandHandler<CombineBillsCommand,
             return AppErrors.NotFound("Bill", ids.First(id => bills.All(b => b.Id != id)));
         }
 
+        // Phase 49 (BIL-012): a split order may be combined too. Every live bill of each chosen order comes along (they are one
+        // table's cheque), so all of them must be unpaid and Open; the split is undone and one bill covers the merged order.
+        var orderIds = bills.Select(b => b.OrderId).Distinct().ToList();
+        if (orderIds.Count < 2)
+        {
+            return AppErrors.BusinessRule("Choose bills of at least two different orders to combine.");
+        }
+
         var now = _clock.UtcNow;
-        foreach (var bill in bills)
+        var liveBills = await _db.Bills.AsNoTracking()
+            .Where(b => orderIds.Contains(b.OrderId) && b.Status != BillStatus.Voided)
+            .ToListAsync(cancellationToken);
+        foreach (var bill in liveBills)
         {
             if (bill.Status != BillStatus.Open || bill.PaidAmount > 0)
             {
@@ -74,20 +85,6 @@ internal sealed class CombineBillsHandler : ICommandHandler<CombineBillsCommand,
             }
         }
 
-        var orderIds = bills.Select(b => b.OrderId).Distinct().ToList();
-        if (orderIds.Count != bills.Count)
-        {
-            return AppErrors.BusinessRule("Two of these bills belong to the same order (a split bill). Pay them separately.");
-        }
-
-        // An order with several live bills (a split) cannot be taken back as one request.
-        var liveBills = await _db.Bills.AsNoTracking()
-            .CountAsync(b => orderIds.Contains(b.OrderId) && b.Status != BillStatus.Voided, cancellationToken);
-        if (liveBills != bills.Count)
-        {
-            return AppErrors.BusinessRule("One of these orders has a split bill. Combine works only for orders with a single unpaid bill.");
-        }
-
         var targetOrderId = bills.First(b => b.Id == ids[0]).OrderId;
         var sourceOrderIds = orderIds.Where(id => id != targetOrderId).ToList();
 
@@ -97,7 +94,7 @@ internal sealed class CombineBillsHandler : ICommandHandler<CombineBillsCommand,
             var withdrawn = await _sender.Send(new WithdrawBillRequestCommand(orderId, Reason, RowVersions.Encode(version)), cancellationToken);
             if (withdrawn.IsFailure)
             {
-                return Failed(withdrawn.Error!, "Bills taken back so far stay withdrawn; request them again from the order.");
+                return Failed(withdrawn.Error!, "Nothing was changed.");
             }
         }
 
@@ -111,11 +108,11 @@ internal sealed class CombineBillsHandler : ICommandHandler<CombineBillsCommand,
         var combined = await _sender.Send(new ConsolidateOrdersCommand(targetOrderId, sourceOrderIds, versions, Reason, RequireRowVersions: true), cancellationToken);
         if (combined.IsFailure)
         {
-            return Failed(combined.Error!, "The bills were taken back but the orders could not be combined; request the bills again from the orders.");
+            return Failed(combined.Error!, "Nothing was changed.");
         }
 
         var requested = await _sender.Send(new RequestBillCommand(targetOrderId), cancellationToken);
-        return requested.IsFailure ? Failed(requested.Error!, "The orders are combined; request the bill again from the order.") : requested;
+        return requested.IsFailure ? Failed(requested.Error!, "Nothing was changed.") : requested;
     }
 
     private static AppError Failed(AppError inner, string hint) =>
