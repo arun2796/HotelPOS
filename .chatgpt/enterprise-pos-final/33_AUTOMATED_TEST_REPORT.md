@@ -256,3 +256,37 @@ Not run / not covered: Android device and desktop screenshots, performance, back
 | Desktop | 617 | 0 | 2 | 570 | merged tree, full run (`p06-test-Desktop.log`), 2 m 17 s, no hang |
 
 Not run / not covered: Domain, Application (full) and Api on the merged tree in one run (the merge changed no server file); Android device and desktop screenshots; backfills with real data; real old drafts; multi-terminal Wi-Fi; printers; installers; APK. NOT VERIFIED.
+
+## Phases 7-11 (2026-12-03): NO TESTS WRITTEN OR RUN
+Code-only mode. The whole solution (five test projects included) builds, which proves only that the existing tests compile. Phases 7-11 add no tests and no existing test was run against the new code; every behaviour is UNTESTED. Test debt for Phases 19-20: bUnit home/continue/frequent (P7); Application ownership filter and frequent query; KOT amend/recall/handover/pickup policy/print claim rules (P8); combine, no-kitchen orders, receipt status (P9); the Phase 10 gate tests (6400 worked example, refund in a later shift, refund after day-end, payment during close), reversal, split by quantity, line discount, IGST print, Z snapshot, adjustments; stock reserve/cancel disposition/import reset/undo/export/StockChanged (P11); migration `Phase43_Phases7to11` on an empty and on a populated database (backfill SQL runs only on real rows).
+
+### Existing tests expected to break (copied from the notes; none touched or run)
+**Phase 7**
+- Client: `HomePage` bUnit tests that count sections/headings (new sections, one extra GET `api/waiter/home`; the page falls back to the old sections on failure). `FavouritesStore.Search` ordering test only if it has an exact-code/prefix case that expects menu order.
+- Desktop: `DashboardViewModelTests` / `DashboardPanelTests` (unmocked `GetWaiterHomeAsync` returns a default; handled); `ScreenRenderingTests` for the dashboard XAML (new bindings MyGroups, ReadyTickets, WaiterHomeSummary, ContinueGroupCommand, ConfirmTicketPickupCommand).
+- Api: `AuthorizationMatrixTests` (matrix edited by hand).
+
+**Phase 8**
+- Api: `AuthorizationMatrixTests`; tests where a non-owning waiter, Cashier or Admin calls `/serve` (now 403; `Support/ApiScenario.cs` helpers use the owning waiter); `KitchenApiTests` / `KitchenMonitoringAndPickupApiTests` recall cases (policy `kitchen.recall`, Waiter never had it); Print tests checking the copy label of a second copy after an unreported first copy; seed/role tests that count permissions or settings.
+- Application: `ServeOrderCommand` tests run as a user without Waiter/Manager role; `KitchenSync` / `TicketFactory` tests that construct tickets (header snapshot needs Users and chairs lookups); `RecallKitchenTicketCommand(int)` kept as a constructor.
+- Desktop: `PrintQueueTests` for `KotAutoPrinter` (`PrintAsync` now called with `autoPrint: true`, catch-up starts when an `IPrintApi` is supplied); `KitchenDisplayViewModelTests` invoking `RecallCommand` (needs an `IDialogService`); `TableDetailsViewModelTests` for `CanCancel` on Preparing/Ready lines and `ShowServe`; `ScreenRenderingTests` (`KitchenDisplayView.xaml`, `TableDetailsView.xaml`).
+- Client (bUnit): `KitchenBoardTests` / `KitchenRulesTests` expecting Recall for every kitchen user and exact card text; `WaiterScreensTests` (Serve only for Waiter/Manager, new Change button); notification tests counting `NotificationKind` values.
+
+**Phase 9**
+- Desktop: `CashierWorkspaceViewModelTests` (8 chips, `QueueFilter` extended, `Rebuild`, optional `ICashierWorkspaceApi`/`IDialogService` from the provider); `ScreenRenderingTests` for `CashierWorkspaceView.xaml` and `Cashier.xaml` templates (new bindings `ReceiptNotPrinted`, `CanMark`, `IsMarked`, `Rows`); any test asserting "This bill was changed on another counter" (now "Bill changed - review the new total ..."); `BillingViewModelTests` building `BillDetailViewModel` (new optional last argument) and tests building `DocumentPrinter` positionally (new optional last argument) compile unchanged.
+- Api: `AuthorizationMatrixTests` (3 lines); seed/menu tests comparing the full `MenuItemDto`/create request shape; `OrderFlow` tests creating orders of no-kitchen items.
+- Application: `CreateOrder` / `CreateSupplementalOrder` / `TicketFactory` tests that count tickets; bill DTO snapshot tests (`PaymentDto.ReceiptPrintStatus`). Client bUnit: none expected.
+
+**Phase 10**
+- Any test that takes a UPI/card/wallet payment or a refund without first opening a shift now gets `SHIFT_REQUIRED` (Application `BillingTests`, `Cash/*`, `Gst/*`, `Reports/*` helpers; Api `PrePaymentBillingAndIdempotencyApiTests`, `ReconciliationApiTests`, `ShiftReconciliationApiTests`, `CashApiTests`). Cash tests with another cashier's shift open on the same device now get `SHIFT_BELONGS_TO_OTHER_CASHIER`.
+- `ReportTests.DailySales_SplitsBillsByBusinessDay_AndNetsRefunds` (refunds on the refund day); `DayEndTests` expecting `DAY_CLOSED` for a refund after day-end.
+- Tests applying a predefined discount above the cashier cap without approval; `ReopenBill` of a Finalized bill without a reason (`BillingTests` near line 339).
+- `ShiftTests` reading a closed shift's figures after later refunds (now frozen) or reconciling UPI/card only through the two old fields (extra rows appear).
+- `PaymentMethodTests` / API tests asserting the exact `PaymentMethodDto` JSON (gains `verification`). `BillTests` period-key test still passes (new parameter optional). No test double of `IAppDbContext` / `IShiftLocks` found.
+- Tests that apply migrations and run the model through EF failed before the migration existed; `Phase43_Phases7to11` now exists but is unrun.
+
+**Phase 11**
+- Application Import tests: NEW dishes with blank Tax and no default tax (now refused); undo tests expecting ledger rows deleted / count restored to the pre-import snapshot; re-import tests expecting stock columns to overwrite live counts; tests calling `ImportExecutor.ApplyMenuAsync(batch, rows, ct)` or building `ImportPlan<T>` / `ImportFileRequest` positionally (trailing optional members, only reflection-style use breaks); a test comparing template headers to the old literal list.
+- Application `StockRulesTests`: cancel of a Preparing line asserting a restock (STK-002 now writes off), cancel of a Ready order restocking, tests relying on `IsAvailable` being rewritten from the count on waste/correction (STK-004).
+- Api `StockRaceApiTests` / `StockAcceptanceApiTests`: error text and `Data` of a refused send (all shortages listed, "has just run out"); the first-shortage-only message test. Api authorization matrix (line for `api/import/menu-export`); any test asserting the full `HubEvents` list.
+- Desktop: `KitchenStockViewModel` movement-filter count (one more kind); `ScreenRenderingTests` import wizard snapshot (new buttons/checkbox). Client: Stock page markup tests (new `stock-switch` button).

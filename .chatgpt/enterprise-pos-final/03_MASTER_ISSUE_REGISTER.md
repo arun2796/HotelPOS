@@ -28,7 +28,7 @@ collapse to 6 distinct defects. Phase column = plan in 30.
 | STK-003 | P1 | Merge into held draft then submit deducts twice → ORD-004 | 2B | Fixed (2B-T4) |
 | KIT-002 | P1 | → BIL-001 | 2B | Fixed (2B-T2) |
 | FLR-007 | P1 | MergeOrders destroys kitchen state, no preview (preview part → Phase 5) | 2B/5 | Fixed (2B-T4 kept tickets; 5-T5 preview, reason, versions, OrderConsolidations) |
-| KIT-004 | P1 | No real Picked/handover model; Completed conflates pickup, bulk serve, settle | 3 | Part-fixed (Phase 3 T3: PickupKind recorded + exposed; HandoverCommand and takeaway flow are Phase 8) |
+| KIT-004 | P1 | No real Picked/handover model; Completed conflates pickup, bulk serve, settle | 3 | Part-fixed (Phase 3 T3: PickupKind recorded + exposed); Coded (untested, P8): HandoverCommand `POST api/kitchen/orders/{id}/handover`; cashier consumer coded in P9 |
 | KIT-009 | P3 | Legacy intermediate state/buttons; pickup button shown to rejected roles | 3 | Fixed (Phase 3 T2 server + T5 clients) |
 | FLR-013 | P2 | Table status + guest count driven by one pointer order | 3 | Fixed (Phase 3 T4) |
 | FLR-002 | P1 | Occupancy without chair allocation (desktop, Occupy, reservation seat) | 4 | Part-fixed (Phase 4 T4: chairless orders, reservation and waitlist seating allocate chairs). REMAINDER, not in any Phase 4 task: the desktop keypad "Occupy" (POST api/tables/{id}/occupy) still seats a party with no chairs on a table that has chairs, so a later chair lock on that table can double-seat. The Android Occupy button is only shown for tables without chairs. Fix = point the desktop keypad at POST api/tables/{id}/seat (Phase 7/14 screens) and drop table-level Occupy for chaired tables |
@@ -60,60 +60,60 @@ collapse to 6 distinct defects. Phase column = plan in 30.
 | DRF-005 | P2 | Stale draft restored for the next party at the same table | 6 | Fixed (6-T2) |
 | DRF-006 | P2 | Pending-uncertain sends shown as "unsent" | 6 | Fixed (6-T3) |
 | DRF-007 | P3 | Table route saves draft under one id, loads under another | 6 | Fixed (6-T1) |
-| ORD-007 | P2 | No qty reduction / modifier / note correction after submit (AmendOrderItemCommand) | 8 | Open |
+| ORD-007 | P2 | No qty reduction / modifier / note correction after submit (AmendOrderItemCommand) | 8 | Coded (untested, P8) |
 | ORD-008 | P2 | No supplemental bill / withdraw path for append after bill request or payment | 6 | Fixed (6-T4 server, 6-merge clients) |
 | ORD-009 | P3 | `/orders/{id}/submit` not [Idempotent] | 6 | Fixed (6-T3 server, key optional; 6-merge clients send it) |
 | ORD-010 | P3 | Append loser gets generic conflict; cart must be resent by hand | 6 | Fixed (6-T3 server, 6-merge Review & resend) |
 | RT-002 | P2 | Android hold and send share one pending key | 6 | Fixed (6-T3) |
 | RT-010 | P3 | Android drafts lose order type/delivery details (→ DRF-001) | 6 | Fixed (6-T1) |
 | SEC-004 | P2 | Order edit lock enforced only on append | 6 | Fixed (6-T4) |
-| KIT-003 | P1 | `/orders/{id}/serve` bypasses pickup authz (Admin/Cashier, all tickets) | 8 | Open |
-| SEC-005 | P2 | Any waiter can pick up any waiter's ticket | 8 | Open |
-| KIT-005 | P2 | Recall: single tap, no reason/authz, waiter not told | 8 | Open |
-| KIT-006 | P2 | Amendments = whole-line cancel only; prepared/wasted not modelled | 8 | Open |
-| KIT-007 | P2 | Monitoring boards not live for Manager/Admin; Android no poll (= RT-005) | 8 | Open |
-| RT-005 | P2 | Android kitchen board has no safety-net reload → KIT-007 | 8 | Open |
-| KIT-008 | P2 | KDS card missing required fields; uncollected ready food never escalated | 8 | Open |
-| KIT-010 | P3 | KOT header rebuilt from live data (not immutable) | 8 | Open |
-| ORD-006 | P1 | Cancellation never prints a cancellation slip; original ticket mutated (= PRN-005) | 8 | Open |
-| PRN-005 | P2 | Cancellations/amendments never print at station → ORD-006 | 8 | Open |
-| PRN-001 | P1 | KOT auto-print depends on live SignalR; offline kitchen never prints; double print | 8 | Open |
-| PRN-002 | P1 | Failed first print consumes copy 1 → real first copy says DUPLICATE | 8 | Open |
+| KIT-003 | P1 | `/orders/{id}/serve` bypasses pickup authz (Admin/Cashier, all tickets) | 8 | Coded (untested, P8) |
+| SEC-005 | P2 | Any waiter can pick up any waiter's ticket | 8 | Coded (untested, P8) |
+| KIT-005 | P2 | Recall: single tap, no reason/authz, waiter not told | 8 | Coded (untested, P8) |
+| KIT-006 | P2 | Amendments = whole-line cancel only; prepared/wasted not modelled | 8 | Coded (untested, P8) |
+| KIT-007 | P2 | Monitoring boards not live for Manager/Admin; Android no poll (= RT-005) | 8 | Coded (untested, P8) |
+| RT-005 | P2 | Android kitchen board has no safety-net reload → KIT-007 | 8 | Coded (untested, P8) |
+| KIT-008 | P2 | KDS card missing required fields; uncollected ready food never escalated | 8 | Coded (untested, P8) |
+| KIT-010 | P3 | KOT header rebuilt from live data (not immutable) | 8 | Coded (untested, P8) |
+| ORD-006 | P1 | Cancellation never prints a cancellation slip; original ticket mutated (= PRN-005) | 8 | Coded (untested, P8) |
+| PRN-005 | P2 | Cancellations/amendments never print at station → ORD-006 | 8 | Coded (untested, P8) |
+| PRN-001 | P1 | KOT auto-print depends on live SignalR; offline kitchen never prints; double print | 8 | Coded (untested, P8) |
+| PRN-002 | P1 | Failed first print consumes copy 1 → real first copy says DUPLICATE | 8 | Coded (untested, P8) |
 | RT-008 | P3 | Station-bound kitchen screens get all stations after reconnect | 8 | Open |
-| BIL-009 | P2 | No "no-kitchen" items | 9 | Open |
-| BIL-010 | P1 | Android has no cashier workspace (scope per BD-17) | 9 | Open |
-| BIL-011 | P2 | Cashier workspace missing destinations; overlapping nav | 9 | Open |
-| BIL-012 | P2 | Combined billing impossible once any bill is requested | 9 | Open |
-| PAY-004 | P2 | "Payment successful — receipt not printed" not first-class | 9 | Open |
-| BIL-002 | P1 | Partly paid bill cannot be corrected/voided/refunded | 10 | Open |
-| BIL-003 | P2 | Reopening an invoiced bill needs no reason | 10 | Open |
-| BIL-004 | P1 | Split moves whole lines only; parts can drift from payable | 10 | Open |
-| BIL-005 | P2 | One bill discount; predefined discounts bypass cashier cap | 10 | Open |
-| BIL-006 | P2 | Invoice never shows IGST; GSTR-1 does | 10 | Open |
-| BIL-007 | P2 | Seller identity + HSN read live, not snapshotted (= RPT-006) | 10 | Open |
-| BIL-008 | P3 | Invoice period uses server local time + calendar year | 10 | Open |
-| PAY-001 | P1 | Non-cash payments need no shift, carry no shift id (= SHF-003) | 10 | Open |
-| PAY-002 | P1 | Cash goes to device's shift whoever is signed in (= SHF-002) | 10 | Open |
-| PAY-003 | P2 | Manual UPI/card indistinguishable from verified gateway | 10 | Open |
-| PAY-005 | P3 | Non-cash reconciliation hard-codes UPI and CARD | 10 | Open |
-| SHF-002 | P1 | → PAY-002 | 10 | Open |
-| SHF-003 | P1 | → PAY-001 | 10 | Open |
-| SHF-004 | P1 | Closed (Z) shift reports recomputed live | 10 | Open |
-| SHF-005 | P1 | Refund after day-end needs day reopen; refunds rewrite sale day | 10 | Open |
-| SHF-006 | P2 | Cash movements / non-till collections not idempotent | 10 | Open |
-| SHF-007 | P2 | Variance and reopen leave no adjustment record | 10 | Open |
-| SHF-008 | P3 | Close/handover ignore bills the cashier still handles | 10 | Open |
-| STK-001 | P1 | Cancelling an order restocks cooked/served food | 11 | Open |
-| STK-002 | P1 | Cancelling an item restocks while ticket Preparing | 11 | Open |
-| STK-006 | P1 | Import "blank tax uses default" — no default → 0% GST | 11 | Open |
-| STK-004 | P2 | Sold-out switch and stock count share one flag | 11 | Open |
-| STK-005 | P2 | Import undo deletes ledger rows, overwrites live count | 11 | Open |
-| STK-007 | P2 | Re-import with stock columns resets live counts mid-service | 11 | Open |
-| STK-008 | P3 | Tracking-off writes no ledger row | 11 | Open |
-| STK-009 | P3 | Non-deterministic reservation order (deadlock), stale approx ledger, first shortage only | 11 | Open |
-| STK-010 | P3 | Docs contradict code/template | 11 | Open |
+| BIL-009 | P2 | No "no-kitchen" items | 9 | Coded (untested, P9) |
+| BIL-010 | P1 | Android has no cashier workspace (scope per BD-17) | 9 | Open - by decision BD-17 (no Android cashier surface; P9 coded nothing; owner to confirm closure) |
+| BIL-011 | P2 | Cashier workspace missing destinations; overlapping nav | 9 | Coded (untested, P9) |
+| BIL-012 | P2 | Combined billing impossible once any bill is requested | 9 | Coded (untested, P9) |
+| PAY-004 | P2 | "Payment successful — receipt not printed" not first-class | 9 | Coded (untested, P9) |
+| BIL-002 | P1 | Partly paid bill cannot be corrected/voided/refunded | 10 | Coded (untested, P10) |
+| BIL-003 | P2 | Reopening an invoiced bill needs no reason | 10 | Coded (untested, P10) |
+| BIL-004 | P1 | Split moves whole lines only; parts can drift from payable | 10 | Coded (untested, P10) |
+| BIL-005 | P2 | One bill discount; predefined discounts bypass cashier cap | 10 | Coded (untested, P10) |
+| BIL-006 | P2 | Invoice never shows IGST; GSTR-1 does | 10 | Coded (untested, P10) |
+| BIL-007 | P2 | Seller identity + HSN read live, not snapshotted (= RPT-006) | 10 | Coded (untested, P10) |
+| BIL-008 | P3 | Invoice period uses server local time + calendar year | 10 | Coded (untested, P10) |
+| PAY-001 | P1 | Non-cash payments need no shift, carry no shift id (= SHF-003) | 10 | Coded (untested, P10) |
+| PAY-002 | P1 | Cash goes to device's shift whoever is signed in (= SHF-002) | 10 | Coded (untested, P10) |
+| PAY-003 | P2 | Manual UPI/card indistinguishable from verified gateway | 10 | Coded (untested, P10) - flag only: `PaymentMethod.Verification`; no gateway, no verified-only rule |
+| PAY-005 | P3 | Non-cash reconciliation hard-codes UPI and CARD | 10 | Coded (untested, P10) |
+| SHF-002 | P1 | → PAY-002 | 10 | Coded (untested, P10) |
+| SHF-003 | P1 | → PAY-001 | 10 | Coded (untested, P10) |
+| SHF-004 | P1 | Closed (Z) shift reports recomputed live | 10 | Coded (untested, P10) |
+| SHF-005 | P1 | Refund after day-end needs day reopen; refunds rewrite sale day | 10 | Coded (untested, P10) |
+| SHF-006 | P2 | Cash movements / non-till collections not idempotent | 10 | Coded (untested, P10) |
+| SHF-007 | P2 | Variance and reopen leave no adjustment record | 10 | Coded (untested, P10) |
+| SHF-008 | P3 | Close/handover ignore bills the cashier still handles | 10 | Coded (untested, P10) |
+| STK-001 | P1 | Cancelling an order restocks cooked/served food | 11 | Coded (untested, P11) |
+| STK-002 | P1 | Cancelling an item restocks while ticket Preparing | 11 | Coded (untested, P11) |
+| STK-006 | P1 | Import "blank tax uses default" — no default → 0% GST | 11 | Coded (untested, P11) |
+| STK-004 | P2 | Sold-out switch and stock count share one flag | 11 | Coded (untested, P11) |
+| STK-005 | P2 | Import undo deletes ledger rows, overwrites live count | 11 | Coded (untested, P11) |
+| STK-007 | P2 | Re-import with stock columns resets live counts mid-service | 11 | Coded (untested, P11) |
+| STK-008 | P3 | Tracking-off writes no ledger row | 11 | Coded (untested, P11) |
+| STK-009 | P3 | Non-deterministic reservation order (deadlock), stale approx ledger, first shortage only | 11 | Coded (untested, P11) |
+| STK-010 | P3 | Docs contradict code/template | 11 | Coded (untested, P11) |
 | STK-011 | P3 | Equal-split share lines carry real MenuItemId → phantom restock (→ FLR-009) | 5 | Fixed (5-T7) |
-| STK-012 | P3 | Menu export / template round-trip missing; no image/subcategory columns | 11 | Open |
+| STK-012 | P3 | Menu export / template round-trip missing; no image/subcategory columns | 11 | Coded (untested, P11) |
 | SEC-001 | P1 | Device identity client-asserted + optional → revocation/licence bypass | 12 | Open |
 | SEC-002 | P2 | Permission revocation takes ≤60 min; hub groups never re-evaluated | 12 | Open |
 | SEC-003 | P2 | ~30 endpoints + all realtime audiences use role names | 12 | Open |
@@ -171,3 +171,10 @@ drafts); MT3 joined-table floor visuals; MT5 per-item serving location (done Pha
 panel; CA1/CA3 cashier destinations + three-panel layout; KT2 KDS fields; PS2 till vouchers/handover UI; RP1 chair
 occupancy, table turnover, wastage, outstanding reports; PF1 performance baseline harness; SC1 scenario matrix +
 full-day simulation; UX9 semantic states Cleaning / Partially paid / Out of service.
+
+## Phase 7-11 status note (2026-12-03, code-only integration)
+Rows marked **Coded (untested, Pn)** were implemented in Phases 7-11 on `feature/enterprise-restaurant-pos-final` (head 870d982 plus the integration commits)
+with **no tests written or run** and no device/screenshot check. They are NOT Fixed and NOT Verified; they become Fixed only after the Phase 19-20 test
+phases. Still Open from those phases: RT-008, PRN-003, PRN-004, PRN-006, BIL-010 (closed only by owner decision BD-17).
+Requirement gaps coded untested: WT1-WT5 (waiter home, continue order, short-code search, per-ticket pickup; P7), CA1-CA4 and KT2 fields (P8/P9, see rulings in 32).
+Evidence: `evidence/p7-notes.md`, `p8-notes.md`, `p9-notes.md`, `p10-notes.md`, `p9-10-merge-notes.md`, `p11-notes.md`.
