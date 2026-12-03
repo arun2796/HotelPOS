@@ -168,7 +168,7 @@ internal sealed class GstDataLoader
                join bi in _db.BillItems.AsNoTracking() on b.Id equals bi.BillId
                join oi in _db.OrderItems.AsNoTracking() on bi.OrderItemId equals oi.Id
                join mi in _db.MenuItems.AsNoTracking() on oi.MenuItemId equals mi.Id
-               select new ItemRow(b.Id, bi.TaxRatePercent, bi.LineSubtotal, bi.DiscountShare, bi.TaxAmount, bi.Quantity, mi.HsnSac))
+               select new ItemRow(b.Id, bi.TaxRatePercent, bi.LineSubtotal, bi.DiscountShare, bi.TaxAmount, bi.Quantity, bi.HsnSac ?? mi.HsnSac))
             .ToListAsync(cancellationToken);
 
     private static GstInvoice Build(BillRow bill, List<ItemRow> items, GstSettings settings, BusinessDayCalculator calendar, List<GstValidationRowDto> issues)

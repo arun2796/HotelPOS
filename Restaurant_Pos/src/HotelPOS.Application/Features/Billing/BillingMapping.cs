@@ -24,5 +24,6 @@ internal static class BillingMapping
         IsCash = m.IsCash,
         SortOrder = m.SortOrder,
         IsActive = m.IsActive,
+        Verification = m.Verification,
     };
 }

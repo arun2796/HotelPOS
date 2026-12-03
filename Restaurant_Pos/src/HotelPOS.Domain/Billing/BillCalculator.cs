@@ -16,7 +16,10 @@ public sealed record BillLineInput(
     string? PortionUnit = null,
     bool IsParcel = false,
     decimal PackagingCharge = 0m,
-    string? ModifiersSummary = null);
+    string? ModifiersSummary = null,
+    string? HsnSac = null,
+    decimal ItemDiscountAmount = 0m,
+    string? ItemDiscountReason = null);
 
 public sealed record BillDiscountInput(DiscountType Type, decimal Value);
 
@@ -55,19 +58,29 @@ public static class BillCalculator
         var active = lines.Where(l => !l.IsCancelled).ToList();
         var subtotals = active.Select(l => Money((l.UnitPrice + l.ModifiersAmount) * l.Quantity)).ToList();
         var subtotal = subtotals.Sum();
-        var discountAmount = DiscountAmount(discount, subtotal);
+
+        // A line discount (BD-13) comes off the line first; the bill discount then works on what is left.
+        var lineDiscounts = active.Select((l, i) => Math.Min(Money(Math.Max(0m, l.ItemDiscountAmount)), subtotals[i])).ToList();
+        var nets = subtotals.Select((s, i) => s - lineDiscounts[i]).ToList();
+        var discountAmount = DiscountAmount(discount, nets.Sum());
 
         var shares = new decimal[active.Count];
         if (discountAmount > 0)
         {
+            var netTotal = nets.Sum();
             for (var i = 0; i < active.Count; i++)
             {
-                shares[i] = Money(discountAmount * subtotals[i] / subtotal);
+                shares[i] = Money(discountAmount * nets[i] / netTotal);
             }
 
             // The rounding remainder goes to the last line that has a value, so no line is discounted below zero.
-            var last = subtotals.FindLastIndex(s => s > 0);
+            var last = nets.FindLastIndex(s => s > 0);
             shares[last] += discountAmount - shares.Sum();
+        }
+
+        for (var i = 0; i < shares.Length; i++)
+        {
+            shares[i] += lineDiscounts[i];
         }
 
         var results = new List<BillLineResult>(active.Count);
