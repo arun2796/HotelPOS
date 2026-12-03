@@ -75,7 +75,7 @@ html, body { touch-action: manipulation; } /* pinch zoom stays on; double-tap zo
 .builder-cart-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
 .builder-cart-head h2 { margin: 0; font-size: var(--fs-section); }
 .builder-cart .review-foot { position: sticky; bottom: -12px; padding-bottom: 12px; background: var(--surface); }
-@media (min-width: 1024px) { .items { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); } }
+@media (min-width: 1024px) { .items { --menu-card-min: 168px; } }
 
 /* ---- Kitchen board columns by width: one stacked column on a phone, New | Preparing with Ready full width underneath on
    a portrait tablet, three columns from 900 px. ---- */

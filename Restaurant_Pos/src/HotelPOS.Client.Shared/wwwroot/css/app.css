@@ -182,7 +182,7 @@ label.toggle { min-height: var(--touch); cursor: pointer; }
 .cancelled { text-decoration: line-through; opacity: 0.6; }
 
 /* Order builder: food-image cards (same card as the desktop Phase 17 tiles) and a cart pinned under them. */
-.items { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 8px 0 12px; }
+.items { --menu-card-min: 150px; --menu-gap: 10px; display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--menu-card-min), 1fr)); gap: var(--menu-gap); margin: 8px 0 12px; }
 .item-card { display: block; text-align: left; padding: 0; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface);
   color: var(--text); overflow: hidden; cursor: pointer; }
 .item-card:disabled { opacity: 0.55; cursor: not-allowed; }
@@ -213,7 +213,7 @@ label.toggle { min-height: var(--touch); cursor: pointer; }
 .order-card { width: 100%; text-align: left; cursor: pointer; }
 .order-card.ready { border-color: var(--success); background: var(--success-soft); }
 @media (min-width: 900px) {
-  .items { grid-template-columns: repeat(auto-fill, minmax(172px, 1fr)); }
+  .items { --menu-card-min: 172px; }
 }
 
 /* ---- Phase 18.4: kitchen display (tablet landscape first, stacks in portrait) ---- */
