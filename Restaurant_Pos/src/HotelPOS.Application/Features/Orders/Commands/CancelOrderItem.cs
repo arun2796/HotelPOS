@@ -43,6 +43,7 @@ internal sealed class CancelOrderItemHandler : ICommandHandler<CancelOrderItemCo
     private readonly KitchenSync _kitchen;
     private readonly OrderStock _stock;
     private readonly ManagerApprovals _approvals;
+    private readonly KitchenAmendmentSlips _slips;
 
     public CancelOrderItemHandler(
         IAppDbContext db,
@@ -53,8 +54,10 @@ internal sealed class CancelOrderItemHandler : ICommandHandler<CancelOrderItemCo
         OrderEvents events,
         KitchenSync kitchen,
         OrderStock stock,
-        ManagerApprovals approvals)
+        ManagerApprovals approvals,
+        KitchenAmendmentSlips slips)
     {
+        _slips = slips;
         _stock = stock;
         _approvals = approvals;
         _db = db;
@@ -131,6 +134,9 @@ internal sealed class CancelOrderItemHandler : ICommandHandler<CancelOrderItemCo
         await _stock.RestoreAsync(new[] { item }, cancellationToken, order.Id);
         item.CancelSent(_orders.UserId, request.Reason);
         ticket.CancelItem(itemId, now);
+
+        // ORD-006 / PRN-005: the station gets a CANCEL slip; the printed ticket itself is not reprinted.
+        var slip = await _slips.AddAsync(ticket, item, AmendKind.Cancel, item.Quantity, 0, item.Notes, null, request.Reason, false, approverId, _orders.UserId, cancellationToken);
         _db.Entry(order).State = EntityState.Modified;
         var table = order.Table!;
         var change = await _kitchen.RecomputeAsync(order, tickets, table, cancellationToken);
@@ -142,6 +148,7 @@ internal sealed class CancelOrderItemHandler : ICommandHandler<CancelOrderItemCo
         {
             _afterCommit.Enqueue(() => _events.PublishUpdatedAsync(order, OrderChangeTypes.ItemCancelled));
             _afterCommit.Enqueue(() => _kitchen.PublishAsync(order, table, change, Array.Empty<KitchenOrder>(), new[] { ticket }, Array.Empty<string>()));
+            _afterCommit.Enqueue(() => _slips.PublishAsync(slip, ticket, order, AmendKind.Cancel));
         }
 
         return result;

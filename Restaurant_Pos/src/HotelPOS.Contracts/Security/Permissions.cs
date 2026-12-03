@@ -32,6 +32,11 @@ public static class Permissions
     public const string KitchenView = "kitchen.view";
     public const string KitchenOperate = "kitchen.operate";
 
+    // Phase 8: counter handover of takeaway/delivery food (BD-05) and recall of a Ready ticket. Like KitchenOperate they are never
+    // implied for Admin (read-only monitoring), so a role must hold them explicitly.
+    public const string KitchenHandover = "kitchen.handover";
+    public const string KitchenRecall = "kitchen.recall";
+
     public const string BillingOperate = "billing.operate";
     public const string BillingDiscount = "billing.discount";
     public const string BillingVoid = "billing.void";
@@ -52,6 +57,9 @@ public static class Permissions
     public const string LicenseManage = "license.manage";
     public const string ImportRun = "import.run";
 
+    // Permissions Admin never holds implicitly (kitchen workflow mutations); a user needs another role that grants them.
+    public static IReadOnlySet<string> NotForAdmin { get; } = new HashSet<string>(StringComparer.Ordinal) { KitchenOperate, KitchenHandover, KitchenRecall };
+
     public static IReadOnlyList<string> All { get; } = new[]
     {
         UsersManage, RolesManage, SettingsManage, DevicesManage, AuditView, BackupManage, ServerManage,
@@ -59,7 +67,7 @@ public static class Permissions
         ReservationsView, ReservationsManage,
         MenuView, MenuManage, MenuAvailability, StockAdjust,
         OrdersCreate, OrdersEditAny, OrdersCancelAny,
-        KitchenView, KitchenOperate,
+        KitchenView, KitchenOperate, KitchenHandover, KitchenRecall,
         BillingOperate, BillingDiscount, BillingVoid, BillingRefund,
         ReportsView,
         ExpensesView, ExpensesManage,

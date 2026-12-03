@@ -82,6 +82,13 @@ public sealed class NotificationRouter : INotificationRouter
 
         _subscriptions.Add(_realtime.Subscribe<KitchenTicketCreatedEvent>(HubEvents.KitchenTicketCreated,
             e => Publish(Audience() is { } who ? NotificationMapper.TicketCreated(e, who) : null)));
+        // Phase 8: recall (KIT-005), uncollected ready food (KIT-008) and CANCEL / AMEND slips (ORD-006).
+        _subscriptions.Add(_realtime.Subscribe<KitchenTicketRecalledEvent>(HubEvents.KitchenTicketRecalled,
+            e => Publish(Audience() is { } who ? NotificationMapper.TicketRecalled(e, who) : null)));
+        _subscriptions.Add(_realtime.Subscribe<KitchenTicketUncollectedEvent>(HubEvents.KitchenTicketUncollected,
+            e => Publish(Audience() is { } who ? NotificationMapper.TicketUncollected(e, who) : null)));
+        _subscriptions.Add(_realtime.Subscribe<KitchenTicketAmendedEvent>(HubEvents.KitchenTicketAmended,
+            e => Publish(Audience() is { } who ? NotificationMapper.TicketAmended(e, who) : null)));
         _subscriptions.Add(_realtime.Subscribe<BillRequestedEvent>(HubEvents.BillRequested,
             e => Publish(Audience() is { } who ? NotificationMapper.BillRequested(e, who) : null)));
         _subscriptions.Add(_realtime.Subscribe<BillUpdatedEvent>(HubEvents.BillUpdated,

@@ -3,6 +3,7 @@ using HotelPOS.Application.Common;
 using HotelPOS.Application.Common.Cqrs;
 using HotelPOS.Application.Common.Interfaces;
 using HotelPOS.Application.Common.Results;
+using HotelPOS.Contracts.Admin;
 using HotelPOS.Contracts.Enums;
 using HotelPOS.Contracts.Kitchen;
 using HotelPOS.Contracts.Menu;
@@ -63,21 +64,36 @@ internal sealed class KitchenTickets
         var chairLookup = orderChairs
             .GroupBy(x => x.OrderId)
             .ToDictionary(g => g.Key, g => (IReadOnlyList<int>)g.Select(x => x.Number).Distinct().OrderBy(n => n).ToList());
+        var delayMinutes = await _db.IntSettingAsync(SettingKeys.KitchenDelayMinutes, 15, cancellationToken);
+        var ticketIds = tickets.Select(t => t.Id).ToList();
+        var amendmentCounts = await _db.KitchenVoidTickets.AsNoTracking()
+            .Where(v => ticketIds.Contains(v.KitchenOrderId))
+            .GroupBy(v => v.KitchenOrderId)
+            .Select(g => new { g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.Key, x => x.Count, cancellationToken);
+        var now = _clock.UtcNow;
         return tickets.Select(t => ToDto(
             t,
             waiters.GetValueOrDefault(t.Order!.WaiterId, string.Empty),
             stations.GetValueOrDefault(t.PreparationStationId, string.Empty),
             images,
-            chairLookup.GetValueOrDefault(t.OrderId, Array.Empty<int>()))).ToList();
+            chairLookup.GetValueOrDefault(t.OrderId, Array.Empty<int>()),
+            now,
+            delayMinutes,
+            amendmentCounts.GetValueOrDefault(t.Id))).ToList();
     }
 
-    // One step of the ticket state machine; the order and table follow the tickets.
+    // One step of the ticket state machine; the order and table follow the tickets. guard runs first and may refuse (403);
+    // audit adds fields to the audit entry; afterCommit publishes extra events once the change is saved.
     public Task<Result<KitchenTicketDto>> ChangeAsync(
         int id,
         string auditAction,
         Action<KitchenOrder, int, DateTime> change,
-        CancellationToken cancellationToken) =>
-        ChangeCoreAsync(id, auditAction, alreadyAtTarget: null, change, cancellationToken);
+        CancellationToken cancellationToken,
+        Func<KitchenOrder, AppError?>? guard = null,
+        Func<KitchenOrder, object?>? audit = null,
+        Func<KitchenOrder, Task>? afterCommit = null) =>
+        ChangeCoreAsync(id, auditAction, alreadyAtTarget: null, change, cancellationToken, guard, audit, afterCommit);
 
     // Same transition with retry/double-tap idempotency when the ticket is already at its target status.
     public Task<Result<KitchenTicketDto>> ChangeIdempotentAsync(
@@ -85,15 +101,21 @@ internal sealed class KitchenTickets
         string auditAction,
         Func<KitchenOrderStatus, bool> alreadyAtTarget,
         Action<KitchenOrder, int, DateTime> change,
-        CancellationToken cancellationToken) =>
-        ChangeCoreAsync(id, auditAction, alreadyAtTarget, change, cancellationToken);
+        CancellationToken cancellationToken,
+        Func<KitchenOrder, AppError?>? guard = null,
+        Func<KitchenOrder, object?>? audit = null,
+        Func<KitchenOrder, Task>? afterCommit = null) =>
+        ChangeCoreAsync(id, auditAction, alreadyAtTarget, change, cancellationToken, guard, audit, afterCommit);
 
     private async Task<Result<KitchenTicketDto>> ChangeCoreAsync(
         int id,
         string auditAction,
         Func<KitchenOrderStatus, bool>? alreadyAtTarget,
         Action<KitchenOrder, int, DateTime> change,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Func<KitchenOrder, AppError?>? guard,
+        Func<KitchenOrder, object?>? audit,
+        Func<KitchenOrder, Task>? afterCommit)
     {
         var ticket = await _db.KitchenOrders
             .Include(k => k.Order).ThenInclude(o => o!.Table)
@@ -101,6 +123,11 @@ internal sealed class KitchenTickets
         if (ticket is null)
         {
             return AppErrors.NotFound("Ticket", id);
+        }
+
+        if (guard?.Invoke(ticket) is { } refused)
+        {
+            return refused;
         }
 
         if (alreadyAtTarget is not null && alreadyAtTarget(ticket.Status))
@@ -123,7 +150,7 @@ internal sealed class KitchenTickets
         var tickets = await _sync.LoadTicketsAsync(order.Id, cancellationToken);
         var kitchenChange = await _sync.RecomputeAsync(order, tickets, table, cancellationToken, await _sync.AutoCloseEnabledAsync(cancellationToken));
         _audit.Add(auditAction, "KitchenTicket", ticket.Id.ToString(CultureInfo.InvariantCulture),
-            newValues: new { ticket.TicketNumber, ticket.Status, Order = order.OrderNumber });
+            newValues: audit?.Invoke(ticket) ?? new { ticket.TicketNumber, ticket.Status, Order = order.OrderNumber });
 
         try
         {
@@ -136,6 +163,11 @@ internal sealed class KitchenTickets
 
         var newlyReady = !wasReady && ticket.Status == KitchenOrderStatus.Ready ? new[] { ticket.TicketNumber } : Array.Empty<string>();
         _afterCommit.Enqueue(() => _sync.PublishAsync(order, table, kitchenChange, Array.Empty<KitchenOrder>(), new[] { ticket }, newlyReady));
+        if (afterCommit is not null)
+        {
+            _afterCommit.Enqueue(() => afterCommit(ticket));
+        }
+
         return await GetAsync(id, cancellationToken);
     }
 
@@ -150,11 +182,26 @@ internal sealed class KitchenTickets
         return string.IsNullOrWhiteSpace(notes) ? $"Seat {seatCode}" : $"Seat {seatCode} · {notes}";
     }
 
-    private static KitchenTicketDto ToDto(KitchenOrder ticket, string waiterName, string stationCode, IReadOnlyDictionary<int, string> images, IReadOnlyList<int> chairNumbers)
+    private static KitchenTicketDto ToDto(
+        KitchenOrder ticket,
+        string liveWaiterName,
+        string stationCode,
+        IReadOnlyDictionary<int, string> images,
+        IReadOnlyList<int> liveChairNumbers,
+        DateTime nowUtc,
+        int delayMinutes,
+        int amendmentCount)
     {
-        var tableCode = ticket.Order is null
+        var liveTableCode = ticket.Order is null
             ? string.Empty
             : OrderChannels.TableLabel(ticket.Order.OrderType, ticket.Order.OrderNumber, ticket.Order.Table?.Code);
+        // KIT-010: the header the ticket was created with; rows from before Phase 8 use the live values.
+        var tableCode = string.IsNullOrWhiteSpace(ticket.TableLabelAtCreate) ? liveTableCode : ticket.TableLabelAtCreate;
+        var waiterName = string.IsNullOrWhiteSpace(ticket.WaiterNameAtCreate) ? liveWaiterName : ticket.WaiterNameAtCreate;
+        var chairNumbers = ticket.ChairsLabelAtCreate is null
+            ? liveChairNumbers
+            : HotelPOS.Contracts.Floor.SeatingLabel.ParseChairsCsv(ticket.ChairsLabelAtCreate);
+        var isLiveCook = ticket.Status is KitchenOrderStatus.New or KitchenOrderStatus.Accepted or KitchenOrderStatus.Preparing;
         return new()
         {
             Id = ticket.Id,
@@ -173,6 +220,12 @@ internal sealed class KitchenTickets
             SeatCode = ticket.SeatCode,
             ChairNumbers = chairNumbers,
             KotHeader = ticket.Order is null ? null : HotelPOS.Application.Features.Print.PrintDocuments.FormatKotHeader(tableCode, chairNumbers, ticket.Order.OrderNumber, waiterName),
+            NowAtTableCode = string.Equals(tableCode, liveTableCode, StringComparison.OrdinalIgnoreCase) || string.IsNullOrEmpty(liveTableCode) ? null : liveTableCode,
+            BillLetter = ticket.Order?.BillLetter,
+            ChairsLabel = chairNumbers.Count > 0 ? string.Join(",", chairNumbers) : null,
+            PrepSeconds = ticket.StartedAt is { } started && ticket.ReadyAt is { } readyAt ? (int)Math.Max(0, (readyAt - started).TotalSeconds) : null,
+            IsDelayed = delayMinutes > 0 && isLiveCook && (nowUtc - ticket.CreatedAt).TotalMinutes >= delayMinutes,
+            AmendmentCount = amendmentCount,
             Status = ticket.Status,
         CreatedAtUtc = ticket.CreatedAt,
         AcceptedAtUtc = ticket.AcceptedAt,

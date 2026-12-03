@@ -32,6 +32,14 @@ public sealed class KitchenApi
     public Task<ApiResult<KitchenTicketDto>> ActAsync(int ticketId, string action, CancellationToken ct = default) =>
         _api.PostAsync<KitchenTicketDto>($"api/kitchen/orders/{ticketId}/{action}", null, null, ct);
 
+    /// <summary>KIT-005: a Ready ticket goes back to the stove; the reason is required and the waiter is told.</summary>
+    public Task<ApiResult<KitchenTicketDto>> RecallAsync(int ticketId, string reason, CancellationToken ct = default) =>
+        _api.PostAsync<KitchenTicketDto>($"api/kitchen/orders/{ticketId}/recall", new RecallRequest { Reason = reason.Trim() }, null, ct);
+
+    /// <summary>KIT-004 / BD-05: takeaway or delivery food handed over at the counter (permission kitchen.handover).</summary>
+    public Task<ApiResult<KitchenTicketDto>> HandoverAsync(int ticketId, string? collectedBy, CancellationToken ct = default) =>
+        _api.PostAsync<KitchenTicketDto>($"api/kitchen/orders/{ticketId}/handover", new HandoverRequest { CollectedBy = string.IsNullOrWhiteSpace(collectedBy) ? null : collectedBy.Trim() }, null, ct);
+
     public Task<ApiResult<List<StationDto>>> GetStationsAsync(CancellationToken ct = default) =>
         _api.GetAsync<List<StationDto>>("api/stations", ct);
 

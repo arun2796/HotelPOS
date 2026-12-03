@@ -89,7 +89,7 @@ public sealed class KitchenSync
                 TableCode = tableCode,
                 StationId = ticket.PreparationStationId,
                 ItemCount = ticket.Items.Where(i => !i.IsCancelled).Sum(i => i.Quantity),
-            }, new RealtimeAudience { StationIds = new[] { ticket.PreparationStationId }, Roles = new[] { Roles.Kitchen } }, CancellationToken.None);
+            }, KitchenAudiences.Created(ticket.PreparationStationId), CancellationToken.None);
         }
 
         foreach (var ticket in updated)
@@ -105,12 +105,7 @@ public sealed class KitchenSync
                 TableCode = tableCode,
                 StationId = ticket.PreparationStationId,
                 Status = ticket.Status,
-            }, new RealtimeAudience
-            {
-                StationIds = new[] { ticket.PreparationStationId },
-                Roles = new[] { Roles.Kitchen, Roles.Manager },
-                UserIds = new[] { order.WaiterId },
-            }, CancellationToken.None);
+            }, KitchenAudiences.Monitoring(ticket.PreparationStationId, order.WaiterId), CancellationToken.None);
         }
 
         var floorAudience = new RealtimeAudience { Roles = new[] { Roles.Waiter, Roles.Cashier, Roles.Manager }, UserIds = new[] { order.WaiterId } };
@@ -169,6 +164,17 @@ public sealed class KitchenSync
         }, audience, CancellationToken.None);
 }
 
+// KIT-007: who hears about a ticket. The station group (a station-bound screen) and the Kitchen role (an all-stations screen), plus
+// Manager and Admin so the monitoring boards stay live (read-only for Admin; the server still refuses Admin kitchen mutations).
+internal static class KitchenAudiences
+{
+    public static RealtimeAudience Created(int stationId) =>
+        new() { StationIds = new[] { stationId }, Roles = new[] { Roles.Kitchen, Roles.Manager, Roles.Admin } };
+
+    public static RealtimeAudience Monitoring(int stationId, int waiterId) =>
+        new() { StationIds = new[] { stationId }, Roles = new[] { Roles.Kitchen, Roles.Manager, Roles.Admin }, UserIds = new[] { waiterId } };
+}
+
 public sealed class TicketFactory
 {
     private readonly IAppDbContext _db;
@@ -189,6 +195,17 @@ public sealed class TicketFactory
             .Where(s => stationIds.Contains(s.Id))
             .ToDictionaryAsync(s => s.Id, s => s.Code, cancellationToken);
 
+        // KIT-010: freeze the header (table, chairs, waiter) on every ticket of this batch.
+        var tableLabel = OrderChannels.TableLabel(order.OrderType, order.OrderNumber, order.Table?.Code);
+        var chairNumbers = await _db.OrderChairs.AsNoTracking()
+            .Where(oc => oc.OrderId == order.Id && oc.IsActive)
+            .Select(oc => oc.Chair!.Number)
+            .Distinct()
+            .OrderBy(n => n)
+            .ToListAsync(cancellationToken);
+        var chairsLabel = HotelPOS.Contracts.Floor.SeatingLabel.ChairsCsv(chairNumbers);
+        var waiterName = await _db.Users.AsNoTracking().Where(u => u.Id == order.WaiterId).Select(u => u.DisplayName).FirstOrDefaultAsync(cancellationToken) ?? string.Empty;
+
         var baseNumber = $"{order.OrderNumber}-{batchNumber}";
         var stationCount = stationIds.Count;
         return byStation
@@ -207,7 +224,9 @@ public sealed class TicketFactory
                     number += "-" + (g.Key.Seat.Length == 0 ? "T" : string.Concat(SeatSelection.Parse(g.Key.Seat).Select(s => s[^1])));
                 }
 
-                return new KitchenOrder(order, batchNumber, g.Key.Station, number, g, g.Key.Seat.Length == 0 ? null : g.Key.Seat);
+                var ticket = new KitchenOrder(order, batchNumber, g.Key.Station, number, g, g.Key.Seat.Length == 0 ? null : g.Key.Seat);
+                ticket.SnapshotHeader(tableLabel, chairsLabel.Length == 0 ? null : chairsLabel, waiterName);
+                return ticket;
             })
             .ToList();
     }

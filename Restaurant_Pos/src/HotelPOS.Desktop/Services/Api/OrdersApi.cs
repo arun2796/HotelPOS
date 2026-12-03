@@ -34,6 +34,12 @@ public interface IOrdersApi
 
     Task<ApiResult<OrderDetailDto>> ServeAsync(int id, CancellationToken cancellationToken = default);
 
+    // KIT-003: pick up only the listed ready tickets (waiter who owns the order, or Manager).
+    Task<ApiResult<OrderDetailDto>> ServeAsync(int id, IReadOnlyList<int> ticketIds, CancellationToken cancellationToken = default);
+
+    // ORD-006 / ORD-007: cancel, reduce, re-note or drop options on a line already with the kitchen; the station prints a CANCEL / AMEND slip.
+    Task<ApiResult<OrderDetailDto>> AmendItemAsync(int id, int itemId, AmendItemRequest request, CancellationToken cancellationToken = default);
+
     // Phase 4: the group has paid and left (frees only its chairs); one chair of a group is given up (guest left early).
     Task<ApiResult<OrderDetailDto>> MarkDepartedAsync(int id, CancellationToken cancellationToken = default);
 
@@ -98,6 +104,12 @@ public sealed class OrdersApi : IOrdersApi
 
     public Task<ApiResult<OrderDetailDto>> ServeAsync(int id, CancellationToken cancellationToken = default) =>
         _api.PostAsync<OrderDetailDto>($"api/orders/{id}/serve", null, cancellationToken);
+
+    public Task<ApiResult<OrderDetailDto>> ServeAsync(int id, IReadOnlyList<int> ticketIds, CancellationToken cancellationToken = default) =>
+        _api.PostAsync<OrderDetailDto>($"api/orders/{id}/serve", new ServeOrderRequest { TicketIds = ticketIds }, cancellationToken);
+
+    public Task<ApiResult<OrderDetailDto>> AmendItemAsync(int id, int itemId, AmendItemRequest request, CancellationToken cancellationToken = default) =>
+        _api.PostAsync<OrderDetailDto>($"api/orders/{id}/items/{itemId}/amend", request, cancellationToken);
 
     public Task<ApiResult<OrderDetailDto>> MarkDepartedAsync(int id, CancellationToken cancellationToken = default) =>
         _api.PostAsync<OrderDetailDto>($"api/orders/{id}/departed", null, cancellationToken);

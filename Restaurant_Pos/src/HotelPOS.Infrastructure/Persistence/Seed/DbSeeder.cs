@@ -98,6 +98,10 @@ public sealed class DbSeeder
         new Setting(SettingKeys.FloorPaidSeatedReleaseMinutes, "15", SettingDataType.Int, "Minutes after payment when a group still marked as seated is released automatically (Departure mode).", true),
         new Setting(SettingKeys.FloorCleaningRequired, "false", SettingDataType.Bool, "Chairs go to Cleaning after the guests leave and stay blocked until someone marks them clean.", true),
         new Setting(SettingKeys.FloorDraftHoldMinutes, "20", SettingDataType.Int, "Minutes an unsent order may hold its chairs and bill letter before they are released.", true),
+        new Setting(SettingKeys.KitchenDelayMinutes, "15", SettingDataType.Int, "A kitchen ticket still New or Preparing after this many minutes is flagged delayed.", true),
+        new Setting(SettingKeys.KitchenPickupReminderMinutes, "5", SettingDataType.Int, "Ready food nobody has collected after this many minutes re-pings the waiter and the managers (0 = off).", true),
+        new Setting(SettingKeys.KitchenAllowCounterHandover, "true", SettingDataType.Bool, "A cashier or manager may hand over ready takeaway or delivery food at the counter.", true),
+        new Setting(SettingKeys.KitchenRecallNeedsApproval, "false", SettingDataType.Bool, "Recalling a Ready ticket to the stove needs a manager approval (a reason is always required).", true),
     };
 
     // Current Indian notes and coins; an admin can add, relabel or deactivate them in Billing setup.
@@ -177,7 +181,7 @@ public sealed class DbSeeder
         {
             if (role.Name == Roles.Admin)
             {
-                var stale = role.Permissions.Where(p => p.Permission == Permissions.KitchenOperate).ToList();
+                var stale = role.Permissions.Where(p => Permissions.NotForAdmin.Contains(p.Permission)).ToList();
                 if (stale.Count > 0)
                 {
                     _db.RolePermissions.RemoveRange(stale);
@@ -192,11 +196,31 @@ public sealed class DbSeeder
             }
         }
 
+        // Phase 8: kitchen.handover / kitchen.recall are new. A database that has never seen one of them (no role holds it) gets the
+        // defaults once; after that an admin's removals stand (the grant never repeats while any role still holds the permission).
+        foreach (var permission in new[] { Permissions.KitchenHandover, Permissions.KitchenRecall })
+        {
+            if (await _db.RolePermissions.AnyAsync(rp => rp.Permission == permission, cancellationToken))
+            {
+                continue;
+            }
+
+            var holders = RoleNames.Where(r => RolePermissionMap.For(new[] { r }).Contains(permission)).ToList();
+            var targets = await _db.Roles.Where(r => holders.Contains(r.Name)).Select(r => r.Id).ToListAsync(cancellationToken);
+            foreach (var roleId in targets)
+            {
+                _db.RolePermissions.Add(new RolePermission(roleId, permission));
+                updated = true;
+            }
+        }
+
         if (updated)
         {
             await _db.SaveChangesAsync(cancellationToken);
         }
     }
+
+    private static readonly string[] RoleNames = { Roles.Admin, Roles.Manager, Roles.Waiter, Roles.Kitchen, Roles.Cashier };
 
     private async Task SeedAdminAsync(SeedOptions options, CancellationToken cancellationToken)
     {

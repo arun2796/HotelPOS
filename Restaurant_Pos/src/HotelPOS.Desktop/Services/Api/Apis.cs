@@ -4,6 +4,7 @@ using HotelPOS.Contracts.Admin;
 using HotelPOS.Contracts.Auth;
 using HotelPOS.Contracts.Common;
 using HotelPOS.Contracts.Floor;
+using HotelPOS.Contracts.Orders;
 using HotelPOS.Contracts.Security;
 using HotelPOS.Contracts.Users;
 
@@ -188,6 +189,9 @@ public interface IFloorApi
 
     Task<ApiResult<WaiterTablesOverviewDto>> GetMyTablesAsync(CancellationToken cancellationToken = default);
 
+    /// <summary>Phase 7 (WT2): the waiter home (my groups, tickets, bill requests, held orders, free tables) in one call.</summary>
+    Task<ApiResult<WaiterHomeDto>> GetWaiterHomeAsync(CancellationToken cancellationToken = default);
+
     Task<ApiResult<TableOrderOverviewDto>> GetTableOverviewAsync(IReadOnlyCollection<int>? selectedTableIds = null, CancellationToken cancellationToken = default);
 
     Task<ApiResult<TableDetailDto>> GetTableAsync(int id, CancellationToken cancellationToken = default);
@@ -231,6 +235,9 @@ public sealed class FloorApi : IFloorApi
 
     public Task<ApiResult<WaiterTablesOverviewDto>> GetMyTablesAsync(CancellationToken cancellationToken = default) =>
         _api.GetAsync<WaiterTablesOverviewDto>("api/tables/my", cancellationToken);
+
+    public Task<ApiResult<WaiterHomeDto>> GetWaiterHomeAsync(CancellationToken cancellationToken = default) =>
+        _api.GetAsync<WaiterHomeDto>("api/waiter/home", cancellationToken);
 
     public Task<ApiResult<TableOrderOverviewDto>> GetTableOverviewAsync(IReadOnlyCollection<int>? selectedTableIds = null, CancellationToken cancellationToken = default)
     {

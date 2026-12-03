@@ -68,6 +68,22 @@ public sealed class KitchenOrder : BaseEntity, IHasRowVersion
     // How the ticket left the pass; null until it is Completed (and for rows completed before KIT-004 until the backfill ran).
     public PickupKind? PickupKind { get; private set; }
     public DateTime? CancelledAt { get; private set; }
+
+    // KIT-010: the header the ticket was created with. Null on rows created before Phase 8 (readers fall back to live data).
+    public string? TableLabelAtCreate { get; private set; }
+    public string? ChairsLabelAtCreate { get; private set; }
+    public string? WaiterNameAtCreate { get; private set; }
+
+    // KIT-005: how many times the ticket was recalled from Ready, and the last reason.
+    public int RecallCount { get; private set; }
+    public string? LastRecallReason { get; private set; }
+    public DateTime? LastRecalledAt { get; private set; }
+
+    // KIT-008: the last time the waiter and managers were re-pinged about uncollected Ready food (null = never).
+    public DateTime? UncollectedNotifiedAt { get; private set; }
+
+    // Who collected a counter handover (free text: the customer or the delivery rider), BD-05.
+    public string? CollectedBy { get; private set; }
     public uint RowVersion { get; set; }
 
     public IReadOnlyCollection<KitchenOrderItem> Items => _items;
@@ -97,7 +113,7 @@ public sealed class KitchenOrder : BaseEntity, IHasRowVersion
     }
 
     // Only a ticket that was marked Ready can be called back to the stove (a New or Accepted ticket has nothing to recall).
-    public void Recall()
+    public void Recall(string? reason = null, DateTime? nowUtc = null)
     {
         if (Status != KitchenOrderStatus.Ready)
         {
@@ -106,6 +122,10 @@ public sealed class KitchenOrder : BaseEntity, IHasRowVersion
 
         MoveTo(KitchenOrderStatus.Preparing);
         ReadyAt = null;
+        UncollectedNotifiedAt = null;
+        RecallCount++;
+        LastRecallReason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
+        LastRecalledAt = nowUtc;
     }
 
     public void Complete(int userId, DateTime nowUtc, PickupKind kind = Contracts.Enums.PickupKind.WaiterPickup)
@@ -116,9 +136,29 @@ public sealed class KitchenOrder : BaseEntity, IHasRowVersion
         PickupKind = kind;
     }
 
-    // A takeaway or delivery order is handed over at the counter by the cashier or manager, not carried by a waiter (BD-05).
-    // The command that calls this arrives in Phase 8.
-    public void HandOver(int userId, DateTime nowUtc) => Complete(userId, nowUtc, Contracts.Enums.PickupKind.CounterHandover);
+    // A takeaway or delivery order is handed over at the counter by the cashier or manager, not carried by a waiter (BD-05, KIT-004).
+    public void HandOver(int userId, DateTime nowUtc, string? collectedBy = null)
+    {
+        Complete(userId, nowUtc, Contracts.Enums.PickupKind.CounterHandover);
+        CollectedBy = string.IsNullOrWhiteSpace(collectedBy) ? null : collectedBy.Trim();
+    }
+
+    // KIT-010: written once, when the ticket is created.
+    public void SnapshotHeader(string? tableLabel, string? chairsLabel, string? waiterName)
+    {
+        TableLabelAtCreate = tableLabel;
+        ChairsLabelAtCreate = chairsLabel;
+        WaiterNameAtCreate = waiterName;
+    }
+
+    public void MarkUncollectedNotified(DateTime nowUtc) => UncollectedNotifiedAt = nowUtc;
+
+    // ORD-007: the ticket line follows a quantity reduction of its order line.
+    public void ReduceItemQuantity(int orderItemId, int newQuantity)
+    {
+        var item = _items.FirstOrDefault(i => i.OrderItemId == orderItemId) ?? throw new DomainException("The item is not on this ticket.");
+        item.ReduceTo(newQuantity);
+    }
 
     // A merge moves the ticket, still live and with the number it was printed with, to the order that absorbed its
     // order. The batch moves with its items so ticket and items keep agreeing (KIT-001).
@@ -210,6 +250,16 @@ public sealed class KitchenOrderItem
     public bool IsCancelled { get; private set; }
 
     internal void MarkCancelled() => IsCancelled = true;
+
+    internal void ReduceTo(int newQuantity)
+    {
+        if (newQuantity < 1 || newQuantity >= Quantity)
+        {
+            throw new DomainException("The new quantity must be at least 1 and less than the ordered quantity.");
+        }
+
+        Quantity = newQuantity;
+    }
 }
 
 public static class OrderStatusDeriver

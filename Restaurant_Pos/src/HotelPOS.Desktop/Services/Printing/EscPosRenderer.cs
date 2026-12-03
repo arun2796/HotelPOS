@@ -186,7 +186,43 @@ public sealed class EscPosRenderer
 
         public IReadOnlyList<PrintedLine> Kot(KitchenTicketDocument kot)
         {
+            if (kot.SlipKind is { } slipKind)
+            {
+                // PRN-005: a CANCEL / AMEND slip. Big heading, the slip number, then only the changes.
+                Add($"*** {slipKind} ***", LineStyle.Center | LineStyle.Large | LineStyle.Bold, Wide);
+                Add(kot.SlipNumber ?? kot.TicketNumber, LineStyle.Center | LineStyle.Bold);
+                Add($"Ticket {kot.TicketNumber}  {kot.TableCode}".Trim(), LineStyle.Center | LineStyle.Bold);
+                if (!string.IsNullOrWhiteSpace(kot.NowAtTableCode))
+                {
+                    Add($"Now at {kot.NowAtTableCode}", LineStyle.Center);
+                }
+
+                Duplicate(kot.CopyLabel);
+                Pair($"Station {kot.StationCode}", Time(kot.CreatedAtUtc));
+                Rule();
+                foreach (var change in kot.AmendmentLines)
+                {
+                    foreach (var text in Wrap(KotAmendmentText.Describe(change), Wide))
+                    {
+                        Add(text, LineStyle.DoubleHeight | LineStyle.Bold);
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(change.Reason))
+                    {
+                        Add("  Reason: " + change.Reason);
+                    }
+                }
+
+                Rule();
+                return _lines;
+            }
+
             Add("KITCHEN TICKET", LineStyle.Center | LineStyle.Bold);
+            if (!string.IsNullOrWhiteSpace(kot.NowAtTableCode))
+            {
+                Add($"Now at {kot.NowAtTableCode}", LineStyle.Center);
+            }
+
             if (_template.KotStationHeading && !string.IsNullOrWhiteSpace(kot.StationName))
             {
                 Add(kot.StationName, LineStyle.Center | LineStyle.Large, Wide);

@@ -104,4 +104,12 @@ public static class SettingKeys
     public const string FloorPaidSeatedReleaseMinutes = "Floor.PaidSeatedReleaseMinutes";
     public const string FloorCleaningRequired = "Floor.CleaningRequired";
     public const string FloorDraftHoldMinutes = "Floor.DraftHoldMinutes";
+
+    // Phase 8 (KT3, KT4, KIT-005, KIT-008): a New/Preparing ticket older than DelayMinutes is flagged delayed; a Ready ticket nobody
+    // collected for PickupReminderMinutes re-pings the waiter and managers; takeaway/delivery food may be handed over at the counter;
+    // a recall may need a manager.
+    public const string KitchenDelayMinutes = "Kitchen.DelayMinutes";
+    public const string KitchenPickupReminderMinutes = "Kitchen.PickupReminderMinutes";
+    public const string KitchenAllowCounterHandover = "Kitchen.AllowCounterHandover";
+    public const string KitchenRecallNeedsApproval = "Kitchen.RecallNeedsApproval";
 }

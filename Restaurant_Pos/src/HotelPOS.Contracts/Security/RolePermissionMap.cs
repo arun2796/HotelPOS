@@ -5,7 +5,7 @@ public static class RolePermissionMap
 {
     private static readonly IReadOnlyDictionary<string, string[]> Map = new Dictionary<string, string[]>(StringComparer.Ordinal)
     {
-        [Roles.Admin] = Permissions.All.Where(p => p != Permissions.KitchenOperate).ToArray(),
+        [Roles.Admin] = Permissions.All.Where(p => !Permissions.NotForAdmin.Contains(p)).ToArray(),
         [Roles.Manager] = new[]
         {
             Permissions.AuditView,
@@ -13,7 +13,7 @@ public static class RolePermissionMap
             Permissions.ReservationsView, Permissions.ReservationsManage,
             Permissions.MenuView, Permissions.MenuManage, Permissions.MenuAvailability, Permissions.StockAdjust,
             Permissions.OrdersCreate, Permissions.OrdersEditAny, Permissions.OrdersCancelAny,
-            Permissions.KitchenView, Permissions.KitchenOperate,
+            Permissions.KitchenView, Permissions.KitchenOperate, Permissions.KitchenHandover, Permissions.KitchenRecall,
             Permissions.BillingOperate, Permissions.BillingDiscount, Permissions.BillingVoid, Permissions.BillingRefund,
             Permissions.ReportsView,
             Permissions.ExpensesView, Permissions.ExpensesManage,
@@ -28,13 +28,13 @@ public static class RolePermissionMap
         [Roles.Kitchen] = new[]
         {
             // The table map has been readable by every role since Phase 2.
-            Permissions.TablesView, Permissions.MenuView, Permissions.MenuAvailability, Permissions.StockAdjust, Permissions.KitchenView, Permissions.KitchenOperate,
+            Permissions.TablesView, Permissions.MenuView, Permissions.MenuAvailability, Permissions.StockAdjust, Permissions.KitchenView, Permissions.KitchenOperate, Permissions.KitchenRecall,
         },
         [Roles.Cashier] = new[]
         {
             Permissions.TablesView, Permissions.TablesOperate, Permissions.MenuView, Permissions.OrdersCreate,
             Permissions.ReservationsView, Permissions.ReservationsManage,
-            Permissions.BillingOperate, Permissions.BillingDiscount,
+            Permissions.BillingOperate, Permissions.BillingDiscount, Permissions.KitchenHandover,
             Permissions.ShiftOperate,
         },
     };
@@ -43,7 +43,7 @@ public static class RolePermissionMap
     // (the server rejects it, the desktop shows them locked). Always a subset of the default map above.
     private static readonly IReadOnlyDictionary<string, string[]> Core = new Dictionary<string, string[]>(StringComparer.Ordinal)
     {
-        [Roles.Admin] = Permissions.All.Where(p => p != Permissions.KitchenOperate).ToArray(),
+        [Roles.Admin] = Permissions.All.Where(p => !Permissions.NotForAdmin.Contains(p)).ToArray(),
         [Roles.Manager] = new[]
         {
             Permissions.TablesView, Permissions.TablesOperate, Permissions.MenuView,
