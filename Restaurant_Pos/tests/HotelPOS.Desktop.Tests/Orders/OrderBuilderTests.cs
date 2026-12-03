@@ -96,6 +96,8 @@ public sealed partial class OrderBuilderViewModelTests : IDisposable
     public OrderBuilderViewModelTests()
     {
         _drafts = new LocalDraftStore(new AppPaths("test", _root, _root), NullLogger<LocalDraftStore>.Instance);
+        // Phase 17 (RC2): opening a draft with an unconfirmed key asks the server by key; "not found" is the neutral answer (tests that care override it).
+        _orders.GetByKeyAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(ApiResult<OrderDetailDto>.Fail(ErrorCodes.NotFound, "No order"));
     }
 
     public void Dispose()

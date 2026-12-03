@@ -171,6 +171,8 @@ public sealed class TableMapViewModelTests : IDisposable
 
         _realtime.Publish(HubEvents.TableStatusChanged, Occupied(99, "N01", guests: 2, at: MapTime.AddSeconds(5)));
 
+        // Phase 17 (RT-003): the reload goes through the 250 ms coalescing RefreshCoordinator, so it arrives a moment later.
+        await Eventually(() => _api.ReceivedCalls().Count(c => c.GetMethodInfo().Name == nameof(IFloorApi.GetMapAsync)) == 1);
         await _api.Received(1).GetMapAsync(Arg.Any<bool>(), Arg.Any<CancellationToken>());
     }
 

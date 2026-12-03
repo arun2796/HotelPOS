@@ -652,8 +652,10 @@ public sealed partial class DashboardViewModel : ViewModelBase, INavigationAware
         }
 
         var result = await _orders.ConfirmTicketPickupAsync(row.TicketId);
-        ErrorMessage = result.Success ? null : ApiFailures.Describe(result);
+        // The refresh clears ErrorMessage, so a refusal is set after it (it used to vanish before anyone could read it).
+        var failure = result.Success ? null : ApiFailures.Describe(result);
         await RefreshAsync();
+        ErrorMessage = failure;
     }
 
     [RelayCommand]
