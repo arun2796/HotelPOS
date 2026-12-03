@@ -114,36 +114,36 @@ collapse to 6 distinct defects. Phase column = plan in 30.
 | STK-010 | P3 | Docs contradict code/template | 11 | Coded (untested, P11) |
 | STK-011 | P3 | Equal-split share lines carry real MenuItemId → phantom restock (→ FLR-009) | 5 | Fixed (5-T7) |
 | STK-012 | P3 | Menu export / template round-trip missing; no image/subcategory columns | 11 | Coded (untested, P11) |
-| SEC-001 | P1 | Device identity client-asserted + optional → revocation/licence bypass | 12 | Open |
-| SEC-002 | P2 | Permission revocation takes ≤60 min; hub groups never re-evaluated | 12 | Open |
-| SEC-003 | P2 | ~30 endpoints + all realtime audiences use role names | 12 | Open |
-| SEC-006 | P3 | Approval tokens unbound; anonymous approval endpoint → manager lockout | 12 | Open |
-| SEC-007 | P3 | Admin passes every policy by role | 12 | Open |
-| SEC-008 | P3 | No server-provided action capabilities | 12 | Open |
-| SEC-010 | P2 | `.tokcache.json` in history (expired tokens; rotation needs owner OK) | 12 | Open |
-| SEC-011 | P3 | Android cleartext + user CAs trusted (document LAN exception / tighten) | 12 | Open |
-| SEC-012 | P3 | CI dependency scan covers only Api + Client.Shared | 12 | Open |
+| SEC-001 | P1 | Device identity client-asserted + optional → revocation/licence bypass | 12 | Coded (untested, P12; server secret + hash, enrolment, id+secret login, admin reset, Desktop Devices column/Reset; transition mode by default, no mandatory device claim middleware) |
+| SEC-002 | P2 | Permission revocation takes ≤60 min; hub groups never re-evaluated | 12 | Coded (untested, P12; claims replaced per request from a 30 s cache, hub groups re-evaluated) |
+| SEC-003 | P2 | ~30 endpoints + all realtime audiences use role names | 12 | Coded (untested, P12; every [Authorize(Roles)] gone, perm: hub audiences; ~30 handler-internal role checks remain) |
+| SEC-006 | P3 | Approval tokens unbound; anonymous approval endpoint → manager lockout | 12 | Coded (untested, P12; approval endpoint authenticated, token bound to requester + terminal + optional entity) |
+| SEC-007 | P3 | Admin passes every policy by role | 12 | Coded (untested, P12; Admin bypass removed, permissions are seeded rows) |
+| SEC-008 | P3 | No server-provided action capabilities | 12 | Coded (untested, P12; order + bill capabilities endpoints; order buttons on Android and Desktop, bill buttons on Desktop) |
+| SEC-010 | P2 | `.tokcache.json` in history (expired tokens; rotation needs owner OK) | 12 | Part-coded (P12; rotation runbook docs/ops/13 written, NOT executed - history purge and key rotation need owner approval) |
+| SEC-011 | P3 | Android cleartext + user CAs trusted (document LAN exception / tighten) | 12 | Coded (untested, P12; Android release no longer trusts user CAs, LAN cleartext documented) |
+| SEC-012 | P3 | CI dependency scan covers only Api + Client.Shared | 12 | Coded (untested, P12; CI scan covers every project, never run outside CI) |
 | SEC-013 | P3 | Android release keystore password handling | 21 | Open |
-| UIX-012 | P3 | Status tokens incomplete; two pairs indistinguishable | 13 | Open |
-| UIX-006 | P3 | Nav focus state, fill-only active indicator, focus ring overlap | 13 | Open |
-| AND-008 | P3 | Reduced-motion coverage partial | 13 | Open |
-| UIX-001 | P1 | Window minimum 1024×680 exceeds effective screen at 125 %/200 % | 14 | Open |
-| UIX-002 | P2 | Sidebar never collapses; dead collapse code | 14 | Open |
-| UIX-003 | P2 | Connection/terminal/version shown 2–3×; duplicate bells | 14 | Open |
-| UIX-004 | P2 | Top bar lacks breadcrumb, business date, shift, quick actions | 14 | Open |
-| UIX-005 | P3 | Shell overlays not modal to whole window | 14 | Open |
-| UIX-007 | P2 | Admin nav flat 35 items; footer ~200 DIP | 14 | Open |
-| UIX-008 | P2 | Money/time columns left-aligned, sorted as strings | 14 | Open |
-| UIX-009 | P2 | Grids clip columns at 1024 | 14 | Open |
-| UIX-010 | P3 | Inconsistent loading/empty/error states | 14 | Open |
-| UIX-011 | P3 | Page headers hand-rolled on 30/40 pages | 14 | Open |
-| AND-001 | P2 | No nav rail on tablets; bottom bar stretched | 15 | Open |
-| AND-002 | P2 | Order builder single-column on tablets | 15 | Open |
-| AND-003 | P2 | Kitchen/waiter top bar overflow at 320/360 px | 15 | Open |
-| AND-004 | P2 | IME insets ignored under edge-to-edge (UNCONFIRMED) | 15 | Open |
-| AND-005 | P3 | px-only type; pinch zoom disabled (UNCONFIRMED) | 15 | Open |
-| AND-006 | P3 | Role/multi-role coverage of Android shell | 15 | Open |
-| AND-007 | P3 | Hardware Back ignores open sheets | 15 | Open |
+| UIX-012 | P3 | Status tokens incomplete; two pairs indistinguishable | 13 | Coded (untested, P13; 12 state tokens; Available = Ready and Occupied = Ordering still share a hue by ruling, told apart by fill/icon/label) |
+| UIX-006 | P3 | Nav focus state, fill-only active indicator, focus ring overlap | 13 | Coded (untested, P13) |
+| AND-008 | P3 | Reduced-motion coverage partial | 13 | Coded (untested, P13; web CSS + Desktop MotionPolicy; Android WebView setting unverified; progress bar/busy fade keep animating) |
+| UIX-001 | P1 | Window minimum 1024×680 exceeds effective screen at 125 %/200 % | 14 | Coded (untested, P14) |
+| UIX-002 | P2 | Sidebar never collapses; dead collapse code | 14 | Coded (untested, P14) |
+| UIX-003 | P2 | Connection/terminal/version shown 2–3×; duplicate bells | 14 | Coded (untested, P14) |
+| UIX-004 | P2 | Top bar lacks breadcrumb, business date, shift, quick actions | 14 | Coded (untested, P14) |
+| UIX-005 | P3 | Shell overlays not modal to whole window | 14 | Coded (untested, P14) |
+| UIX-007 | P2 | Admin nav flat 35 items; footer ~200 DIP | 14 | Coded (untested, P14) |
+| UIX-008 | P2 | Money/time columns left-aligned, sorted as strings | 14 | Coded (untested, P14) |
+| UIX-009 | P2 | Grids clip columns at 1024 | 14 | Part-coded (P14; horizontal scrollbar Auto on every grid; overlay drawer below 1200 DIP and column MinWidth trims NOT done) |
+| UIX-010 | P3 | Inconsistent loading/empty/error states | 14 | Part-coded (P14; DataPage on 20 of 30 grid views; 8 keep their own handling, others not wrapped; generic empty text) |
+| UIX-011 | P3 | Page headers hand-rolled on 30/40 pages | 14 | Part-coded (P14; PageHeader.ShowTitle on the 7 static-title headers; ~30 hand-rolled headers not converted) |
+| AND-001 | P2 | No nav rail on tablets; bottom bar stretched | 15 | Coded (untested, P15) |
+| AND-002 | P2 | Order builder single-column on tablets | 15 | Coded (untested, P15; master-detail from 720 px, two-pane builder from 1024 px) |
+| AND-003 | P2 | Kitchen/waiter top bar overflow at 320/360 px | 15 | Coded (untested, P15) |
+| AND-004 | P2 | IME insets ignored under edge-to-edge (UNCONFIRMED) | 15 | Coded (untested, P15; assumes edge-to-edge IME insets, UNCONFIRMED on older Android) |
+| AND-005 | P3 | px-only type; pinch zoom disabled (UNCONFIRMED) | 15 | Coded (untested, P15) |
+| AND-006 | P3 | Role/multi-role coverage of Android shell | 15 | Part-coded (P15; More sheet lists all roles; waiter/kitchen mode switch and route guards NOT done) |
+| AND-007 | P3 | Hardware Back ignores open sheets | 15 | Coded (untested, P15; kitchen overflow menu and notification dropdown not on the back stack) |
 | RT-003 | P2 | Desktop table map full reload per event; drop-if-busy without trailing refresh | 17 | Coded (untested, P17) |
 | RT-004 | P2 | Android pages: concurrent reloads, last-response-wins | 17 | Coded (untested, P17) |
 | RT-006 | P2 | No gap detection for dropped events | 17 | Coded (untested, P17) |
@@ -186,3 +186,14 @@ They are NOT Fixed and NOT Verified until Phases 19-20. Details: P16 PERF-001 (l
 P17 RT-003/004/006/007/008/009 + recovery RC1-RC3; P18 RPT-002/003/004/005/007/008/009/010, MT3 (floor group chairs), PRN-002 (KOT reprint reason), PRN-003/004/006/007/008.
 Still Open after these phases: RPT-006 (P10), the Android half of PRN-007 (PDF "Printed"), chair-occupancy report, no Android outstanding report/printer features.
 Evidence: `evidence/p16-notes.md`, `p17-notes.md`, `p18-notes.md`.
+
+## Phase 12/13/14/15 status note (2026-12-03, code-only integration)
+Rows marked **Coded (untested, P12/P13/P14/P15)** were implemented in worktrees `p12` (roles, permissions, security), `p13` (design system), `p14` (Windows shell + screens) and `p15` (Android responsive) and merged into
+`feature/enterprise-restaurant-pos-final` (head 607d745). **No test was written or run, no screenshot, no emulator or device check; migration `Phase48_DeviceSecrets` never applied to a database.** They are NOT Fixed and NOT Verified until Phases 19-20.
+Rows marked **Part-coded** have a stated gap and stay open for that gap: SEC-010 (runbook written, rotation/history purge NOT executed, owner approval needed), UIX-009 (scrollbar variant only; no overlay drawer below 1200 DIP, no MinWidth trims),
+UIX-010 (DataPage on 20 of 30 grid views), UIX-011 (control + `ShowTitle` on 7 headers; ~30 hand-rolled headers), AND-006 (More sheet lists all roles; no mode switch, no route guards).
+Caveats on coded rows: SEC-001 runs in transition mode (`Security.DeviceCredentialsEnforced=false`) and has no mandatory device-claim middleware; SEC-003 leaves ~30 handler-internal `IsInRole` ownership checks; SEC-008 bill capabilities drive Desktop bill buttons only;
+UIX-012 keeps Available = Ready and Occupied = Ordering on one hue (ruling); AND-004 is UNCONFIRMED on older Android; AND-008 does not cover the indeterminate progress bar / busy fade.
+Also coded untested: BD-23 (adaptive 232/68 sidebar, remembered toggle), UX9 (shared tokens + StatusChip on both clients), and the earlier-phase gaps closed in P14/P15: WT2/WT3 (Desktop waiter home held/drafts/free tables, Frequent chip), BIL-002/BIL-005/PAY-005/SHF-008 Desktop UI (reversal rows, line discount, other-method reconciliation, shift warnings),
+BIL-009/BD-18 Quick bill, BIL-011 stacked cashier layout, PRN-008 kitchen printer per station + drawer pin UI, Android manager approval sheet, Restock/Waste choice, seat change "Moved", builder chairs across joined tables, Android menu setup + import (`/menu-admin`).
+Evidence: `evidence/p12-notes.md`, `p13-notes.md`, `p14-notes.md`, `p15-notes.md`.
