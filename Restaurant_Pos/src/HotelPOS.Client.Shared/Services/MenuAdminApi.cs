@@ -29,6 +29,67 @@ public sealed class MenuAdminApi
     public Task<ApiResult<MenuItemDto>> UpdateItemAsync(int id, UpdateMenuItemRequest request, CancellationToken ct = default) =>
         _api.PutAsync<MenuItemDto>($"api/menu-items/{id}", request, null, ct);
 
+    public Task<ApiResult<MenuItemDto>> CreateItemAsync(CreateMenuItemRequest request, CancellationToken ct = default) =>
+        _api.PostAsync<MenuItemDto>("api/menu-items", request, null, ct);
+
+    /// <summary>"Delete" in the app is the server's deactivation: the dish leaves the menu and keeps its sales history (DELETE api/menu-items/{id}).</summary>
+    public Task<ApiResult<MenuItemDto>> DeactivateItemAsync(int id, CancellationToken ct = default) =>
+        _api.DeleteAsync<MenuItemDto>($"api/menu-items/{id}", ct);
+
+    public Task<ApiResult<List<TaxDto>>> GetTaxesAsync(CancellationToken ct = default) =>
+        _api.GetAsync<List<TaxDto>>("api/taxes", ct);
+
+    public Task<ApiResult<List<StationDto>>> GetStationsAsync(CancellationToken ct = default) =>
+        _api.GetAsync<List<StationDto>>("api/stations", ct);
+
+    public Task<ApiResult<List<ModifierGroupDto>>> GetModifierGroupsAsync(CancellationToken ct = default) =>
+        _api.GetAsync<List<ModifierGroupDto>>("api/modifier-groups", ct);
+
+    /// <summary>POST api/menu-items/{id}/image (multipart field "file"; JPEG or PNG, the server checks type and size).</summary>
+    public Task<ApiResult<MenuItemDto>> UploadImageAsync(int id, PickedFile file, CancellationToken ct = default) =>
+        _api.UploadAsync<MenuItemDto>($"api/menu-items/{id}/image", file.Content, file.Name,
+            file.Name.EndsWith(".png", StringComparison.OrdinalIgnoreCase) ? "image/png" : "image/jpeg", new Dictionary<string, string>(), ct);
+
+    public Task<ApiResult<MenuItemDto>> RemoveImageAsync(int id, CancellationToken ct = default) =>
+        _api.DeleteAsync<MenuItemDto>($"api/menu-items/{id}/image", ct);
+
+    /// <summary>Everything the full edit form can change; null portions keep what the server has.</summary>
+    public static UpdateMenuItemRequest ToUpdate(MenuItemDto item, MenuItemForm form) => new()
+    {
+        CategoryId = form.CategoryId,
+        Name = form.Name,
+        Code = string.IsNullOrWhiteSpace(form.Code) ? null : form.Code.Trim(),
+        Description = string.IsNullOrWhiteSpace(form.Description) ? null : form.Description.Trim(),
+        Price = form.Price,
+        TaxId = form.TaxId,
+        PreparationStationId = form.StationId,
+        SortOrder = item.SortOrder,
+        IsAvailable = item.IsAvailable,
+        IsActive = form.IsActive,
+        ModifierGroupIds = form.ModifierGroupIds,
+        HsnSac = item.HsnSac,
+        RequiresPreparation = form.RequiresPreparation,
+        PackagingCharge = form.PackagingCharge,
+        Portions = form.Portions,
+        RowVersion = item.RowVersion,
+    };
+
+    public static CreateMenuItemRequest ToCreate(MenuItemForm form) => new()
+    {
+        CategoryId = form.CategoryId,
+        Name = form.Name,
+        Code = string.IsNullOrWhiteSpace(form.Code) ? null : form.Code.Trim(),
+        Description = string.IsNullOrWhiteSpace(form.Description) ? null : form.Description.Trim(),
+        Price = form.Price,
+        TaxId = form.TaxId,
+        PreparationStationId = form.StationId,
+        IsAvailable = true,
+        ModifierGroupIds = form.ModifierGroupIds,
+        RequiresPreparation = form.RequiresPreparation,
+        PackagingCharge = form.PackagingCharge,
+        Portions = form.Portions,
+    };
+
     /// <summary>The edit form changes name, category, price, active and the sold-out flag; everything else is sent back as the server has it.</summary>
     public static UpdateMenuItemRequest ToUpdate(MenuItemDto item, string name, int categoryId, decimal price, bool isActive, bool isAvailable) => new()
     {
@@ -94,6 +155,9 @@ public interface IFileHost
     /// <summary>Opens the system file picker for .xlsx / .csv; null when the user cancelled.</summary>
     Task<PickedFile?> PickImportFileAsync(CancellationToken ct = default);
 
+    /// <summary>Opens the system picker for a JPEG / PNG dish picture; null when cancelled or when the host cannot.</summary>
+    Task<PickedFile?> PickImageAsync(CancellationToken ct = default) => Task.FromResult<PickedFile?>(null);
+
     /// <summary>Gives <paramref name="content"/> to the user; returns null when handed over, otherwise the message for the toast.</summary>
     Task<string?> ShareFileAsync(byte[] content, string fileName, string contentType, CancellationToken ct = default);
 }
@@ -105,4 +169,23 @@ public sealed class NoFileHost : IFileHost
 
     public Task<string?> ShareFileAsync(byte[] content, string fileName, string contentType, CancellationToken ct = default) =>
         Task.FromResult<string?>("This device cannot save files from the app.");
+}
+
+/// <summary>The values of the dish form (create and edit); built by the page, turned into a request by <see cref="MenuAdminApi"/>.</summary>
+public sealed record MenuItemForm
+{
+    public string Name { get; init; } = string.Empty;
+    public int CategoryId { get; init; }
+    public string? Code { get; init; }
+    public string? Description { get; init; }
+    public decimal Price { get; init; }
+    public int? TaxId { get; init; }
+    public int StationId { get; init; }
+    public bool IsActive { get; init; } = true;
+    public bool RequiresPreparation { get; init; } = true;
+    public decimal PackagingCharge { get; init; }
+    public IReadOnlyList<int> ModifierGroupIds { get; init; } = Array.Empty<int>();
+
+    /// <summary>Null keeps the stored portions (edit) or makes one "Regular" portion at <see cref="Price"/> (create).</summary>
+    public IReadOnlyList<SaveMenuItemPortionRequest>? Portions { get; init; }
 }

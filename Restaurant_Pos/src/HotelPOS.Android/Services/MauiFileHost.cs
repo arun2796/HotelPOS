@@ -46,6 +46,21 @@ public sealed class MauiFileHost : IFileHost
         return buffer.Length > MaxBytes ? null : new PickedFile(picked.FileName, buffer.ToArray());
     }
 
+    public async Task<PickedFile?> PickImageAsync(CancellationToken ct = default)
+    {
+        // The system document picker needs no storage permission; the server accepts JPEG or PNG only and says so itself.
+        var picked = await MainThread.InvokeOnMainThreadAsync(() => FilePicker.Default.PickAsync(new PickOptions { PickerTitle = "Choose the dish picture", FileTypes = FilePickerFileType.Images }));
+        if (picked is null)
+        {
+            return null;
+        }
+
+        await using var stream = await picked.OpenReadAsync();
+        using var buffer = new MemoryStream();
+        await stream.CopyToAsync(buffer, ct);
+        return buffer.Length > MaxBytes ? null : new PickedFile(picked.FileName, buffer.ToArray());
+    }
+
     public async Task<string?> ShareFileAsync(byte[] content, string fileName, string contentType, CancellationToken ct = default)
     {
         try
