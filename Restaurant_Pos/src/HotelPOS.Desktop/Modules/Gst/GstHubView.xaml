@@ -61,23 +61,18 @@
 
     <StackPanel Grid.Row="3">
       <Border Style="{StaticResource Banner.Error}" Margin="0,0,0,12"
-              Visibility="{Binding ErrorMessage, Converter={StaticResource StringToVisibility}}">
-        <TextBlock Text="{Binding ErrorMessage}" Style="{StaticResource Text.Error}" />
-      </Border>
-      <Border Style="{StaticResource Banner.Error}" Margin="0,0,0,12"
               Visibility="{Binding ValidationBanner, Converter={StaticResource StringToVisibility}}">
         <TextBlock Text="{Binding ValidationBanner}" Style="{StaticResource Text.Error}" TextWrapping="Wrap" />
       </Border>
     </StackPanel>
 
-    <controls:BusyOverlay Grid.Row="4" IsBusy="{Binding IsBusy}" Message="Preparing the return…">
-      <Grid>
-        <DataGrid ItemsSource="{Binding Table}" AutoGenerateColumns="True" IsReadOnly="True" CanUserAddRows="False"
-                  HorizontalScrollBarVisibility="Auto" AutoGeneratingColumn="OnAutoGeneratingColumn" />
-        <controls:EmptyState Glyph="&#xE9D2;" Title="Nothing to show" Message="This section has no rows for the selected month."
-                             Visibility="{Binding HasNoRows, Converter={StaticResource BoolToVisibility}}" />
-      </Grid>
-    </controls:BusyOverlay>
+    <!-- Phase 14 UIX-010: loading, empty and error come from the one DataPage. -->
+    <controls:DataPage Grid.Row="4" ItemCount="{Binding RowCount}" IsBusy="{Binding IsBusy}" ErrorMessage="{Binding ErrorMessage}"
+                       BusyMessage="Preparing the return…" EmptyIcon="search" EmptyTitle="Nothing to show"
+                       EmptyMessage="This section has no rows for the selected month.">
+      <DataGrid ItemsSource="{Binding Table}" AutoGenerateColumns="True" IsReadOnly="True" CanUserAddRows="False"
+                HorizontalScrollBarVisibility="Auto" AutoGeneratingColumn="OnAutoGeneratingColumn" />
+    </controls:DataPage>
 
     <TextBlock Grid.Row="5" Text="{Binding SummaryText}" Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="0,12,0,0" />
   </Grid>

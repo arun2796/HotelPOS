@@ -50,12 +50,10 @@
       </Button>
     </Grid>
 
-    <Border Grid.Row="1" Style="{StaticResource Banner.Error}" Margin="0,0,0,12"
-            Visibility="{Binding ErrorMessage, Converter={StaticResource StringToVisibility}}">
-      <TextBlock Text="{Binding ErrorMessage}" Style="{StaticResource Text.Error}" />
-    </Border>
-
-    <Grid Grid.Row="2">
+    <!-- Phase 14 UIX-010: loading, empty and error all come from the one DataPage. -->
+    <controls:DataPage Grid.Row="2" ItemCount="{Binding Users.Count}" IsBusy="{Binding IsBusy}" ErrorMessage="{Binding ErrorMessage}"
+                       BusyMessage="Loading users…" EmptyIcon="users" EmptyTitle="No users to show"
+                       EmptyMessage="Change the search or the inactive filter, or add the first staff account with New user.">
       <DataGrid ItemsSource="{Binding Users}" SelectedItem="{Binding SelectedUser}" controls:SelectorBehaviors.ScrollSelectedIntoView="True" HorizontalScrollBarVisibility="Auto">
         <DataGrid.InputBindings>
           <MouseBinding Gesture="LeftDoubleClick" Command="{Binding EditCommand}" />
@@ -102,27 +100,7 @@
           <DataGridTextColumn Header="LAST SIGN-IN" Binding="{Binding LastLoginAtUtc, Converter={StaticResource UtcToLocal}}" Width="1.2*" MinWidth="140" />
         </DataGrid.Columns>
       </DataGrid>
-      <ProgressBar IsIndeterminate="True" Height="3" VerticalAlignment="Top"
-                   Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
-      <!-- An empty grid says why it is empty instead of showing a blank box. -->
-      <controls:EmptyState Icon="users" Title="No users to show" Message="Change the search or the inactive filter, or add the first staff account with New user."
-                           VerticalAlignment="Center" IsHitTestVisible="False">
-        <controls:EmptyState.Style>
-          <Style TargetType="controls:EmptyState" BasedOn="{StaticResource {x:Type controls:EmptyState}}">
-            <Setter Property="Visibility" Value="Collapsed" />
-            <Style.Triggers>
-              <MultiDataTrigger>
-                <MultiDataTrigger.Conditions>
-                  <Condition Binding="{Binding Users.Count}" Value="0" />
-                  <Condition Binding="{Binding IsBusy}" Value="False" />
-                </MultiDataTrigger.Conditions>
-                <Setter Property="Visibility" Value="Visible" />
-              </MultiDataTrigger>
-            </Style.Triggers>
-          </Style>
-        </controls:EmptyState.Style>
-      </controls:EmptyState>
-    </Grid>
+    </controls:DataPage>
 
     <!-- Actions wrap onto a second line when the editor panel narrows the page, instead of being cut off. -->
     <Grid Grid.Row="3" Margin="0,12,0,0">
