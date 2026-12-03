@@ -156,6 +156,14 @@ public sealed class WaiterApi
     public Task<ApiResult<OrderDetailDto>> CreateSupplementalOrderAsync(int orderId, AppendOrderItemsRequest request, Guid key, CancellationToken ct = default) =>
         _api.PostAsync<OrderDetailDto>($"api/orders/{orderId}/supplemental", request, key, ct);
 
+    /// <summary>KIT-003: pick up only the listed ready tickets of the order (waiter who owns it, or Manager).</summary>
+    public Task<ApiResult<OrderDetailDto>> ServeAsync(int orderId, IReadOnlyList<int> ticketIds, CancellationToken ct = default) =>
+        _api.PostAsync<OrderDetailDto>($"api/orders/{orderId}/serve", new ServeOrderRequest { TicketIds = ticketIds }, null, ct);
+
+    /// <summary>ORD-006 / ORD-007: cancel, reduce, re-note or drop options on a line already with the kitchen; the station prints a CANCEL / AMEND slip.</summary>
+    public Task<ApiResult<OrderDetailDto>> AmendItemAsync(int orderId, int itemId, AmendItemRequest request, CancellationToken ct = default) =>
+        _api.PostAsync<OrderDetailDto>($"api/orders/{orderId}/items/{itemId}/amend", request, null, ct);
+
     public Task<ApiResult<OrderDetailDto>> CancelItemAsync(int orderId, int itemId, string? reason, CancellationToken ct = default) =>
         _api.PostAsync<OrderDetailDto>($"api/orders/{orderId}/items/{itemId}/cancel", new CancelOrderItemRequest { Reason = reason }, null, ct);
 

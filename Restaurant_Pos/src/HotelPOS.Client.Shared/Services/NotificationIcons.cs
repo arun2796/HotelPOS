@@ -11,6 +11,7 @@ public static class NotificationIcons
         NotificationKind.OrderAccepted => "check",
         NotificationKind.OrderPreparing => "flame",
         NotificationKind.TicketDelayed => "alert",
+        NotificationKind.TicketRecalled or NotificationKind.TicketUncollected or NotificationKind.TicketAmended => "alert",
         NotificationKind.OrderReady => "utensils",
         NotificationKind.BillRequested or NotificationKind.BillClaimed => "receipt",
         NotificationKind.PaymentCompleted => "check",

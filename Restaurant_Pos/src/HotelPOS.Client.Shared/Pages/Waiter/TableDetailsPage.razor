@@ -313,6 +313,10 @@ else
                                    Price="line.LineTotal" Cancelled="cancelled" ImageUrl="@ItemImage(line)" SeatCode="@line.SeatCode" ChairNumber="@line.ChairNumber" IsParcel="line.IsParcel" ShowChannelBadge="true" />
                         <div class="detail-item-foot">
                             <span class="chip @(line.TicketStatus is { } ticket && !cancelled ? StatusLabels.TicketChip(ticket) : null)">@(line.TicketStatus is { } ts && !cancelled ? StatusLabels.Ticket(ts) : StatusLabels.Line(line.Status))</span>
+                            @if (CanAmendLine(line))
+                            {
+                                <button type="button" class="btn ghost" data-testid="amend-line" aria-label="@($"Change {line.DisplayName}")" @onclick="() => OpenAmend(line)" disabled="@_busy"><Icon Name="edit" Size="18" /> Change</button>
+                            }
                             @if (CanCancelLine(line))
                             {
                                 <button type="button" class="btn ghost danger-text" data-testid="cancel-line" aria-label="@($"Cancel {line.DisplayName}")" @onclick="() => { _cancelLine = line; _cancelLineReason = string.Empty; }" disabled="@_busy"><Icon Name="x" Size="18" /> Cancel line</button>
@@ -469,6 +473,39 @@ else
         <div class="actions">
             <button class="btn" @onclick="() => _cancelOpen = false">Keep order</button>
             <button class="btn danger" data-testid="confirm-cancel" @onclick="CancelOrderAsync" disabled="@_busy">Cancel order</button>
+        </div>
+    </BottomSheet>
+}
+
+@if (_amendLine is { } amendLine)
+{
+    <BottomSheet Open="true" Title="@($"Change {amendLine.DisplayName}")" OnClose="() => _amendLine = null">
+        <p class="muted small">The kitchen station prints a CANCEL / AMEND slip. The original ticket is never edited.</p>
+        <Segmented Items="AmendKinds(amendLine)" Selected="@_amendKind.ToString()" SelectedChanged="v => _amendKind = Enum.Parse<AmendKind>(v)" />
+        @if (_amendKind == AmendKind.QtyReduce)
+        {
+            <Stepper @bind-Value="_amendQuantity" Min="1" Max="Math.Max(1, amendLine.Quantity - 1)" Label="Make only" />
+        }
+        else if (_amendKind == AmendKind.NoteFix)
+        {
+            <label class="field"><span>New note for the kitchen</span>
+                <textarea class="input" data-testid="amend-note" @bind="_amendNote" maxlength="500"></textarea></label>
+        }
+        else if (_amendKind == AmendKind.ModifierFix)
+        {
+            <div class="field"><span>Remove these options</span>
+                @foreach (var mod in amendLine.Modifiers)
+                {
+                    var optionId = mod.ModifierOptionId;
+                    <label class="row" style="gap:8px"><input type="checkbox" checked="@_amendRemove.Contains(optionId)" @onchange="e => ToggleAmendOption(optionId, e.Value is true)" /> @mod.Name</label>
+                }
+            </div>
+        }
+        <label class="field"><span>Reason @(_amendKind == AmendKind.Cancel || _amendKind == AmendKind.QtyReduce ? "(required once the kitchen has started)" : "(optional)")</span>
+            <textarea class="input" data-testid="amend-reason" @bind="_amendReason" maxlength="@OrderLimits.ReasonMaxLength"></textarea></label>
+        <div class="actions">
+            <button class="btn" @onclick="() => _amendLine = null">Keep as is</button>
+            <button class="btn @(_amendKind == AmendKind.Cancel ? "danger" : "primary")" data-testid="confirm-amend" @onclick="AmendLineAsync" disabled="@(_busy || !AmendReady)">Tell the kitchen</button>
         </div>
     </BottomSheet>
 }
@@ -660,7 +697,7 @@ else
     // Only while the party is still here: chairs held (PaidSeated), or its table not free yet; a takeaway/delivery has no table. The server checks the same.
     private bool ShowAddSupplemental => CanTakeOrders && _order is { Status: OrderStatus.Paid or OrderStatus.Completed } o
         && (o.TableId is null || o.Chairs.Any(c => c.IsActive) || _detail is { Table.Status: not TableStatus.Available });
-    private bool ShowServe => CanTakeOrders && _order is { } o && o.Tickets.Any(t => t.Status == KitchenOrderStatus.Ready);
+    private bool ShowServe => CanConfirmPickup && _order is { } o && o.Tickets.Any(t => t.Status == KitchenOrderStatus.Ready);
     private bool ShowRequestBill => _order is { Bill: null, Status: OrderStatus.Served or OrderStatus.Ready };
     // The group has paid and is still sitting (PaidSeated): its own waiter or a manager marks it gone, which frees only its chairs. The server checks the same.
     private bool ShowMarkDeparted => CanTakeOrders && _order is { Status: OrderStatus.Paid or OrderStatus.Completed } o && o.Chairs.Any(c => c.IsActive)
@@ -715,7 +752,7 @@ else
         Shell.Set("Table", null, BackHref);
         await Realtime.StartAsync();
         foreach (var name in new[] { HubEvents.TableStatusChanged, HubEvents.ChairStatusChanged, HubEvents.TableJoined, HubEvents.TableGroupChanged, HubEvents.ReservationChanged,
-                                     HubEvents.OrderUpdated, HubEvents.OrderCancelled, HubEvents.KitchenTicketUpdated,
+                                     HubEvents.OrderUpdated, HubEvents.OrderCancelled, HubEvents.KitchenTicketUpdated, HubEvents.KitchenTicketRecalled, HubEvents.KitchenTicketAmended, HubEvents.KitchenTicketHandedOver,
                                      HubEvents.OrderReady, HubEvents.OrderAccepted, HubEvents.OrderPreparing, HubEvents.OrderServed, HubEvents.BillUpdated, HubEvents.PaymentCompleted })
         {
             _subscriptions.Add(Realtime.Subscribe<System.Text.Json.JsonElement>(name, payload => _ = InvokeAsync(LoadAsync)));
@@ -1052,7 +1089,8 @@ else
     {
         await RunAsync(async () =>
         {
-            var result = await Api.ServeAsync(_order!.Id);
+            var readyIds = _order!.Tickets.Where(t => t.Status == KitchenOrderStatus.Ready).Select(t => t.Id).ToList();
+            var result = readyIds.Count == 0 ? await Api.ServeAsync(_order!.Id) : await Api.ServeAsync(_order!.Id, readyIds);
             return (result.Success, result.Message, result.Success ? "Marked as served." : null, result.IsConflict);
         });
     }
@@ -1143,6 +1181,68 @@ else
         {
             var result = await Api.WithdrawBillAsync(order.Id, new WithdrawBillRequest { Reason = _withdrawReason.Trim(), RowVersion = order.RowVersion });
             return (result.Success, result.Message, result.Success ? $"Bill request for order #{order.OrderNumber} withdrawn. Items can be added again." : null, result.IsConflict);
+        });
+    }
+
+    // ORD-006 / ORD-007: change a line already with the kitchen (slip printed at the station).
+    private OrderItemDto? _amendLine;
+    private AmendKind _amendKind = AmendKind.Cancel;
+    private int _amendQuantity = 1;
+    private string _amendNote = string.Empty;
+    private string _amendReason = string.Empty;
+    private readonly HashSet<int> _amendRemove = new();
+
+    private bool CanAmendLine(OrderItemDto item) => CanTakeOrders && _order is { CanModify: true, Status: OrderStatus.Submitted or OrderStatus.Accepted or OrderStatus.Preparing or OrderStatus.Ready }
+        && item.Status == OrderItemStatus.Sent && item.TicketStatus is KitchenOrderStatus.New or KitchenOrderStatus.Accepted or KitchenOrderStatus.Preparing or KitchenOrderStatus.Ready;
+
+    private IReadOnlyList<TabItem> AmendKinds(OrderItemDto item)
+    {
+        // A Ready dish can only be cancelled or reduced (the kitchen has already cooked it); notes and options need a dish still on the stove.
+        var list = new List<TabItem>();
+        if (item.Quantity > 1) { list.Add(new TabItem(AmendKind.QtyReduce.ToString(), "Fewer")); }
+        if (item.TicketStatus != KitchenOrderStatus.Ready)
+        {
+            list.Add(new TabItem(AmendKind.NoteFix.ToString(), "Note"));
+            if (item.Modifiers.Count > 0) { list.Add(new TabItem(AmendKind.ModifierFix.ToString(), "Options")); }
+        }
+
+        list.Add(new TabItem(AmendKind.Cancel.ToString(), "Cancel"));
+        return list;
+    }
+
+    private void OpenAmend(OrderItemDto line)
+    {
+        _amendLine = line;
+        _amendKind = AmendKind.Cancel;
+        _amendQuantity = Math.Max(1, line.Quantity - 1);
+        _amendNote = line.Notes ?? string.Empty;
+        _amendReason = string.Empty;
+        _amendRemove.Clear();
+    }
+
+    private void ToggleAmendOption(int id, bool on)
+    {
+        if (on) { _amendRemove.Add(id); } else { _amendRemove.Remove(id); }
+    }
+
+    private bool AmendReady => _amendKind != AmendKind.ModifierFix || _amendRemove.Count > 0;
+
+    private async Task AmendLineAsync()
+    {
+        var line = _amendLine!;
+        _amendLine = null;
+        var request = new AmendItemRequest
+        {
+            Kind = _amendKind,
+            NewQuantity = _amendKind == AmendKind.QtyReduce ? _amendQuantity : null,
+            NewNote = _amendKind == AmendKind.NoteFix ? OrderComposer.TrimNotes(_amendNote) : null,
+            RemoveModifierIds = _amendKind == AmendKind.ModifierFix ? _amendRemove.ToList() : null,
+            Reason = OrderComposer.TrimNotes(_amendReason),
+        };
+        await RunAsync(async () =>
+        {
+            var result = await Api.AmendItemAsync(_order!.Id, line.Id, request);
+            return (result.Success, result.Message, result.Success ? $"{line.DisplayName}: the kitchen has been told." : null, result.IsConflict);
         });
     }
 
