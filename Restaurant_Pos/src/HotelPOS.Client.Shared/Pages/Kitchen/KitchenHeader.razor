@@ -15,7 +15,7 @@
                 <FilterChip Label="@station.Name" Selected="StationId == id" OnClick="() => OnStation.InvokeAsync(id)" />
             }
         </div>
-        <div class="kds-search"><SearchBox Value="Search" ValueChanged="SearchChanged" Placeholder="Table or order number" AriaLabel="Search tickets" /></div>
+        <div class="kds-search"><SearchBox Value="@Search" ValueChanged="SearchChanged" Placeholder="Table or order number" AriaLabel="Search tickets" /></div>
         <button type="button" class="btn icon" title="Refresh" aria-label="Refresh" @onclick="OnRefresh"><Icon Name="refresh" /></button>
     }
     else
