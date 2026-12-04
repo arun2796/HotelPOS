@@ -1,0 +1,2485 @@
+Using project 'C:\a-personal\Project\HotelPOS-fpg-migration\Restaurant_Pos\src\HotelPOS.Infrastructure\HotelPOS.Infrastructure.csproj'.
+Using startup project 'C:\a-personal\Project\HotelPOS-fpg-migration\Restaurant_Pos\src\HotelPOS.Api\HotelPOS.Api.csproj'.
+dotnet msbuild /getProperty:ProjectName /getProperty:AssemblyName /getProperty:DesignAssembly /getProperty:Language /getProperty:OutputPath /getProperty:PlatformTarget /getProperty:ProjectAssetsFile /getProperty:ProjectDir /getProperty:RootNamespace /getProperty:RuntimeFrameworkVersion /getProperty:TargetFileName /getProperty:TargetFrameworkMoniker /getProperty:Nullable /getProperty:TargetFramework /getProperty:TargetPlatformIdentifier /getProperty:Platform /t:ResolvePackageAssets /getItem:RuntimeCopyLocalItems C:\a-personal\Project\HotelPOS-fpg-migration\Restaurant_Pos\src\HotelPOS.Infrastructure\HotelPOS.Infrastructure.csproj
+dotnet msbuild /getProperty:ProjectName /getProperty:AssemblyName /getProperty:DesignAssembly /getProperty:Language /getProperty:OutputPath /getProperty:PlatformTarget /getProperty:ProjectAssetsFile /getProperty:ProjectDir /getProperty:RootNamespace /getProperty:RuntimeFrameworkVersion /getProperty:TargetFileName /getProperty:TargetFrameworkMoniker /getProperty:Nullable /getProperty:TargetFramework /getProperty:TargetPlatformIdentifier /getProperty:Platform /t:ResolvePackageAssets /getItem:RuntimeCopyLocalItems C:\a-personal\Project\HotelPOS-fpg-migration\Restaurant_Pos\src\HotelPOS.Api\HotelPOS.Api.csproj
+dotnet exec --depsfile C:\a-personal\Project\HotelPOS-fpg-migration\Restaurant_Pos\src\HotelPOS.Api\bin\Debug\net10.0\HotelPOS.Api.deps.json --additionalprobingpath C:\Users\Arunkumar\.nuget\packages --additionalprobingpath "C:\Program Files (x86)\Microsoft Visual Studio\Shared\NuGetPackages" --runtimeconfig C:\a-personal\Project\HotelPOS-fpg-migration\Restaurant_Pos\src\HotelPOS.Api\bin\Debug\net10.0\HotelPOS.Api.runtimeconfig.json C:\Users\Arunkumar\.nuget\packages\dotnet-ef\10.0.13\tools\net8.0\any\tools\net8.0\any\ef.dll database update --connection Host=localhost;Port=5432;Database=hotelpos_migtrial_20261204160341;Username=postgres;Password=<redacted> --assembly C:\a-personal\Project\HotelPOS-fpg-migration\Restaurant_Pos\src\HotelPOS.Api\bin\Debug\net10.0\HotelPOS.Infrastructure.dll --project C:\a-personal\Project\HotelPOS-fpg-migration\Restaurant_Pos\src\HotelPOS.Infrastructure\HotelPOS.Infrastructure.csproj --startup-assembly C:\a-personal\Project\HotelPOS-fpg-migration\Restaurant_Pos\src\HotelPOS.Api\bin\Debug\net10.0\HotelPOS.Api.dll --startup-project C:\a-personal\Project\HotelPOS-fpg-migration\Restaurant_Pos\src\HotelPOS.Api\HotelPOS.Api.csproj --project-dir C:\a-personal\Project\HotelPOS-fpg-migration\Restaurant_Pos\src\HotelPOS.Infrastructure\ --root-namespace HotelPOS.Infrastructure --language C# --framework net10.0 --design-assembly C:\Users\Arunkumar\.nuget\packages\microsoft.entityframeworkcore.design\10.0.13\lib\net10.0\Microsoft.EntityFrameworkCore.Design.dll --nullable --working-dir C:\a-personal\Project\HotelPOS-fpg-migration\Restaurant_Pos --verbose
+Using assembly 'HotelPOS.Infrastructure'.
+Using startup assembly 'HotelPOS.Api'.
+Using application base 'C:\a-personal\Project\HotelPOS-fpg-migration\Restaurant_Pos\src\HotelPOS.Api\bin\Debug\net10.0'.
+Using working directory 'C:\a-personal\Project\HotelPOS-fpg-migration\Restaurant_Pos\src\HotelPOS.Api'.
+Using root namespace 'HotelPOS.Infrastructure'.
+Using project directory 'C:\a-personal\Project\HotelPOS-fpg-migration\Restaurant_Pos\src\HotelPOS.Infrastructure\'.
+Remaining arguments: .
+Finding DbContext classes...
+Using environment 'Development'.
+Finding IDesignTimeDbContextFactory implementations...
+Finding DbContext classes in the project...
+Found DbContext 'AppDbContext'.
+Using DbContext factory 'DesignTimeDbContextFactory'.
+Using context 'AppDbContext'.
+Finding design-time services referenced by assembly 'HotelPOS.Api'...
+Finding design-time services referenced by assembly 'HotelPOS.Infrastructure'...
+No referenced design-time services were found.
+Finding design-time services for provider 'Npgsql.EntityFrameworkCore.PostgreSQL'...
+Using design-time services from provider 'Npgsql.EntityFrameworkCore.PostgreSQL'.
+Finding IDesignTimeServices implementations in assembly 'HotelPOS.Api'...
+No design-time services were found.
+Creating DbConnection.
+Created DbConnection. (53ms).
+Opening connection to database 'hotelpos_migtrial_20261204160341' on server 'tcp://localhost:5432'.
+Opened connection to database 'hotelpos_migtrial_20261204160341' on server 'tcp://localhost:5432'.
+Creating DbCommand for 'ExecuteReader'.
+Created DbCommand for 'ExecuteReader' (6ms).
+Initialized DbCommand for 'ExecuteReader' (11ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+SELECT "MigrationId", "ProductVersion"
+FROM "__EFMigrationsHistory"
+ORDER BY "MigrationId";
+Executed DbCommand (29ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+SELECT "MigrationId", "ProductVersion"
+FROM "__EFMigrationsHistory"
+ORDER BY "MigrationId";
+Closing data reader to 'hotelpos_migtrial_20261204160341' on server 'tcp://localhost:5432'.
+A data reader for 'hotelpos_migtrial_20261204160341' on server 'tcp://localhost:5432' is being disposed after spending 42ms reading results.
+Closing connection to database 'hotelpos_migtrial_20261204160341' on server 'tcp://localhost:5432'.
+Closed connection to database 'hotelpos_migtrial_20261204160341' on server 'tcp://localhost:5432' (3ms).
+Migrating using database 'hotelpos_migtrial_20261204160341' on server 'tcp://localhost:5432'.
+Opening connection to database 'hotelpos_migtrial_20261204160341' on server 'tcp://localhost:5432'.
+Opened connection to database 'hotelpos_migtrial_20261204160341' on server 'tcp://localhost:5432'.
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+SELECT 1
+Executed DbCommand (5ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+SELECT 1
+Closing connection to database 'hotelpos_migtrial_20261204160341' on server 'tcp://localhost:5432'.
+Closed connection to database 'hotelpos_migtrial_20261204160341' on server 'tcp://localhost:5432' (0ms).
+Opening connection to database 'hotelpos_migtrial_20261204160341' on server 'tcp://localhost:5432'.
+Opened connection to database 'hotelpos_migtrial_20261204160341' on server 'tcp://localhost:5432'.
+Beginning transaction with isolation level 'Unspecified'.
+Began transaction with isolation level 'ReadCommitted'.
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (28ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE TABLE IF NOT EXISTS "__EFMigrationsHistory" (
+    "MigrationId" character varying(150) NOT NULL,
+    "ProductVersion" character varying(32) NOT NULL,
+    CONSTRAINT "PK___EFMigrationsHistory" PRIMARY KEY ("MigrationId")
+);
+Executed DbCommand (22ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE TABLE IF NOT EXISTS "__EFMigrationsHistory" (
+    "MigrationId" character varying(150) NOT NULL,
+    "ProductVersion" character varying(32) NOT NULL,
+    CONSTRAINT "PK___EFMigrationsHistory" PRIMARY KEY ("MigrationId")
+);
+Committing transaction.
+Committed transaction.
+Disposing transaction.
+Beginning transaction with isolation level 'Unspecified'.
+Began transaction with isolation level 'ReadCommitted'.
+Acquiring an exclusive lock for migration application. See https://aka.ms/efcore-docs-migrations-lock for more information if this takes too long.
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+LOCK TABLE "__EFMigrationsHistory" IN ACCESS EXCLUSIVE MODE
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+LOCK TABLE "__EFMigrationsHistory" IN ACCESS EXCLUSIVE MODE
+Creating DbCommand for 'ExecuteReader'.
+Created DbCommand for 'ExecuteReader' (0ms).
+Initialized DbCommand for 'ExecuteReader' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+SELECT "MigrationId", "ProductVersion"
+FROM "__EFMigrationsHistory"
+ORDER BY "MigrationId";
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+SELECT "MigrationId", "ProductVersion"
+FROM "__EFMigrationsHistory"
+ORDER BY "MigrationId";
+Closing data reader to 'hotelpos_migtrial_20261204160341' on server 'tcp://localhost:5432'.
+A data reader for 'hotelpos_migtrial_20261204160341' on server 'tcp://localhost:5432' is being disposed after spending 0ms reading results.
+Applying migration '20261125074217_Phase32_ItemPortions'.
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "OrderItems" ADD "PortionId" integer;
+Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "OrderItems" ADD "PortionId" integer;
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "OrderItems" ADD "PortionName" character varying(40);
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "OrderItems" ADD "PortionName" character varying(40);
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "OrderItems" ADD "PortionQuantity" numeric(18,3);
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "OrderItems" ADD "PortionQuantity" numeric(18,3);
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "OrderItems" ADD "PortionUnit" character varying(10);
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "OrderItems" ADD "PortionUnit" character varying(10);
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "BillItems" ADD "PortionName" character varying(40);
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "BillItems" ADD "PortionName" character varying(40);
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "BillItems" ADD "PortionQuantity" numeric(18,3);
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "BillItems" ADD "PortionQuantity" numeric(18,3);
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "BillItems" ADD "PortionUnit" character varying(10);
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "BillItems" ADD "PortionUnit" character varying(10);
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE TABLE "MenuItemPortions" (
+    "Id" integer GENERATED BY DEFAULT AS IDENTITY,
+    "MenuItemId" integer NOT NULL,
+    "Name" character varying(40) NOT NULL,
+    "Quantity" numeric(18,3),
+    "Unit" character varying(10),
+    "Price" numeric(18,2) NOT NULL,
+    "IsDefault" boolean NOT NULL,
+    "IsActive" boolean NOT NULL,
+    "SortOrder" integer NOT NULL,
+    "CreatedAt" timestamp(3) with time zone NOT NULL,
+    "CreatedBy" integer,
+    "UpdatedAt" timestamp(3) with time zone,
+    "UpdatedBy" integer,
+    CONSTRAINT "PK_MenuItemPortions" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_MenuItemPortions_Price" CHECK ("Price" >= 0),
+    CONSTRAINT "CK_MenuItemPortions_Quantity" CHECK ("Quantity" IS NULL OR "Quantity" > 0),
+    CONSTRAINT "FK_MenuItemPortions_MenuItems_MenuItemId" FOREIGN KEY ("MenuItemId") REFERENCES "MenuItems" ("Id") ON DELETE CASCADE
+);
+Executed DbCommand (67ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE TABLE "MenuItemPortions" (
+    "Id" integer GENERATED BY DEFAULT AS IDENTITY,
+    "MenuItemId" integer NOT NULL,
+    "Name" character varying(40) NOT NULL,
+    "Quantity" numeric(18,3),
+    "Unit" character varying(10),
+    "Price" numeric(18,2) NOT NULL,
+    "IsDefault" boolean NOT NULL,
+    "IsActive" boolean NOT NULL,
+    "SortOrder" integer NOT NULL,
+    "CreatedAt" timestamp(3) with time zone NOT NULL,
+    "CreatedBy" integer,
+    "UpdatedAt" timestamp(3) with time zone,
+    "UpdatedBy" integer,
+    CONSTRAINT "PK_MenuItemPortions" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_MenuItemPortions_Price" CHECK ("Price" >= 0),
+    CONSTRAINT "CK_MenuItemPortions_Quantity" CHECK ("Quantity" IS NULL OR "Quantity" > 0),
+    CONSTRAINT "FK_MenuItemPortions_MenuItems_MenuItemId" FOREIGN KEY ("MenuItemId") REFERENCES "MenuItems" ("Id") ON DELETE CASCADE
+);
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE INDEX "IX_OrderItems_PortionId" ON "OrderItems" ("PortionId");
+Executed DbCommand (4ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE INDEX "IX_OrderItems_PortionId" ON "OrderItems" ("PortionId");
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE INDEX "IX_MenuItemPortions_MenuItemId" ON "MenuItemPortions" ("MenuItemId");
+Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE INDEX "IX_MenuItemPortions_MenuItemId" ON "MenuItemPortions" ("MenuItemId");
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+INSERT INTO "MenuItemPortions" ("MenuItemId", "Name", "Price", "IsDefault", "IsActive", "SortOrder", "CreatedAt") SELECT "Id", 'Regular', "Price", TRUE, TRUE, 1, now() FROM "MenuItems";
+Executed DbCommand (28ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+INSERT INTO "MenuItemPortions" ("MenuItemId", "Name", "Price", "IsDefault", "IsActive", "SortOrder", "CreatedAt") SELECT "Id", 'Regular', "Price", TRUE, TRUE, 1, now() FROM "MenuItems";
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "OrderItems" ADD CONSTRAINT "FK_OrderItems_MenuItemPortions_PortionId" FOREIGN KEY ("PortionId") REFERENCES "MenuItemPortions" ("Id") ON DELETE SET NULL;
+Executed DbCommand (56ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "OrderItems" ADD CONSTRAINT "FK_OrderItems_MenuItemPortions_PortionId" FOREIGN KEY ("PortionId") REFERENCES "MenuItemPortions" ("Id") ON DELETE SET NULL;
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261125074217_Phase32_ItemPortions', '10.0.13');
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261125074217_Phase32_ItemPortions', '10.0.13');
+Committing transaction.
+Committed transaction.
+Disposing transaction.
+Applying migration '20261130100859_Phase33_BillRequestKeys'.
+Beginning transaction with isolation level 'Unspecified'.
+Began transaction with isolation level 'ReadCommitted'.
+Acquiring an exclusive lock for migration application. See https://aka.ms/efcore-docs-migrations-lock for more information if this takes too long.
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+LOCK TABLE "__EFMigrationsHistory" IN ACCESS EXCLUSIVE MODE
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+LOCK TABLE "__EFMigrationsHistory" IN ACCESS EXCLUSIVE MODE
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Bills" ADD "RequestKey" uuid;
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Bills" ADD "RequestKey" uuid;
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Bills" ADD "RequestSplitBySeat" boolean;
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Bills" ADD "RequestSplitBySeat" boolean;
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "BillItems" ADD "IsParcel" boolean NOT NULL DEFAULT FALSE;
+Executed DbCommand (3ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "BillItems" ADD "IsParcel" boolean NOT NULL DEFAULT FALSE;
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "BillItems" ADD "ModifiersSummary" character varying(500);
+Executed DbCommand (4ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "BillItems" ADD "ModifiersSummary" character varying(500);
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "BillItems" ADD "PackagingCharge" numeric(18,2) NOT NULL DEFAULT 0.0;
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "BillItems" ADD "PackagingCharge" numeric(18,2) NOT NULL DEFAULT 0.0;
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE UNIQUE INDEX "IX_Bills_RequestKey" ON "Bills" ("RequestKey") WHERE "RequestKey" IS NOT NULL AND "SplitIndex" = 0;
+Executed DbCommand (3ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE UNIQUE INDEX "IX_Bills_RequestKey" ON "Bills" ("RequestKey") WHERE "RequestKey" IS NOT NULL AND "SplitIndex" = 0;
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261130100859_Phase33_BillRequestKeys', '10.0.13');
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261130100859_Phase33_BillRequestKeys', '10.0.13');
+Committing transaction.
+Committed transaction.
+Disposing transaction.
+Applying migration '20261130164239_Phase34_ShiftReconciliationAndTableChairs'.
+Beginning transaction with isolation level 'Unspecified'.
+Began transaction with isolation level 'ReadCommitted'.
+Acquiring an exclusive lock for migration application. See https://aka.ms/efcore-docs-migrations-lock for more information if this takes too long.
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+LOCK TABLE "__EFMigrationsHistory" IN ACCESS EXCLUSIVE MODE
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+LOCK TABLE "__EFMigrationsHistory" IN ACCESS EXCLUSIVE MODE
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Reservations" DROP CONSTRAINT "CK_Reservations_Status";
+Executed DbCommand (3ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Reservations" DROP CONSTRAINT "CK_Reservations_Status";
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+DROP INDEX "IX_Orders_TableId_Active";
+Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+DROP INDEX "IX_Orders_TableId_Active";
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Tables" ADD "SortOrder" integer NOT NULL DEFAULT 0;
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Tables" ADD "SortOrder" integer NOT NULL DEFAULT 0;
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Reservations" ADD "ChairNumbersCsv" character varying(64);
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Reservations" ADD "ChairNumbersCsv" character varying(64);
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Orders" ADD "LockedAtUtc" timestamp(3) with time zone;
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Orders" ADD "LockedAtUtc" timestamp(3) with time zone;
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Orders" ADD "LockedByUserId" integer;
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Orders" ADD "LockedByUserId" integer;
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Orders" ADD "LockedByWaiterName" character varying(100);
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Orders" ADD "LockedByWaiterName" character varying(100);
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "OrderItems" ADD "ChairId" integer;
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "OrderItems" ADD "ChairId" integer;
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "CashShifts" ADD COLUMN IF NOT EXISTS "CardReconciledAmount" numeric(12,2);
+ALTER TABLE "CashShifts" ADD COLUMN IF NOT EXISTS "CardVariance" numeric(12,2);
+ALTER TABLE "CashShifts" ADD COLUMN IF NOT EXISTS "UpiReconciledAmount" numeric(12,2);
+ALTER TABLE "CashShifts" ADD COLUMN IF NOT EXISTS "UpiVariance" numeric(12,2);
+DELETE FROM "__EFMigrationsHistory" WHERE "MigrationId" LIKE '%_Phase34_ShiftReconciliation';
+Executed DbCommand (11ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "CashShifts" ADD COLUMN IF NOT EXISTS "CardReconciledAmount" numeric(12,2);
+ALTER TABLE "CashShifts" ADD COLUMN IF NOT EXISTS "CardVariance" numeric(12,2);
+ALTER TABLE "CashShifts" ADD COLUMN IF NOT EXISTS "UpiReconciledAmount" numeric(12,2);
+ALTER TABLE "CashShifts" ADD COLUMN IF NOT EXISTS "UpiVariance" numeric(12,2);
+DELETE FROM "__EFMigrationsHistory" WHERE "MigrationId" LIKE '%_Phase34_ShiftReconciliation';
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE TABLE "Chairs" (
+    "Id" integer GENERATED BY DEFAULT AS IDENTITY,
+    "TableId" integer NOT NULL,
+    "Number" integer NOT NULL,
+    "Status" integer NOT NULL,
+    "CreatedAt" timestamp(3) with time zone NOT NULL,
+    "CreatedBy" integer,
+    "UpdatedAt" timestamp(3) with time zone,
+    "UpdatedBy" integer,
+    CONSTRAINT "PK_Chairs" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_Chairs_Number" CHECK ("Number" >= 1),
+    CONSTRAINT "CK_Chairs_Status" CHECK ("Status" IN (1, 2, 3, 4, 5)),
+    CONSTRAINT "FK_Chairs_Tables_TableId" FOREIGN KEY ("TableId") REFERENCES "Tables" ("Id") ON DELETE CASCADE
+);
+Executed DbCommand (7ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE TABLE "Chairs" (
+    "Id" integer GENERATED BY DEFAULT AS IDENTITY,
+    "TableId" integer NOT NULL,
+    "Number" integer NOT NULL,
+    "Status" integer NOT NULL,
+    "CreatedAt" timestamp(3) with time zone NOT NULL,
+    "CreatedBy" integer,
+    "UpdatedAt" timestamp(3) with time zone,
+    "UpdatedBy" integer,
+    CONSTRAINT "PK_Chairs" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_Chairs_Number" CHECK ("Number" >= 1),
+    CONSTRAINT "CK_Chairs_Status" CHECK ("Status" IN (1, 2, 3, 4, 5)),
+    CONSTRAINT "FK_Chairs_Tables_TableId" FOREIGN KEY ("TableId") REFERENCES "Tables" ("Id") ON DELETE CASCADE
+);
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE TABLE "TableJoins" (
+    "Id" integer GENERATED BY DEFAULT AS IDENTITY,
+    "PrimaryTableId" integer NOT NULL,
+    "ParentOrderId" integer,
+    "TableIdsCsv" character varying(200) NOT NULL,
+    "IsActive" boolean NOT NULL,
+    "JoinedAtUtc" timestamp(3) with time zone NOT NULL,
+    "UnjoinedAtUtc" timestamp(3) with time zone,
+    "CreatedAt" timestamp(3) with time zone NOT NULL,
+    "CreatedBy" integer,
+    "UpdatedAt" timestamp(3) with time zone,
+    "UpdatedBy" integer,
+    CONSTRAINT "PK_TableJoins" PRIMARY KEY ("Id")
+);
+Executed DbCommand (7ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE TABLE "TableJoins" (
+    "Id" integer GENERATED BY DEFAULT AS IDENTITY,
+    "PrimaryTableId" integer NOT NULL,
+    "ParentOrderId" integer,
+    "TableIdsCsv" character varying(200) NOT NULL,
+    "IsActive" boolean NOT NULL,
+    "JoinedAtUtc" timestamp(3) with time zone NOT NULL,
+    "UnjoinedAtUtc" timestamp(3) with time zone,
+    "CreatedAt" timestamp(3) with time zone NOT NULL,
+    "CreatedBy" integer,
+    "UpdatedAt" timestamp(3) with time zone,
+    "UpdatedBy" integer,
+    CONSTRAINT "PK_TableJoins" PRIMARY KEY ("Id")
+);
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE TABLE "WaitlistEntries" (
+    "Id" integer GENERATED BY DEFAULT AS IDENTITY,
+    "CustomerName" character varying(100) NOT NULL,
+    "CustomerPhone" character varying(30) NOT NULL,
+    "GuestCount" integer NOT NULL,
+    "Notes" character varying(500),
+    "IsWaiting" boolean NOT NULL,
+    "AssignedTableId" integer,
+    "SeatedAtUtc" timestamp(3) with time zone,
+    "CancelledAtUtc" timestamp(3) with time zone,
+    "CreatedAt" timestamp(3) with time zone NOT NULL,
+    "CreatedBy" integer,
+    "UpdatedAt" timestamp(3) with time zone,
+    "UpdatedBy" integer,
+    CONSTRAINT "PK_WaitlistEntries" PRIMARY KEY ("Id")
+);
+Executed DbCommand (56ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE TABLE "WaitlistEntries" (
+    "Id" integer GENERATED BY DEFAULT AS IDENTITY,
+    "CustomerName" character varying(100) NOT NULL,
+    "CustomerPhone" character varying(30) NOT NULL,
+    "GuestCount" integer NOT NULL,
+    "Notes" character varying(500),
+    "IsWaiting" boolean NOT NULL,
+    "AssignedTableId" integer,
+    "SeatedAtUtc" timestamp(3) with time zone,
+    "CancelledAtUtc" timestamp(3) with time zone,
+    "CreatedAt" timestamp(3) with time zone NOT NULL,
+    "CreatedBy" integer,
+    "UpdatedAt" timestamp(3) with time zone,
+    "UpdatedBy" integer,
+    CONSTRAINT "PK_WaitlistEntries" PRIMARY KEY ("Id")
+);
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE TABLE "OrderChairs" (
+    "Id" integer GENERATED BY DEFAULT AS IDENTITY,
+    "OrderId" integer NOT NULL,
+    "ChairId" integer NOT NULL,
+    "IsActive" boolean NOT NULL,
+    "AssignedAtUtc" timestamp(3) with time zone NOT NULL,
+    "ReleasedAtUtc" timestamp(3) with time zone,
+    "CreatedAt" timestamp(3) with time zone NOT NULL,
+    "CreatedBy" integer,
+    "UpdatedAt" timestamp(3) with time zone,
+    "UpdatedBy" integer,
+    CONSTRAINT "PK_OrderChairs" PRIMARY KEY ("Id"),
+    CONSTRAINT "FK_OrderChairs_Chairs_ChairId" FOREIGN KEY ("ChairId") REFERENCES "Chairs" ("Id") ON DELETE CASCADE,
+    CONSTRAINT "FK_OrderChairs_Orders_OrderId" FOREIGN KEY ("OrderId") REFERENCES "Orders" ("Id") ON DELETE CASCADE
+);
+Executed DbCommand (95ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE TABLE "OrderChairs" (
+    "Id" integer GENERATED BY DEFAULT AS IDENTITY,
+    "OrderId" integer NOT NULL,
+    "ChairId" integer NOT NULL,
+    "IsActive" boolean NOT NULL,
+    "AssignedAtUtc" timestamp(3) with time zone NOT NULL,
+    "ReleasedAtUtc" timestamp(3) with time zone,
+    "CreatedAt" timestamp(3) with time zone NOT NULL,
+    "CreatedBy" integer,
+    "UpdatedAt" timestamp(3) with time zone,
+    "UpdatedBy" integer,
+    CONSTRAINT "PK_OrderChairs" PRIMARY KEY ("Id"),
+    CONSTRAINT "FK_OrderChairs_Chairs_ChairId" FOREIGN KEY ("ChairId") REFERENCES "Chairs" ("Id") ON DELETE CASCADE,
+    CONSTRAINT "FK_OrderChairs_Orders_OrderId" FOREIGN KEY ("OrderId") REFERENCES "Orders" ("Id") ON DELETE CASCADE
+);
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Reservations" ADD CONSTRAINT "CK_Reservations_Status" CHECK ("Status" IN (1, 2, 3, 4, 5));
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Reservations" ADD CONSTRAINT "CK_Reservations_Status" CHECK ("Status" IN (1, 2, 3, 4, 5));
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE INDEX "IX_Orders_TableId_Active" ON "Orders" ("TableId") WHERE "TableId" IS NOT NULL AND "Status" NOT IN (9, 10, 11);
+Executed DbCommand (26ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE INDEX "IX_Orders_TableId_Active" ON "Orders" ("TableId") WHERE "TableId" IS NOT NULL AND "Status" NOT IN (9, 10, 11);
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE INDEX "IX_OrderItems_ChairId" ON "OrderItems" ("ChairId");
+Executed DbCommand (8ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE INDEX "IX_OrderItems_ChairId" ON "OrderItems" ("ChairId");
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE UNIQUE INDEX "IX_Chairs_TableId_Number" ON "Chairs" ("TableId", "Number");
+Executed DbCommand (3ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE UNIQUE INDEX "IX_Chairs_TableId_Number" ON "Chairs" ("TableId", "Number");
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE UNIQUE INDEX "IX_OrderChairs_ChairId_Active" ON "OrderChairs" ("ChairId") WHERE "IsActive" = TRUE;
+Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE UNIQUE INDEX "IX_OrderChairs_ChairId_Active" ON "OrderChairs" ("ChairId") WHERE "IsActive" = TRUE;
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE INDEX "IX_OrderChairs_OrderId" ON "OrderChairs" ("OrderId");
+Executed DbCommand (3ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE INDEX "IX_OrderChairs_OrderId" ON "OrderChairs" ("OrderId");
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE INDEX "IX_TableJoins_PrimaryTableId_IsActive" ON "TableJoins" ("PrimaryTableId", "IsActive");
+Executed DbCommand (3ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE INDEX "IX_TableJoins_PrimaryTableId_IsActive" ON "TableJoins" ("PrimaryTableId", "IsActive");
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE INDEX "IX_WaitlistEntries_IsWaiting_CreatedAt" ON "WaitlistEntries" ("IsWaiting", "CreatedAt");
+Executed DbCommand (3ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE INDEX "IX_WaitlistEntries_IsWaiting_CreatedAt" ON "WaitlistEntries" ("IsWaiting", "CreatedAt");
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "OrderItems" ADD CONSTRAINT "FK_OrderItems_Chairs_ChairId" FOREIGN KEY ("ChairId") REFERENCES "Chairs" ("Id") ON DELETE SET NULL;
+Executed DbCommand (9ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "OrderItems" ADD CONSTRAINT "FK_OrderItems_Chairs_ChairId" FOREIGN KEY ("ChairId") REFERENCES "Chairs" ("Id") ON DELETE SET NULL;
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+
+                INSERT INTO "Chairs" ("TableId", "Number", "Status", "CreatedAt")
+                SELECT t."Id", g.n, 1, NOW()
+                FROM "Tables" t
+                CROSS JOIN LATERAL generate_series(1, GREATEST(t."Capacity", 1)) AS g(n)
+                ON CONFLICT ("TableId", "Number") DO NOTHING;
+
+                UPDATE "OrderItems" oi
+                SET "ChairId" = c."Id"
+                FROM "Orders" o
+                JOIN "Chairs" c ON c."TableId" = o."TableId"
+                WHERE oi."OrderId" = o."Id"
+                  AND oi."ChairId" IS NULL
+                  AND oi."SeatCode" IS NOT NULL
+                  AND o."TableId" IS NOT NULL
+                  AND length(regexp_replace(upper(oi."SeatCode"), '^.*?([A-Z])(\+.*)?$', '\1')) = 1
+                  AND c."Number" = (ascii(regexp_replace(upper(oi."SeatCode"), '^.*?([A-Z])(\+.*)?$', '\1')) - ascii('A') + 1);
+
+                INSERT INTO "OrderChairs" ("OrderId", "ChairId", "IsActive", "AssignedAtUtc", "CreatedAt")
+                SELECT DISTINCT oi."OrderId", oi."ChairId", TRUE, o."CreatedAt", NOW()
+                FROM "OrderItems" oi
+                JOIN "Orders" o ON o."Id" = oi."OrderId"
+                WHERE oi."ChairId" IS NOT NULL
+                  AND o."Status" NOT IN (9, 10, 11)
+                ON CONFLICT ("ChairId") WHERE "IsActive" = TRUE DO NOTHING;
+
+                UPDATE "Chairs" c
+                SET "Status" = CASE WHEN o."Status" IN (7, 8) THEN 3 ELSE 2 END
+                FROM "OrderChairs" oc
+                JOIN "Orders" o ON o."Id" = oc."OrderId"
+                WHERE oc."ChairId" = c."Id"
+                  AND oc."IsActive" = TRUE;
+Executed DbCommand (32ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+
+                INSERT INTO "Chairs" ("TableId", "Number", "Status", "CreatedAt")
+                SELECT t."Id", g.n, 1, NOW()
+                FROM "Tables" t
+                CROSS JOIN LATERAL generate_series(1, GREATEST(t."Capacity", 1)) AS g(n)
+                ON CONFLICT ("TableId", "Number") DO NOTHING;
+
+                UPDATE "OrderItems" oi
+                SET "ChairId" = c."Id"
+                FROM "Orders" o
+                JOIN "Chairs" c ON c."TableId" = o."TableId"
+                WHERE oi."OrderId" = o."Id"
+                  AND oi."ChairId" IS NULL
+                  AND oi."SeatCode" IS NOT NULL
+                  AND o."TableId" IS NOT NULL
+                  AND length(regexp_replace(upper(oi."SeatCode"), '^.*?([A-Z])(\+.*)?$', '\1')) = 1
+                  AND c."Number" = (ascii(regexp_replace(upper(oi."SeatCode"), '^.*?([A-Z])(\+.*)?$', '\1')) - ascii('A') + 1);
+
+                INSERT INTO "OrderChairs" ("OrderId", "ChairId", "IsActive", "AssignedAtUtc", "CreatedAt")
+                SELECT DISTINCT oi."OrderId", oi."ChairId", TRUE, o."CreatedAt", NOW()
+                FROM "OrderItems" oi
+                JOIN "Orders" o ON o."Id" = oi."OrderId"
+                WHERE oi."ChairId" IS NOT NULL
+                  AND o."Status" NOT IN (9, 10, 11)
+                ON CONFLICT ("ChairId") WHERE "IsActive" = TRUE DO NOTHING;
+
+                UPDATE "Chairs" c
+                SET "Status" = CASE WHEN o."Status" IN (7, 8) THEN 3 ELSE 2 END
+                FROM "OrderChairs" oc
+                JOIN "Orders" o ON o."Id" = oc."OrderId"
+                WHERE oc."ChairId" = c."Id"
+                  AND oc."IsActive" = TRUE;
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261130164239_Phase34_ShiftReconciliationAndTableChairs', '10.0.13');
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261130164239_Phase34_ShiftReconciliationAndTableChairs', '10.0.13');
+Committing transaction.
+Committed transaction.
+Disposing transaction.
+Applying migration '20261201054819_Phase35_TableBillLetterChairSeating'.
+Beginning transaction with isolation level 'Unspecified'.
+Began transaction with isolation level 'ReadCommitted'.
+Acquiring an exclusive lock for migration application. See https://aka.ms/efcore-docs-migrations-lock for more information if this takes too long.
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+LOCK TABLE "__EFMigrationsHistory" IN ACCESS EXCLUSIVE MODE
+Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+LOCK TABLE "__EFMigrationsHistory" IN ACCESS EXCLUSIVE MODE
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Orders" ADD COLUMN IF NOT EXISTS "BillLetter" character varying(2);
+
+-- Backfill BillLetter from legacy SeatCode (e.g. '01A' -> 'A') on historical/open orders without conflicts.
+WITH seat_letters AS (
+    SELECT DISTINCT ON (oi."OrderId")
+        oi."OrderId",
+        UPPER(RIGHT(TRIM(oi."SeatCode"), 1)) AS letter
+    FROM "OrderItems" oi
+    WHERE oi."SeatCode" IS NOT NULL
+      AND TRIM(oi."SeatCode") ~ '[A-Za-z]$'
+    ORDER BY oi."OrderId", oi."Id"
+)
+UPDATE "Orders" o
+SET "BillLetter" = sl.letter
+FROM seat_letters sl
+WHERE o."Id" = sl."OrderId"
+  AND o."BillLetter" IS NULL
+  AND o."TableId" IS NOT NULL
+  AND NOT EXISTS (
+      SELECT 1
+      FROM "Orders" existing
+      WHERE existing."Id" <> o."Id"
+        AND existing."TableId" = o."TableId"
+        AND existing."BillLetter" = sl.letter
+        AND existing."Status" NOT IN (9, 10, 11)
+        AND o."Status" NOT IN (9, 10, 11)
+  );
+
+-- Ensure every open dine-in order has a BillLetter (A, B, C...) on its table.
+DO $$
+DECLARE
+    rec RECORD;
+    idx INT;
+    candidate TEXT;
+BEGIN
+    FOR rec IN
+        SELECT o."Id", o."TableId"
+        FROM "Orders" o
+        WHERE o."TableId" IS NOT NULL
+          AND o."BillLetter" IS NULL
+          AND o."Status" NOT IN (9, 10, 11)
+        ORDER BY o."Id"
+    LOOP
+        FOR idx IN 0..25 LOOP
+            candidate := CHR(65 + idx);
+            IF NOT EXISTS (
+                SELECT 1 FROM "Orders" e
+                WHERE e."TableId" = rec."TableId"
+                  AND e."BillLetter" = candidate
+                  AND e."Status" NOT IN (9, 10, 11)
+            ) THEN
+                UPDATE "Orders" SET "BillLetter" = candidate WHERE "Id" = rec."Id";
+                EXIT;
+            END IF;
+        END LOOP;
+    END LOOP;
+END $$;
+
+-- Backfill OrderChairs for open orders that had legacy SeatCodes (A->1, B->2, ...) without active chairs yet.
+INSERT INTO "OrderChairs" ("OrderId", "ChairId", "IsActive", "AssignedAtUtc")
+SELECT DISTINCT
+    o."Id",
+    c."Id",
+    TRUE,
+    NOW() AT TIME ZONE 'UTC'
+FROM "Orders" o
+JOIN "Chairs" c ON c."TableId" = o."TableId"
+JOIN "OrderItems" oi ON oi."OrderId" = o."Id"
+WHERE o."TableId" IS NOT NULL
+  AND o."Status" NOT IN (9, 10, 11)
+  AND oi."SeatCode" IS NOT NULL
+  AND TRIM(oi."SeatCode") ~ '[A-Za-z]$'
+  AND c."Number" = (ASCII(UPPER(RIGHT(TRIM(oi."SeatCode"), 1))) - 64)
+  AND NOT EXISTS (
+      SELECT 1 FROM "OrderChairs" oc WHERE oc."ChairId" = c."Id" AND oc."IsActive" = TRUE
+  );
+
+UPDATE "Chairs" c
+SET "Status" = 2
+FROM "OrderChairs" oc
+WHERE oc."ChairId" = c."Id"
+  AND oc."IsActive" = TRUE
+  AND c."Status" = 1;
+
+CREATE UNIQUE INDEX IF NOT EXISTS "IX_Orders_TableId_BillLetter_Active"
+ON "Orders" ("TableId", "BillLetter")
+WHERE "TableId" IS NOT NULL AND "BillLetter" IS NOT NULL AND "Status" NOT IN (9, 10, 11);
+Executed DbCommand (65ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Orders" ADD COLUMN IF NOT EXISTS "BillLetter" character varying(2);
+
+-- Backfill BillLetter from legacy SeatCode (e.g. '01A' -> 'A') on historical/open orders without conflicts.
+WITH seat_letters AS (
+    SELECT DISTINCT ON (oi."OrderId")
+        oi."OrderId",
+        UPPER(RIGHT(TRIM(oi."SeatCode"), 1)) AS letter
+    FROM "OrderItems" oi
+    WHERE oi."SeatCode" IS NOT NULL
+      AND TRIM(oi."SeatCode") ~ '[A-Za-z]$'
+    ORDER BY oi."OrderId", oi."Id"
+)
+UPDATE "Orders" o
+SET "BillLetter" = sl.letter
+FROM seat_letters sl
+WHERE o."Id" = sl."OrderId"
+  AND o."BillLetter" IS NULL
+  AND o."TableId" IS NOT NULL
+  AND NOT EXISTS (
+      SELECT 1
+      FROM "Orders" existing
+      WHERE existing."Id" <> o."Id"
+        AND existing."TableId" = o."TableId"
+        AND existing."BillLetter" = sl.letter
+        AND existing."Status" NOT IN (9, 10, 11)
+        AND o."Status" NOT IN (9, 10, 11)
+  );
+
+-- Ensure every open dine-in order has a BillLetter (A, B, C...) on its table.
+DO $$
+DECLARE
+    rec RECORD;
+    idx INT;
+    candidate TEXT;
+BEGIN
+    FOR rec IN
+        SELECT o."Id", o."TableId"
+        FROM "Orders" o
+        WHERE o."TableId" IS NOT NULL
+          AND o."BillLetter" IS NULL
+          AND o."Status" NOT IN (9, 10, 11)
+        ORDER BY o."Id"
+    LOOP
+        FOR idx IN 0..25 LOOP
+            candidate := CHR(65 + idx);
+            IF NOT EXISTS (
+                SELECT 1 FROM "Orders" e
+                WHERE e."TableId" = rec."TableId"
+                  AND e."BillLetter" = candidate
+                  AND e."Status" NOT IN (9, 10, 11)
+            ) THEN
+                UPDATE "Orders" SET "BillLetter" = candidate WHERE "Id" = rec."Id";
+                EXIT;
+            END IF;
+        END LOOP;
+    END LOOP;
+END $$;
+
+-- Backfill OrderChairs for open orders that had legacy SeatCodes (A->1, B->2, ...) without active chairs yet.
+INSERT INTO "OrderChairs" ("OrderId", "ChairId", "IsActive", "AssignedAtUtc")
+SELECT DISTINCT
+    o."Id",
+    c."Id",
+    TRUE,
+    NOW() AT TIME ZONE 'UTC'
+FROM "Orders" o
+JOIN "Chairs" c ON c."TableId" = o."TableId"
+JOIN "OrderItems" oi ON oi."OrderId" = o."Id"
+WHERE o."TableId" IS NOT NULL
+  AND o."Status" NOT IN (9, 10, 11)
+  AND oi."SeatCode" IS NOT NULL
+  AND TRIM(oi."SeatCode") ~ '[A-Za-z]$'
+  AND c."Number" = (ASCII(UPPER(RIGHT(TRIM(oi."SeatCode"), 1))) - 64)
+  AND NOT EXISTS (
+      SELECT 1 FROM "OrderChairs" oc WHERE oc."ChairId" = c."Id" AND oc."IsActive" = TRUE
+  );
+
+UPDATE "Chairs" c
+SET "Status" = 2
+FROM "OrderChairs" oc
+WHERE oc."ChairId" = c."Id"
+  AND oc."IsActive" = TRUE
+  AND c."Status" = 1;
+
+CREATE UNIQUE INDEX IF NOT EXISTS "IX_Orders_TableId_BillLetter_Active"
+ON "Orders" ("TableId", "BillLetter")
+WHERE "TableId" IS NOT NULL AND "BillLetter" IS NOT NULL AND "Status" NOT IN (9, 10, 11);
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261201054819_Phase35_TableBillLetterChairSeating', '10.0.13');
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261201054819_Phase35_TableBillLetterChairSeating', '10.0.13');
+Committing transaction.
+Committed transaction.
+Disposing transaction.
+Applying migration '20261201065313_Phase36_BillSeatingLabel'.
+Beginning transaction with isolation level 'Unspecified'.
+Began transaction with isolation level 'ReadCommitted'.
+Acquiring an exclusive lock for migration application. See https://aka.ms/efcore-docs-migrations-lock for more information if this takes too long.
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+LOCK TABLE "__EFMigrationsHistory" IN ACCESS EXCLUSIVE MODE
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+LOCK TABLE "__EFMigrationsHistory" IN ACCESS EXCLUSIVE MODE
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Bills" ADD COLUMN IF NOT EXISTS "BillLetter" character varying(2);
+ALTER TABLE "Bills" ADD COLUMN IF NOT EXISTS "ChairNumbersCsv" character varying(64);
+ALTER TABLE "Bills" ADD COLUMN IF NOT EXISTS "SeatingLabelSnapshot" character varying(100);
+
+WITH order_chairs AS (
+    SELECT oc."OrderId",
+           STRING_AGG(DISTINCT c."Number"::text, ',' ORDER BY c."Number"::text) AS csv
+    FROM "OrderChairs" oc
+    JOIN "Chairs" c ON c."Id" = oc."ChairId"
+    GROUP BY oc."OrderId"
+)
+UPDATE "Bills" b
+SET "BillLetter" = COALESCE(b."BillLetter", o."BillLetter"),
+    "ChairNumbersCsv" = COALESCE(b."ChairNumbersCsv", oc.csv),
+    "SeatingLabelSnapshot" = COALESCE(
+        b."SeatingLabelSnapshot",
+        CASE
+            WHEN o."OrderType" = 1 AND NULLIF(TRIM(b."TableCode"), '') IS NOT NULL THEN
+                CONCAT_WS(' - ',
+                    'Table ' || REGEXP_REPLACE(TRIM(b."TableCode"), '\s*\([^)]*\)$', ''),
+                    CASE WHEN NULLIF(TRIM(o."BillLetter"), '') IS NOT NULL THEN 'Bill ' || UPPER(TRIM(o."BillLetter")) END,
+                    CASE WHEN NULLIF(TRIM(oc.csv), '') IS NOT NULL THEN 'Chairs ' || oc.csv END
+                )
+            ELSE NULL
+        END
+    )
+FROM "Orders" o
+LEFT JOIN order_chairs oc ON oc."OrderId" = o."Id"
+WHERE b."OrderId" = o."Id"
+  AND b."SeatingLabelSnapshot" IS NULL;
+Executed DbCommand (21ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Bills" ADD COLUMN IF NOT EXISTS "BillLetter" character varying(2);
+ALTER TABLE "Bills" ADD COLUMN IF NOT EXISTS "ChairNumbersCsv" character varying(64);
+ALTER TABLE "Bills" ADD COLUMN IF NOT EXISTS "SeatingLabelSnapshot" character varying(100);
+
+WITH order_chairs AS (
+    SELECT oc."OrderId",
+           STRING_AGG(DISTINCT c."Number"::text, ',' ORDER BY c."Number"::text) AS csv
+    FROM "OrderChairs" oc
+    JOIN "Chairs" c ON c."Id" = oc."ChairId"
+    GROUP BY oc."OrderId"
+)
+UPDATE "Bills" b
+SET "BillLetter" = COALESCE(b."BillLetter", o."BillLetter"),
+    "ChairNumbersCsv" = COALESCE(b."ChairNumbersCsv", oc.csv),
+    "SeatingLabelSnapshot" = COALESCE(
+        b."SeatingLabelSnapshot",
+        CASE
+            WHEN o."OrderType" = 1 AND NULLIF(TRIM(b."TableCode"), '') IS NOT NULL THEN
+                CONCAT_WS(' - ',
+                    'Table ' || REGEXP_REPLACE(TRIM(b."TableCode"), '\s*\([^)]*\)$', ''),
+                    CASE WHEN NULLIF(TRIM(o."BillLetter"), '') IS NOT NULL THEN 'Bill ' || UPPER(TRIM(o."BillLetter")) END,
+                    CASE WHEN NULLIF(TRIM(oc.csv), '') IS NOT NULL THEN 'Chairs ' || oc.csv END
+                )
+            ELSE NULL
+        END
+    )
+FROM "Orders" o
+LEFT JOIN order_chairs oc ON oc."OrderId" = o."Id"
+WHERE b."OrderId" = o."Id"
+  AND b."SeatingLabelSnapshot" IS NULL;
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261201065313_Phase36_BillSeatingLabel', '10.0.13');
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261201065313_Phase36_BillSeatingLabel', '10.0.13');
+Committing transaction.
+Committed transaction.
+Disposing transaction.
+Applying migration '20261202035944_Phase37_OrderBatchKeys'.
+Beginning transaction with isolation level 'Unspecified'.
+Began transaction with isolation level 'ReadCommitted'.
+Acquiring an exclusive lock for migration application. See https://aka.ms/efcore-docs-migrations-lock for more information if this takes too long.
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+LOCK TABLE "__EFMigrationsHistory" IN ACCESS EXCLUSIVE MODE
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+LOCK TABLE "__EFMigrationsHistory" IN ACCESS EXCLUSIVE MODE
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "KitchenOrders" ADD "MergedFromOrderId" integer;
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "KitchenOrders" ADD "MergedFromOrderId" integer;
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE TABLE "OrderBatchKeys" (
+    "IdempotencyKey" uuid NOT NULL,
+    "OrderId" integer NOT NULL,
+    "BatchNumber" integer NOT NULL,
+    "CreatedAtUtc" timestamp(3) with time zone NOT NULL,
+    CONSTRAINT "PK_OrderBatchKeys" PRIMARY KEY ("IdempotencyKey"),
+    CONSTRAINT "FK_OrderBatchKeys_Orders_OrderId" FOREIGN KEY ("OrderId") REFERENCES "Orders" ("Id") ON DELETE CASCADE
+);
+Executed DbCommand (4ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE TABLE "OrderBatchKeys" (
+    "IdempotencyKey" uuid NOT NULL,
+    "OrderId" integer NOT NULL,
+    "BatchNumber" integer NOT NULL,
+    "CreatedAtUtc" timestamp(3) with time zone NOT NULL,
+    CONSTRAINT "PK_OrderBatchKeys" PRIMARY KEY ("IdempotencyKey"),
+    CONSTRAINT "FK_OrderBatchKeys_Orders_OrderId" FOREIGN KEY ("OrderId") REFERENCES "Orders" ("Id") ON DELETE CASCADE
+);
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE INDEX "IX_OrderBatchKeys_OrderId" ON "OrderBatchKeys" ("OrderId");
+Executed DbCommand (3ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE INDEX "IX_OrderBatchKeys_OrderId" ON "OrderBatchKeys" ("OrderId");
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+INSERT INTO "OrderBatchKeys" ("IdempotencyKey", "OrderId", "BatchNumber", "CreatedAtUtc")
+SELECT o."LastAppendKey", o."Id",
+       COALESCE((SELECT MAX(i."BatchNumber") FROM "OrderItems" i WHERE i."OrderId" = o."Id"), 1),
+       now()
+FROM "Orders" o
+WHERE o."LastAppendKey" IS NOT NULL
+ON CONFLICT ("IdempotencyKey") DO NOTHING;
+Executed DbCommand (3ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+INSERT INTO "OrderBatchKeys" ("IdempotencyKey", "OrderId", "BatchNumber", "CreatedAtUtc")
+SELECT o."LastAppendKey", o."Id",
+       COALESCE((SELECT MAX(i."BatchNumber") FROM "OrderItems" i WHERE i."OrderId" = o."Id"), 1),
+       now()
+FROM "Orders" o
+WHERE o."LastAppendKey" IS NOT NULL
+ON CONFLICT ("IdempotencyKey") DO NOTHING;
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261202035944_Phase37_OrderBatchKeys', '10.0.13');
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261202035944_Phase37_OrderBatchKeys', '10.0.13');
+Committing transaction.
+Committed transaction.
+Disposing transaction.
+Applying migration '20261202073854_Phase38_KitchenPickupKind'.
+Beginning transaction with isolation level 'Unspecified'.
+Began transaction with isolation level 'ReadCommitted'.
+Acquiring an exclusive lock for migration application. See https://aka.ms/efcore-docs-migrations-lock for more information if this takes too long.
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+LOCK TABLE "__EFMigrationsHistory" IN ACCESS EXCLUSIVE MODE
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+LOCK TABLE "__EFMigrationsHistory" IN ACCESS EXCLUSIVE MODE
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "KitchenOrders" ADD "PickupKind" integer;
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "KitchenOrders" ADD "PickupKind" integer;
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "KitchenOrders" ADD CONSTRAINT "CK_KitchenOrders_PickupKind" CHECK ("PickupKind" IS NULL OR "PickupKind" IN (1, 2, 3, 4));
+Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "KitchenOrders" ADD CONSTRAINT "CK_KitchenOrders_PickupKind" CHECK ("PickupKind" IS NULL OR "PickupKind" IN (1, 2, 3, 4));
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+UPDATE "KitchenOrders" k
+SET "PickupKind" = CASE WHEN EXISTS (
+    SELECT 1 FROM "UserRoles" ur JOIN "Roles" r ON r."Id" = ur."RoleId"
+    WHERE ur."UserId" = k."CompletedBy" AND r."Name" IN ('Waiter', 'Manager')) THEN 1 ELSE 3 END
+WHERE k."Status" = 5;
+Executed DbCommand (15ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+UPDATE "KitchenOrders" k
+SET "PickupKind" = CASE WHEN EXISTS (
+    SELECT 1 FROM "UserRoles" ur JOIN "Roles" r ON r."Id" = ur."RoleId"
+    WHERE ur."UserId" = k."CompletedBy" AND r."Name" IN ('Waiter', 'Manager')) THEN 1 ELSE 3 END
+WHERE k."Status" = 5;
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261202073854_Phase38_KitchenPickupKind', '10.0.13');
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261202073854_Phase38_KitchenPickupKind', '10.0.13');
+Committing transaction.
+Committed transaction.
+Disposing transaction.
+Applying migration '20261202091059_Phase39_ChairLifecycle'.
+Beginning transaction with isolation level 'Unspecified'.
+Began transaction with isolation level 'ReadCommitted'.
+Acquiring an exclusive lock for migration application. See https://aka.ms/efcore-docs-migrations-lock for more information if this takes too long.
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+LOCK TABLE "__EFMigrationsHistory" IN ACCESS EXCLUSIVE MODE
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+LOCK TABLE "__EFMigrationsHistory" IN ACCESS EXCLUSIVE MODE
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Tables" DROP CONSTRAINT "CK_Tables_Status";
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Tables" DROP CONSTRAINT "CK_Tables_Status";
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Chairs" DROP CONSTRAINT "CK_Chairs_Status";
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Chairs" DROP CONSTRAINT "CK_Chairs_Status";
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "OrderChairs" ADD "HoldExpiresAtUtc" timestamp(3) with time zone;
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "OrderChairs" ADD "HoldExpiresAtUtc" timestamp(3) with time zone;
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "OrderChairs" ADD "ReleaseReason" integer;
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "OrderChairs" ADD "ReleaseReason" integer;
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Chairs" ADD "IsActive" boolean NOT NULL DEFAULT TRUE;
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Chairs" ADD "IsActive" boolean NOT NULL DEFAULT TRUE;
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Tables" ADD CONSTRAINT "CK_Tables_Status" CHECK ("Status" IN (1, 2, 3, 4, 5, 6, 7, 8));
+Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Tables" ADD CONSTRAINT "CK_Tables_Status" CHECK ("Status" IN (1, 2, 3, 4, 5, 6, 7, 8));
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "OrderChairs" ADD CONSTRAINT "CK_OrderChairs_ReleaseReason" CHECK ("ReleaseReason" IS NULL OR "ReleaseReason" IN (1, 2, 3, 4, 5, 6, 7));
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "OrderChairs" ADD CONSTRAINT "CK_OrderChairs_ReleaseReason" CHECK ("ReleaseReason" IS NULL OR "ReleaseReason" IN (1, 2, 3, 4, 5, 6, 7));
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Chairs" ADD CONSTRAINT "CK_Chairs_Status" CHECK ("Status" IN (1, 2, 3, 4, 5, 6));
+Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Chairs" ADD CONSTRAINT "CK_Chairs_Status" CHECK ("Status" IN (1, 2, 3, 4, 5, 6));
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+UPDATE "Chairs" c
+SET "Status" = 1
+WHERE c."Status" IN (2, 3)
+  AND NOT EXISTS (SELECT 1 FROM "OrderChairs" oc WHERE oc."ChairId" = c."Id" AND oc."IsActive");
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+UPDATE "Chairs" c
+SET "Status" = 1
+WHERE c."Status" IN (2, 3)
+  AND NOT EXISTS (SELECT 1 FROM "OrderChairs" oc WHERE oc."ChairId" = c."Id" AND oc."IsActive");
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261202091059_Phase39_ChairLifecycle', '10.0.13');
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261202091059_Phase39_ChairLifecycle', '10.0.13');
+Committing transaction.
+Committed transaction.
+Disposing transaction.
+Applying migration '20261202111231_Phase40_ReservationChairs'.
+Beginning transaction with isolation level 'Unspecified'.
+Began transaction with isolation level 'ReadCommitted'.
+Acquiring an exclusive lock for migration application. See https://aka.ms/efcore-docs-migrations-lock for more information if this takes too long.
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+LOCK TABLE "__EFMigrationsHistory" IN ACCESS EXCLUSIVE MODE
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+LOCK TABLE "__EFMigrationsHistory" IN ACCESS EXCLUSIVE MODE
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE TABLE "ReservationChairs" (
+    "Id" integer GENERATED BY DEFAULT AS IDENTITY,
+    "ReservationId" integer NOT NULL,
+    "ChairId" integer NOT NULL,
+    "StartTimeUtc" timestamp(3) with time zone NOT NULL,
+    "EndTimeUtc" timestamp(3) with time zone NOT NULL,
+    "Status" integer NOT NULL,
+    "CreatedAt" timestamp(3) with time zone NOT NULL,
+    "CreatedBy" integer,
+    "UpdatedAt" timestamp(3) with time zone,
+    "UpdatedBy" integer,
+    CONSTRAINT "PK_ReservationChairs" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_ReservationChairs_Status" CHECK ("Status" IN (1, 2, 3, 4, 5)),
+    CONSTRAINT "FK_ReservationChairs_Chairs_ChairId" FOREIGN KEY ("ChairId") REFERENCES "Chairs" ("Id") ON DELETE CASCADE,
+    CONSTRAINT "FK_ReservationChairs_Reservations_ReservationId" FOREIGN KEY ("ReservationId") REFERENCES "Reservations" ("Id") ON DELETE CASCADE
+);
+Executed DbCommand (10ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE TABLE "ReservationChairs" (
+    "Id" integer GENERATED BY DEFAULT AS IDENTITY,
+    "ReservationId" integer NOT NULL,
+    "ChairId" integer NOT NULL,
+    "StartTimeUtc" timestamp(3) with time zone NOT NULL,
+    "EndTimeUtc" timestamp(3) with time zone NOT NULL,
+    "Status" integer NOT NULL,
+    "CreatedAt" timestamp(3) with time zone NOT NULL,
+    "CreatedBy" integer,
+    "UpdatedAt" timestamp(3) with time zone,
+    "UpdatedBy" integer,
+    CONSTRAINT "PK_ReservationChairs" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_ReservationChairs_Status" CHECK ("Status" IN (1, 2, 3, 4, 5)),
+    CONSTRAINT "FK_ReservationChairs_Chairs_ChairId" FOREIGN KEY ("ChairId") REFERENCES "Chairs" ("Id") ON DELETE CASCADE,
+    CONSTRAINT "FK_ReservationChairs_Reservations_ReservationId" FOREIGN KEY ("ReservationId") REFERENCES "Reservations" ("Id") ON DELETE CASCADE
+);
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE INDEX "IX_ReservationChairs_ChairId" ON "ReservationChairs" ("ChairId");
+Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE INDEX "IX_ReservationChairs_ChairId" ON "ReservationChairs" ("ChairId");
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE UNIQUE INDEX "IX_ReservationChairs_ReservationId_ChairId" ON "ReservationChairs" ("ReservationId", "ChairId");
+Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE UNIQUE INDEX "IX_ReservationChairs_ReservationId_ChairId" ON "ReservationChairs" ("ReservationId", "ChairId");
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE EXTENSION IF NOT EXISTS btree_gist;
+Executed DbCommand (536ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE EXTENSION IF NOT EXISTS btree_gist;
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "ReservationChairs" ADD CONSTRAINT "EX_ReservationChairs_ChairId_Window"
+    EXCLUDE USING gist ("ChairId" WITH =, tstzrange("StartTimeUtc", "EndTimeUtc") WITH &&) WHERE ("Status" = 1);
+Executed DbCommand (4ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "ReservationChairs" ADD CONSTRAINT "EX_ReservationChairs_ChairId_Window"
+    EXCLUDE USING gist ("ChairId" WITH =, tstzrange("StartTimeUtc", "EndTimeUtc") WITH &&) WHERE ("Status" = 1);
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+DO $$
+DECLARE r RECORD;
+BEGIN
+  FOR r IN
+    SELECT res."Id" AS rid, res."Status" AS st, res."StartTimeUtc" AS s, res."EndTimeUtc" AS e, ch."Id" AS cid
+    FROM "Reservations" res
+    JOIN "Chairs" ch ON ch."TableId" = res."TableId" AND ch."IsActive"
+    WHERE res."ChairNumbersCsv" IS NULL OR res."ChairNumbersCsv" = ''
+       OR ch."Number" = ANY (string_to_array(replace(res."ChairNumbersCsv", ' ', ''), ',')::int[])
+    ORDER BY res."Id", ch."Number"
+  LOOP
+    BEGIN
+      INSERT INTO "ReservationChairs" ("ReservationId", "ChairId", "StartTimeUtc", "EndTimeUtc", "Status", "CreatedAt")
+      VALUES (r.rid, r.cid, r.s, r.e, r.st, now());
+    EXCEPTION WHEN exclusion_violation THEN
+      NULL;
+    END;
+  END LOOP;
+END $$;
+Executed DbCommand (7ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+DO $$
+DECLARE r RECORD;
+BEGIN
+  FOR r IN
+    SELECT res."Id" AS rid, res."Status" AS st, res."StartTimeUtc" AS s, res."EndTimeUtc" AS e, ch."Id" AS cid
+    FROM "Reservations" res
+    JOIN "Chairs" ch ON ch."TableId" = res."TableId" AND ch."IsActive"
+    WHERE res."ChairNumbersCsv" IS NULL OR res."ChairNumbersCsv" = ''
+       OR ch."Number" = ANY (string_to_array(replace(res."ChairNumbersCsv", ' ', ''), ',')::int[])
+    ORDER BY res."Id", ch."Number"
+  LOOP
+    BEGIN
+      INSERT INTO "ReservationChairs" ("ReservationId", "ChairId", "StartTimeUtc", "EndTimeUtc", "Status", "CreatedAt")
+      VALUES (r.rid, r.cid, r.s, r.e, r.st, now());
+    EXCEPTION WHEN exclusion_violation THEN
+      NULL;
+    END;
+  END LOOP;
+END $$;
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261202111231_Phase40_ReservationChairs', '10.0.13');
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261202111231_Phase40_ReservationChairs', '10.0.13');
+Committing transaction.
+Committed transaction.
+Disposing transaction.
+Applying migration '20261202112248_Phase40_OrderChairsRestrict'.
+Beginning transaction with isolation level 'Unspecified'.
+Began transaction with isolation level 'ReadCommitted'.
+Acquiring an exclusive lock for migration application. See https://aka.ms/efcore-docs-migrations-lock for more information if this takes too long.
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+LOCK TABLE "__EFMigrationsHistory" IN ACCESS EXCLUSIVE MODE
+Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+LOCK TABLE "__EFMigrationsHistory" IN ACCESS EXCLUSIVE MODE
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "OrderChairs" DROP CONSTRAINT "FK_OrderChairs_Chairs_ChairId";
+Executed DbCommand (3ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "OrderChairs" DROP CONSTRAINT "FK_OrderChairs_Chairs_ChairId";
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "OrderChairs" ADD CONSTRAINT "FK_OrderChairs_Chairs_ChairId" FOREIGN KEY ("ChairId") REFERENCES "Chairs" ("Id") ON DELETE RESTRICT;
+Executed DbCommand (3ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "OrderChairs" ADD CONSTRAINT "FK_OrderChairs_Chairs_ChairId" FOREIGN KEY ("ChairId") REFERENCES "Chairs" ("Id") ON DELETE RESTRICT;
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261202112248_Phase40_OrderChairsRestrict', '10.0.13');
+Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261202112248_Phase40_OrderChairsRestrict', '10.0.13');
+Committing transaction.
+Committed transaction.
+Disposing transaction.
+Applying migration '20261202122200_Phase41_TableGroups'.
+Beginning transaction with isolation level 'Unspecified'.
+Began transaction with isolation level 'ReadCommitted'.
+Acquiring an exclusive lock for migration application. See https://aka.ms/efcore-docs-migrations-lock for more information if this takes too long.
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+LOCK TABLE "__EFMigrationsHistory" IN ACCESS EXCLUSIVE MODE
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+LOCK TABLE "__EFMigrationsHistory" IN ACCESS EXCLUSIVE MODE
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Orders" ADD "TableGroupId" integer;
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Orders" ADD "TableGroupId" integer;
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE TABLE "TableGroups" (
+    "Id" integer GENERATED BY DEFAULT AS IDENTITY,
+    "PrimaryTableId" integer NOT NULL,
+    "PrimaryOrderId" integer,
+    "Status" integer NOT NULL,
+    "OpenedAtUtc" timestamp(3) with time zone NOT NULL,
+    "ClosedAtUtc" timestamp(3) with time zone,
+    "CreatedAt" timestamp(3) with time zone NOT NULL,
+    "CreatedBy" integer,
+    "UpdatedAt" timestamp(3) with time zone,
+    "UpdatedBy" integer,
+    CONSTRAINT "PK_TableGroups" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_TableGroups_Status" CHECK ("Status" IN (1, 2)),
+    CONSTRAINT "FK_TableGroups_Orders_PrimaryOrderId" FOREIGN KEY ("PrimaryOrderId") REFERENCES "Orders" ("Id") ON DELETE RESTRICT,
+    CONSTRAINT "FK_TableGroups_Tables_PrimaryTableId" FOREIGN KEY ("PrimaryTableId") REFERENCES "Tables" ("Id") ON DELETE RESTRICT
+);
+Executed DbCommand (4ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE TABLE "TableGroups" (
+    "Id" integer GENERATED BY DEFAULT AS IDENTITY,
+    "PrimaryTableId" integer NOT NULL,
+    "PrimaryOrderId" integer,
+    "Status" integer NOT NULL,
+    "OpenedAtUtc" timestamp(3) with time zone NOT NULL,
+    "ClosedAtUtc" timestamp(3) with time zone,
+    "CreatedAt" timestamp(3) with time zone NOT NULL,
+    "CreatedBy" integer,
+    "UpdatedAt" timestamp(3) with time zone,
+    "UpdatedBy" integer,
+    CONSTRAINT "PK_TableGroups" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_TableGroups_Status" CHECK ("Status" IN (1, 2)),
+    CONSTRAINT "FK_TableGroups_Orders_PrimaryOrderId" FOREIGN KEY ("PrimaryOrderId") REFERENCES "Orders" ("Id") ON DELETE RESTRICT,
+    CONSTRAINT "FK_TableGroups_Tables_PrimaryTableId" FOREIGN KEY ("PrimaryTableId") REFERENCES "Tables" ("Id") ON DELETE RESTRICT
+);
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE TABLE "TableGroupMembers" (
+    "Id" integer GENERATED BY DEFAULT AS IDENTITY,
+    "TableGroupId" integer NOT NULL,
+    "TableId" integer NOT NULL,
+    "IsPrimary" boolean NOT NULL,
+    "JoinedAtUtc" timestamp(3) with time zone NOT NULL,
+    "LeftAtUtc" timestamp(3) with time zone,
+    "CreatedAt" timestamp(3) with time zone NOT NULL,
+    "CreatedBy" integer,
+    "UpdatedAt" timestamp(3) with time zone,
+    "UpdatedBy" integer,
+    CONSTRAINT "PK_TableGroupMembers" PRIMARY KEY ("Id"),
+    CONSTRAINT "FK_TableGroupMembers_TableGroups_TableGroupId" FOREIGN KEY ("TableGroupId") REFERENCES "TableGroups" ("Id") ON DELETE CASCADE,
+    CONSTRAINT "FK_TableGroupMembers_Tables_TableId" FOREIGN KEY ("TableId") REFERENCES "Tables" ("Id") ON DELETE RESTRICT
+);
+Executed DbCommand (4ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE TABLE "TableGroupMembers" (
+    "Id" integer GENERATED BY DEFAULT AS IDENTITY,
+    "TableGroupId" integer NOT NULL,
+    "TableId" integer NOT NULL,
+    "IsPrimary" boolean NOT NULL,
+    "JoinedAtUtc" timestamp(3) with time zone NOT NULL,
+    "LeftAtUtc" timestamp(3) with time zone,
+    "CreatedAt" timestamp(3) with time zone NOT NULL,
+    "CreatedBy" integer,
+    "UpdatedAt" timestamp(3) with time zone,
+    "UpdatedBy" integer,
+    CONSTRAINT "PK_TableGroupMembers" PRIMARY KEY ("Id"),
+    CONSTRAINT "FK_TableGroupMembers_TableGroups_TableGroupId" FOREIGN KEY ("TableGroupId") REFERENCES "TableGroups" ("Id") ON DELETE CASCADE,
+    CONSTRAINT "FK_TableGroupMembers_Tables_TableId" FOREIGN KEY ("TableId") REFERENCES "Tables" ("Id") ON DELETE RESTRICT
+);
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE INDEX "IX_Orders_TableGroupId" ON "Orders" ("TableGroupId");
+Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE INDEX "IX_Orders_TableGroupId" ON "Orders" ("TableGroupId");
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE INDEX "IX_TableGroupMembers_TableGroupId" ON "TableGroupMembers" ("TableGroupId");
+Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE INDEX "IX_TableGroupMembers_TableGroupId" ON "TableGroupMembers" ("TableGroupId");
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE UNIQUE INDEX "IX_TableGroupMembers_TableId_Active" ON "TableGroupMembers" ("TableId") WHERE "LeftAtUtc" IS NULL;
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE UNIQUE INDEX "IX_TableGroupMembers_TableId_Active" ON "TableGroupMembers" ("TableId") WHERE "LeftAtUtc" IS NULL;
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE INDEX "IX_TableGroups_PrimaryOrderId" ON "TableGroups" ("PrimaryOrderId");
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE INDEX "IX_TableGroups_PrimaryOrderId" ON "TableGroups" ("PrimaryOrderId");
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE UNIQUE INDEX "IX_TableGroups_PrimaryTableId_Active" ON "TableGroups" ("PrimaryTableId") WHERE "Status" = 1;
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE UNIQUE INDEX "IX_TableGroups_PrimaryTableId_Active" ON "TableGroups" ("PrimaryTableId") WHERE "Status" = 1;
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Orders" ADD CONSTRAINT "FK_Orders_TableGroups_TableGroupId" FOREIGN KEY ("TableGroupId") REFERENCES "TableGroups" ("Id") ON DELETE RESTRICT;
+Executed DbCommand (6ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Orders" ADD CONSTRAINT "FK_Orders_TableGroups_TableGroupId" FOREIGN KEY ("TableGroupId") REFERENCES "TableGroups" ("Id") ON DELETE RESTRICT;
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+INSERT INTO "TableGroups" ("PrimaryTableId", "PrimaryOrderId", "Status", "OpenedAtUtc", "CreatedAt")
+SELECT p."Id", NULL, 1,
+       COALESCE((SELECT MIN(j."JoinedAtUtc") FROM "TableJoins" j WHERE j."IsActive" AND j."PrimaryTableId" = p."Id"), now()),
+       now()
+FROM "Tables" p
+WHERE EXISTS (SELECT 1 FROM "Tables" c WHERE c."MergedIntoTableId" = p."Id")
+  AND NOT EXISTS (SELECT 1 FROM "TableGroups" g WHERE g."PrimaryTableId" = p."Id" AND g."Status" = 1);
+
+INSERT INTO "TableGroupMembers" ("TableGroupId", "TableId", "IsPrimary", "JoinedAtUtc", "CreatedAt")
+SELECT g."Id", g."PrimaryTableId", TRUE, g."OpenedAtUtc", now()
+FROM "TableGroups" g
+WHERE g."Status" = 1
+  AND NOT EXISTS (SELECT 1 FROM "TableGroupMembers" m WHERE m."TableId" = g."PrimaryTableId" AND m."LeftAtUtc" IS NULL);
+
+INSERT INTO "TableGroupMembers" ("TableGroupId", "TableId", "IsPrimary", "JoinedAtUtc", "CreatedAt")
+SELECT g."Id", c."Id", FALSE, g."OpenedAtUtc", now()
+FROM "Tables" c
+JOIN "TableGroups" g ON g."PrimaryTableId" = c."MergedIntoTableId" AND g."Status" = 1
+WHERE NOT EXISTS (SELECT 1 FROM "TableGroupMembers" m WHERE m."TableId" = c."Id" AND m."LeftAtUtc" IS NULL);
+
+UPDATE "TableGroups" g
+SET "PrimaryOrderId" = o."Id"
+FROM "Orders" o
+WHERE g."Status" = 1 AND g."PrimaryOrderId" IS NULL
+  AND o."TableId" = g."PrimaryTableId" AND o."Status" NOT IN (9, 10, 11)
+  AND (SELECT COUNT(*) FROM "Orders" o2 WHERE o2."TableId" = g."PrimaryTableId" AND o2."Status" NOT IN (9, 10, 11)) = 1;
+
+UPDATE "Orders" o
+SET "TableGroupId" = g."Id"
+FROM "TableGroups" g
+WHERE g."PrimaryOrderId" = o."Id" AND o."TableGroupId" IS NULL;
+
+UPDATE "TableJoins" j
+SET "IsActive" = FALSE, "UnjoinedAtUtc" = now()
+WHERE j."IsActive"
+  AND NOT EXISTS (SELECT 1 FROM "Tables" c WHERE c."MergedIntoTableId" = j."PrimaryTableId");
+Executed DbCommand (68ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+INSERT INTO "TableGroups" ("PrimaryTableId", "PrimaryOrderId", "Status", "OpenedAtUtc", "CreatedAt")
+SELECT p."Id", NULL, 1,
+       COALESCE((SELECT MIN(j."JoinedAtUtc") FROM "TableJoins" j WHERE j."IsActive" AND j."PrimaryTableId" = p."Id"), now()),
+       now()
+FROM "Tables" p
+WHERE EXISTS (SELECT 1 FROM "Tables" c WHERE c."MergedIntoTableId" = p."Id")
+  AND NOT EXISTS (SELECT 1 FROM "TableGroups" g WHERE g."PrimaryTableId" = p."Id" AND g."Status" = 1);
+
+INSERT INTO "TableGroupMembers" ("TableGroupId", "TableId", "IsPrimary", "JoinedAtUtc", "CreatedAt")
+SELECT g."Id", g."PrimaryTableId", TRUE, g."OpenedAtUtc", now()
+FROM "TableGroups" g
+WHERE g."Status" = 1
+  AND NOT EXISTS (SELECT 1 FROM "TableGroupMembers" m WHERE m."TableId" = g."PrimaryTableId" AND m."LeftAtUtc" IS NULL);
+
+INSERT INTO "TableGroupMembers" ("TableGroupId", "TableId", "IsPrimary", "JoinedAtUtc", "CreatedAt")
+SELECT g."Id", c."Id", FALSE, g."OpenedAtUtc", now()
+FROM "Tables" c
+JOIN "TableGroups" g ON g."PrimaryTableId" = c."MergedIntoTableId" AND g."Status" = 1
+WHERE NOT EXISTS (SELECT 1 FROM "TableGroupMembers" m WHERE m."TableId" = c."Id" AND m."LeftAtUtc" IS NULL);
+
+UPDATE "TableGroups" g
+SET "PrimaryOrderId" = o."Id"
+FROM "Orders" o
+WHERE g."Status" = 1 AND g."PrimaryOrderId" IS NULL
+  AND o."TableId" = g."PrimaryTableId" AND o."Status" NOT IN (9, 10, 11)
+  AND (SELECT COUNT(*) FROM "Orders" o2 WHERE o2."TableId" = g."PrimaryTableId" AND o2."Status" NOT IN (9, 10, 11)) = 1;
+
+UPDATE "Orders" o
+SET "TableGroupId" = g."Id"
+FROM "TableGroups" g
+WHERE g."PrimaryOrderId" = o."Id" AND o."TableGroupId" IS NULL;
+
+UPDATE "TableJoins" j
+SET "IsActive" = FALSE, "UnjoinedAtUtc" = now()
+WHERE j."IsActive"
+  AND NOT EXISTS (SELECT 1 FROM "Tables" c WHERE c."MergedIntoTableId" = j."PrimaryTableId");
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261202122200_Phase41_TableGroups', '10.0.13');
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261202122200_Phase41_TableGroups', '10.0.13');
+Committing transaction.
+Committed transaction.
+Disposing transaction.
+Applying migration '20261202131801_Phase41_ServingTable'.
+Beginning transaction with isolation level 'Unspecified'.
+Began transaction with isolation level 'ReadCommitted'.
+Acquiring an exclusive lock for migration application. See https://aka.ms/efcore-docs-migrations-lock for more information if this takes too long.
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+LOCK TABLE "__EFMigrationsHistory" IN ACCESS EXCLUSIVE MODE
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+LOCK TABLE "__EFMigrationsHistory" IN ACCESS EXCLUSIVE MODE
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "OrderItems" ADD "ServingTableCode" character varying(10);
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "OrderItems" ADD "ServingTableCode" character varying(10);
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "OrderItems" ADD "ServingTableId" integer;
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "OrderItems" ADD "ServingTableId" integer;
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE INDEX "IX_OrderItems_ServingTableId" ON "OrderItems" ("ServingTableId");
+Executed DbCommand (4ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE INDEX "IX_OrderItems_ServingTableId" ON "OrderItems" ("ServingTableId");
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "OrderItems" ADD CONSTRAINT "FK_OrderItems_Tables_ServingTableId" FOREIGN KEY ("ServingTableId") REFERENCES "Tables" ("Id") ON DELETE SET NULL;
+Executed DbCommand (4ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "OrderItems" ADD CONSTRAINT "FK_OrderItems_Tables_ServingTableId" FOREIGN KEY ("ServingTableId") REFERENCES "Tables" ("Id") ON DELETE SET NULL;
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261202131801_Phase41_ServingTable', '10.0.13');
+Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261202131801_Phase41_ServingTable', '10.0.13');
+Committing transaction.
+Committed transaction.
+Disposing transaction.
+Applying migration '20261202133630_Phase41_Consolidations'.
+Beginning transaction with isolation level 'Unspecified'.
+Began transaction with isolation level 'ReadCommitted'.
+Acquiring an exclusive lock for migration application. See https://aka.ms/efcore-docs-migrations-lock for more information if this takes too long.
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+LOCK TABLE "__EFMigrationsHistory" IN ACCESS EXCLUSIVE MODE
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+LOCK TABLE "__EFMigrationsHistory" IN ACCESS EXCLUSIVE MODE
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Orders" ADD "ConsolidatedIntoOrderId" integer;
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Orders" ADD "ConsolidatedIntoOrderId" integer;
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE TABLE "OrderConsolidations" (
+    "Id" integer GENERATED BY DEFAULT AS IDENTITY,
+    "SourceOrderId" integer NOT NULL,
+    "TargetOrderId" integer NOT NULL,
+    "ByUserId" integer NOT NULL,
+    "Reason" character varying(300) NOT NULL,
+    "ItemsMoved" integer NOT NULL,
+    "TicketsMoved" integer NOT NULL,
+    "AtUtc" timestamp(3) with time zone NOT NULL,
+    "CreatedAt" timestamp(3) with time zone NOT NULL,
+    "CreatedBy" integer,
+    "UpdatedAt" timestamp(3) with time zone,
+    "UpdatedBy" integer,
+    CONSTRAINT "PK_OrderConsolidations" PRIMARY KEY ("Id"),
+    CONSTRAINT "FK_OrderConsolidations_Orders_SourceOrderId" FOREIGN KEY ("SourceOrderId") REFERENCES "Orders" ("Id") ON DELETE RESTRICT,
+    CONSTRAINT "FK_OrderConsolidations_Orders_TargetOrderId" FOREIGN KEY ("TargetOrderId") REFERENCES "Orders" ("Id") ON DELETE RESTRICT
+);
+Executed DbCommand (7ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE TABLE "OrderConsolidations" (
+    "Id" integer GENERATED BY DEFAULT AS IDENTITY,
+    "SourceOrderId" integer NOT NULL,
+    "TargetOrderId" integer NOT NULL,
+    "ByUserId" integer NOT NULL,
+    "Reason" character varying(300) NOT NULL,
+    "ItemsMoved" integer NOT NULL,
+    "TicketsMoved" integer NOT NULL,
+    "AtUtc" timestamp(3) with time zone NOT NULL,
+    "CreatedAt" timestamp(3) with time zone NOT NULL,
+    "CreatedBy" integer,
+    "UpdatedAt" timestamp(3) with time zone,
+    "UpdatedBy" integer,
+    CONSTRAINT "PK_OrderConsolidations" PRIMARY KEY ("Id"),
+    CONSTRAINT "FK_OrderConsolidations_Orders_SourceOrderId" FOREIGN KEY ("SourceOrderId") REFERENCES "Orders" ("Id") ON DELETE RESTRICT,
+    CONSTRAINT "FK_OrderConsolidations_Orders_TargetOrderId" FOREIGN KEY ("TargetOrderId") REFERENCES "Orders" ("Id") ON DELETE RESTRICT
+);
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE INDEX "IX_Orders_ConsolidatedIntoOrderId" ON "Orders" ("ConsolidatedIntoOrderId") WHERE "ConsolidatedIntoOrderId" IS NOT NULL;
+Executed DbCommand (3ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE INDEX "IX_Orders_ConsolidatedIntoOrderId" ON "Orders" ("ConsolidatedIntoOrderId") WHERE "ConsolidatedIntoOrderId" IS NOT NULL;
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE INDEX "IX_OrderConsolidations_SourceOrderId" ON "OrderConsolidations" ("SourceOrderId");
+Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE INDEX "IX_OrderConsolidations_SourceOrderId" ON "OrderConsolidations" ("SourceOrderId");
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE INDEX "IX_OrderConsolidations_TargetOrderId" ON "OrderConsolidations" ("TargetOrderId");
+Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE INDEX "IX_OrderConsolidations_TargetOrderId" ON "OrderConsolidations" ("TargetOrderId");
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Orders" ADD CONSTRAINT "FK_Orders_Orders_ConsolidatedIntoOrderId" FOREIGN KEY ("ConsolidatedIntoOrderId") REFERENCES "Orders" ("Id") ON DELETE RESTRICT;
+Executed DbCommand (5ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Orders" ADD CONSTRAINT "FK_Orders_Orders_ConsolidatedIntoOrderId" FOREIGN KEY ("ConsolidatedIntoOrderId") REFERENCES "Orders" ("Id") ON DELETE RESTRICT;
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261202133630_Phase41_Consolidations', '10.0.13');
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261202133630_Phase41_Consolidations', '10.0.13');
+Committing transaction.
+Committed transaction.
+Disposing transaction.
+Applying migration '20261202140630_Phase41_ShareLines'.
+Beginning transaction with isolation level 'Unspecified'.
+Began transaction with isolation level 'ReadCommitted'.
+Acquiring an exclusive lock for migration application. See https://aka.ms/efcore-docs-migrations-lock for more information if this takes too long.
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+LOCK TABLE "__EFMigrationsHistory" IN ACCESS EXCLUSIVE MODE
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+LOCK TABLE "__EFMigrationsHistory" IN ACCESS EXCLUSIVE MODE
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "OrderItems" ADD "IsShareLine" boolean NOT NULL DEFAULT FALSE;
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "OrderItems" ADD "IsShareLine" boolean NOT NULL DEFAULT FALSE;
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+UPDATE "OrderItems"
+SET "IsShareLine" = TRUE
+WHERE "IsShareLine" = FALSE AND "ItemName" LIKE 'Equal Share %/% (Order #%)';
+Executed DbCommand (3ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+UPDATE "OrderItems"
+SET "IsShareLine" = TRUE
+WHERE "IsShareLine" = FALSE AND "ItemName" LIKE 'Equal Share %/% (Order #%)';
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261202140630_Phase41_ShareLines', '10.0.13');
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261202140630_Phase41_ShareLines', '10.0.13');
+Committing transaction.
+Committed transaction.
+Disposing transaction.
+Applying migration '20261202151717_Phase42_SupplementalOrders'.
+Beginning transaction with isolation level 'Unspecified'.
+Began transaction with isolation level 'ReadCommitted'.
+Acquiring an exclusive lock for migration application. See https://aka.ms/efcore-docs-migrations-lock for more information if this takes too long.
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+LOCK TABLE "__EFMigrationsHistory" IN ACCESS EXCLUSIVE MODE
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+LOCK TABLE "__EFMigrationsHistory" IN ACCESS EXCLUSIVE MODE
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Orders" ADD "ParentOrderId" integer;
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Orders" ADD "ParentOrderId" integer;
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE INDEX "IX_Orders_ParentOrderId" ON "Orders" ("ParentOrderId") WHERE "ParentOrderId" IS NOT NULL;
+Executed DbCommand (4ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE INDEX "IX_Orders_ParentOrderId" ON "Orders" ("ParentOrderId") WHERE "ParentOrderId" IS NOT NULL;
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Orders" ADD CONSTRAINT "FK_Orders_Orders_ParentOrderId" FOREIGN KEY ("ParentOrderId") REFERENCES "Orders" ("Id") ON DELETE RESTRICT;
+Executed DbCommand (4ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Orders" ADD CONSTRAINT "FK_Orders_Orders_ParentOrderId" FOREIGN KEY ("ParentOrderId") REFERENCES "Orders" ("Id") ON DELETE RESTRICT;
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261202151717_Phase42_SupplementalOrders', '10.0.13');
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261202151717_Phase42_SupplementalOrders', '10.0.13');
+Committing transaction.
+Committed transaction.
+Disposing transaction.
+Applying migration '20261203072655_Phase43_Phases7to11'.
+Beginning transaction with isolation level 'Unspecified'.
+Began transaction with isolation level 'ReadCommitted'.
+Acquiring an exclusive lock for migration application. See https://aka.ms/efcore-docs-migrations-lock for more information if this takes too long.
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+LOCK TABLE "__EFMigrationsHistory" IN ACCESS EXCLUSIVE MODE
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+LOCK TABLE "__EFMigrationsHistory" IN ACCESS EXCLUSIVE MODE
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "StockMovements" DROP CONSTRAINT "CK_StockMovements_Type";
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "StockMovements" DROP CONSTRAINT "CK_StockMovements_Type";
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "PrintLogs" DROP CONSTRAINT "CK_PrintLogs_DocumentType";
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "PrintLogs" DROP CONSTRAINT "CK_PrintLogs_DocumentType";
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "DocumentTemplates" DROP CONSTRAINT "CK_DocumentTemplates_DocumentType";
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "DocumentTemplates" DROP CONSTRAINT "CK_DocumentTemplates_DocumentType";
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "PrintLogs" ADD "IsAutoPrint" boolean NOT NULL DEFAULT FALSE;
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "PrintLogs" ADD "IsAutoPrint" boolean NOT NULL DEFAULT FALSE;
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "PrintLogs" ADD "OriginalFlag" boolean;
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "PrintLogs" ADD "OriginalFlag" boolean;
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Payments" ADD "IsReversal" boolean NOT NULL DEFAULT FALSE;
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Payments" ADD "IsReversal" boolean NOT NULL DEFAULT FALSE;
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Payments" ADD "ReceiptPrintStatus" integer NOT NULL DEFAULT 0;
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Payments" ADD "ReceiptPrintStatus" integer NOT NULL DEFAULT 0;
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "PaymentMethods" ADD "Verification" integer NOT NULL DEFAULT 0;
+Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "PaymentMethods" ADD "Verification" integer NOT NULL DEFAULT 0;
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "MenuItems" ADD "ManuallyUnavailable" boolean NOT NULL DEFAULT FALSE;
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "MenuItems" ADD "ManuallyUnavailable" boolean NOT NULL DEFAULT FALSE;
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "MenuItems" ADD "RequiresPreparation" boolean NOT NULL DEFAULT TRUE;
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "MenuItems" ADD "RequiresPreparation" boolean NOT NULL DEFAULT TRUE;
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "MenuItemPortions" ADD "StockUnitsPerPortion" numeric(9,3) NOT NULL DEFAULT 1.0;
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "MenuItemPortions" ADD "StockUnitsPerPortion" numeric(9,3) NOT NULL DEFAULT 1.0;
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "KitchenOrders" ADD "ChairsLabelAtCreate" character varying(120);
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "KitchenOrders" ADD "ChairsLabelAtCreate" character varying(120);
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "KitchenOrders" ADD "CollectedBy" character varying(120);
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "KitchenOrders" ADD "CollectedBy" character varying(120);
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "KitchenOrders" ADD "LastRecallReason" character varying(300);
+Executed DbCommand (3ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "KitchenOrders" ADD "LastRecallReason" character varying(300);
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "KitchenOrders" ADD "LastRecalledAt" timestamp(3) with time zone;
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "KitchenOrders" ADD "LastRecalledAt" timestamp(3) with time zone;
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "KitchenOrders" ADD "RecallCount" integer NOT NULL DEFAULT 0;
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "KitchenOrders" ADD "RecallCount" integer NOT NULL DEFAULT 0;
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "KitchenOrders" ADD "TableLabelAtCreate" character varying(60);
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "KitchenOrders" ADD "TableLabelAtCreate" character varying(60);
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "KitchenOrders" ADD "UncollectedNotifiedAt" timestamp(3) with time zone;
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "KitchenOrders" ADD "UncollectedNotifiedAt" timestamp(3) with time zone;
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "KitchenOrders" ADD "WaiterNameAtCreate" character varying(120);
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "KitchenOrders" ADD "WaiterNameAtCreate" character varying(120);
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "CashShifts" ADD "ClosingSnapshotJson" jsonb;
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "CashShifts" ADD "ClosingSnapshotJson" jsonb;
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "CashShifts" ADD "ReopenCount" integer NOT NULL DEFAULT 0;
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "CashShifts" ADD "ReopenCount" integer NOT NULL DEFAULT 0;
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Bills" ADD "SellerSnapshotJson" jsonb;
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Bills" ADD "SellerSnapshotJson" jsonb;
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Bills" ADD "SplitOriginalGrandTotal" numeric(18,2);
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Bills" ADD "SplitOriginalGrandTotal" numeric(18,2);
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "BillItems" ADD "HsnSac" character varying(10);
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "BillItems" ADD "HsnSac" character varying(10);
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "BillItems" ADD "ItemDiscountAmount" numeric(18,2) NOT NULL DEFAULT 0.0;
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "BillItems" ADD "ItemDiscountAmount" numeric(18,2) NOT NULL DEFAULT 0.0;
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "BillItems" ADD "ItemDiscountReason" character varying(300);
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "BillItems" ADD "ItemDiscountReason" character varying(300);
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE TABLE "CashAdjustments" (
+    "Id" integer GENERATED BY DEFAULT AS IDENTITY,
+    "ShiftId" integer NOT NULL,
+    "Amount" numeric(12,2) NOT NULL,
+    "Reason" character varying(300) NOT NULL,
+    "ApprovedBy" integer,
+    "At" timestamp(3) with time zone NOT NULL,
+    "CreatedAt" timestamp(3) with time zone NOT NULL,
+    "CreatedBy" integer,
+    "UpdatedAt" timestamp(3) with time zone,
+    "UpdatedBy" integer,
+    CONSTRAINT "PK_CashAdjustments" PRIMARY KEY ("Id"),
+    CONSTRAINT "FK_CashAdjustments_CashShifts_ShiftId" FOREIGN KEY ("ShiftId") REFERENCES "CashShifts" ("Id") ON DELETE RESTRICT
+);
+Executed DbCommand (6ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE TABLE "CashAdjustments" (
+    "Id" integer GENERATED BY DEFAULT AS IDENTITY,
+    "ShiftId" integer NOT NULL,
+    "Amount" numeric(12,2) NOT NULL,
+    "Reason" character varying(300) NOT NULL,
+    "ApprovedBy" integer,
+    "At" timestamp(3) with time zone NOT NULL,
+    "CreatedAt" timestamp(3) with time zone NOT NULL,
+    "CreatedBy" integer,
+    "UpdatedAt" timestamp(3) with time zone,
+    "UpdatedBy" integer,
+    CONSTRAINT "PK_CashAdjustments" PRIMARY KEY ("Id"),
+    CONSTRAINT "FK_CashAdjustments_CashShifts_ShiftId" FOREIGN KEY ("ShiftId") REFERENCES "CashShifts" ("Id") ON DELETE RESTRICT
+);
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE TABLE "CashShiftMethodCounts" (
+    "Id" integer GENERATED BY DEFAULT AS IDENTITY,
+    "ShiftId" integer NOT NULL,
+    "PaymentMethodId" integer NOT NULL,
+    "Expected" numeric(12,2) NOT NULL,
+    "Counted" numeric(12,2) NOT NULL,
+    CONSTRAINT "PK_CashShiftMethodCounts" PRIMARY KEY ("Id"),
+    CONSTRAINT "FK_CashShiftMethodCounts_CashShifts_ShiftId" FOREIGN KEY ("ShiftId") REFERENCES "CashShifts" ("Id") ON DELETE CASCADE,
+    CONSTRAINT "FK_CashShiftMethodCounts_PaymentMethods_PaymentMethodId" FOREIGN KEY ("PaymentMethodId") REFERENCES "PaymentMethods" ("Id") ON DELETE RESTRICT
+);
+Executed DbCommand (6ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE TABLE "CashShiftMethodCounts" (
+    "Id" integer GENERATED BY DEFAULT AS IDENTITY,
+    "ShiftId" integer NOT NULL,
+    "PaymentMethodId" integer NOT NULL,
+    "Expected" numeric(12,2) NOT NULL,
+    "Counted" numeric(12,2) NOT NULL,
+    CONSTRAINT "PK_CashShiftMethodCounts" PRIMARY KEY ("Id"),
+    CONSTRAINT "FK_CashShiftMethodCounts_CashShifts_ShiftId" FOREIGN KEY ("ShiftId") REFERENCES "CashShifts" ("Id") ON DELETE CASCADE,
+    CONSTRAINT "FK_CashShiftMethodCounts_PaymentMethods_PaymentMethodId" FOREIGN KEY ("PaymentMethodId") REFERENCES "PaymentMethods" ("Id") ON DELETE RESTRICT
+);
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE TABLE "CashShiftRevisions" (
+    "Id" integer GENERATED BY DEFAULT AS IDENTITY,
+    "ShiftId" integer NOT NULL,
+    "Revision" integer NOT NULL,
+    "SnapshotJson" jsonb NOT NULL,
+    "Reason" character varying(300) NOT NULL,
+    "ApprovedBy" integer,
+    "At" timestamp(3) with time zone NOT NULL,
+    CONSTRAINT "PK_CashShiftRevisions" PRIMARY KEY ("Id"),
+    CONSTRAINT "FK_CashShiftRevisions_CashShifts_ShiftId" FOREIGN KEY ("ShiftId") REFERENCES "CashShifts" ("Id") ON DELETE RESTRICT
+);
+Executed DbCommand (7ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE TABLE "CashShiftRevisions" (
+    "Id" integer GENERATED BY DEFAULT AS IDENTITY,
+    "ShiftId" integer NOT NULL,
+    "Revision" integer NOT NULL,
+    "SnapshotJson" jsonb NOT NULL,
+    "Reason" character varying(300) NOT NULL,
+    "ApprovedBy" integer,
+    "At" timestamp(3) with time zone NOT NULL,
+    CONSTRAINT "PK_CashShiftRevisions" PRIMARY KEY ("Id"),
+    CONSTRAINT "FK_CashShiftRevisions_CashShifts_ShiftId" FOREIGN KEY ("ShiftId") REFERENCES "CashShifts" ("Id") ON DELETE RESTRICT
+);
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE TABLE "KitchenVoidTickets" (
+    "Id" integer GENERATED BY DEFAULT AS IDENTITY,
+    "KitchenOrderId" integer NOT NULL,
+    "PreparationStationId" integer NOT NULL,
+    "SlipNumber" character varying(50) NOT NULL,
+    "IsCancel" boolean NOT NULL,
+    "CreatedAt" timestamp(3) with time zone NOT NULL,
+    "CreatedBy" integer,
+    "UpdatedAt" timestamp(3) with time zone,
+    "UpdatedBy" integer,
+    CONSTRAINT "PK_KitchenVoidTickets" PRIMARY KEY ("Id"),
+    CONSTRAINT "FK_KitchenVoidTickets_KitchenOrders_KitchenOrderId" FOREIGN KEY ("KitchenOrderId") REFERENCES "KitchenOrders" ("Id") ON DELETE RESTRICT,
+    CONSTRAINT "FK_KitchenVoidTickets_PreparationStations_PreparationStationId" FOREIGN KEY ("PreparationStationId") REFERENCES "PreparationStations" ("Id") ON DELETE RESTRICT
+);
+Executed DbCommand (7ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE TABLE "KitchenVoidTickets" (
+    "Id" integer GENERATED BY DEFAULT AS IDENTITY,
+    "KitchenOrderId" integer NOT NULL,
+    "PreparationStationId" integer NOT NULL,
+    "SlipNumber" character varying(50) NOT NULL,
+    "IsCancel" boolean NOT NULL,
+    "CreatedAt" timestamp(3) with time zone NOT NULL,
+    "CreatedBy" integer,
+    "UpdatedAt" timestamp(3) with time zone,
+    "UpdatedBy" integer,
+    CONSTRAINT "PK_KitchenVoidTickets" PRIMARY KEY ("Id"),
+    CONSTRAINT "FK_KitchenVoidTickets_KitchenOrders_KitchenOrderId" FOREIGN KEY ("KitchenOrderId") REFERENCES "KitchenOrders" ("Id") ON DELETE RESTRICT,
+    CONSTRAINT "FK_KitchenVoidTickets_PreparationStations_PreparationStationId" FOREIGN KEY ("PreparationStationId") REFERENCES "PreparationStations" ("Id") ON DELETE RESTRICT
+);
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE TABLE "KitchenOrderAmendments" (
+    "Id" integer GENERATED BY DEFAULT AS IDENTITY,
+    "KitchenVoidTicketId" integer NOT NULL,
+    "KitchenOrderId" integer NOT NULL,
+    "OrderItemId" integer NOT NULL,
+    "ItemName" character varying(200) NOT NULL,
+    "Kind" integer NOT NULL,
+    "OldQuantity" integer NOT NULL,
+    "NewQuantity" integer NOT NULL,
+    "OldNote" character varying(500),
+    "NewNote" character varying(500),
+    "Reason" character varying(300),
+    "WasteRecorded" boolean NOT NULL,
+    "ApprovedBy" integer,
+    "CreatedAt" timestamp(3) with time zone NOT NULL,
+    "CreatedBy" integer,
+    "UpdatedAt" timestamp(3) with time zone,
+    "UpdatedBy" integer,
+    CONSTRAINT "PK_KitchenOrderAmendments" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_KitchenOrderAmendments_Kind" CHECK ("Kind" IN (1, 2, 3, 4)),
+    CONSTRAINT "FK_KitchenOrderAmendments_KitchenVoidTickets_KitchenVoidTicket~" FOREIGN KEY ("KitchenVoidTicketId") REFERENCES "KitchenVoidTickets" ("Id") ON DELETE CASCADE
+);
+Executed DbCommand (7ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE TABLE "KitchenOrderAmendments" (
+    "Id" integer GENERATED BY DEFAULT AS IDENTITY,
+    "KitchenVoidTicketId" integer NOT NULL,
+    "KitchenOrderId" integer NOT NULL,
+    "OrderItemId" integer NOT NULL,
+    "ItemName" character varying(200) NOT NULL,
+    "Kind" integer NOT NULL,
+    "OldQuantity" integer NOT NULL,
+    "NewQuantity" integer NOT NULL,
+    "OldNote" character varying(500),
+    "NewNote" character varying(500),
+    "Reason" character varying(300),
+    "WasteRecorded" boolean NOT NULL,
+    "ApprovedBy" integer,
+    "CreatedAt" timestamp(3) with time zone NOT NULL,
+    "CreatedBy" integer,
+    "UpdatedAt" timestamp(3) with time zone,
+    "UpdatedBy" integer,
+    CONSTRAINT "PK_KitchenOrderAmendments" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_KitchenOrderAmendments_Kind" CHECK ("Kind" IN (1, 2, 3, 4)),
+    CONSTRAINT "FK_KitchenOrderAmendments_KitchenVoidTickets_KitchenVoidTicket~" FOREIGN KEY ("KitchenVoidTicketId") REFERENCES "KitchenVoidTickets" ("Id") ON DELETE CASCADE
+);
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "StockMovements" ADD CONSTRAINT "CK_StockMovements_Type" CHECK ("Type" BETWEEN 1 AND 7);
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "StockMovements" ADD CONSTRAINT "CK_StockMovements_Type" CHECK ("Type" BETWEEN 1 AND 7);
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "PrintLogs" ADD CONSTRAINT "CK_PrintLogs_DocumentType" CHECK ("DocumentType" IN (1, 2, 3, 4));
+Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "PrintLogs" ADD CONSTRAINT "CK_PrintLogs_DocumentType" CHECK ("DocumentType" IN (1, 2, 3, 4));
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "DocumentTemplates" ADD CONSTRAINT "CK_DocumentTemplates_DocumentType" CHECK ("DocumentType" IN (1, 2, 3, 4));
+Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "DocumentTemplates" ADD CONSTRAINT "CK_DocumentTemplates_DocumentType" CHECK ("DocumentType" IN (1, 2, 3, 4));
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE INDEX "IX_CashAdjustments_At" ON "CashAdjustments" ("At");
+Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE INDEX "IX_CashAdjustments_At" ON "CashAdjustments" ("At");
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE INDEX "IX_CashAdjustments_ShiftId" ON "CashAdjustments" ("ShiftId");
+Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE INDEX "IX_CashAdjustments_ShiftId" ON "CashAdjustments" ("ShiftId");
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE INDEX "IX_CashShiftMethodCounts_PaymentMethodId" ON "CashShiftMethodCounts" ("PaymentMethodId");
+Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE INDEX "IX_CashShiftMethodCounts_PaymentMethodId" ON "CashShiftMethodCounts" ("PaymentMethodId");
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE UNIQUE INDEX "IX_CashShiftMethodCounts_ShiftId_PaymentMethodId" ON "CashShiftMethodCounts" ("ShiftId", "PaymentMethodId");
+Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE UNIQUE INDEX "IX_CashShiftMethodCounts_ShiftId_PaymentMethodId" ON "CashShiftMethodCounts" ("ShiftId", "PaymentMethodId");
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE UNIQUE INDEX "IX_CashShiftRevisions_ShiftId_Revision" ON "CashShiftRevisions" ("ShiftId", "Revision");
+Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE UNIQUE INDEX "IX_CashShiftRevisions_ShiftId_Revision" ON "CashShiftRevisions" ("ShiftId", "Revision");
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE INDEX "IX_KitchenOrderAmendments_KitchenOrderId" ON "KitchenOrderAmendments" ("KitchenOrderId");
+Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE INDEX "IX_KitchenOrderAmendments_KitchenOrderId" ON "KitchenOrderAmendments" ("KitchenOrderId");
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE INDEX "IX_KitchenOrderAmendments_KitchenVoidTicketId" ON "KitchenOrderAmendments" ("KitchenVoidTicketId");
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE INDEX "IX_KitchenOrderAmendments_KitchenVoidTicketId" ON "KitchenOrderAmendments" ("KitchenVoidTicketId");
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE INDEX "IX_KitchenOrderAmendments_OrderItemId" ON "KitchenOrderAmendments" ("OrderItemId");
+Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE INDEX "IX_KitchenOrderAmendments_OrderItemId" ON "KitchenOrderAmendments" ("OrderItemId");
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE INDEX "IX_KitchenVoidTickets_KitchenOrderId" ON "KitchenVoidTickets" ("KitchenOrderId");
+Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE INDEX "IX_KitchenVoidTickets_KitchenOrderId" ON "KitchenVoidTickets" ("KitchenOrderId");
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE INDEX "IX_KitchenVoidTickets_PreparationStationId_CreatedAt" ON "KitchenVoidTickets" ("PreparationStationId", "CreatedAt");
+Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE INDEX "IX_KitchenVoidTickets_PreparationStationId_CreatedAt" ON "KitchenVoidTickets" ("PreparationStationId", "CreatedAt");
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE UNIQUE INDEX "IX_KitchenVoidTickets_SlipNumber" ON "KitchenVoidTickets" ("SlipNumber");
+Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE UNIQUE INDEX "IX_KitchenVoidTickets_SlipNumber" ON "KitchenVoidTickets" ("SlipNumber");
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+UPDATE "KitchenOrders" k SET "WaiterNameAtCreate" = u."DisplayName"
+FROM "Orders" o JOIN "Users" u ON u."Id" = o."WaiterId"
+WHERE o."Id" = k."OrderId" AND k."WaiterNameAtCreate" IS NULL AND k."Status" IN (1,2,3,4);
+Executed DbCommand (8ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+UPDATE "KitchenOrders" k SET "WaiterNameAtCreate" = u."DisplayName"
+FROM "Orders" o JOIN "Users" u ON u."Id" = o."WaiterId"
+WHERE o."Id" = k."OrderId" AND k."WaiterNameAtCreate" IS NULL AND k."Status" IN (1,2,3,4);
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+UPDATE "KitchenOrders" k SET "TableLabelAtCreate" = t."Code"
+FROM "Orders" o JOIN "Tables" t ON t."Id" = o."TableId"
+WHERE o."Id" = k."OrderId" AND k."TableLabelAtCreate" IS NULL AND k."Status" IN (1,2,3,4);
+Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+UPDATE "KitchenOrders" k SET "TableLabelAtCreate" = t."Code"
+FROM "Orders" o JOIN "Tables" t ON t."Id" = o."TableId"
+WHERE o."Id" = k."OrderId" AND k."TableLabelAtCreate" IS NULL AND k."Status" IN (1,2,3,4);
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+UPDATE "BillItems" bi SET "HsnSac" = mi."HsnSac"
+FROM "OrderItems" oi JOIN "MenuItems" mi ON mi."Id" = oi."MenuItemId"
+WHERE oi."Id" = bi."OrderItemId" AND bi."HsnSac" IS NULL AND mi."HsnSac" IS NOT NULL;
+Executed DbCommand (7ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+UPDATE "BillItems" bi SET "HsnSac" = mi."HsnSac"
+FROM "OrderItems" oi JOIN "MenuItems" mi ON mi."Id" = oi."MenuItemId"
+WHERE oi."Id" = bi."OrderItemId" AND bi."HsnSac" IS NULL AND mi."HsnSac" IS NOT NULL;
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+INSERT INTO "CashAdjustments" ("ShiftId","Amount","Reason","ApprovedBy","At","CreatedAt")
+SELECT s."Id", s."Variance", COALESCE(s."VarianceReason", s."ForcedReason", 'Variance at close (backfilled)'), s."VarianceApprovedBy", COALESCE(s."ClosedAt", now()), now()
+FROM "CashShifts" s
+WHERE s."Status" IN (2,3,4) AND s."Variance" IS NOT NULL AND s."Variance" <> 0
+  AND NOT EXISTS (SELECT 1 FROM "CashAdjustments" a WHERE a."ShiftId" = s."Id");
+Executed DbCommand (9ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+INSERT INTO "CashAdjustments" ("ShiftId","Amount","Reason","ApprovedBy","At","CreatedAt")
+SELECT s."Id", s."Variance", COALESCE(s."VarianceReason", s."ForcedReason", 'Variance at close (backfilled)'), s."VarianceApprovedBy", COALESCE(s."ClosedAt", now()), now()
+FROM "CashShifts" s
+WHERE s."Status" IN (2,3,4) AND s."Variance" IS NOT NULL AND s."Variance" <> 0
+  AND NOT EXISTS (SELECT 1 FROM "CashAdjustments" a WHERE a."ShiftId" = s."Id");
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+UPDATE "MenuItems" SET "ManuallyUnavailable" = true
+WHERE "IsAvailable" = false AND ("StockMode" = 0 OR "StockRemaining" > 0);
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+UPDATE "MenuItems" SET "ManuallyUnavailable" = true
+WHERE "IsAvailable" = false AND ("StockMode" = 0 OR "StockRemaining" > 0);
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261203072655_Phase43_Phases7to11', '10.0.13');
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261203072655_Phase43_Phases7to11', '10.0.13');
+Committing transaction.
+Committed transaction.
+Disposing transaction.
+Applying migration '20261203085127_Phase47_PerfRealtimeReports'.
+Beginning transaction with isolation level 'Unspecified'.
+Began transaction with isolation level 'ReadCommitted'.
+Acquiring an exclusive lock for migration application. See https://aka.ms/efcore-docs-migrations-lock for more information if this takes too long.
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+LOCK TABLE "__EFMigrationsHistory" IN ACCESS EXCLUSIVE MODE
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+LOCK TABLE "__EFMigrationsHistory" IN ACCESS EXCLUSIVE MODE
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "PrintLogs" ADD "ReprintReason" character varying(300);
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "PrintLogs" ADD "ReprintReason" character varying(300);
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE INDEX "IX_KitchenOrders_Status_CreatedAt" ON "KitchenOrders" ("Status", "CreatedAt");
+Executed DbCommand (3ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE INDEX "IX_KitchenOrders_Status_CreatedAt" ON "KitchenOrders" ("Status", "CreatedAt");
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE INDEX "IX_Bills_FinalizedAt" ON "Bills" ("FinalizedAt");
+Executed DbCommand (4ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE INDEX "IX_Bills_FinalizedAt" ON "Bills" ("FinalizedAt");
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261203085127_Phase47_PerfRealtimeReports', '10.0.13');
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261203085127_Phase47_PerfRealtimeReports', '10.0.13');
+Committing transaction.
+Committed transaction.
+Disposing transaction.
+Applying migration '20261203090057_Phase48_DeviceSecrets'.
+Beginning transaction with isolation level 'Unspecified'.
+Began transaction with isolation level 'ReadCommitted'.
+Acquiring an exclusive lock for migration application. See https://aka.ms/efcore-docs-migrations-lock for more information if this takes too long.
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+LOCK TABLE "__EFMigrationsHistory" IN ACCESS EXCLUSIVE MODE
+Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+LOCK TABLE "__EFMigrationsHistory" IN ACCESS EXCLUSIVE MODE
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Devices" ADD "SecretHash" character varying(64);
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Devices" ADD "SecretHash" character varying(64);
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Devices" ADD "SecretIssuedAt" timestamp(3) with time zone;
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Devices" ADD "SecretIssuedAt" timestamp(3) with time zone;
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261203090057_Phase48_DeviceSecrets', '10.0.13');
+Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261203090057_Phase48_DeviceSecrets', '10.0.13');
+Committing transaction.
+Committed transaction.
+Disposing transaction.
+Applying migration '20261203100652_Phase49_CodeGaps'.
+Beginning transaction with isolation level 'Unspecified'.
+Began transaction with isolation level 'ReadCommitted'.
+Acquiring an exclusive lock for migration application. See https://aka.ms/efcore-docs-migrations-lock for more information if this takes too long.
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+LOCK TABLE "__EFMigrationsHistory" IN ACCESS EXCLUSIVE MODE
+Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+LOCK TABLE "__EFMigrationsHistory" IN ACCESS EXCLUSIVE MODE
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "PreparationStations" ADD "PickupReminderMinutes" integer;
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "PreparationStations" ADD "PickupReminderMinutes" integer;
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Payments" ADD "ExternalTxnId" character varying(100);
+Executed DbCommand (3ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Payments" ADD "ExternalTxnId" character varying(100);
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Payments" ADD "VerificationStatus" integer NOT NULL DEFAULT 0;
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Payments" ADD "VerificationStatus" integer NOT NULL DEFAULT 0;
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Categories" ADD "ParentId" integer;
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Categories" ADD "ParentId" integer;
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "BillItems" ADD "ItemDiscountApprovedBy" integer;
+Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "BillItems" ADD "ItemDiscountApprovedBy" integer;
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE INDEX "IX_Categories_ParentId" ON "Categories" ("ParentId");
+Executed DbCommand (3ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+CREATE INDEX "IX_Categories_ParentId" ON "Categories" ("ParentId");
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Categories" ADD CONSTRAINT "FK_Categories_Categories_ParentId" FOREIGN KEY ("ParentId") REFERENCES "Categories" ("Id") ON DELETE RESTRICT;
+Executed DbCommand (5ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+ALTER TABLE "Categories" ADD CONSTRAINT "FK_Categories_Categories_ParentId" FOREIGN KEY ("ParentId") REFERENCES "Categories" ("Id") ON DELETE RESTRICT;
+Creating DbCommand for 'ExecuteNonQuery'.
+Created DbCommand for 'ExecuteNonQuery' (0ms).
+Initialized DbCommand for 'ExecuteNonQuery' (0ms).
+Executing DbCommand [Parameters=[], CommandType='Text', CommandTimeout='30']
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261203100652_Phase49_CodeGaps', '10.0.13');
+Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261203100652_Phase49_CodeGaps', '10.0.13');
+Committing transaction.
+Committed transaction.
+Disposing transaction.
+Closing connection to database 'hotelpos_migtrial_20261204160341' on server 'tcp://localhost:5432'.
+Closed connection to database 'hotelpos_migtrial_20261204160341' on server 'tcp://localhost:5432' (0ms).
+'AppDbContext' disposed.
+Disposing connection to database 'hotelpos_migtrial_20261204160341' on server 'tcp://localhost:5432'.
+Disposed connection to database 'hotelpos_migtrial_20261204160341' on server 'tcp://localhost:5432' (0ms).
+Done.
