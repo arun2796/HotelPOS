@@ -1,0 +1,13 @@
+2026-12-04 23:14:06.615 IST [5612] LOG:  database system was shut down at 2026-12-04 23:14:01 IST
+2026-12-04 23:14:56.149 IST [4160] ERROR:  relation "__EFMigrationsHistory" does not exist at character 46
+2026-12-04 23:14:56.149 IST [4160] STATEMENT:  SELECT "MigrationId", "ProductVersion"
+	FROM "__EFMigrationsHistory"
+	ORDER BY "MigrationId"
+2026-12-04 23:14:56.198 IST [4160] ERROR:  relation "__EFMigrationsHistory" does not exist at character 46
+2026-12-04 23:14:56.198 IST [4160] STATEMENT:  SELECT "MigrationId", "ProductVersion"
+	FROM "__EFMigrationsHistory"
+	ORDER BY "MigrationId"
+2026-12-04 23:14:56.213 IST [4160] ERROR:  relation "__EFMigrationsHistory" does not exist at character 46
+2026-12-04 23:14:56.213 IST [4160] STATEMENT:  SELECT "MigrationId", "ProductVersion"
+	FROM "__EFMigrationsHistory"
+	ORDER BY "MigrationId"
