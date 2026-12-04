@@ -294,6 +294,14 @@ public class DayEndTests : CashTestBase, IDisposable
     {
         var bill = await BillAsync(v, v.Tables[0]);
         await CompleteKitchenAsync(v, bill.OrderId);
+        // FPG-KITCHEN (BD-04b): payment no longer closes Ready tickets, so the waiter picks the food up; Day End refuses to close over
+        // kitchen tickets that are not completed.
+        CurrentUser.SignIn(v.Waiter, "waiter1", Roles.Waiter);
+        foreach (var ticket in (await SendAsync(new HotelPOS.Application.Features.Orders.Queries.GetOrderQuery(bill.OrderId))).Value.Tickets)
+        {
+            (await SendAsync(new HotelPOS.Application.Features.Kitchen.Commands.CompleteKitchenTicketCommand(ticket.Id))).IsSuccess.Should().BeTrue();
+        }
+
         var shift = await OpenShiftAsync(CounterA, v.CashierA, "cashierA", Roles.Cashier, await NotesAsync(500m, 2));
         AsCashierA(v);
         var paid = await SendAsync(new AddPaymentCommand(bill.Id, Cash(bill, 525m), Guid.NewGuid()));
