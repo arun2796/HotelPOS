@@ -3,6 +3,7 @@
 Source: owner's master prompt "HotelPOS — Ultimate Enterprise Restaurant POS Transformation" (2026-12-02, §1–36).
 This file is the durable, condensed copy of that prompt. Every concrete value from it is kept. Requirement IDs are
 referenced by the plan (30), checklist (31) and scenario matrix (08). Status is tracked in 31, not here.
+**Verification status of every ID below (reconciled 2026-12-04): see `13_REQUIREMENT_VERIFICATION_MATRIX.md`.** This file stays the requirement text; 31 no longer carries status by itself.
 
 ## G — Global constraints (apply to every phase)
 - G1 Two end-user apps only: Windows WPF (MVVM, .NET 10) and Android .NET MAUI Blazor Hybrid. No Blazor WASM, PWA, browser POS or new frontend framework. Keep shared Razor components + native WebView.

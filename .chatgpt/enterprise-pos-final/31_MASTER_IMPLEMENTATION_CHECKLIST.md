@@ -1,5 +1,7 @@
 # 31 Master Implementation Checklist
 
+> **RECONCILED 2026-12-04:** ticks in this checklist are history; many "CODED, UNTESTED" lines below were tested in Phases 19-20 and the gap-closure wave. The authoritative status is `03_MASTER_ISSUE_REGISTER.md` (150 rows, 7 statuses), `13_REQUIREMENT_VERIFICATION_MATRIX.md` and `37_FINAL_PRODUCTION_READINESS_REPORT.md`. Do not read a line below as current status.
+
 Tick only with evidence (commit id + test name or evidence file). `[~]` = in progress, `[!]` = blocked (say why).
 
 ## Phase 0 — Baseline

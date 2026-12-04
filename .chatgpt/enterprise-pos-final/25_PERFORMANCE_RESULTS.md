@@ -135,3 +135,26 @@ cd Restaurant_Pos
 .\tools\HotelPOS.LoadTest\run-profile.ps1 -Profile stress -Minutes 3 -MenuItems 1000 -Label p20-stress-m1000-fix -KeepDatabase `
     -Machine "i5-1235U 12c 16GB" -OutDir ..\.chatgpt\enterprise-pos-final\evidence\perf   # then psql the kept hotelpos_perf_* database, then drop it
 ```
+
+## 7. Reconciliation 2026-12-04 (what is current, what is still open)
+
+Numbers above are the **only** performance measurements that exist. They were taken on 2026-12-03 on the Phase 20 code (head 64db00f + the `BillWorkflow.RunAsync` change), before the gap-closure wave 1
+(`feature/final-production-gap-closure` @ 221e23b: BD-04b settle, BD-29/30 seating, over-tender rule, device-secret check on every HTTP call, waitlist promote). Those changes add one primary-key device lookup per API call from an
+enrolled terminal (only when a secret is presented or enforcement is on; fpg-security ruling 4 recommends measuring it) and change seating paths, so the figures should be treated as **before wave 1, not re-measured**.
+
+| Item | Current state | Source |
+|---|---|---|
+| Realistic pace, 50 devices, 100 tables, 1,000 items, 10 s think: submit p95 52 ms, finalize p95 26 ms, payment p95 31 ms, table map p95 30 ms, 0 errors, 0 lock waits | measured, within PF2 | section 3 |
+| Flat out 30 clients: finalize p95 199 ms (was 2,217); 50 clients: 1,084 ms (was 5,246) | measured, same-session A/B | section 1 |
+| Gap-free invoice numbers: 0 gaps, 0 duplicates in 8 runs (32.7k bills); GrandTotal = sum of payments for every settled bill | measured | section 1, `p20-gapfree-sql.txt` |
+| **Miss 1:** throughput 27-29 bills/s flat out against 43 in the baseline (API CPU-bound, about 3.7 of 12 cores; cause of the roughly 20 % lower call rate not separated) | OPEN | section 1 |
+| **Miss 2:** finalize p95 at 50 clients flat out 1.08 s (limit 0.75 s) | OPEN (PERF-001 stays PARTIALLY IMPLEMENTED in 03) | section 3 |
+| **Miss 3:** burst-50 cold p95 0.95 s submit / 1.05 s request-bill (target below 0.8 s); warm-up service shows no measurable gain | OPEN | section 2 |
+| Cold-start probes: sign-in 80-85 ms, menu 99-121 ms, table map 148-199 ms (still in the 40-190 ms band, no improvement from warm-up) | measured | section 2 |
+| Soak / multi-hour run | **NOT RUN** | section 4 |
+| Desktop UI-thread stalls and start-up; Android device start-up and WebView cost; commit-to-delivery event latency; reconnect storms; append/merge/refund/PDF/print paths under load; real LAN and a separate server PC | **NOT MEASURED** | section 4 |
+
+Verdict wording for 37: performance is **adequate at realistic restaurant pace on the developer laptop** (the owner's 5-50 device profiles, server side, loopback), **not proven** under a multi-hour soak, on a real LAN,
+on the client machine, or after wave 1.
+
+**pending: performance + soak** - a later agent on a quiet machine will re-run the 5/15/30/50 profiles on the post-wave-2 build and a soak. Its numbers go here (new section 8); until then nothing above is claimed for the final build.

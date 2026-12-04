@@ -1,5 +1,7 @@
 # 33 Automated Test Report
 
+> **RECONCILED 2026-12-04:** latest gate is the gap-closure wave-1 gate on `feature/final-production-gap-closure` @ 221e23b (section at the end of this file). Phase 19 and 20 sections below are the test-phase record; sections "NO TESTS WRITTEN OR RUN" (Phases 7-18, wave) are history: those phases were tested in 19-20 (`evidence/p19-*-notes.md`).
+
 One section per gate. Test counts are context, not evidence of quality: the evidence is the named tests that failed
 before a fix and pass after it. Logs are in `evidence/`.
 
@@ -450,3 +452,20 @@ failed first (`HasExceptions` false), then passed; the existing exception test i
 - Performance: no re-measure after Phases 16-19 in this run (separate agent, quiet machine).
 - Windows scale/size cells outside those the render Theory covers (34), touch, maximize over a taskbar, eye-checks of dark/high-contrast.
 - UAT with real staff, a clean-VM installer test, the phone check.
+
+## Gap-closure wave 1 gate - 2026-12-04 (`feature/final-production-gap-closure` @ 221e23b; merges of fpg/floor, fpg/kitchen, fpg/billing, fpg/security)
+Build: 0 errors. Each project run alone, `--no-build` (`evidence/fpg-gate-*.log`, `evidence/fpg-gate-progress.txt`).
+
+| Project | Passed | Failed | Skipped | Phase 20 | Run time |
+|---|---|---|---|---|---|
+| Domain | 813 | 0 | 0 | 812 | 5 s |
+| Application | 633 | 0 | 0 | 562 | 16 m 29 s |
+| Api | 338 | 0 | 0 | 316 | 2 m 38 s |
+| Client | 485 | 0 | 0 | 480 | 4 m 49 s |
+| Desktop | 716 | 0 | 2 | 710 | 2 m 10 s |
+| **Total** | **2985** | **0** | **2** | 2880 | |
+
+Production fixes in the wave, each with a test written red first (see `fpg-*-notes.md`): BD-04b settle no longer closes Ready tickets / waiter home and Serve capability for paid orders / order-level cooking note on the board card (kitchen); chair-based keypad Occupy, empty seated draft adopted by the same waiter's order, reservation hold job, waitlist promotion API, paid-party auto-depart removed (floor, BD-29..32);
+cash above the balance needs the tendered figure, receipt-printer exception cannot break a settled payment (billing, owner to confirm D1); device secret verified on every HTTP call and hub handshake, credential-readiness endpoint (security). Existing tests changed because of owner decisions are listed in each notes file; none was only weakened.
+Infrastructure note: during the wave, parallel agents on one PostgreSQL produced `DROP DATABASE` cleanup timeouts that were re-run clean (floor, billing, security notes); the gate itself ran the projects one at a time.
+Still not covered: devices, emulators beyond the spot-check, printers, performance on this build, UAT, the 2 skipped live tests. Wave 2 and the later verification agents will add their own sections.
