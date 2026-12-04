@@ -121,3 +121,64 @@ Left as is (list for the owner):
 4. Clear `Seed.AdminPassword` from the settings file after first start (small code change)?
 5. Run Phase37-49 migrations on a copy of the client's or the owner's real data before any real venue upgrade.
 6. Should the installer set the Wi-Fi profile to Private itself, or keep warning only?
+
+
+---
+
+# 0.2.1 fix (installer hardening after two client failures)
+
+Branch `fix/installer-vcredist-wt` (from main 37dc827), built with `Restaurant_Pos\build\publish.ps1 -SkipTests`
+(log `C:\a-personal\release-0.2.1\publish.log`). Copies in `C:\a-personal\release-0.2.1\` (binaries not committed).
+
+| File | Bytes | SHA-256 |
+|---|---|---|
+| HotelPOS-Server-Setup-0.2.1.exe | 169,240,996 | B8D27575F82F3BA406B34FAA90382349C6064A68E771C9875A63781CC10432B3 |
+| HotelPOS-Client-Setup-0.2.1.exe | 50,111,880 | 280ED4334704872C082727958A0EF0F4D51DB775C59476C258D342D7803D2A47 |
+
+Bundled `vc_redist.x64.exe` 14.44.35211.0 (downloaded from https://aka.ms/vs/17/release/vc_redist.x64.exe into the gitignored
+`artifacts\cache`): Get-AuthenticodeSignature = Valid, signer CN=Microsoft Corporation (Redmond, WA),
+SHA-256 CC0FF0EB1DC3F5188AE6300FAEF32BF5BEEBA4BDD6E8E445A9184072096B713B. The Android APK is unchanged (0.2.0 APK, server
+`MinClientVersion` still 0.1.2 <= 0.2.0).
+
+## What was found and fixed
+
+- **Error A ("initdb wrote nothing", Task: Queued). Probable root cause found and reproduced:** initdb must not run as
+  administrator, so Setup runs it as NETWORK SERVICE through a one-off scheduled task made with plain `schtasks /Create`.
+  Such a task does not start while the PC runs on battery, and 0.2.0 only waited while the task state was "Running": on an
+  unplugged laptop the task stayed Queued and Setup reported "initdb wrote nothing". Windows Sandbox reports a battery
+  (PowerLineStatus Offline) and reproduced exactly this message with the 0.2.1 build that still used `schtasks /Create`
+  (`before-fix-queued-failure.txt`). Fix: the task is registered from XML (battery/idle restrictions off, 15 min limit),
+  Setup waits for initdb's own end marker, and when Task Scheduler has not started it within 60 s it runs initdb directly.
+  **The missing Visual C++ runtime was NOT the reproduced cause:** `pgsql\bin` carries its own vcruntime140/msvcp140 DLLs,
+  and the 0.2.0 installer completed on a clean Windows 11 without the runtime (sandbox run 1, health Healthy). The runtime
+  step is kept as a safeguard (installed silently only when HKLM ...\VC\Runtimes\x64 is missing or Bld < 38).
+- **Error B (HotelPOSDb did not start):** cause on the client's Windows 10 laptop is unknown (not reproduced). Candidates now
+  handled: half-created cluster (cleaned before initdb, never a complete cluster), another listener on 5432 (next free port
+  written to postgresql.conf and the connection string), data-dir ACL (NETWORK SERVICE Modify re-applied), 60 s start wait,
+  and the error text now carries the last 8 lines of the newest PostgreSQL log, the Windows error and the likely causes.
+- **Other defects found by the sandbox and fixed:** (1) running Setup over a running installation failed with
+  "DeleteFile failed; code 5" (clrjit.dll in use): Setup now stops HotelPOSApi and HotelPOSDb first (`PrepareToInstall`);
+  (2) a re-run with the password fields empty stopped with "A password for the HotelPOS database role is needed together
+  with the postgres password": the postgres password is now read only when `-DbPassword` is given; (3) `schtasks` stderr
+  under `$ErrorActionPreference='Stop'` turned a task failure into a script error: the task block runs with Continue.
+
+## Windows Sandbox results (clean Windows 11 Enterprise 10.0.22621, no VC++ runtime, battery present), final 0.2.1 build
+
+Evidence: `evidence\p21-sandbox-0.2.1\` (run.log, configure-server logs, pg logs, end screenshots, the driver scripts).
+
+| Check | Result |
+|---|---|
+| (i) fresh install: runtime installed (Bld 35211), cluster created, HotelPOSDb Running, API Running, /health Healthy, /api/system/info apiVersion 0.2.1 | PASS |
+| (ii) second Setup run over the first (fields empty): services stopped and replaced, cluster reused, Healthy, 0.2.1 | PASS (after fixing two defects above; first attempts failed) |
+| (iii) leftover folder with junk.txt + PG_VERSION, no pg_control: removed, new cluster, Healthy | PASS |
+| (iv) TCP 5432 held by another program: bundled PostgreSQL on 5433, postgresql.conf and connection string both 5433, Healthy | PASS |
+| (v) direct-initdb fallback (HOTELPOS_INITDB_DIRECT=1) | NOT VERIFIED (stopped on the owner's wrap-up; boxes.txt shows message boxes appeared; result unknown) |
+| 0.2.0 installer on the same clean sandbox | installed fine (so the runtime is not the usual cause) |
+
+Not verified: a real Windows 10 laptop on battery with antivirus; the client's exact error B; the 60 s fallback to a
+direct initdb; the full test suite (not re-run, `-SkipTests`); the 0.2.1 client installer was only built, not run; the
+installers are unsigned.
+
+Owner decisions: (1) accept that the VC++ runtime is a safeguard and not the proven cause of A; (2) have the client retry on
+the 0.2.1 installer, plugged in and unplugged, and send `configure-server.log` plus the newest `pg\data\log` file if B recurs;
+(3) test the direct-initdb fallback by hand if wanted (`$env:HOTELPOS_INITDB_DIRECT='1'` then the wizard).

@@ -1,0 +1,10 @@
+Reusing the existing PostgreSQL cluster in C:\ProgramData\HotelPOS\pg\data.
+PostgreSQL service 'HotelPOSDb' running on port 5432.
+Settings written to C:\Program Files\HotelPOS\Server\appsettings.Production.json
+WARNING: Firewall cmdlets unavailable here (Invalid class); using netsh advfirewall instead.
+Rule Name:                            HotelPOS API (TCP 5000)
+Enabled:                              Yes
+Profiles:                             Private
+Action:                               Allow
+Service 'HotelPOSApi' started; waiting for http://localhost:5000/health ...
+Server is up: Healthy
