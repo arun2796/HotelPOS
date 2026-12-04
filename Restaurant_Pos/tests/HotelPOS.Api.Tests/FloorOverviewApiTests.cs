@@ -96,7 +96,7 @@ public sealed class FloorOverviewApiTests : IClassFixture<ApiFactory>
         myAAfterTransfer.Tables.Select(t => t.TableCode).Should().Equal("T01");
         myBAfterTransfer.Tables.Select(t => t.TableCode).Should().BeEquivalentTo("T02", "T04");
 
-        // Request bill & settle T01: settled table disappears from Waiter A's active list.
+        // Request bill & settle T01: the settled party stays on the card until it is marked Departed (BD-29).
         (await waiterA.PostAsync($"/api/orders/{o1.Id}/serve", null)).EnsureSuccessStatusCode();
         var reqBill = new HttpRequestMessage(HttpMethod.Post, $"/api/orders/{o1.Id}/request-bill");
         reqBill.Headers.Add(PosHeaders.IdempotencyKey, Guid.NewGuid().ToString());
@@ -111,9 +111,16 @@ public sealed class FloorOverviewApiTests : IClassFixture<ApiFactory>
             .ReadEnvelopeAsync<BillDetailDto>()).Data!;
         await ApiScenario.PayAsync(cashier, finalized, cashMethod.Id);
 
+        // BD-29 / BD-04b (wave 2): payment does not send the party home, so the settled table stays on the waiter's card until Departed.
         var myAAfterSettle = (await (await waiterA.GetAsync("/api/tables/my")).ReadEnvelopeAsync<WaiterTablesOverviewDto>()).Data!;
-        myAAfterSettle.TableCount.Should().Be(0);
-        myAAfterSettle.Tables.Should().BeEmpty();
+        var paidCard = myAAfterSettle.Tables.Should().ContainSingle(t => t.TableCode == "T01", "the party paid but still sits").Subject;
+        paidCard.PrimaryOrderStatus.Should().Be(OrderStatus.Completed, "paid and the food was picked up");
+        paidCard.HasBillRequested.Should().BeFalse("a settled bill is not a bill request");
+
+        (await waiterA.PostAsync($"/api/orders/{o1.Id}/departed", null)).EnsureSuccessStatusCode();
+        var myAAfterDeparted = (await (await waiterA.GetAsync("/api/tables/my")).ReadEnvelopeAsync<WaiterTablesOverviewDto>()).Data!;
+        myAAfterDeparted.TableCount.Should().Be(0);
+        myAAfterDeparted.Tables.Should().BeEmpty();
     }
 
     [Fact]
