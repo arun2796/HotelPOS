@@ -71,7 +71,7 @@ jobs:
         run: dotnet test tests/HotelPOS.Api.Tests -c Release --nologo  --blame-hang-timeout 10m --blame-hang-dump-type none
       - name: Shared client (Android UI) tests
         timeout-minutes: 20
-        run:dotnet test tests/HotelPOS.Client.Tests -c Release --nologo  --blame-hang-timeout 10m --blame-hang-dump-type none
+        run: dotnet test tests/HotelPOS.Client.Tests -c Release --nologo  --blame-hang-timeout 10m --blame-hang-dump-type none
 
   desktop:
     name: Windows desktop (WPF)
