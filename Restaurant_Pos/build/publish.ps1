@@ -118,6 +118,31 @@ $pgVersion = ((& (Join-Path $pgOut 'bin\postgres.exe') --version) -replace '^pos
 Write-Host "Bundled PostgreSQL $pgVersion from $PgSource"
 Add-Content (Join-Path $out 'version.txt') "PostgreSQL $pgVersion bundled (server\pgsql)"
 
+# Microsoft's Visual C++ 2015-2022 x64 Redistributable, run silently by the server installer when the PC lacks a current
+# one (initdb exits without a word otherwise). Downloaded here into the gitignored artifacts\cache (never committed),
+# refused unless Authenticode says it is validly signed by Microsoft Corporation and its version is 14.38 or later.
+$vcCache = Join-Path $root 'artifacts\cache\vc_redist.x64.exe'
+New-Item -ItemType Directory -Force (Split-Path $vcCache) | Out-Null
+try {
+    Invoke-WebRequest 'https://aka.ms/vs/17/release/vc_redist.x64.exe' -OutFile "$vcCache.download" -UseBasicParsing
+    Move-Item "$vcCache.download" $vcCache -Force
+} catch {
+    if (-not (Test-Path $vcCache)) { throw "Could not download vc_redist.x64.exe and there is no cached copy: $($_.Exception.Message)" }
+    Write-Warning "Download of vc_redist.x64.exe failed ($($_.Exception.Message)); using the cached copy."
+}
+$vcSignature = Get-AuthenticodeSignature $vcCache
+if ($vcSignature.Status -ne 'Valid' -or $vcSignature.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation') {
+    Remove-Item $vcCache -Force
+    throw "vc_redist.x64.exe is not validly signed by Microsoft Corporation (status $($vcSignature.Status)); refusing to bundle it."
+}
+$vcVersion = (Get-Item $vcCache).VersionInfo.ProductVersion
+if ([Version]($vcVersion -replace '[^\d.]', '') -lt [Version]'14.38') { throw "vc_redist.x64.exe $vcVersion is older than 14.38." }
+$vcHash = (Get-FileHash $vcCache -Algorithm SHA256).Hash
+New-Item -ItemType Directory -Force (Join-Path $out 'prereq') | Out-Null
+Copy-Item $vcCache (Join-Path $out 'prereq\vc_redist.x64.exe') -Force
+Write-Host "Bundled vc_redist.x64.exe $vcVersion, signed by Microsoft Corporation, SHA-256 $vcHash"
+Add-Content (Join-Path $out 'version.txt') "vc_redist.x64.exe $vcVersion SHA-256 $vcHash (prereq, run by the server installer when missing)"
+
 if (Test-Path $InnoCompiler) {
     # The client installer first: the server hosts it under /updates/ (server\updates, which the server installer then
     # carries), and terminals older than latest.json's version download it from the server over the LAN.

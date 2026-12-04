@@ -31,6 +31,10 @@ UninstallDisplayName=HotelPOS Server
 Source: "{#PublishDir}\server\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
 Source: "{#PublishDir}\version.txt"; DestDir: "{app}"; Flags: ignoreversion
 
+; Microsoft's Visual C++ 2015-2022 x64 runtime (build\publish.ps1 downloads and verifies it): PostgreSQL's initdb exits
+; silently without it. Extracted and run by the [Code] section below, only when the PC lacks a current one.
+Source: "{#PublishDir}\prereq\vc_redist.x64.exe"; Flags: dontcopy
+
 [Icons]
 Name: "{group}\HotelPOS server health"; Filename: "http://localhost:{code:GetPort}/health"
 Name: "{group}\HotelPOS server logs"; Filename: "{commonappdata}\HotelPOS\Api\logs"
@@ -57,6 +61,43 @@ begin
   Result := Value;
   StringChangeEx(Result, '\', '\\', True);
   StringChangeEx(Result, '"', '\"', True);
+end;
+
+// The Visual C++ 2015-2022 x64 runtime is current enough (14.38 or later: build number 38 or higher)?
+function VCRuntimeCurrent: Boolean;
+var
+  Installed, Bld: Cardinal;
+begin
+  Result := RegQueryDWordValue(HKLM64, 'SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64', 'Installed', Installed) and
+            (Installed = 1) and
+            RegQueryDWordValue(HKLM64, 'SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64', 'Bld', Bld) and
+            (Bld >= 38);
+end;
+
+// Runs Microsoft's redistributable silently when needed. Exit codes: 0 installed, 1638 a newer one is already there,
+// 3010 installed but a restart is advised (Setup carries on: the DLLs are usable at once). Anything else is only a
+// warning here: configure-server.ps1 checks that initdb starts and explains if it does not.
+procedure EnsureVCRuntime;
+var
+  ResultCode: Integer;
+  Msg: String;
+begin
+  if VCRuntimeCurrent then
+    Exit;
+  WizardForm.StatusLabel.Caption := 'Installing the Microsoft Visual C++ runtime...';
+  ExtractTemporaryFile('vc_redist.x64.exe');
+  if not Exec(ExpandConstant('{tmp}\vc_redist.x64.exe'), '/install /quiet /norestart', '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
+    ResultCode := -1;
+  Log('vc_redist.x64.exe exit code ' + IntToStr(ResultCode));
+  if (ResultCode = 0) or (ResultCode = 1638) then
+    Exit;
+  if ResultCode = 3010 then
+    Msg := 'The Microsoft Visual C++ runtime was installed. Windows advises a restart when Setup has finished; the HotelPOS server is set up now.'
+  else
+    Msg := 'The Microsoft Visual C++ 2015-2022 x64 runtime could not be installed (code ' + IntToStr(ResultCode) + '). ' +
+      'Setup carries on, but the database may not start. Install it from https://aka.ms/vs/17/release/vc_redist.x64.exe and run scripts\configure-server.ps1 again.';
+  if not WizardSilent then
+    MsgBox(Msg, mbInformation, MB_OK);
 end;
 
 function GetPort(Param: String): String;
@@ -159,10 +200,25 @@ begin
   end;
 end;
 
+// A re-run or an upgrade replaces files that the running services hold open (clrjit.dll and HotelPOS.Api.exe of the API,
+// postgres.exe of the bundled database): Setup would stop with "DeleteFile failed; code 5". Both services are stopped
+// first ("net stop" waits until they have stopped; a service that does not exist is ignored) and configure-server.ps1
+// starts them again at the end. Services of an external PostgreSQL are never touched.
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  ResultCode: Integer;
+begin
+  Result := '';
+  Exec(ExpandConstant('{sys}\cmd.exe'), '/c net stop HotelPOSApi /y', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Log('net stop HotelPOSApi exit code ' + IntToStr(ResultCode));
+  Exec(ExpandConstant('{sys}\cmd.exe'), '/c net stop HotelPOSDb /y', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Log('net stop HotelPOSDb exit code ' + IntToStr(ResultCode));
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   Handover, Json, LogFile, Reason: String;
-  ResultCode, I: Integer;
+  ResultCode, I, ErrorLine: Integer;
   Lines: TArrayOfString;
 begin
   if CurStep <> ssPostInstall then
@@ -184,6 +240,9 @@ begin
     '"BundledPostgres":"' + IntToStr(1 - PostgresPage.SelectedValueIndex) + '"}';
   SaveStringToFile(Handover, Json, False);
 
+  if UsesBundledPostgres then
+    EnsureVCRuntime;
+
   WizardForm.StatusLabel.Caption := 'Configuring the HotelPOS service...';
   // The script's output goes to configure-server.log next to the program, so the reason for a failure is kept and
   // its last "ERROR:" line can be shown here (the script prints exactly one such line when it stops).
@@ -195,10 +254,22 @@ begin
   begin
     DeleteFile(Handover);
     Reason := '';
+    // The script prints one "ERROR: " line; a start-up failure follows it with the PostgreSQL log lines and the likely
+    // causes, so everything from that line to the end of the log is shown.
     if LoadStringsFromFile(LogFile, Lines) then
+    begin
+      ErrorLine := -1;
       for I := GetArrayLength(Lines) - 1 downto 0 do
-        if (Reason = '') and (Pos('ERROR: ', Lines[I]) = 1) then
-          Reason := Copy(Lines[I], 8, Length(Lines[I]));
+        if (ErrorLine < 0) and (Pos('ERROR: ', Lines[I]) = 1) then
+          ErrorLine := I;
+      if ErrorLine >= 0 then
+      begin
+        Reason := Copy(Lines[ErrorLine], 8, Length(Lines[ErrorLine]));
+        for I := ErrorLine + 1 to GetArrayLength(Lines) - 1 do
+          if Trim(Lines[I]) <> '' then
+            Reason := Reason + #13#10 + Lines[I];
+      end;
+    end;
     if Reason = '' then
       Reason := 'See ' + LogFile + ' for the output.';
     MsgBox('The service could not be configured (code ' + IntToStr(ResultCode) + ').' + #13#10#13#10 +

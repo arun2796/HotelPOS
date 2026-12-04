@@ -1,0 +1,60 @@
+﻿15:10:48 START OS: Microsoft Windows 11 Enterprise 10.0.22621
+15:10:48 Clean-machine facts: VC++ registry key absent (no VC++ runtime installed); PostgreSQL folder: False; vcruntime140.dll in System32: False; msvcp140.dll: False
+15:10:48 Power: line=Offline battery=Low; Win32_Battery present: True
+15:10:49 === scenario 1 : new ===
+15:12:55 s1-new wizard outcome: finished; installer exit code 0
+15:12:56 [s1-new] VC++: Installed=1 Version=v14.44.35211.00 Bld=35211
+15:12:56 [s1-new] services: HotelPOSApi=Running HotelPOSDb=Running
+15:12:56 [s1-new] pg data: PG_VERSION=True pg_control=True junk.txt=False
+15:12:56 [s1-new] data-dir ACL: C:\ProgramData\HotelPOS\pg\data NT AUTHORITY\NETWORK SERVICE:(OI)(CI)(M) ; NT AUTHORITY\NETWORK SERVICE:(I)(OI)(CI)(M) ; BUILTIN\Administrators:(I)(OI)(CI)(F) ; NT AUTHORITY\SYSTEM:(I)(OI)(CI)(F) ; 
+15:12:57 [s1-new] HotelPOSDb runs as: 
+15:12:57 [s1-new] postgresql.conf: port = 5432
+15:12:57 [s1-new] API connection string: Host=localhost;Port=5432;Database=hotelpos;Username=hotelpos;Password=***
+15:13:02 [s1-new] listeners 5432-5434: ::1:5432 pid 5756 postgres; 127.0.0.1:5432 pid 5756 postgres
+15:13:05 [s1-new] health: Healthy
+15:13:05 [s1-new] system/info apiVersion=0.2.1 minClientVersion=0.1.2
+15:13:05 === scenario 2 : rerun ===
+15:15:22 s2-rerun wizard outcome: finished; installer exit code 0
+15:15:22 [s2-rerun] VC++: Installed=1 Version=v14.44.35211.00 Bld=35211
+15:15:22 [s2-rerun] services: HotelPOSApi=Running HotelPOSDb=Running
+15:15:22 [s2-rerun] pg data: PG_VERSION=True pg_control=True junk.txt=False
+15:15:22 [s2-rerun] data-dir ACL: C:\ProgramData\HotelPOS\pg\data NT AUTHORITY\NETWORK SERVICE:(OI)(CI)(M) ; NT AUTHORITY\NETWORK SERVICE:(I)(OI)(CI)(M) ; BUILTIN\Administrators:(I)(OI)(CI)(F) ; NT AUTHORITY\SYSTEM:(I)(OI)(CI)(F) ; 
+15:15:22 [s2-rerun] HotelPOSDb runs as: 
+15:15:23 [s2-rerun] postgresql.conf: port = 5432
+15:15:23 [s2-rerun] API connection string: Host=localhost;Port=5432;Database=hotelpos;Username=hotelpos;Password=***
+15:15:23 [s2-rerun] listeners 5432-5434: ::1:5432 pid 3168 postgres; 127.0.0.1:5432 pid 3168 postgres
+15:15:25 [s2-rerun] health: Healthy
+15:15:25 [s2-rerun] system/info apiVersion=0.2.1 minClientVersion=0.1.2
+15:15:25 === scenario 3 : junk ===
+15:15:25 WIPE: uninstalling HotelPOS Server and deleting ProgramData\HotelPOS
+15:15:39 WIPE done: ProgramData\HotelPOS exists=False; server dir exists=False
+15:15:39 junk prepared: base, junk.txt, PG_VERSION
+15:18:03 s3-junk wizard outcome: finished; installer exit code 0
+15:18:03 [s3-junk] VC++: Installed=1 Version=v14.44.35211.00 Bld=35211
+15:18:03 [s3-junk] services: HotelPOSApi=Running HotelPOSDb=Running
+15:18:03 [s3-junk] pg data: PG_VERSION=True pg_control=True junk.txt=False
+15:18:03 [s3-junk] data-dir ACL: C:\ProgramData\HotelPOS\pg\data BUILTIN\Administrators:(F) ; NT AUTHORITY\NETWORK SERVICE:(OI)(CI)(M) ; NT AUTHORITY\NETWORK SERVICE:(I)(OI)(CI)(M) ; BUILTIN\Administrators:(I)(OI)(CI)(F) ; NT AUTHORITY\SYSTEM:(I)(OI)(CI)(F)
+15:18:04 [s3-junk] HotelPOSDb runs as: 
+15:18:04 [s3-junk] postgresql.conf: port = 5432
+15:18:04 [s3-junk] API connection string: Host=localhost;Port=5432;Database=hotelpos;Username=hotelpos;Password=***
+15:18:04 [s3-junk] listeners 5432-5434: ::1:5432 pid 2000 postgres; 127.0.0.1:5432 pid 2000 postgres
+15:18:06 [s3-junk] health: Healthy
+15:18:06 [s3-junk] system/info apiVersion=0.2.1 minClientVersion=0.1.2
+15:18:06 === scenario 4 : port ===
+15:18:06 WIPE: uninstalling HotelPOS Server and deleting ProgramData\HotelPOS
+15:18:19 WIPE done: ProgramData\HotelPOS exists=False; server dir exists=False
+15:18:24 port 5432 held by pid 6728: 
+15:20:55 s4-port wizard outcome: finished; installer exit code 0
+15:20:55 [s4-port] VC++: Installed=1 Version=v14.44.35211.00 Bld=35211
+15:20:55 [s4-port] services: HotelPOSApi=Running HotelPOSDb=Running
+15:20:55 [s4-port] pg data: PG_VERSION=True pg_control=True junk.txt=False
+15:20:55 [s4-port] data-dir ACL: C:\ProgramData\HotelPOS\pg\data NT AUTHORITY\NETWORK SERVICE:(OI)(CI)(M) ; NT AUTHORITY\NETWORK SERVICE:(I)(OI)(CI)(M) ; BUILTIN\Administrators:(I)(OI)(CI)(F) ; NT AUTHORITY\SYSTEM:(I)(OI)(CI)(F) ; 
+15:20:56 [s4-port] HotelPOSDb runs as: 
+15:20:56 [s4-port] postgresql.conf: port = 5433
+15:20:56 [s4-port] API connection string: Host=localhost;Port=5433;Database=hotelpos;Username=hotelpos;Password=***
+15:20:56 [s4-port] listeners 5432-5434: ::1:5433 pid 4036 postgres; 127.0.0.1:5433 pid 4036 postgres; 0.0.0.0:5432 pid 6728 powershell
+15:20:58 [s4-port] health: Healthy
+15:20:58 [s4-port] system/info apiVersion=0.2.1 minClientVersion=0.1.2
+15:20:58 === scenario 5 : direct ===
+15:20:58 WIPE: uninstalling HotelPOS Server and deleting ProgramData\HotelPOS
+15:21:11 WIPE done: ProgramData\HotelPOS exists=False; server dir exists=False

@@ -1,0 +1,26 @@
+PostgreSQL cluster created in C:\ProgramData\HotelPOS\pg\data.
+PostgreSQL service 'HotelPOSDb' running on port 5432.
+Role hotelpos created.
+Database hotelpos created, owned by hotelpos.
+Extension btree_gist is available in hotelpos.
+Database role 'hotelpos' accepted by PostgreSQL.
+PostgreSQL extension btree_gist is available.
+Creating root CA 'HotelPOS Root CA'...
+Creating server certificate for 8f7404f2-78d3-48ed-b9a9-313d4ae45746, 172.24.181.36...
+
+Server certificate : C:\ProgramData\HotelPOS\Api\hotelpos.pfx  (thumbprint 8486543538AC2EEC519AE6684B77E9420D21ADB5, valid until 2028-12-04)
+Root CA for devices: C:\ProgramData\HotelPOS\Api\hotelpos-root-ca.cer
+
+Next: add the Kestrel Https endpoint to appsettings.Production.json (docs/ops/02 A 5), open port 5001
+(create-firewall-rule.ps1 -Port 5000 -Https), restart the HotelPOS API service, and install the .cer on
+every phone, tablet and terminal (Android: Settings > Security > Install certificate > CA certificate;
+iPhone/iPad: open the file, Settings > Profile Downloaded > Install, then Settings > General > About >
+Certificate Trust Settings; Windows: HotelPOS-Client-Setup.exe /CERT=<path> or certutil -addstore Root).
+Settings written to C:\Program Files\HotelPOS\Server\appsettings.Production.json
+WARNING: Firewall cmdlets unavailable here (Invalid class); using netsh advfirewall instead.
+Rule Name:                            HotelPOS API (TCP 5000)
+Enabled:                              Yes
+Profiles:                             Private
+Action:                               Allow
+Service 'HotelPOSApi' started; waiting for http://localhost:5000/health ...
+Server is up: Healthy

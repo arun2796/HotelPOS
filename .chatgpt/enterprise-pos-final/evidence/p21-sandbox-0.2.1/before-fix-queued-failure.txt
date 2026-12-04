@@ -1,0 +1,2 @@
+Run on the build BEFORE the task-XML fix (sandbox reports a battery, PowerLine Offline):
+initdb did not create the database cluster. initdb wrote nothing (a missing Visual C++ runtime makes it exit before it prints anything). initdb did not finish within 6 minutes or never started (Task Scheduler, antivirus scanning the new files?). Task: Status:                               Queued. Fix the cause, then run scripts\configure-server.ps1 again: it cleans this failed attempt itself. Details: C:\ProgramData\HotelPOS\pg\initdb.log
