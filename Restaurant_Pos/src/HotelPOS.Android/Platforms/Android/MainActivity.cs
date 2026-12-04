@@ -162,7 +162,7 @@ public class MainActivity : MauiAppCompatActivity
             // primary button stay visible; the page scrolls the focused field into view (viewport.js).
             // Older Android (before 15, which forces edge to edge) shrinks the window itself for the keyboard (adjustResize), so
             // adding the keyboard height again would leave a gap above it: the inset is applied only where the system does not.
-            var ime = (int)global::Android.OS.Build.VERSION.SdkInt >= 35 ? insets.GetInsets(WindowInsetsCompat.Type.Ime()) : null;
+            var ime = (int)global::Android.OS.Build.VERSION.SdkInt >= 30 ? insets.GetInsets(WindowInsetsCompat.Type.Ime()) : null;
             if (bars is not null)
             {
                 view.SetPadding(bars.Left, bars.Top, bars.Right, Math.Max(bars.Bottom, ime?.Bottom ?? 0));

@@ -97,7 +97,7 @@
 .activity-item.read .activity-title { font-weight: 400; }
 
 /* ---- W4: order builder. Picture cards (initials when no picture), sticky CartBar, review sheet, ItemOptionsSheet. ---- */
-.item-card { position: relative; }
+.item-card { position: relative; align-items: stretch; /* a <button> flex container defaults to align-items:flex-start in Chromium: the picture box shrank to its initials */ }
 .item-initials { font-size: var(--fs-24); font-weight: 700; color: var(--text-2); letter-spacing: 0.02em; }
 .item-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 6px; padding-right: 40px; /* clear of the round + button */ }
 .item-options-hint { white-space: nowrap; font-size: var(--fs-caption); }

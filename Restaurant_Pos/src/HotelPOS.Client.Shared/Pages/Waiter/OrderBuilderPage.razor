@@ -428,6 +428,8 @@ else
     private string? _draftStamp;
     private bool _sending;
     private bool _review;
+    // Set once an order has been sent and the page is about to navigate away: the realtime refresh that follows must not toast "Chair N is no longer free" about the chairs this very order took.
+    private bool _leaving;
     private Guid? _pendingKey;
     // The exact body of the unconfirmed send, kept with its key so a retry sends the identical request (RT-001).
     private string? _pendingRequest;
@@ -920,7 +922,7 @@ else
                     _cart.Guests = _selectedChairIds.Count;
                 }
             }
-            else if (!applyQueryChairs && _selectedChairIds.Count > 0)
+            else if (!applyQueryChairs && !_leaving && _selectedChairIds.Count > 0)
             {
                 var takenNow = GroupChairs.Where(c => _selectedChairIds.Contains(c.Id) && c.Status != ChairStatus.Free).ToList();
                 foreach (var taken in takenNow)
@@ -1351,6 +1353,7 @@ else
         _review = false;
         _itemsReplaced = false;
         _editsHeldOrder = false;
+        _leaving = sent;
         await Drafts.RemoveAsync(key);
         _storedKey = null;
         Toasts.Success(sent ? $"Order #{orderNumber} sent to the kitchen." : $"Held order #{orderNumber} updated.");
@@ -1929,6 +1932,7 @@ else
         await Favourites.RecordOrderedAsync(_cart.Lines.Select(l => l.MenuItemId));
         _cart.Clear();
         _review = false;
+        _leaving = true;
         await Drafts.TryRemoveAsync(CurrentDraftKey, key);
         Toasts.Success(order.Status == OrderStatus.Draft
             ? $"Order #{order.OrderNumber} was already saved as a held order (My orders → Held)."
