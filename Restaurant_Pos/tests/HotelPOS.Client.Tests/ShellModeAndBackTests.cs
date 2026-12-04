@@ -10,6 +10,7 @@ using HotelPOS.Client.Tests.Support;
 using HotelPOS.Contracts.Auth;
 using HotelPOS.Contracts.Common;
 using HotelPOS.Contracts.Enums;
+using HotelPOS.Contracts.Menu;
 using HotelPOS.Contracts.Security;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
@@ -292,6 +293,21 @@ public sealed class ShellModeAndBackTests : TestContext
 
         header.WaitForAssertion(() => header.FindAll("[data-testid=kds-menu]").Should().BeEmpty());
         shell.BackDepth.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task TheKitchenSearchBox_ShowsTheSearchText_NotTheWordSearch()
+    {
+        // FPG-UIANDROID: the header passed the literal "Search" as the box's value, so a kitchen phone showed a box already filled with that word.
+        await SignInAsync(new[] { Roles.Kitchen }, Permissions.KitchenOperate);
+        var header = RenderComponent<KitchenHeader>(p => p.Add(x => x.Stations, new List<StationDto>()));
+
+        header.Find("input[type=search]").GetAttribute("value").Should().BeNullOrEmpty();
+        header.FindAll(".search-clear").Should().BeEmpty("an empty search needs no clear button");
+
+        header.SetParametersAndRender(p => p.Add(x => x.Search, "T05"));
+
+        header.Find("input[type=search]").GetAttribute("value").Should().Be("T05");
     }
 
     [Fact]
