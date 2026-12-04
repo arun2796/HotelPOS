@@ -1,0 +1,58 @@
+Test run for C:\a-personal\Project\HotelPOS-fpg-billing\Restaurant_Pos\tests\HotelPOS.Application.Tests\bin\Debug\net10.0\HotelPOS.Application.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+C:\a-personal\Project\HotelPOS-fpg-billing\Restaurant_Pos\tests\HotelPOS.Application.Tests\bin\Debug\net10.0\HotelPOS.Application.Tests.dll
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.8.2+699d445a1a (64-bit .NET 10.0.8)
+[xUnit.net 00:00:00.10]   Discovering: HotelPOS.Application.Tests
+[xUnit.net 00:00:00.19]   Discovered:  HotelPOS.Application.Tests
+[xUnit.net 00:00:00.20]   Starting:    HotelPOS.Application.Tests
+  Passed HotelPOS.Application.Tests.Billing.CashierMoneyFlowTests.AHeldOrder_CannotBeBilled_UntilItIsSent_ThenIsPaidByCard_AndCardNeverEntersTheDrawer [3 s]
+  Passed HotelPOS.Application.Tests.Billing.CashierMoneyFlowTests.ADineInOrder_WithAnAdditionalOrder_IsBilledOncePerRequest_AndEveryRupeeIsPaidAndAttributed [1 s]
+  Passed HotelPOS.Application.Tests.Billing.CashierMoneyFlowTests.CashEqualToOrBelowTheBalance_NeedsNoTenderedFigure [702 ms]
+  Passed HotelPOS.Application.Tests.Billing.CashierMoneyFlowTests.AReceiptThatDidNotPrint_ChangesNoMoney_AReplayedPaymentIsTakenOnce_AndANewKeyOnASettledBillIsRefused [671 ms]
+  Passed HotelPOS.Application.Tests.Billing.CashierMoneyFlowTests.ADirectCashierTakeaway_PartCashWithChange_ThenUpi_BelongsToTheCashiersShift_AndOnlyTheCashEntersTheDrawer [570 ms]
+  Passed HotelPOS.Application.Tests.Billing.CashierMoneyFlowTests.ACardRefund_AfterTheShiftClosed_IsInTheCurrentShift_NeverTouchesTheDrawer_AndTheReportOfTheRefundDayShowsIt [854 ms]
+[xUnit.net 00:00:21.61]     HotelPOS.Application.Tests.Billing.CashierMoneyFlowTests.AMixedBill_PaidInPartsAtTwoCounters_PutsEachPartInTheShiftOfTheCashierWhoTookIt [FAIL]
+[xUnit.net 00:00:21.61]       System.InvalidOperationException : Cannot read the value of a failed result (FORBIDDEN).
+[xUnit.net 00:00:21.61]       Stack Trace:
+[xUnit.net 00:00:21.61]         C:\a-personal\Project\HotelPOS-fpg-billing\Restaurant_Pos\src\HotelPOS.Application\Common\Results\Result.cs(49,0): at HotelPOS.Application.Common.Results.Result`1.get_Value()
+[xUnit.net 00:00:21.61]         C:\a-personal\Project\HotelPOS-fpg-billing\Restaurant_Pos\tests\HotelPOS.Application.Tests\Billing\CashierMoneyFlowTests.cs(180,0): at HotelPOS.Application.Tests.Billing.CashierMoneyFlowTests.AMixedBill_PaidInPartsAtTwoCounters_PutsEachPartInTheShiftOfTheCashierWhoTookIt()
+[xUnit.net 00:00:21.61]         --- End of stack trace from previous location ---
+  Failed HotelPOS.Application.Tests.Billing.CashierMoneyFlowTests.AMixedBill_PaidInPartsAtTwoCounters_PutsEachPartInTheShiftOfTheCashierWhoTookIt [701 ms]
+  Error Message:
+   System.InvalidOperationException : Cannot read the value of a failed result (FORBIDDEN).
+  Stack Trace:
+     at HotelPOS.Application.Common.Results.Result`1.get_Value() in C:\a-personal\Project\HotelPOS-fpg-billing\Restaurant_Pos\src\HotelPOS.Application\Common\Results\Result.cs:line 49
+   at HotelPOS.Application.Tests.Billing.CashierMoneyFlowTests.AMixedBill_PaidInPartsAtTwoCounters_PutsEachPartInTheShiftOfTheCashierWhoTookIt() in C:\a-personal\Project\HotelPOS-fpg-billing\Restaurant_Pos\tests\HotelPOS.Application.Tests\Billing\CashierMoneyFlowTests.cs:line 180
+--- End of stack trace from previous location ---
+[xUnit.net 00:00:23.32]     HotelPOS.Application.Tests.Billing.CashierMoneyFlowTests.CashAboveTheBalance_NeedsTheTenderedCash_SoTheChangeIsAStatedFigure [FAIL]
+[xUnit.net 00:00:23.32]       Expected silent.IsFailure to be True because cash above the balance with no tendered figure is refused, but found False.
+[xUnit.net 00:00:23.32]       Stack Trace:
+[xUnit.net 00:00:23.32]            at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+[xUnit.net 00:00:23.32]            at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+[xUnit.net 00:00:23.32]            at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+[xUnit.net 00:00:23.32]            at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+[xUnit.net 00:00:23.32]            at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+[xUnit.net 00:00:23.32]            at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+[xUnit.net 00:00:23.32]            at FluentAssertions.Primitives.BooleanAssertions`1.BeTrue(String because, Object[] becauseArgs)
+[xUnit.net 00:00:23.32]         C:\a-personal\Project\HotelPOS-fpg-billing\Restaurant_Pos\tests\HotelPOS.Application.Tests\Billing\CashierMoneyFlowTests.cs(197,0): at HotelPOS.Application.Tests.Billing.CashierMoneyFlowTests.CashAboveTheBalance_NeedsTheTenderedCash_SoTheChangeIsAStatedFigure()
+[xUnit.net 00:00:23.32]         --- End of stack trace from previous location ---
+[xUnit.net 00:00:23.89]   Finished:    HotelPOS.Application.Tests
+  Failed HotelPOS.Application.Tests.Billing.CashierMoneyFlowTests.CashAboveTheBalance_NeedsTheTenderedCash_SoTheChangeIsAStatedFigure [651 ms]
+  Error Message:
+   Expected silent.IsFailure to be True because cash above the balance with no tendered figure is refused, but found False.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Primitives.BooleanAssertions`1.BeTrue(String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Billing.CashierMoneyFlowTests.CashAboveTheBalance_NeedsTheTenderedCash_SoTheChangeIsAStatedFigure() in C:\a-personal\Project\HotelPOS-fpg-billing\Restaurant_Pos\tests\HotelPOS.Application.Tests\Billing\CashierMoneyFlowTests.cs:line 197
+--- End of stack trace from previous location ---
+
+Test Run Failed.
+Total tests: 8
+     Passed: 6
+     Failed: 2
+ Total time: 24.3682 Seconds

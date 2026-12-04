@@ -1,0 +1,75 @@
+  Determining projects to restore...
+  Restored C:\a-personal\Project\HotelPOS-fpg-billing\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\HotelPOS.Desktop.Tests.csproj (in 1.02 sec).
+  2 of 3 projects are up-to-date for restore.
+  HotelPOS.Contracts -> C:\a-personal\Project\HotelPOS-fpg-billing\Restaurant_Pos\src\HotelPOS.Contracts\bin\Debug\net10.0\HotelPOS.Contracts.dll
+  HotelPOS.Desktop -> C:\a-personal\Project\HotelPOS-fpg-billing\Restaurant_Pos\src\HotelPOS.Desktop\bin\Debug\net10.0-windows\HotelPOS.Desktop.dll
+  HotelPOS.Desktop.Tests -> C:\a-personal\Project\HotelPOS-fpg-billing\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\bin\Debug\net10.0-windows\HotelPOS.Desktop.Tests.dll
+Test run for C:\a-personal\Project\HotelPOS-fpg-billing\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\bin\Debug\net10.0-windows\HotelPOS.Desktop.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.8.2+699d445a1a (64-bit .NET 10.0.8)
+[xUnit.net 00:00:02.63]   Discovering: HotelPOS.Desktop.Tests
+[xUnit.net 00:00:02.84]   Discovered:  HotelPOS.Desktop.Tests
+[xUnit.net 00:00:02.85]   Starting:    HotelPOS.Desktop.Tests
+[xUnit.net 00:00:04.07]     HotelPOS.Desktop.Tests.Billing.BillingViewModelTests.Cash_AboveTheBalance_NeedsTheCashReceived_BeforeItCanBeConfirmed [FAIL]
+[xUnit.net 00:00:04.07]       Expected cash.IsValid to be False, but found True.
+[xUnit.net 00:00:04.07]       Stack Trace:
+[xUnit.net 00:00:04.07]            at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+[xUnit.net 00:00:04.07]            at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+[xUnit.net 00:00:04.07]            at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+[xUnit.net 00:00:04.07]            at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+[xUnit.net 00:00:04.07]            at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+[xUnit.net 00:00:04.07]            at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+[xUnit.net 00:00:04.07]            at FluentAssertions.Primitives.BooleanAssertions`1.BeFalse(String because, Object[] becauseArgs)
+[xUnit.net 00:00:04.08]         C:\a-personal\Project\HotelPOS-fpg-billing\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\Billing\BillingViewModelTests.cs(191,0): at HotelPOS.Desktop.Tests.Billing.BillingViewModelTests.Cash_AboveTheBalance_NeedsTheCashReceived_BeforeItCanBeConfirmed()
+[xUnit.net 00:00:04.08]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+[xUnit.net 00:00:04.08]            at System.Reflection.RuntimeMethodInfo.Invoke(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+  Passed HotelPOS.Desktop.Tests.Billing.BillingViewModelTests.CustomerPanel_ChecksTheGstinAsItIsTyped_AndSendsLegalNameAndStates [706 ms]
+  Passed HotelPOS.Desktop.Tests.Billing.BillingViewModelTests.ClosedBills_FiltersByOrderType_AndUpdatesSummary [58 ms]
+  Passed HotelPOS.Desktop.Tests.Billing.BillingViewModelTests.Split_IsValidOnlyWhenTheLinesAddUpToTheBalance_WithReferences [12 ms]
+  Passed HotelPOS.Desktop.Tests.Billing.BillingViewModelTests.Cash_ComputesChange_AndOffersQuickNotes [30 ms]
+  Passed HotelPOS.Desktop.Tests.Billing.BillingViewModelTests.Queue_ShowsWhoHoldsABill_AndDropsSettledBills [34 ms]
+  Passed HotelPOS.Desktop.Tests.Billing.BillingViewModelTests.ManageCustomers_OpensTheHiddenCustomersModule [3 ms]
+  Failed HotelPOS.Desktop.Tests.Billing.BillingViewModelTests.Cash_AboveTheBalance_NeedsTheCashReceived_BeforeItCanBeConfirmed [305 ms]
+  Error Message:
+   Expected cash.IsValid to be False, but found True.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Primitives.BooleanAssertions`1.BeFalse(String because, Object[] becauseArgs)
+   at HotelPOS.Desktop.Tests.Billing.BillingViewModelTests.Cash_AboveTheBalance_NeedsTheCashReceived_BeforeItCanBeConfirmed() in C:\a-personal\Project\HotelPOS-fpg-billing\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\Billing\BillingViewModelTests.cs:line 191
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.RuntimeMethodInfo.Invoke(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+  Passed HotelPOS.Desktop.Tests.Billing.BillingViewModelTests.APaymentLostOnTheWire_IsRetriedWithTheSameKeyAndRequest [29 ms]
+  Passed HotelPOS.Desktop.Tests.Billing.BillingViewModelTests.BillLines_ShowTheChosenOptionsAndTheNote_FromTheOrder [26 ms]
+[xUnit.net 00:00:04.24]     HotelPOS.Desktop.Tests.Billing.BillingViewModelTests.APrinterThatFailsAfterPayment_StillShowsPaid_TakesTheMoneyOnce_AndTheReprintOnlyPrints [FAIL]
+[xUnit.net 00:00:04.24]       System.IO.IOException : The printer is offline.
+[xUnit.net 00:00:04.24]       Stack Trace:
+[xUnit.net 00:00:04.24]         C:\a-personal\Project\HotelPOS-fpg-billing\Restaurant_Pos\src\HotelPOS.Desktop\Modules\Billing\BillDetailViewModel.cs(1145,0): at HotelPOS.Desktop.Modules.Billing.BillDetailViewModel.ConfirmPaymentAsync()
+[xUnit.net 00:00:04.24]         C:\a-personal\Project\HotelPOS-fpg-billing\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\Billing\BillingViewModelTests.cs(221,0): at HotelPOS.Desktop.Tests.Billing.BillingViewModelTests.APrinterThatFailsAfterPayment_StillShowsPaid_TakesTheMoneyOnce_AndTheReprintOnlyPrints()
+[xUnit.net 00:00:04.24]         --- End of stack trace from previous location ---
+[xUnit.net 00:00:04.25]   Finished:    HotelPOS.Desktop.Tests
+  Passed HotelPOS.Desktop.Tests.Billing.BillingViewModelTests.CustomerPicker_ClearTakesTheCustomerOffTheBill [19 ms]
+  Passed HotelPOS.Desktop.Tests.Billing.BillingViewModelTests.CustomerPanel_WithoutTheCustomerList_HidesThePicker [4 ms]
+  Passed HotelPOS.Desktop.Tests.Billing.BillingViewModelTests.ABillHeldByAnotherCounter_IsReadOnly_AndOnlyAManagerMayTakeItOver [7 ms]
+  Passed HotelPOS.Desktop.Tests.Billing.BillingViewModelTests.CustomerPicker_SearchesPicksAndFillsTheGstinPanel_ThenSendsThePickedCustomer [18 ms]
+  Passed HotelPOS.Desktop.Tests.Billing.BillingViewModelTests.OpeningABillHeldElsewhere_StillShowsItReadOnly [12 ms]
+  Passed HotelPOS.Desktop.Tests.Billing.BillingViewModelTests.APaymentStillRunningOnTheServer_KeepsItsKey_SoTheRetryCannotChargeTwice [6 ms]
+  Passed HotelPOS.Desktop.Tests.Billing.BillingViewModelTests.Discount_AsksForAManager_WhenTheServerRequiresApproval [28 ms]
+  Passed HotelPOS.Desktop.Tests.Billing.BillingViewModelTests.Card_CannotExceedTheBalance_AndNeedsAReference [1 ms]
+  Failed HotelPOS.Desktop.Tests.Billing.BillingViewModelTests.APrinterThatFailsAfterPayment_StillShowsPaid_TakesTheMoneyOnce_AndTheReprintOnlyPrints [4 ms]
+  Error Message:
+   System.IO.IOException : The printer is offline.
+  Stack Trace:
+     at HotelPOS.Desktop.Modules.Billing.BillDetailViewModel.ConfirmPaymentAsync() in C:\a-personal\Project\HotelPOS-fpg-billing\Restaurant_Pos\src\HotelPOS.Desktop\Modules\Billing\BillDetailViewModel.cs:line 1145
+   at HotelPOS.Desktop.Tests.Billing.BillingViewModelTests.APrinterThatFailsAfterPayment_StillShowsPaid_TakesTheMoneyOnce_AndTheReprintOnlyPrints() in C:\a-personal\Project\HotelPOS-fpg-billing\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\Billing\BillingViewModelTests.cs:line 221
+--- End of stack trace from previous location ---
+
+Test Run Failed.
+Total tests: 18
+     Passed: 16
+     Failed: 2
+ Total time: 6.4633 Seconds

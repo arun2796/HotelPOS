@@ -1,0 +1,35 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  HotelPOS.Contracts -> C:\a-personal\Project\HotelPOS-fpg-billing\Restaurant_Pos\src\HotelPOS.Contracts\bin\Debug\net10.0\HotelPOS.Contracts.dll
+  HotelPOS.Desktop -> C:\a-personal\Project\HotelPOS-fpg-billing\Restaurant_Pos\src\HotelPOS.Desktop\bin\Debug\net10.0-windows\HotelPOS.Desktop.dll
+  HotelPOS.Desktop.Tests -> C:\a-personal\Project\HotelPOS-fpg-billing\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\bin\Debug\net10.0-windows\HotelPOS.Desktop.Tests.dll
+Test run for C:\a-personal\Project\HotelPOS-fpg-billing\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\bin\Debug\net10.0-windows\HotelPOS.Desktop.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.8.2+699d445a1a (64-bit .NET 10.0.8)
+[xUnit.net 00:00:01.23]   Discovering: HotelPOS.Desktop.Tests
+[xUnit.net 00:00:01.55]   Discovered:  HotelPOS.Desktop.Tests
+[xUnit.net 00:00:01.57]   Starting:    HotelPOS.Desktop.Tests
+  Passed HotelPOS.Desktop.Tests.Billing.BillingViewModelTests.CustomerPanel_ChecksTheGstinAsItIsTyped_AndSendsLegalNameAndStates [412 ms]
+  Passed HotelPOS.Desktop.Tests.Billing.BillingViewModelTests.ClosedBills_FiltersByOrderType_AndUpdatesSummary [59 ms]
+  Passed HotelPOS.Desktop.Tests.Billing.BillingViewModelTests.Split_IsValidOnlyWhenTheLinesAddUpToTheBalance_WithReferences [11 ms]
+  Passed HotelPOS.Desktop.Tests.Billing.BillingViewModelTests.Cash_ComputesChange_AndOffersQuickNotes [34 ms]
+  Passed HotelPOS.Desktop.Tests.Billing.BillingViewModelTests.Queue_ShowsWhoHoldsABill_AndDropsSettledBills [31 ms]
+  Passed HotelPOS.Desktop.Tests.Billing.BillingViewModelTests.ManageCustomers_OpensTheHiddenCustomersModule [3 ms]
+  Passed HotelPOS.Desktop.Tests.Billing.BillingViewModelTests.Cash_AboveTheBalance_NeedsTheCashReceived_BeforeItCanBeConfirmed [1 ms]
+  Passed HotelPOS.Desktop.Tests.Billing.BillingViewModelTests.APaymentLostOnTheWire_IsRetriedWithTheSameKeyAndRequest [42 ms]
+  Passed HotelPOS.Desktop.Tests.Billing.BillingViewModelTests.BillLines_ShowTheChosenOptionsAndTheNote_FromTheOrder [33 ms]
+[xUnit.net 00:00:02.41]   Finished:    HotelPOS.Desktop.Tests
+  Passed HotelPOS.Desktop.Tests.Billing.BillingViewModelTests.CustomerPicker_ClearTakesTheCustomerOffTheBill [23 ms]
+  Passed HotelPOS.Desktop.Tests.Billing.BillingViewModelTests.CustomerPanel_WithoutTheCustomerList_HidesThePicker [4 ms]
+  Passed HotelPOS.Desktop.Tests.Billing.BillingViewModelTests.ABillHeldByAnotherCounter_IsReadOnly_AndOnlyAManagerMayTakeItOver [6 ms]
+  Passed HotelPOS.Desktop.Tests.Billing.BillingViewModelTests.CustomerPicker_SearchesPicksAndFillsTheGstinPanel_ThenSendsThePickedCustomer [17 ms]
+  Passed HotelPOS.Desktop.Tests.Billing.BillingViewModelTests.OpeningABillHeldElsewhere_StillShowsItReadOnly [9 ms]
+  Passed HotelPOS.Desktop.Tests.Billing.BillingViewModelTests.APaymentStillRunningOnTheServer_KeepsItsKey_SoTheRetryCannotChargeTwice [4 ms]
+  Passed HotelPOS.Desktop.Tests.Billing.BillingViewModelTests.Discount_AsksForAManager_WhenTheServerRequiresApproval [21 ms]
+  Passed HotelPOS.Desktop.Tests.Billing.BillingViewModelTests.Card_CannotExceedTheBalance_AndNeedsAReference [1 ms]
+  Passed HotelPOS.Desktop.Tests.Billing.BillingViewModelTests.APrinterThatFailsAfterPayment_StillShowsPaid_TakesTheMoneyOnce_AndTheReprintOnlyPrints [7 ms]
+
+Test Run Successful.
+Total tests: 18
+     Passed: 18
+ Total time: 3.5089 Seconds
