@@ -1142,7 +1142,7 @@ public sealed partial class BillDetailViewModel : ViewModelBase, INavigationAwar
                 change += recorded?.ChangeAmount ?? 0m;
                 if (recorded is not null)
                 {
-                    await _printer.AutoPrintAsync(PrintDocumentType.Receipt, recorded.Id);
+                    await AutoPrintReceiptAsync(recorded.Id);
                 }
             }
         }
@@ -1162,6 +1162,32 @@ public sealed partial class BillDetailViewModel : ViewModelBase, INavigationAwar
         {
             ActivePanel = BillPanel.None;
             _notifications.Success($"Payment received. {BalanceText} still due.");
+        }
+    }
+
+    // The money is already taken when the receipt is printed (PAY-004): a printer that throws must not abort the rest of a split payment
+    // or hide the PAID panel. The failure is reported to the server so the "receipt not printed" banner offers a reprint.
+    private async Task AutoPrintReceiptAsync(int paymentId)
+    {
+        try
+        {
+            await _printer.AutoPrintAsync(PrintDocumentType.Receipt, paymentId);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _notifications.Warning("Payment received, but the receipt could not be printed. Use Reprint receipt.");
+            try
+            {
+                var reported = await _billingApi.RecordReceiptPrintAsync(paymentId, ReceiptPrintStatus.Failed);
+                if (reported?.Data is { } updated && Bill?.Id == updated.Id)
+                {
+                    Bill = updated;
+                }
+            }
+            catch (Exception reportFailure) when (reportFailure is not OperationCanceledException)
+            {
+                // The banner is a convenience; the payment itself is safe on the server.
+            }
         }
     }
 

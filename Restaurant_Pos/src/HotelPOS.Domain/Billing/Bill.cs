@@ -443,6 +443,15 @@ public sealed class Bill : BaseEntity, IHasRowVersion
         decimal? change = null;
         if (method.IsCash)
         {
+            // A cash amount above the balance is only believable with the cash actually handed over: without it the change would
+            // be a guess (a mistyped 99999 used to be taken as tendered 99999 and change 99474).
+            if (tendered is null && amount > balance)
+            {
+                throw new DomainException(
+                    $"The cash {amount:0.00} is more than the balance due of {balance:0.00}. Enter the cash received so the change can be shown.",
+                    ErrorCodes.ValidationError);
+            }
+
             tenderedAmount = tendered ?? amount;
             if (tenderedAmount < amount)
             {
