@@ -39,6 +39,12 @@ PostgreSQL's standard "contrib" files: the bundled PostgreSQL and the EDB instal
 with a message naming the extension. When you prepare the database by hand, run `CREATE EXTENSION IF NOT EXISTS btree_gist;`
 once as `postgres` while connected to the `hotelpos` database. PostgreSQL 18 (the bundled version) is supported.
 
+**Prerequisite handled by Setup (0.2.1):** PostgreSQL needs the Microsoft Visual C++ 2015-2022 x64 runtime. Setup bundles Microsoft's
+`vc_redist.x64.exe` and, with the bundled PostgreSQL, runs it silently first when the PC has no runtime or one older than 14.38
+(a "restart advised" result does not stop Setup). Nothing has to be installed by hand; see
+[05](05-troubleshooting.md) if the database step still fails. If port 5432 is already used by another program, Setup moves the
+bundled PostgreSQL to the next free port (5433 ...) and uses it in the connection string itself.
+
 ## 4. Install the server
 
 1. Run `HotelPOS-Server-Setup-<version>.exe` as administrator.

@@ -22,6 +22,8 @@ Release: __________  Tester: ____________________  Date: __________  Result: PAS
 
 ## 1. PostgreSQL on POS-SERVER
 
+> Since 0.2.1 the server installer carries PostgreSQL and the Microsoft Visual C++ runtime: with the bundled PostgreSQL (default) skip this section and instead check, on the clean VM before and after Setup: `HKLM\SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64` (`Installed=1`, `Bld` 38 or higher after Setup), the service `HotelPOSDb` Running, and `/health` Healthy. Also try a second Setup run over the first, and a Setup run after leaving a junk file in `C:\ProgramData\HotelPOS\pg\data`.
+
 - [ ] Install PostgreSQL 16, default port 5432, superuser password noted on this sheet only.
 - [ ] In *SQL Shell (psql)* as `postgres`:
 
