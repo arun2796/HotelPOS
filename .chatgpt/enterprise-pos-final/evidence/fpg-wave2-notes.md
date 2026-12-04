@@ -4,6 +4,7 @@ Scope: two small code gaps left by wave 1 (kitchen: waiter table cards skipped P
 
 ## Commits
 - `87d42bd` fix(floor): paid parties keep their waiter table card and chair links until pickup and Departed (BD-04b, BD-29)
+- `6c4d034` is the next line; `2a9b801` test(floor): Api My Tables tests follow BD-29
 - `6c4d034` feat(floor): waiting-list promotion button on the Desktop reservations screen and the Android/web table page (BD-32)
 - final docs/evidence commit follows this file (see `git log`).
 
@@ -21,7 +22,7 @@ Scope: two small code gaps left by wave 1 (kitchen: waiter table cards skipped P
 - Desktop `WaitlistPromotionViewModelTests` (8): four promotable roles seat the next party on the chosen table; server reason shown; empty message fallback; nothing sent without a table; Kitchen role cannot promote and the API is never called. Written together with the members (they do not compile without them), so RED was compile failure only. Green 8/8 `fpg-wave2-green-desktop-waitlist.log`.
 
 ## Existing tests changed
-- None.
+- Api `FloorOverviewApiTests.MyTables_IsolatesByAuthenticatedWaiter_UpdatesOnTransfer_AndDisappearsOnSettle` and `FullBusinessDayScenarioTests.ScenarioH_...`: both asserted that a settled table vanishes from My Tables at payment (the old rule). Now they assert the card stays (status Completed: paid and food picked up; no bill chip) and disappears after the waiter marks the order Departed (`POST api/orders/{id}/departed`). BD-29 driven, assertions not weakened.
 
 ## Rulings (what - why - cost if wrong)
 - Ruling: a paid order stays on the waiter's card only while food is open or chairs are held (not for any Paid order of the day) - BD-04b / BD-29 say pickup and Departed are the exits - cost: a paid order with no chairs (keypad table without chairs) and no open ticket leaves the card at payment, as before.
@@ -40,4 +41,9 @@ Scope: two small code gaps left by wave 1 (kitchen: waiter table cards skipped P
 - Doc 03/07/28/31/32/33/38/39 untouched (integrator): suggested line for 38 - BD-32 now has a UI (Desktop reservations screen, Android/web table page); GetMyTables follows BD-04b/BD-29.
 
 ## Final runs
-(see below, filled in after the full runs)
+Logs in this folder: `fpg-wave2-application-full.log`, `fpg-wave2-api-full.log`, `fpg-wave2-client-full.log`, `fpg-wave2-desktop-full.log` (plus red/green/refix logs).
+- Domain: not run (no Domain change; wave-1 gate 813).
+- Application: 640 run, 640 passed (633 + 7 new; one 53-minute run, machine busy).
+- Api: first full run 338 run, 335 passed, 3 failed: the two old-rule tests above (fixed, 2/2 green by filter, `fpg-wave2-api-refix2.log`) and `OrdersApiTests.CreateSubmitAppendCancel_PublishesEveryEventToOtherTerminals` (realtime event-sequence timing; unrelated to this change, green on rerun, `fpg-wave2-api-refix.log`). The full Api project was not re-run after the test fixes (run once, per brief).
+- Client: 489 run, 489 passed (485 + 4 new).
+- Desktop: 726 run, 723 passed, 2 skipped, 1 failed = `ScreenRenderingTests.AllScreens_RenderWithoutXamlOrBindingErrors` hit its own 180 s timeout at screen 23 (machine slow: that test alone takes 145 s); rerun alone passed (`fpg-wave2-desktop-render-rerun.log`). 716 + 8 new = 724 passed + 2 skipped as expected. The new reservations controls are inside that render test (it opens the reservations screen), but the XAML was not eye-checked.
