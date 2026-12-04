@@ -1,0 +1,26 @@
+Phase 20 full regression - 2026-12-03 - branch feature/enterprise-restaurant-pos-final (head d014c45 + the Day End exceptions change)
+Build: dotnet build HotelPOS.sln after deleting src/HotelPOS.Desktop/obj/Debug: 0 errors, 12 warnings (test projects only), 4 m 49 s.
+Each project run alone, fully, --no-build, logs evidence/p20-<Project>.log:
+
+  Project      Passed  Failed  Skipped  Phase 19   Run time
+  Domain          812       0        0       812   8 s
+  Application     562       0        0   561/562   15 m 41 s
+  Api             316       0        0       316   2 m 23 s
+  Client          480       0        0       480   4 m 48 s
+  Desktop         710       0        2       709+2  2 m 7 s
+  Total          2880       0        2   2878+1F+2
+
+Failures this phase: none. No test was re-run, edited, skipped or weakened.
+- ReservationIntegrityTests.ConcurrentBookingsSameChair_OneWins (the Phase 19 failure, Postgres 40P01 deadlock) passed in the full Application run after the ReservationChairRows.IsDeadlock fix.
+  It is a race: one green full run does not prove the deadlock cannot happen, it only shows it did not happen once in this run.
+- WebUiFixTests.RequestBill_ReloadsTheTable_SoTheBannerAndStatusShowWithoutAnotherTap (Phase 19 flaky, UnknownEventHandlerIdException): passed in the full Client run after its fix.
+Flaky tests seen this phase: none (0 failures in 5 full runs). Known flaky history: the two tests above, 1 failure each in Phase 19, both with a fix applied.
+Skipped (Desktop, 2, by design, both need an external environment):
+  EndToEnd/ApiProcess.cs end-to-end test: needs HOTELPOS_E2E=1, PostgreSQL and a built HotelPOS.Api.
+  LiveFlowScreenshots.CashierAndAdminFlow_AgainstTheRunningApi: needs HOTELPOS_LIVE_SCREENS=1 and a seeded Development API on :5000.
+
+Code gap closed (new test written first and seen failing, then green): the Desktop Day End summary step now lists DayEndSummaryDto.Exceptions
+(payments taken with no shift) one line per payment in the "Exceptions to look at" card: bill, method, cashier, approver, signed amount.
+Test: DayEndSummaryAndOutstandingTests.NoShiftPayments_FromTheSummaryExceptions_AreListedOnePerPayment_WithWhoApprovedThem (Desktop 709 -> 710).
+
+Not covered (see 33 "Phase 20 regression" and 34): device/emulator runs, real printers, migrations on a copy of a real database, performance (a later agent, quiet machine), UAT, visual eye-checks.

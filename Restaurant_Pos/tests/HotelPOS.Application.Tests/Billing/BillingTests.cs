@@ -52,11 +52,11 @@ public class BillingTests : DatabaseTestBase
         (await OrderStatusAsync(order.Id)).Should().Be(OrderStatus.BillRequested);
         (await TableStatusAsync(s.Tables[0])).Should().Be(TableStatus.Billing);
         var requested = Realtime.Events.Single(e => e.EventName == HubEvents.BillRequested);
-        requested.Audience.Roles.Should().Contain(Roles.Cashier);
+        requested.Audience.Permissions.Should().Contain(Permissions.BillingOperate); // Phase 12 (SEC-003): audiences are permissions
         ((BillRequestedEvent)requested.Payload).GrandTotal.Should().Be(630m);
 
         var append = await SendAsync(new AppendOrderItemsCommand(order.Id, new AppendOrderItemsRequest { Items = new[] { Line(s.Naan, 1) } }));
-        append.Error!.Code.Should().Be(ErrorCodes.OrderLocked);
+        append.Error!.Code.Should().Be(ErrorCodes.WithdrawBillFirst);
         var again = await SendAsync(new RequestBillCommand(order.Id));
         again.Error!.Code.Should().Be(ErrorCodes.InvalidStateTransition);
         (await SendAsync(new GetOrderQuery(order.Id))).Value.Bill!.Id.Should().Be(bill.Value.Id);
@@ -156,16 +156,19 @@ public class BillingTests : DatabaseTestBase
         var bill = await BillAsync(s, s.Tables[0]);
         CurrentUser.SignIn(s.Admin, "admin", Roles.Admin);
         var staff = await SendAsync(new CreateDiscountCommand(new SaveDiscountRequest { Name = "Staff", Type = DiscountType.Percentage, Value = 50m, RequiresApproval = true }));
-        var loyalty = await SendAsync(new CreateDiscountCommand(new SaveDiscountRequest { Name = "Loyalty", Type = DiscountType.FixedAmount, Value = 100m }));
+        var loyalty = await SendAsync(new CreateDiscountCommand(new SaveDiscountRequest { Name = "Loyalty", Type = DiscountType.FixedAmount, Value = 60m })); // Phase 10 (BIL-005): 60 is under the 10 % cashier cap of 630
+        var bigLoyalty = await SendAsync(new CreateDiscountCommand(new SaveDiscountRequest { Name = "Big loyalty", Type = DiscountType.FixedAmount, Value = 100m }));
         AsCashier(s, CounterOne);
 
         var needsApproval = await SendAsync(new ApplyBillDiscountCommand(bill.Id, new ApplyDiscountRequest { DiscountId = staff.Value.Id, RowVersion = bill.RowVersion }));
         var applied = await SendAsync(new ApplyBillDiscountCommand(bill.Id, new ApplyDiscountRequest { DiscountId = loyalty.Value.Id, RowVersion = bill.RowVersion }));
         var cleared = await SendAsync(new ClearBillDiscountCommand(bill.Id, applied.Value.RowVersion));
+        var aboveCap = await SendAsync(new ApplyBillDiscountCommand(bill.Id, new ApplyDiscountRequest { DiscountId = bigLoyalty.Value.Id, RowVersion = cleared.Value.RowVersion }));
 
         needsApproval.Error!.Code.Should().Be(ErrorCodes.ApprovalRequired);
         applied.Value.DiscountName.Should().Be("Loyalty");
-        applied.Value.DiscountAmount.Should().Be(100m);
+        applied.Value.DiscountAmount.Should().Be(60m);
+        aboveCap.Error!.Code.Should().Be(ErrorCodes.ApprovalRequired, "a preset above the cashier cap needs a manager like a typed discount");
         cleared.Value.DiscountAmount.Should().Be(0m);
         cleared.Value.GrandTotal.Should().Be(630m);
     }
@@ -212,10 +215,12 @@ public class BillingTests : DatabaseTestBase
         paid.Value.PaymentStatus.Should().Be(PaymentStatus.Paid);
         paid.Value.PaidAmount.Should().Be(630m);
         (await OrderStatusAsync(order.Id)).Should().Be(OrderStatus.Completed);
+        // Paying is not leaving (BD-01): the party's chairs stay taken until it departs, then the table is free.
+        (await SendAsAdminAsync(new MarkGroupDepartedCommand(order.Id))).IsSuccess.Should().BeTrue();
         (await TableStatusAsync(s.Tables[0])).Should().Be(TableStatus.Available);
         (await QueryAsync(db => db.KitchenOrders.Where(k => k.OrderId == order.Id).Select(k => k.Status).ToListAsync()))
             .Should().OnlyContain(st => st == KitchenOrderStatus.Completed);
-        Realtime.Events.Single(e => e.EventName == HubEvents.PaymentCompleted).Audience.Roles.Should().Contain(Roles.Waiter);
+        Realtime.Events.Single(e => e.EventName == HubEvents.PaymentCompleted).Audience.Permissions.Should().Contain(Permissions.OrdersCreate); // Phase 12 (SEC-003)
         Realtime.Events.Should().Contain(e => e.EventName == HubEvents.TableStatusChanged);
         (await AuditCountAsync("Payment.Received")).Should().Be(2);
         (await AuditCountAsync("Bill.Settled")).Should().Be(1);
@@ -233,6 +238,8 @@ public class BillingTests : DatabaseTestBase
 
         var paid = await SendAsync(new AddPaymentCommand(bill.Id, Cash(bill.RowVersion, 630m), Guid.NewGuid()));
         (await OrderStatusAsync(paid.Value.OrderId)).Should().Be(OrderStatus.Paid);
+        // Paying is not leaving (BD-01): the party's chairs stay taken until it departs, then the table is free.
+        (await SendAsAdminAsync(new MarkGroupDepartedCommand(paid.Value.OrderId))).IsSuccess.Should().BeTrue();
         (await TableStatusAsync(s.Tables[0])).Should().Be(TableStatus.Available);
         await SendAsync(new CloseBillCommand(bill.Id));
 
@@ -344,7 +351,10 @@ public class BillingTests : DatabaseTestBase
         AsCashier(s, CounterOne);
         var finalized = (await SendAsync(new FinalizeBillCommand(bill.Id, new BillActionRequest { RowVersion = bill.RowVersion }))).Value;
 
-        var withoutApproval = await SendAsync(new ReopenBillCommand(bill.Id, new ReopenBillRequest { RowVersion = finalized.RowVersion }));
+        // Phase 10 (BIL-003): reopening a Finalized bill needs a reason before anything else.
+        var withoutReason = await SendAsync(new ReopenBillCommand(bill.Id, new ReopenBillRequest { RowVersion = finalized.RowVersion }));
+        withoutReason.Error!.Code.Should().Be(ErrorCodes.ValidationError);
+        var withoutApproval = await SendAsync(new ReopenBillCommand(bill.Id, new ReopenBillRequest { RowVersion = finalized.RowVersion, Reason = "Dessert added" }));
         var reopened = await SendAsync(new ReopenBillCommand(bill.Id, new ReopenBillRequest
         {
             RowVersion = finalized.RowVersion,
@@ -412,15 +422,19 @@ public class BillingTests : DatabaseTestBase
         rejected.Error!.Code.Should().Be(ErrorCodes.ApprovalInvalid);
         (await SendAsync(new GetBillQuery(bill.Id))).Value.Status.Should().Be(BillStatus.Finalized);
         (await AuditCountAsync(Common.AuditActions.ApprovalRejected)).Should().Be(1);
-        (await AuditCountAsync(Common.AuditActions.LoginFailed)).Should().Be(1);
-        (await QueryAsync(db => db.Users.Where(u => u.Id == s.Manager).Select(u => u.FailedLoginCount).SingleAsync())).Should().Be(1);
+        // Phase 12 (SEC-006): a wrong approval password is counted towards the approval pause only, never the approver's login.
+        (await AuditCountAsync(Common.AuditActions.LoginFailed)).Should().Be(0);
+        (await QueryAsync(db => db.Users.Where(u => u.Id == s.Manager).Select(u => u.FailedLoginCount).SingleAsync())).Should().Be(0);
     }
 
     [Fact]
     public async Task Refund_WithApproval_AddsANegativePayment_AndAFullRefundMarksTheBill()
     {
         var s = await SetupAsync();
-        var bill = await BillAsync(s, s.Tables[0]);
+        // The food is cooked and served before the bill: paying no longer pretends uncooked food was served (BIL-001),
+        // so the order only closes once the kitchen is done.
+        var served = await ServedOrderAsync(s, s.Tables[0], Line(s.Biryani, 2), Line(s.Naan, 4));
+        var bill = (await SendAsync(new RequestBillCommand(served.Id))).Value;
         AsCashier(s, CounterOne);
         var cash = (await SendAsync(new AddPaymentCommand(bill.Id, Cash(bill.RowVersion, 400m), Guid.NewGuid()))).Value;
         var settled = (await SendAsync(new AddPaymentCommand(bill.Id, Upi(cash.RowVersion, 230m), Guid.NewGuid()))).Value;
@@ -444,6 +458,8 @@ public class BillingTests : DatabaseTestBase
         all.Value.PaymentStatus.Should().Be(PaymentStatus.Refunded);
         all.Value.Status.Should().Be(BillStatus.Settled);
         (await OrderStatusAsync(all.Value.OrderId)).Should().Be(OrderStatus.Completed);
+        // Paying is not leaving (BD-01): the party's chairs stay taken until it departs, then the table is free.
+        (await SendAsAdminAsync(new MarkGroupDepartedCommand(all.Value.OrderId))).IsSuccess.Should().BeTrue();
         (await TableStatusAsync(s.Tables[0])).Should().Be(TableStatus.Available);
         (await AuditCountAsync("Payment.Refunded")).Should().Be(3);
     }
@@ -492,6 +508,298 @@ public class BillingTests : DatabaseTestBase
 
         byOtherWaiter.Error!.Code.Should().Be(ErrorCodes.Forbidden);
         byManager.IsSuccess.Should().BeTrue(byManager.Error?.Message);
+    }
+
+    // ---- Phase 6 Task 4: adding items by order state (AO3, ORD-008) ----
+
+    [Fact]
+    public async Task AppendWhileBillRequested_IsRefusedWithWithdrawHint()
+    {
+        var s = await SetupAsync();
+        var order = await ServedOrderAsync(s, s.Tables[0], Line(s.Biryani, 1));
+        (await SendAsync(new RequestBillCommand(order.Id))).IsSuccess.Should().BeTrue();
+
+        var refused = await SendAsync(new AppendOrderItemsCommand(order.Id, new AppendOrderItemsRequest { Items = new[] { Line(s.Naan, 1) } }, Guid.NewGuid()));
+
+        refused.Error!.Code.Should().Be(ErrorCodes.WithdrawBillFirst);
+        refused.Error.Message.Should().Contain("Withdraw");
+        var conflict = refused.Error.Data.Should().BeOfType<AppendConflictDto>().Subject;
+        conflict.Reason.Should().Be(AppendConflictReasons.BillRequested);
+        conflict.CurrentItemsCount.Should().Be(1);
+        (await SendAsync(new GetOrderQuery(order.Id))).Value.Items.Should().ContainSingle("nothing was added");
+    }
+
+    [Fact]
+    public async Task WithdrawThenAppend_CreatesNextBatch_AndTheRebillCoversTheNewItems()
+    {
+        var s = await SetupAsync();
+        var order = await ServedOrderAsync(s, s.Tables[0], Line(s.Biryani, 1));
+        var first = (await SendAsync(new RequestBillCommand(order.Id))).Value;
+        AsWaiter(s);
+        var version = (await SendAsync(new GetOrderQuery(order.Id))).Value.RowVersion;
+        Realtime.Reset();
+
+        var withdrawn = await SendAsync(new WithdrawBillRequestCommand(order.Id, "Guests want coffee", version));
+
+        withdrawn.IsSuccess.Should().BeTrue(withdrawn.Error?.Message);
+        withdrawn.Value.Status.Should().Be(OrderStatus.Served);
+        (await SendAsync(new GetBillQuery(first.Id))).Value.Status.Should().Be(BillStatus.Voided);
+        (await TableStatusAsync(s.Tables[0])).Should().Be(TableStatus.Occupied);
+        (await QueryAsync(db => db.Chairs.Where(c => c.TableId == s.Tables[0] && c.IsActive).Select(c => c.Status).ToListAsync()))
+            .Should().NotContain(ChairStatus.AwaitingBill, "the chairs are ordering again");
+        Realtime.Events.Should().Contain(e => e.EventName == HubEvents.BillUpdated);
+        (await AuditCountAsync(Common.AuditActions.OrderBillWithdrawn)).Should().Be(1);
+
+        var appended = await SendAsync(new AppendOrderItemsCommand(order.Id, new AppendOrderItemsRequest { Items = new[] { Line(s.Naan, 2) } }, Guid.NewGuid()));
+        appended.IsSuccess.Should().BeTrue(appended.Error?.Message);
+        appended.Value.Items.Select(i => i.BatchNumber).Should().Equal(1, 2);
+        await ServeAllAsync(s, order.Id);
+        var second = await SendAsync(new RequestBillCommand(order.Id));
+
+        second.IsSuccess.Should().BeTrue(second.Error?.Message);
+        second.Value.Subtotal.Should().Be(250m + 2 * 25m);
+        second.Value.Items.Should().HaveCount(2);
+    }
+
+    [Fact]
+    public async Task Withdraw_IsRefusedForAnotherWaiter_ForAStaleVersion_ForAnOrderWithoutARequest_AndForAFinalizedInvoice()
+    {
+        var s = await SetupAsync();
+        var order = await ServedOrderAsync(s, s.Tables[0], Line(s.Biryani, 1));
+        var notRequested = await SendAsync(new WithdrawBillRequestCommand(order.Id, "Changed my mind", (await SendAsync(new GetOrderQuery(order.Id))).Value.RowVersion));
+        var bill = (await SendAsync(new RequestBillCommand(order.Id))).Value;
+        var version = (await SendAsync(new GetOrderQuery(order.Id))).Value.RowVersion;
+
+        CurrentUser.SignIn(s.WaiterTwo, "waiter2", Roles.Waiter);
+        var other = await SendAsync(new WithdrawBillRequestCommand(order.Id, "Not my table", version));
+        AsWaiter(s);
+        var stale = await SendAsync(new WithdrawBillRequestCommand(order.Id, "Late", "AAAAAQ=="));
+        var noReason = await SendAsync(new WithdrawBillRequestCommand(order.Id, "  ", version));
+        AsCashier(s, CounterOne);
+        (await SendAsync(new FinalizeBillCommand(bill.Id, new BillActionRequest { RowVersion = bill.RowVersion }))).IsSuccess.Should().BeTrue();
+        AsWaiter(s);
+        var invoiced = await SendAsync(new WithdrawBillRequestCommand(order.Id, "Too late", (await SendAsync(new GetOrderQuery(order.Id))).Value.RowVersion));
+
+        notRequested.Error!.Code.Should().Be(ErrorCodes.InvalidStateTransition);
+        other.Error!.Code.Should().Be(ErrorCodes.Forbidden);
+        stale.Error!.Code.Should().Be(ErrorCodes.ConcurrencyConflict);
+        noReason.Error!.Code.Should().Be(ErrorCodes.ValidationError);
+        invoiced.Error!.Code.Should().Be(ErrorCodes.InvoiceFinalized, "an issued invoice is reopened by the counter with a manager's approval, not withdrawn");
+        (await OrderStatusAsync(order.Id)).Should().Be(OrderStatus.Billed);
+    }
+
+    [Fact]
+    public async Task Withdraw_WhenTheCashierHasTheBill_IsBlockedForTheWaiter_AllowedForTheClaimingCashierAndAManager()
+    {
+        var s = await SetupAsync(tableCount: 2);
+        var order = await ServedOrderAsync(s, s.Tables[0], Line(s.Biryani, 1));
+        var bill = (await SendAsync(new RequestBillCommand(order.Id))).Value;
+        AsCashier(s, CounterOne);
+        (await SendAsync(new ClaimBillCommand(bill.Id, new ClaimBillRequest()))).IsSuccess.Should().BeTrue();
+        AsWaiter(s);
+
+        var byWaiter = await SendAsync(new WithdrawBillRequestCommand(order.Id, "Coffee", (await SendAsync(new GetOrderQuery(order.Id))).Value.RowVersion));
+        AsCashier(s, CounterTwo, s.CashierTwo);
+        var byOtherCounter = await SendAsync(new WithdrawBillRequestCommand(order.Id, "Coffee", (await SendAsync(new GetOrderQuery(order.Id))).Value.RowVersion));
+        AsCashier(s, CounterOne);
+        var byClaimingCashier = await SendAsync(new WithdrawBillRequestCommand(order.Id, "Coffee", (await SendAsync(new GetOrderQuery(order.Id))).Value.RowVersion));
+
+        byWaiter.Error!.Code.Should().Be(ErrorCodes.BillClaimed);
+        byOtherCounter.Error!.Code.Should().Be(ErrorCodes.BillClaimed);
+        byClaimingCashier.IsSuccess.Should().BeTrue(byClaimingCashier.Error?.Message);
+
+        // A manager takes a bill another counter has claimed and withdraws it.
+        AsWaiter(s);
+        var second = await ServedOrderAsync(s, s.Tables[1], Line(s.Naan, 1));
+        var secondBill = (await SendAsync(new RequestBillCommand(second.Id))).Value;
+        AsCashier(s, CounterOne);
+        (await SendAsync(new ClaimBillCommand(secondBill.Id, new ClaimBillRequest()))).IsSuccess.Should().BeTrue();
+        CurrentUser.SignIn(s.Manager, "managerx", Roles.Manager);
+        var byManager = await SendAsync(new WithdrawBillRequestCommand(second.Id, "Coffee", (await SendAsync(new GetOrderQuery(second.Id))).Value.RowVersion));
+        byManager.IsSuccess.Should().BeTrue(byManager.Error?.Message);
+    }
+
+    [Fact]
+    public async Task AppendAfterTheInvoiceIsFinalized_IsRefusedWithInvoiceFinalized()
+    {
+        var s = await SetupAsync();
+        var order = await ServedOrderAsync(s, s.Tables[0], Line(s.Biryani, 1));
+        var bill = (await SendAsync(new RequestBillCommand(order.Id))).Value;
+        AsCashier(s, CounterOne);
+        (await SendAsync(new FinalizeBillCommand(bill.Id, new BillActionRequest { RowVersion = bill.RowVersion }))).IsSuccess.Should().BeTrue();
+        AsWaiter(s);
+
+        var refused = await SendAsync(new AppendOrderItemsCommand(order.Id, new AppendOrderItemsRequest { Items = new[] { Line(s.Naan, 1) } }, Guid.NewGuid()));
+
+        refused.Error!.Code.Should().Be(ErrorCodes.InvoiceFinalized);
+        refused.Error.Data.Should().BeOfType<AppendConflictDto>().Which.Reason.Should().Be(AppendConflictReasons.InvoiceFinalized);
+    }
+
+    [Fact]
+    public async Task AppendAfterPayment_CreatesSupplementalOrderNotAChangeToThePaidBill()
+    {
+        var s = await SetupAsync();
+        var order = await ServedOrderAsync(s, s.Tables[0], Line(s.Biryani, 1));
+        var bill = (await SendAsync(new RequestBillCommand(order.Id))).Value;
+        AsCashier(s, CounterOne);
+        var paid = (await SendAsync(new AddPaymentCommand(bill.Id, Cash(bill.RowVersion, bill.GrandTotal), Guid.NewGuid()))).Value;
+        paid.Status.Should().Be(BillStatus.Settled);
+        AsWaiter(s);
+        var parentChairs = (await SendAsync(new GetOrderQuery(order.Id))).Value.ChairNumbers;
+        parentChairs.Should().HaveCount(2);
+
+        var append = await SendAsync(new AppendOrderItemsCommand(order.Id, new AppendOrderItemsRequest { Items = new[] { Line(s.Naan, 2) } }, Guid.NewGuid()));
+        var key = Guid.NewGuid();
+        var supplemental = await SendAsync(new CreateSupplementalOrderCommand(order.Id, new AppendOrderItemsRequest { Items = new[] { Line(s.Naan, 2) } }, key));
+
+        append.Error!.Code.Should().Be(ErrorCodes.OrderPaid);
+        append.Error.Data.Should().BeOfType<AppendConflictDto>().Which.Reason.Should().Be(AppendConflictReasons.Paid);
+        supplemental.IsSuccess.Should().BeTrue(supplemental.Error?.Message);
+        var child = supplemental.Value;
+        child.Id.Should().NotBe(order.Id);
+        child.ParentOrderId.Should().Be(order.Id);
+        child.ParentOrderNumber.Should().Be(order.OrderNumber);
+        child.Status.Should().Be(OrderStatus.Submitted);
+        child.TableId.Should().Be(s.Tables[0]);
+        child.ChairNumbers.Should().Equal(parentChairs, "the party is still sitting where it sat");
+        child.Tickets.Should().ContainSingle().Which.TicketNumber.Should().Be($"{child.OrderNumber}-1");
+        child.Items.Should().ContainSingle().Which.Quantity.Should().Be(2);
+
+        // The paid bill and its order are exactly as they were.
+        var parentBill = (await SendAsync(new GetBillQuery(bill.Id))).Value;
+        parentBill.Status.Should().Be(BillStatus.Settled);
+        parentBill.GrandTotal.Should().Be(bill.GrandTotal);
+        parentBill.Items.Should().ContainSingle();
+        (await OrderStatusAsync(order.Id)).Should().Be(OrderStatus.Completed);
+        (await TableStatusAsync(s.Tables[0])).Should().NotBe(TableStatus.Available);
+        (await QueryAsync(db => db.Chairs.Where(c => c.TableId == s.Tables[0] && c.IsActive && c.Status != ChairStatus.Free).Select(c => c.Status).ToListAsync()))
+            .Should().HaveCount(2).And.OnlyContain(st => st == ChairStatus.Occupied);
+
+        // The same request again returns that order instead of a second one.
+        var again = await SendAsync(new CreateSupplementalOrderCommand(order.Id, new AppendOrderItemsRequest { Items = new[] { Line(s.Naan, 2) } }, key));
+        again.Value.Id.Should().Be(child.Id);
+        (await QueryAsync(db => db.Orders.CountAsync(o => o.ParentOrderId == order.Id))).Should().Be(1);
+        (await AuditCountAsync(Common.AuditActions.OrderSupplementalCreated)).Should().Be(1);
+
+        // Its own bill, paid on its own; the party then leaves and the table is free.
+        await ServeAllAsync(s, child.Id);
+        var childBill = (await SendAsync(new RequestBillCommand(child.Id))).Value;
+        childBill.Id.Should().NotBe(bill.Id);
+        childBill.Subtotal.Should().Be(50m);
+        AsCashier(s, CounterOne);
+        (await SendAsync(new AddPaymentCommand(childBill.Id, Cash(childBill.RowVersion, childBill.GrandTotal), Guid.NewGuid()))).Value.Status.Should().Be(BillStatus.Settled);
+        (await SendAsAdminAsync(new MarkGroupDepartedCommand(child.Id))).IsSuccess.Should().BeTrue();
+        (await TableStatusAsync(s.Tables[0])).Should().Be(TableStatus.Available);
+    }
+
+    [Fact]
+    public async Task SupplementalOrder_IsRefusedWhileTheOrderTakesItemsNormally_AndOnceThePartyHasLeft()
+    {
+        var s = await SetupAsync();
+        var order = await ServedOrderAsync(s, s.Tables[0], Line(s.Biryani, 1));
+        var early = await SendAsync(new CreateSupplementalOrderCommand(order.Id, new AppendOrderItemsRequest { Items = new[] { Line(s.Naan, 1) } }, Guid.NewGuid()));
+        var bill = (await SendAsync(new RequestBillCommand(order.Id))).Value;
+        AsCashier(s, CounterOne);
+        (await SendAsync(new AddPaymentCommand(bill.Id, Cash(bill.RowVersion, bill.GrandTotal), Guid.NewGuid()))).IsSuccess.Should().BeTrue();
+        (await SendAsAdminAsync(new MarkGroupDepartedCommand(order.Id))).IsSuccess.Should().BeTrue();
+        AsWaiter(s);
+
+        var late = await SendAsync(new CreateSupplementalOrderCommand(order.Id, new AppendOrderItemsRequest { Items = new[] { Line(s.Naan, 1) } }, Guid.NewGuid()));
+
+        early.Error!.Code.Should().Be(ErrorCodes.BusinessRule);
+        early.Error.Message.Should().Contain("add items");
+        late.Error!.Code.Should().Be(ErrorCodes.BusinessRule);
+        late.Error.Message.Should().Contain("left");
+        (await QueryAsync(db => db.Orders.CountAsync(o => o.ParentOrderId != null))).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task SupplementalOrder_OfAPartPaidBill_SharesTheTable_AndLeavesTheParentsBillAlone()
+    {
+        var s = await SetupAsync();
+        var order = await ServedOrderAsync(s, s.Tables[0], Line(s.Biryani, 1));
+        var bill = (await SendAsync(new RequestBillCommand(order.Id))).Value;
+        AsCashier(s, CounterOne);
+        var part = (await SendAsync(new AddPaymentCommand(bill.Id, Cash(bill.RowVersion, 100m), Guid.NewGuid()))).Value;
+        part.PaymentStatus.Should().Be(PaymentStatus.PartiallyPaid);
+        AsWaiter(s);
+
+        var append = await SendAsync(new AppendOrderItemsCommand(order.Id, new AppendOrderItemsRequest { Items = new[] { Line(s.Naan, 1) } }, Guid.NewGuid()));
+        var supplemental = await SendAsync(new CreateSupplementalOrderCommand(order.Id, new AppendOrderItemsRequest { Items = new[] { Line(s.Naan, 1) } }, Guid.NewGuid()));
+
+        append.Error!.Code.Should().Be(ErrorCodes.OrderPaid);
+        supplemental.IsSuccess.Should().BeTrue(supplemental.Error?.Message);
+        supplemental.Value.ParentOrderId.Should().Be(order.Id);
+        (await SendAsync(new GetBillQuery(bill.Id))).Value.PaidAmount.Should().Be(100m);
+        (await OrderStatusAsync(order.Id)).Should().Be(OrderStatus.Billed);
+    }
+
+    // AO4: a waiter adds items while the counter takes the bill at the same moment. Whichever commits first, the bill never misses an
+    // item that stayed on the order: either the batch is on the bill, or the append was refused with "withdraw the bill request first".
+    [Fact]
+    public async Task AppendAndRequestBillAtOnce_TheBillAlwaysMatchesTheOrder()
+    {
+        var s = await SetupAsync(tableCount: 4);
+        for (var round = 0; round < 4; round++)
+        {
+            var order = await ServedOrderAsync(s, s.Tables[round], Line(s.Biryani, 1));
+            AsWaiter(s);
+
+            var appendTask = Task.Run(() => SendAsync(new AppendOrderItemsCommand(order.Id, new AppendOrderItemsRequest { Items = new[] { Line(s.Naan, 2) } }, Guid.NewGuid())));
+            var billTask = Task.Run(() => SendAsync(new RequestBillCommand(order.Id)));
+            await Task.WhenAll(appendTask, billTask);
+
+            var (append, bill) = (await appendTask, await billTask);
+            if (bill.IsFailure)
+            {
+                // The bill request lost the race to the append: the client sends it again and the bill then covers the new batch.
+                bill.Error!.Code.Should().Be(ErrorCodes.ConcurrencyConflict);
+                bill = await SendAsync(new RequestBillCommand(order.Id));
+            }
+
+            bill.IsSuccess.Should().BeTrue(bill.Error?.Message);
+            if (append.IsFailure)
+            {
+                append.Error!.Code.Should().Be(ErrorCodes.WithdrawBillFirst, "the bill came first, so the append names the way out");
+            }
+
+            var onOrder = (await SendAsync(new GetOrderQuery(order.Id))).Value.Items.Where(i => i.Status != OrderItemStatus.Cancelled).Sum(i => i.Quantity);
+            bill.Value.Items.Sum(i => i.Quantity).Should().Be(onOrder, $"round {round}: nothing ordered is missing from the bill");
+        }
+    }
+
+    // AO1 (Phase 6 Task 6): one visit, three batches. KOT #001 (Biryani x4, Naan x2), KOT #002 (Naan x2 only), KOT #003 (Biryani x2): the same order,
+    // only the new items reach the kitchen each time, earlier lines are unchanged, stock is taken for the new quantity only, and one bill covers it all.
+    [Fact]
+    public async Task ThreeAppends_ProduceKot001_002_003_AndOneOutstandingBill()
+    {
+        var s = await SetupAsync();
+        (await SendAsAdminAsync(new SetMenuItemStockCommand(s.Naan, new SetStockRequest { Mode = StockTrackingMode.Exact, Quantity = 100 }))).IsSuccess.Should().BeTrue();
+        async Task<int> NaanLeftAsync() => await QueryAsync(db => db.MenuItems.Where(m => m.Id == s.Naan).Select(m => m.StockRemaining ?? 0).SingleAsync());
+
+        var order = await SendAsync(s, s.Tables[0], Line(s.Biryani, 4), Line(s.Naan, 2));
+        (await NaanLeftAsync()).Should().Be(98);
+
+        AsWaiter(s);
+        var second = await SendAsync(new AppendOrderItemsCommand(order.Id, new AppendOrderItemsRequest { Items = new[] { Line(s.Naan, 2) } }, Guid.NewGuid()));
+        second.IsSuccess.Should().BeTrue(second.Error?.Message);
+        (await NaanLeftAsync()).Should().Be(96, "only the new quantity is taken");
+        var third = await SendAsync(new AppendOrderItemsCommand(order.Id, new AppendOrderItemsRequest { Items = new[] { Line(s.Biryani, 2) } }, Guid.NewGuid()));
+        third.IsSuccess.Should().BeTrue(third.Error?.Message);
+        (await NaanLeftAsync()).Should().Be(96, "a batch without naan takes no naan");
+
+        var detail = (await SendAsync(new GetOrderQuery(order.Id))).Value;
+        detail.Id.Should().Be(order.Id);
+        detail.Tickets.Select(t => t.BatchNumber).Should().Equal(1, 2, 3);
+        detail.Tickets.Select(t => t.TicketNumber).Should().OnlyHaveUniqueItems();
+        detail.Items.Where(i => i.BatchNumber == 1).Select(i => (i.MenuItemId, i.Quantity)).Should().BeEquivalentTo(new[] { (s.Biryani, 4), (s.Naan, 2) }, "the first batch is unchanged");
+        detail.Items.Where(i => i.BatchNumber == 2).Select(i => (i.MenuItemId, i.Quantity)).Should().Equal((s.Naan, 2));
+        detail.Items.Where(i => i.BatchNumber == 3).Select(i => (i.MenuItemId, i.Quantity)).Should().Equal((s.Biryani, 2));
+
+        var bill = await SendAsync(new RequestBillCommand(order.Id));
+        bill.IsSuccess.Should().BeTrue(bill.Error?.Message);
+        bill.Value.Subtotal.Should().Be(6 * 250m + 4 * 25m, "one bill for every batch of the visit");
+        (await SendAsync(new GetOrderQuery(order.Id))).Value.Bill!.Id.Should().Be(bill.Value.Id);
     }
 
     private sealed record Setup(IReadOnlyList<int> Tables, int Biryani, int Naan, int Waiter, int WaiterTwo, int Cashier, int CashierTwo, int Manager, int Cook, int Admin);

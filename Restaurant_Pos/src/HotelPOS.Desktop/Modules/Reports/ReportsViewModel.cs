@@ -26,7 +26,7 @@ public enum RangePreset
 
 public sealed record ReportDefinition(string Key, string Title, string Description, bool IsMonthly = false);
 
-public sealed partial class ReportsViewModel : ViewModelBase, INavigationAware
+public sealed partial class ReportsViewModel : ViewModelBase, INavigationAware, IRefreshable
 {
     public static readonly IReadOnlyList<ReportDefinition> Catalogue = new[]
     {
@@ -42,6 +42,7 @@ public sealed partial class ReportsViewModel : ViewModelBase, INavigationAware
         new ReportDefinition(ReportKeys.ProfitLoss, "Profit & Loss", "Sales minus expenses by category for the range; no cost of goods"),
         new ReportDefinition(ReportKeys.Waiters, "Waiter performance", "Orders, covers, sales and cancellations per waiter"),
         new ReportDefinition(ReportKeys.Kitchen, "Kitchen performance", "Tickets, accept and preparation times per station"),
+        new ReportDefinition(ReportKeys.Outstanding, "Outstanding", "Open bills and unpaid invoices with balance and age (as of now)"),
     };
 
     private readonly IReportsApi _api;
@@ -86,6 +87,8 @@ public sealed partial class ReportsViewModel : ViewModelBase, INavigationAware
     private int _year;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasNoRows))]
+    [NotifyPropertyChangedFor(nameof(RowCount))]
     private DataTable? _table;
 
     [ObservableProperty]
@@ -131,6 +134,9 @@ public sealed partial class ReportsViewModel : ViewModelBase, INavigationAware
     public void OnNavigatedFrom()
     {
     }
+
+    // Phase 17 (RT-007): re-runs the report on screen with its current filters after a reconnect.
+    public Task RefreshAsync() => RunAsync();
 
     // Business days, so at 01:00 "today" is still yesterday's calendar date.
     public static (DateOnly From, DateOnly To) PresetRange(RangePreset preset, DateOnly today)
@@ -195,6 +201,7 @@ public sealed partial class ReportsViewModel : ViewModelBase, INavigationAware
                 ReportKeys.Taxes => await LoadAsync(_api.GetRowsAsync<TaxCollectionRowDto>(ReportKeys.Taxes, from, to)),
                 ReportKeys.ProfitLoss => await LoadAsync(_api.GetRowsAsync<ProfitLossRowDto>(ReportKeys.ProfitLoss, from, to)),
                 ReportKeys.Waiters => await LoadAsync(_api.GetRowsAsync<WaiterPerformanceRowDto>(ReportKeys.Waiters, from, to)),
+                ReportKeys.Outstanding => await LoadAsync(_api.GetRowsAsync<OutstandingBillRowDto>(ReportKeys.Outstanding, from, to)),
                 _ => await LoadAsync(_api.GetRowsAsync<KitchenPerformanceRowDto>(ReportKeys.Kitchen, from, to)),
             };
             if (!loaded)
@@ -343,6 +350,9 @@ public sealed partial class ReportsViewModel : ViewModelBase, INavigationAware
     public IReadOnlySet<string> NumericColumns { get; private set; } = new HashSet<string>();
 
     public bool HasNoRows => Table is { Rows.Count: 0 };
+
+    /// <summary>Rows in the table showing; -1 until a report has run (DataPage reads that as "unknown, not empty").</summary>
+    public int RowCount => Table?.Rows.Count ?? -1;
 
     public static string Display(object? value) => Display(value, null);
 

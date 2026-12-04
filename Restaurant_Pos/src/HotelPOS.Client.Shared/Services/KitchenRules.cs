@@ -33,6 +33,7 @@ public static class KitchenRules
     public const string Ready = "ready";
     public const string Complete = "complete";
     public const string Recall = "recall";
+    public const string Handover = "handover";
 
     public static (int Warn, int Late) ReadTiming(IEnumerable<SettingDto>? settings)
     {
@@ -60,8 +61,9 @@ public static class KitchenRules
 
     public static TicketColumn? ColumnOf(KitchenOrderStatus status) => status switch
     {
-        KitchenOrderStatus.New or KitchenOrderStatus.Accepted => TicketColumn.New,
-        KitchenOrderStatus.Preparing => TicketColumn.Preparing,
+        KitchenOrderStatus.New => TicketColumn.New,
+        // Accepted is only a persisted legacy value (Accept starts cooking since KT1): it is cooking, so it sits with Preparing.
+        KitchenOrderStatus.Accepted or KitchenOrderStatus.Preparing => TicketColumn.Preparing,
         KitchenOrderStatus.Ready => TicketColumn.Ready,
         _ => null,
     };
@@ -70,13 +72,64 @@ public static class KitchenRules
     public static IReadOnlyList<string> ActionsFor(KitchenOrderStatus status) => status switch
     {
         KitchenOrderStatus.New => new[] { Accept },
-        KitchenOrderStatus.Accepted => new[] { Start },
-        KitchenOrderStatus.Preparing => new[] { Ready },
+        KitchenOrderStatus.Accepted or KitchenOrderStatus.Preparing => new[] { Ready },
         KitchenOrderStatus.Ready => new[] { Recall },
         _ => Array.Empty<string>(),
     };
 
+    /// <summary>
+    /// Phase 8: the buttons of one ticket for this user. Recall needs kitchen.recall (KIT-005, asks for a reason); Hand over is
+    /// offered for takeaway and delivery food only (BD-05, KIT-004) and needs kitchen.handover; dine-in food is collected by the waiter.
+    /// </summary>
+    public static IReadOnlyList<string> ActionsFor(KitchenTicketDto ticket, bool canOperate, bool canRecall, bool canHandover)
+    {
+        var list = new List<string>();
+        if (canOperate)
+        {
+            foreach (var action in ActionsFor(ticket.Status))
+            {
+                if (action != Recall || canRecall)
+                {
+                    list.Add(action);
+                }
+            }
+        }
+
+        if (canHandover && ticket.Status == KitchenOrderStatus.Ready && ticket.OrderType != OrderType.DineIn)
+        {
+            list.Insert(0, Handover);
+        }
+
+        return list;
+    }
+
+    /// <summary>"B2" for the second batch of an order; null for the first.</summary>
+    public static string? BatchLabel(KitchenTicketDto ticket) => ticket.BatchNumber > 1 ? "B" + ticket.BatchNumber : null;
+
+    /// <summary>Cooking time of a Ready ticket ("12 min cook"), null before it is ready.</summary>
+    public static string? PrepText(KitchenTicketDto ticket) => ticket.PrepSeconds is { } s ? $"{Math.Max(1, (s + 30) / 60)} min cook" : null;
+
     public static string EndpointAction(string action) => action == Accept ? Start : action;
+
+    /// <summary>How a ticket was collected, for the detail pane and the Picked strip; empty for an unknown kind.</summary>
+    public static string PickupText(PickupKind kind) => kind switch
+    {
+        PickupKind.WaiterPickup => "waiter pickup",
+        PickupKind.CounterHandover => "counter handover",
+        PickupKind.SettledHandover => "settled at the till",
+        PickupKind.ManagerOverride => "manager",
+        _ => string.Empty,
+    };
+
+    /// <summary>One line of the amendment history: "Cancelled Paneer Tikka", "Paneer Tikka 3 to 2", "Note changed on Dal".</summary>
+    public static string AmendmentText(KitchenAmendmentDto a) => a.Kind switch
+    {
+        AmendKind.Cancel => $"Cancelled {a.OldQuantity} x {a.ItemName}",
+        AmendKind.QtyReduce => $"{a.ItemName}: {a.OldQuantity} to {a.NewQuantity}",
+        AmendKind.NoteFix => $"Note changed on {a.ItemName}",
+        AmendKind.ModifierFix => $"Options changed on {a.ItemName}",
+        _ => a.ItemName,
+    };
 
     public static string Label(string action) => action switch
     {
@@ -85,6 +138,7 @@ public static class KitchenRules
         Ready => "Ready",
         Complete => "Picked",
         Recall => "Recall",
+        Handover => "Hand over",
         _ => action.ToUpperInvariant(),
     };
 

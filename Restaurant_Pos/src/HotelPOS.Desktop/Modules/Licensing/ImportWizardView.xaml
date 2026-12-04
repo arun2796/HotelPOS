@@ -16,7 +16,7 @@
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
-    <controls:PageHeader Title="Import"
+    <controls:PageHeader Title="Import" ShowTitle="False"
                          Description="Bring the menu or customers in from an Excel or CSV file. Nothing changes until you choose Import, and the last import can be undone.">
       <TextBlock Style="{StaticResource Text.Caption}" VerticalAlignment="Center">
         <Run Text="Step " /><Run Text="{Binding StepNumber, Mode=OneWay}" /><Run Text=" of 4" />
@@ -41,6 +41,9 @@
           <Button Content="CHOOSE FILE…" Command="{Binding ChooseFileCommand}" Style="{StaticResource Button.Primary}" MinHeight="48" />
           <Button Content="Download Excel template" Command="{Binding DownloadTemplateCommand}" MinHeight="48" Margin="12,0,0,0"
                   ToolTip="A blank workbook with the right columns, sample rows and instructions" />
+          <Button Content="Export current menu" Command="{Binding ExportMenuCommand}" MinHeight="48" Margin="12,0,0,0"
+                  Visibility="{Binding IsMenuKind, Converter={StaticResource BoolToVisibility}}"
+                  ToolTip="The menu as a CSV in the same columns: edit prices, then import it back. Live stock counts are not included." />
         </StackPanel>
 
         <Border Style="{StaticResource Banner.Info}" Margin="0,24,0,0" Visibility="{Binding HasLast, Converter={StaticResource BoolToVisibility}}">
@@ -101,7 +104,7 @@
         <TextBlock Text="3. Check the rows" Style="{StaticResource Text.Subtitle}" />
         <TextBlock Text="{Binding Summary}" Style="{StaticResource Text.Body}" Margin="0,4,0,12" />
       </StackPanel>
-      <DataGrid Grid.Row="1" ItemsSource="{Binding Errors}" HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Rows with errors"
+      <DataGrid Grid.Row="1" ItemsSource="{Binding Errors}" HorizontalScrollBarVisibility="Auto" AutomationProperties.Name="Rows with errors"
                 Visibility="{Binding HasErrors, Converter={StaticResource BoolToVisibility}}">
         <DataGrid.Columns>
           <DataGridTextColumn Header="ROW" Binding="{Binding Row}" Width="70" />
@@ -114,6 +117,8 @@
         <TextBlock Text="Every row is valid." Style="{StaticResource Text.Body}" />
       </Border>
       <DockPanel Grid.Row="2" Margin="0,16,0,0" LastChildFill="False">
+        <CheckBox DockPanel.Dock="Left" Content="{Binding ResetStockText}" IsChecked="{Binding ResetStock}" Margin="0,0,16,0"
+                  VerticalAlignment="Center" Visibility="{Binding ShowResetStock, Converter={StaticResource BoolToVisibility}}" />
         <CheckBox DockPanel.Dock="Left" Content="Skip the rows with errors and import the rest" IsChecked="{Binding SkipInvalid}"
                   VerticalAlignment="Center" Visibility="{Binding HasErrors, Converter={StaticResource BoolToVisibility}}" />
         <Button DockPanel.Dock="Right" Content="Import" Command="{Binding ApplyCommand}" IsEnabled="{Binding CanApply}"

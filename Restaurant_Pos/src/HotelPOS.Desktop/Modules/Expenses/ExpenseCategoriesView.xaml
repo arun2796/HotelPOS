@@ -22,29 +22,21 @@
     </Grid.RowDefinitions>
 
     <!-- Top Action Bar -->
-    <Grid Margin="0,0,0,16">
-      <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="*" />
-        <ColumnDefinition Width="Auto" />
-        <ColumnDefinition Width="Auto" />
-      </Grid.ColumnDefinitions>
-
-      <TextBlock Text="Manage expense categories for cost accounting and P&amp;L reporting."
-                 Style="{StaticResource Text.Caption}" FontSize="14" VerticalAlignment="Center" />
-
-      <Button Grid.Column="1" Command="{Binding LoadCommand}" ToolTip="Reload from server" VerticalAlignment="Center">
-        <TextBlock Text="&#xE72C;" Style="{StaticResource Text.Icon}" />
-      </Button>
-
-      <Button Grid.Column="2" Command="{Binding NewCategoryCommand}" Style="{StaticResource Button.Primary}"
-              Margin="8,0,0,0" VerticalAlignment="Center"
-              Visibility="{Binding CanManage, Converter={StaticResource BoolToVisibility}}">
-        <StackPanel Orientation="Horizontal">
-          <TextBlock Text="&#xE710;" Style="{StaticResource Text.Icon}" FontSize="14" />
-          <TextBlock Text="New category" Margin="8,0,0,0" />
-        </StackPanel>
-      </Button>
-    </Grid>
+    <controls:PageHeader ShowTitle="False" Margin="0,0,0,16"
+                         Description="Manage expense categories for cost accounting and P&amp;L reporting.">
+      <StackPanel Orientation="Horizontal">
+        <Button Command="{Binding LoadCommand}" ToolTip="Reload from server" AutomationProperties.Name="Reload from server">
+          <TextBlock Text="&#xE72C;" Style="{StaticResource Text.Icon}" />
+        </Button>
+        <Button Command="{Binding NewCategoryCommand}" Style="{StaticResource Button.Primary}" Margin="8,0,0,0"
+                Visibility="{Binding CanManage, Converter={StaticResource BoolToVisibility}}">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Text="&#xE710;" Style="{StaticResource Text.Icon}" FontSize="14" />
+            <TextBlock Text="New category" Margin="8,0,0,0" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
+    </controls:PageHeader>
 
     <!-- Error Banner -->
     <Border Grid.Row="1" Style="{StaticResource Banner.Error}" Margin="0,0,0,12"
@@ -54,18 +46,21 @@
 
     <!-- Categories DataGrid -->
     <Grid Grid.Row="2">
+      <controls:DataPage  ItemCount="{Binding Categories.Count}" IsBusy="{Binding IsBusy}"
+                         EmptyTitle="No expense categories yet" EmptyMessage="Add a category such as Rent, Gas or Salaries before recording expenses." EmptyIcon="receipt">
       <DataGrid ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}"
                 controls:SelectorBehaviors.ScrollSelectedIntoView="True" HorizontalScrollBarVisibility="Disabled">
         <DataGrid.InputBindings>
           <MouseBinding Gesture="LeftDoubleClick" Command="{Binding EditCommand}" />
         </DataGrid.InputBindings>
         <DataGrid.Columns>
-          <DataGridTextColumn Header="ORDER" Binding="{Binding SortOrder}" Width="0.5*" MinWidth="70" />
+          <DataGridTextColumn Header="ORDER" Binding="{Binding SortOrder}" Width="0.5*" MinWidth="70" HeaderStyle="{StaticResource DataGrid.NumberHeader}" ElementStyle="{StaticResource Text.GridNumber}" />
           <DataGridTextColumn Header="NAME" Binding="{Binding Name}" Width="1.5*" MinWidth="150" />
           <DataGridTextColumn Header="DESCRIPTION" Binding="{Binding Description}" Width="2*" MinWidth="200" />
           <DataGridTextColumn Header="STATUS" Binding="{Binding StatusText}" Width="0.8*" MinWidth="90" />
         </DataGrid.Columns>
       </DataGrid>
+      </controls:DataPage>
 
       <ProgressBar IsIndeterminate="True" Height="3" VerticalAlignment="Top"
                    Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
@@ -80,7 +75,7 @@
     </StackPanel>
 
     <!-- Editor Drawer -->
-    <Border Grid.Column="1" Grid.RowSpan="4" Style="{StaticResource Card}" Width="360" Margin="20,0,0,0"
+    <Border Grid.Column="1" Grid.RowSpan="4" controls:EditorDrawer.Enabled="True" Style="{StaticResource Card}" Width="360" Margin="20,0,0,0"
             Visibility="{Binding IsEditorOpen, Converter={StaticResource BoolToVisibility}}">
       <Grid>
         <Grid.RowDefinitions>

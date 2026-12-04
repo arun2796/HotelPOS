@@ -68,6 +68,7 @@ internal sealed class UpdateReservationHandler : ICommandHandler<UpdateReservati
         var reservation = await _db.Reservations
             .Include(r => r.Table)
             .ThenInclude(t => t!.Section)
+            .Include(r => r.Table).ThenInclude(t => t!.Chairs)
             .FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
 
         if (reservation is null)
@@ -82,7 +83,7 @@ internal sealed class UpdateReservationHandler : ICommandHandler<UpdateReservati
 
         var table = reservation.TableId == input.TableId
             ? reservation.Table!
-            : await _db.Tables.Include(t => t.Section).FirstOrDefaultAsync(t => t.Id == input.TableId, cancellationToken);
+            : await _db.Tables.Include(t => t.Section).Include(t => t.Chairs).FirstOrDefaultAsync(t => t.Id == input.TableId, cancellationToken);
 
         if (table is null)
         {
@@ -92,6 +93,22 @@ internal sealed class UpdateReservationHandler : ICommandHandler<UpdateReservati
         if (!table.IsActive)
         {
             return AppErrors.BusinessRule($"Table {table.Code} is inactive and cannot accept reservations.");
+        }
+
+        var unknownChair = input.ChairNumbers.FirstOrDefault(n => table.Chairs.All(c => c.Number != n));
+        if (unknownChair != 0)
+        {
+            return AppErrors.Validation("chairNumbers", $"Table {table.Code} does not have chair {unknownChair}.");
+        }
+
+        if (ReservationChairRows.CapacityError(table, input.PartySize, input.ChairNumbers) is { } tooBig)
+        {
+            return tooBig;
+        }
+
+        if (await ReservationChairRows.ClashAsync(_db, table, input.ChairNumbers, input.StartTimeUtc, input.EndTimeUtc, reservation.Id, cancellationToken) is { } clash)
+        {
+            return clash;
         }
 
         if (await ReservationOverlap.HasOverlapAsync(_db, table.Id, input.StartTimeUtc, input.EndTimeUtc, input.ChairNumbers, excludeReservationId: reservation.Id, ct: cancellationToken))
@@ -125,12 +142,19 @@ internal sealed class UpdateReservationHandler : ICommandHandler<UpdateReservati
             _clock.UtcNow,
             input.ChairNumbers);
 
-        await _chairSync.ReleaseReservedChairsAsync(oldTableId, oldChairs, oldTableCode, cancellationToken);
+        await _chairSync.ReleaseReservedChairsAsync(oldTableId, oldChairs, oldTableCode, cancellationToken, reservation.Id);
         await _chairSync.ReserveChairsIfActiveWindowAsync(table, reservation, cancellationToken);
+        await ReservationChairRows.SyncAsync(_db, reservation, table, cancellationToken);
 
         try
         {
             await _db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex) when (ReservationChairRows.IsExclusionViolation(ex))
+        {
+            _db.ChangeTracker.Clear();
+            return await ReservationChairRows.ClashAsync(_db, table, input.ChairNumbers, input.StartTimeUtc, input.EndTimeUtc, id, cancellationToken)
+                ?? AppErrors.Duplicate($"Table {table.Code} is already booked during this time slot.");
         }
         catch (DbUpdateConcurrencyException)
         {
@@ -139,6 +163,12 @@ internal sealed class UpdateReservationHandler : ICommandHandler<UpdateReservati
             return entry.State == EntityState.Detached
                 ? AppErrors.NotFound("Reservation", id)
                 : AppErrors.Concurrency("reservation", ReservationMapping.ToDto(reservation, table.Code, table.Section?.Name ?? string.Empty));
+        }
+        catch (Exception ex) when (ReservationChairRows.IsDeadlock(ex))
+        {
+            // Lost a booking race as a database deadlock: answered like a lost race (see CreateReservation).
+            _db.ChangeTracker.Clear();
+            return AppErrors.Duplicate($"Table {table.Code} is already booked during this time slot.");
         }
 
         _audit.Add(AuditActions.ReservationUpdated, nameof(Reservation), reservation.Id.ToString(), oldValues,

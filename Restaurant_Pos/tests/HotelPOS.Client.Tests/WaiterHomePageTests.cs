@@ -68,6 +68,7 @@ public class WaiterHomePageTests : TestContext
         Services.AddSingleton<WaiterApi>();
         Services.AddSingleton<WebRealtimeClient>();
         Services.AddSingleton<ShellState>();
+        Services.AddSingleton<ToastService>(); // Phase 15: the Home page confirms pickups with a toast
         return RenderComponent<HomePage>();
     }
 

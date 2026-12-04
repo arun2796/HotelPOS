@@ -1,0 +1,20 @@
+{
+    "success":  true,
+    "data":  [
+                 {
+                     "method":  "Cash",
+                     "payments":  5012,
+                     "amount":  1768450.00,
+                     "refunds":  0,
+                     "refundAmount":  0,
+                     "net":  1768450.00,
+                     "reversals":  0,
+                     "reversalAmount":  0
+                 }
+             ],
+    "message":  null,
+    "errors":  [
+
+               ],
+    "correlationId":  "ab090ad8f6dd450f8c426891dcdd8568"
+}

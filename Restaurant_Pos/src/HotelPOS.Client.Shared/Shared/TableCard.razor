@@ -3,7 +3,7 @@
    green, Ready solid green). *@
 @using HotelPOS.Contracts.Floor
 
-<button type="button" class="table-card st-@StatusLabels.TableClass(Table.Status)" data-testid="table-card" data-status="@Table.Status" @onclick="OnClick">
+<button type="button" class="table-card st-@StatusLabels.TableClass(Table.Status) @(Selected ? "selected" : null)" aria-current="@(Selected ? "true" : null)" data-testid="table-card" data-status="@Table.Status" @onclick="OnClick">
     <div class="table-card-head">
         <span class="table-code" data-testid="table-occupancy">@(Table.Chairs.Count > 0 ? Table.OccupancyLabel : Table.Code)</span>
         @if (!string.IsNullOrEmpty(Elapsed))
@@ -19,11 +19,19 @@
             <span class="table-order num-tab" data-testid="table-order">#@number</span>
         }
     </div>
+    @if (Table.Chairs.Count > 0)
+    {
+        <span class="table-seated muted small num-tab" data-testid="table-seated">@Table.SeatedSummary</span>
+    }
     @if (RunningBill is { } total)
     {
         <span class="table-total num-tab" data-testid="table-total" aria-label="@($"Running total {total:N2}")">@total.ToString("N2")</span>
     }
-    @if (!string.IsNullOrEmpty(Table.MergedIntoTableCode))
+    @if (Table.TableGroupId is not null)
+    {
+        <span class="chip info table-merge" data-testid="table-join-badge"><Icon Name="swap" Size="12" /> @Table.JoinBadgeText</span>
+    }
+    else if (!string.IsNullOrEmpty(Table.MergedIntoTableCode))
     {
         <span class="chip info table-merge" data-testid="table-merged-into"><Icon Name="swap" Size="12" /> Merged into @Table.MergedIntoTableCode</span>
     }
@@ -50,6 +58,9 @@
     [Parameter] public string? Elapsed { get; set; }
 
     [Parameter] public bool HasDraft { get; set; }
+
+    /// <summary>The table shown in the master-detail pane beside the list (tablet).</summary>
+    [Parameter] public bool Selected { get; set; }
 
     [Parameter] public EventCallback OnClick { get; set; }
 

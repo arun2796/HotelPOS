@@ -13,6 +13,7 @@
 @inject ShellState Shell
 @inject ToastService Toasts
 @inject NavigationManager Navigation
+@inject IServiceProvider Services
 
 <PageTitle>Tables · HotelPOS</PageTitle>
 
@@ -22,6 +23,9 @@
 }
 else
 {
+    @* Tablet (720 px and up): the list stays on the left and the tapped table opens on the right (AND-002 master-detail). *@
+    <div class="@(Split ? "master-detail" : null)">
+    <div class="@(Split ? "md-master" : null)">
     <OfflineBanner>Offline — table states may be out of date until the connection is back.</OfflineBanner>
 
     <div class="tables-toolbar" style="margin-bottom: 10px;" data-testid="table-scope">
@@ -56,7 +60,7 @@ else
                 @foreach (var mt in _myTables.Tables)
                 {
                     var table = mt;
-                    <button type="button" class="card order-card" data-testid="my-table-card" @onclick="@(() => Navigation.NavigateTo($"tables/{table.TableId}"))">
+                    <button type="button" class="card order-card" data-testid="my-table-card" @onclick="@(() => OpenId(table.TableId))">
                         <div class="row between">
                             <div>
                                 <div class="bold">@table.DisplayTableLabel @(string.IsNullOrEmpty(table.SectionName) ? null : $"· {table.SectionName}")</div>
@@ -146,7 +150,7 @@ else
                             @foreach (var table in unplaced)
                             {
                                 var t = table;
-                                <TableCard Table="t" Elapsed="@Elapsed(t)" HasDraft="@_draftTables.Contains(t.Id)" OnClick="() => Open(t)" />
+                                <TableCard Table="t" Selected="@(Split && _selectedId == t.Id)" Elapsed="@Elapsed(t)" HasDraft="@_draftTables.Contains(t.Id)" OnClick="() => Open(t)" />
                             }
                         </div>
                     }
@@ -161,7 +165,7 @@ else
                         @foreach (var table in active)
                         {
                             var t = table;
-                            <TableCard Table="t" Elapsed="@Elapsed(t)" HasDraft="@_draftTables.Contains(t.Id)" OnClick="() => Open(t)" />
+                            <TableCard Table="t" Selected="@(Split && _selectedId == t.Id)" Elapsed="@Elapsed(t)" HasDraft="@_draftTables.Contains(t.Id)" OnClick="() => Open(t)" />
                         }
                     </div>
                 }
@@ -173,7 +177,7 @@ else
                 @foreach (var table in VisibleSections.SelectMany(ActiveTables).OrderBy(SortRank).ThenBy(t => t.Code, StringComparer.OrdinalIgnoreCase))
                 {
                     var t = table;
-                    <TableCard Table="t" Elapsed="@Elapsed(t)" HasDraft="@_draftTables.Contains(t.Id)" OnClick="() => Open(t)" />
+                    <TableCard Table="t" Selected="@(Split && _selectedId == t.Id)" Elapsed="@Elapsed(t)" HasDraft="@_draftTables.Contains(t.Id)" OnClick="() => Open(t)" />
                 }
             </div>
         }
@@ -189,7 +193,7 @@ else
                     @foreach (var table in ActiveTables(sec))
                     {
                         var t = table;
-                        <TableCard Table="t" Elapsed="@Elapsed(t)" HasDraft="@_draftTables.Contains(t.Id)" OnClick="() => Open(t)" />
+                        <TableCard Table="t" Selected="@(Split && _selectedId == t.Id)" Elapsed="@Elapsed(t)" HasDraft="@_draftTables.Contains(t.Id)" OnClick="() => Open(t)" />
                     }
                 </div>
             }
@@ -201,6 +205,21 @@ else
         }
     }
     }
+    </div>
+    @if (Split)
+    {
+        <section class="md-detail" data-testid="table-detail-pane" aria-label="Selected table">
+            @if (_selectedId is { } selected)
+            {
+                <TableDetailsPage @key="selected" Id="selected" Embedded="true" />
+            }
+            else
+            {
+                <div class="md-empty"><Icon Name="table" Size="32" /><span>Select a table to see its order here.</span></div>
+            }
+        </section>
+    }
+    </div>
 }
 
 @code {
@@ -231,8 +250,8 @@ else
     private TimeSpan _clockOffset;
     private HashSet<int> _draftTables = new();
     private readonly List<IDisposable> _subscriptions = new();
-    private CancellationTokenSource? _debounce;
     private Timer? _tick;
+    private int _safetyTicks;
 
     private IEnumerable<TableMapSectionDto> Sections => (_map?.Sections ?? Array.Empty<TableMapSectionDto>()).Where(s => s.IsActive).OrderBy(s => s.SortOrder);
     private IEnumerable<TableMapSectionDto> VisibleSections => Sections.Where(s => _sectionId is null || s.Id == _sectionId);
@@ -263,6 +282,11 @@ else
     protected override async Task OnInitializedAsync()
     {
         Shell.Set("Tables", "Live table map");
+        if (Viewport is { } viewport)
+        {
+            viewport.Changed += OnViewportChanged;
+        }
+
         _scope = string.Equals(View, MyTablesScope, StringComparison.OrdinalIgnoreCase) ? MyTablesScope : AllTablesScope;
         await Realtime.StartAsync();
         foreach (var name in new[] { HubEvents.TableStatusChanged, HubEvents.OrderCreated, HubEvents.OrderUpdated, HubEvents.OrderCancelled, HubEvents.BillUpdated,
@@ -277,7 +301,14 @@ else
         _mode = await Layouts.GetViewModeAsync() ?? (await IsNarrowAsync() ? FloorLayoutApi.ListMode : FloorLayoutApi.MapMode);
 
         Realtime.Reconnected += RefreshAsync;
-        _tick = new Timer(_ => _ = InvokeAsync(StateHasChanged), null, TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30));
+        // RT-003/RT-005: besides the elapsed-time repaint, a safety reload every 60 s while the hub is up and every 15 s
+        // while it is down (HTTP may still answer), to repair what a lost event left behind.
+        _tick = new Timer(_ =>
+        {
+            _ = InvokeAsync(StateHasChanged);
+            _safetyTicks++;
+            if (Realtime.Status != WebConnectionStatus.Connected || _safetyTicks % 4 == 0) { ScheduleRefresh(); }
+        }, null, TimeSpan.FromSeconds(15), TimeSpan.FromSeconds(15));
         await RefreshAsync();
     }
 
@@ -318,7 +349,7 @@ else
             Toasts.Error(result.Message);
         }
 
-        _draftTables = (await Drafts.TablesWithDraftsAsync()).ToHashSet();
+        _draftTables = (await Drafts.TablesWithDraftsAsync(Auth.User?.Id ?? 0)).ToHashSet();
         if (_mode == FloorLayoutApi.MapMode && _scope == AllTablesScope)
         {
             await LoadLayoutsAsync();
@@ -396,14 +427,36 @@ else
     }
 
     // Several events arrive for one change; one refresh a quarter second later is enough.
+    // Phase 17 (RT-004): single-flight reload with a trailing run, 250 ms coalescing (RefreshCoordinator).
+    private RefreshCoordinator? _liveRefresh;
+
     private void ScheduleRefresh()
     {
-        _debounce?.Cancel();
-        var cts = _debounce = new CancellationTokenSource();
-        _ = Task.Delay(250, cts.Token).ContinueWith(t => { if (!t.IsCanceled) { _ = InvokeAsync(RefreshAsync); } }, TaskScheduler.Default);
+        _liveRefresh ??= new RefreshCoordinator(() => InvokeAsync(RefreshAsync));
+        _ = _liveRefresh.Request();
     }
 
-    private void Open(TableDto table) => Navigation.NavigateTo($"tables/{table.Id}");
+    private void Open(TableDto table) => OpenId(table.Id);
+
+    // Phone: a page of its own. Tablet: the table opens in the detail pane beside the list.
+    private void OpenId(int tableId)
+    {
+        if (Split)
+        {
+            _selectedId = tableId;
+            return;
+        }
+
+        Navigation.NavigateTo($"tables/{tableId}");
+    }
+
+    private int? _selectedId;
+
+    private ViewportState? Viewport => Services.GetService(typeof(ViewportState)) as ViewportState;
+
+    private bool Split => Viewport is { SplitPane: true };
+
+    private void OnViewportChanged() => _ = InvokeAsync(StateHasChanged);
 
     private string? Elapsed(TableDto table)
     {
@@ -419,7 +472,12 @@ else
     public void Dispose()
     {
         Realtime.Reconnected -= RefreshAsync;
-        _debounce?.Cancel();
+        if (Viewport is { } viewport)
+        {
+            viewport.Changed -= OnViewportChanged;
+        }
+
+        _liveRefresh?.Dispose();
         _tick?.Dispose();
         foreach (var subscription in _subscriptions)
         {

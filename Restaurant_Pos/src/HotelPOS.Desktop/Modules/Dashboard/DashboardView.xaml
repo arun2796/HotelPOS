@@ -42,7 +42,7 @@
         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
           <ProgressBar IsIndeterminate="True" Width="80" Margin="0,0,12,0" VerticalAlignment="Center"
                        Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
-          <controls:StatusBadge Display="{Binding ConnectionDisplay}" Margin="0,0,8,0" AutomationProperties.Name="Connection" />
+          <controls:StatusChip Display="{Binding ConnectionDisplay}" Margin="0,0,8,0" AutomationProperties.Name="Connection" />
           <Button Style="{StaticResource Button.Icon}" Command="{Binding RefreshNowCommand}" ToolTip="Reload from the server">
             <controls:Icon Kind="refresh" />
           </Button>
@@ -93,7 +93,7 @@
               <DataGridTextColumn Header="SECTION" Binding="{Binding SectionName}" Width="120" />
               <DataGridTextColumn Header="GUESTS" Binding="{Binding GuestsText}" Width="88" />
               <DataGridTextColumn Header="ORDERS" Binding="{Binding OrdersText}" Width="110" />
-              <controls:StatusBadgeColumn Header="STATUS" Binding="{Binding OrderDisplay}" Width="135" />
+              <controls:StatusChipColumn Header="STATUS" Binding="{Binding OrderDisplay}" Width="135" />
               <DataGridTextColumn Header="READY ITEMS" Binding="{Binding ReadyText}" Width="96" />
               <DataGridTextColumn Header="BILL STATUS" Binding="{Binding BillRequestStatus}" Width="120" />
               <DataGridTextColumn Header="LAST ACTIVITY" Binding="{Binding LastActivityText}" Width="96" />
@@ -110,6 +110,194 @@
               </DataGridTemplateColumn>
             </DataGrid.Columns>
           </DataGrid>
+
+          <!-- Phase 7 (WT2/WT4): my open groups (Continue order) and Ready tickets (Confirm pickup acts on one ticket). -->
+          <TextBlock Text="{Binding WaiterHomeSummary}" Style="{StaticResource Text.Caption}" Margin="0,16,0,6"
+                     AutomationProperties.AutomationId="waiter-home-summary" />
+          <TextBlock Text="My groups" Style="{StaticResource Admin.PanelTitle}" Margin="0,4,0,6"
+                     Visibility="{Binding HasMyGroups, Converter={StaticResource BoolToVisibility}}" />
+          <ItemsControl ItemsSource="{Binding MyGroups}" Visibility="{Binding HasMyGroups, Converter={StaticResource BoolToVisibility}}"
+                        AutomationProperties.Name="My groups">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="{x:Type dashboard:WaiterGroupRow}">
+                <Grid Margin="0,2">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="120" />
+                    <ColumnDefinition Width="110" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Grid.Column="0" Text="{Binding Label}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                  <controls:StatusChip Grid.Column="1" Display="{Binding StatusDisplay}" VerticalAlignment="Center" Margin="8,0" />
+                  <TextBlock Grid.Column="2" Text="{Binding PaymentText}" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="3" Text="{Binding AmountText}" Style="{StaticResource Text.GridNumber}" VerticalAlignment="Center" />
+                  <Button Grid.Column="4" Content="Continue order" Style="{StaticResource Button.Link}" CommandParameter="{Binding}"
+                          Command="{Binding DataContext.ContinueGroupCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <!-- Phase 14 (Phase 7 gaps): tickets still with the kitchen (open the table to change them) and today's pickup history. -->
+          <TextBlock Text="In the kitchen" Style="{StaticResource Admin.PanelTitle}" Margin="0,12,0,6"
+                     Visibility="{Binding HasPendingTickets, Converter={StaticResource BoolToVisibility}}" />
+          <ItemsControl ItemsSource="{Binding PendingTickets}" Visibility="{Binding HasPendingTickets, Converter={StaticResource BoolToVisibility}}"
+                        AutomationProperties.Name="Tickets in the kitchen">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="{x:Type dashboard:WaiterPendingRow}">
+                <Grid Margin="0,2">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="2*" />
+                    <ColumnDefinition Width="110" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Grid.Column="0" Text="{Binding Label}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1" Text="{Binding ItemSummary}" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Grid.Column="2" Text="{Binding StatusText}" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" />
+                  <Button Grid.Column="3" Content="Open table" Style="{StaticResource Button.Link}" CommandParameter="{Binding}" IsEnabled="{Binding CanOpenTable}"
+                          Command="{Binding DataContext.OpenPendingTicketCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Text="Ready to pick up" Style="{StaticResource Admin.PanelTitle}" Margin="0,12,0,6"
+                     Visibility="{Binding HasReadyTickets, Converter={StaticResource BoolToVisibility}}" />
+          <ItemsControl ItemsSource="{Binding ReadyTickets}" Visibility="{Binding HasReadyTickets, Converter={StaticResource BoolToVisibility}}"
+                        AutomationProperties.Name="Ready tickets">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="{x:Type dashboard:WaiterTicketRow}">
+                <Grid Margin="0,2">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="2*" />
+                    <ColumnDefinition Width="90" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Grid.Column="0" Text="{Binding Label}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1" Text="{Binding ItemSummary}" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Grid.Column="2" Text="{Binding ReadyText}" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" />
+                  <Button Grid.Column="3" Content="Confirm pickup" Style="{StaticResource Button.Link}" CommandParameter="{Binding}"
+                          Command="{Binding DataContext.ConfirmTicketPickupCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Text="Picked up today" Style="{StaticResource Admin.PanelTitle}" Margin="0,12,0,6"
+                     Visibility="{Binding HasPickedTickets, Converter={StaticResource BoolToVisibility}}" />
+          <ItemsControl ItemsSource="{Binding PickedTickets}" Visibility="{Binding HasPickedTickets, Converter={StaticResource BoolToVisibility}}"
+                        AutomationProperties.Name="Pickup history">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="{x:Type dashboard:WaiterPickedRow}">
+                <Grid Margin="0,2">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="2*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Grid.Column="0" Text="{Binding Label}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1" Text="{Binding ItemSummary}" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Grid.Column="2" Text="{Binding PickedText}" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" Margin="12,0,0,0" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <!-- Phase 14 (Phase 7 gaps): held orders, unsent drafts on this terminal and the free tables. -->
+          <TextBlock Text="Held orders" Style="{StaticResource Admin.PanelTitle}" Margin="0,12,0,6"
+                     Visibility="{Binding HasHeldGroups, Converter={StaticResource BoolToVisibility}}" />
+          <ItemsControl ItemsSource="{Binding HeldGroups}" Visibility="{Binding HasHeldGroups, Converter={StaticResource BoolToVisibility}}"
+                        AutomationProperties.Name="Held orders">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="{x:Type dashboard:WaiterGroupRow}">
+                <Grid Margin="0,2">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="110" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Grid.Column="0" Text="{Binding Label}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                  <controls:StatusChip Grid.Column="1" Display="{Binding StatusDisplay}" VerticalAlignment="Center" Margin="8,0" />
+                  <TextBlock Grid.Column="2" Text="{Binding AmountText}" Style="{StaticResource Text.GridNumber}" VerticalAlignment="Center" />
+                  <Button Grid.Column="3" Content="Resume" Style="{StaticResource Button.Link}" CommandParameter="{Binding}"
+                          Command="{Binding DataContext.ResumeHeldCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <Border Visibility="{Binding Drafts.HasDrafts, Converter={StaticResource BoolToVisibility}}" Background="{DynamicResource Brush.WarningSoft}"
+                  CornerRadius="8" Padding="12,8" Margin="0,12,0,0" AutomationProperties.Name="Drafts on this terminal">
+            <StackPanel>
+              <TextBlock Text="{Binding Drafts.HeaderText}" FontWeight="SemiBold" />
+              <TextBlock Text="{Binding Drafts.StatusMessage}" Style="{StaticResource Text.Caption}" TextWrapping="Wrap"
+                         Visibility="{Binding Drafts.StatusMessage, Converter={StaticResource StringToVisibility}}" />
+              <ItemsControl ItemsSource="{Binding Drafts.Rows}" Margin="0,4,0,0" Focusable="False">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="{x:Type orders:DraftRowViewModel}">
+                    <Grid Margin="0,4">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                      </Grid.ColumnDefinitions>
+                      <StackPanel VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal">
+                          <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Text=" · " Style="{StaticResource Text.Caption}" />
+                          <TextBlock Text="{Binding ItemsText}" Style="{StaticResource Text.Caption}" />
+                          <TextBlock Text=" · " Style="{StaticResource Text.Caption}" />
+                          <TextBlock Text="{Binding StateText}" FontWeight="SemiBold" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding Message}" Style="{StaticResource Text.Error}" TextWrapping="Wrap"
+                                   Visibility="{Binding HasMessage, Converter={StaticResource BoolToVisibility}}" />
+                        <TextBlock Text="{Binding NeedsReviewText}" Style="{StaticResource Text.Caption}" TextWrapping="Wrap"
+                                   Visibility="{Binding NeedsReview, Converter={StaticResource BoolToVisibility}}" />
+                      </StackPanel>
+                      <!-- Resume always; Retry and Check status only for a send that may already be in the kitchen; Discard never for that one. -->
+                      <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Content="Resume" Style="{StaticResource Button.Link}" Margin="6,0,0,0"
+                                Command="{Binding DataContext.Drafts.ResumeCommand, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" CommandParameter="{Binding}" />
+                        <Button Content="Retry" Style="{StaticResource Button.Link}" Margin="6,0,0,0"
+                                Command="{Binding DataContext.Drafts.RetryCommand, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" CommandParameter="{Binding}"
+                                Visibility="{Binding CanRetry, Converter={StaticResource BoolToVisibility}}" />
+                        <Button Content="Check status" Style="{StaticResource Button.Link}" Margin="6,0,0,0"
+                                Command="{Binding DataContext.Drafts.CheckStatusCommand, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" CommandParameter="{Binding}"
+                                Visibility="{Binding CanRetry, Converter={StaticResource BoolToVisibility}}" />
+                        <Button Content="Discard" Style="{StaticResource Button.Link}" Margin="6,0,0,0"
+                                Command="{Binding DataContext.Drafts.DiscardCommand, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" CommandParameter="{Binding}"
+                                Visibility="{Binding CanDiscard, Converter={StaticResource BoolToVisibility}}" />
+                      </StackPanel>
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+
+          <TextBlock Text="Free tables" Style="{StaticResource Admin.PanelTitle}" Margin="0,12,0,6"
+                     Visibility="{Binding HasAvailableTables, Converter={StaticResource BoolToVisibility}}" />
+          <ItemsControl ItemsSource="{Binding AvailableTables}" Visibility="{Binding HasAvailableTables, Converter={StaticResource BoolToVisibility}}"
+                        AutomationProperties.Name="Free tables">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="{x:Type dashboard:WaiterFreeTableRow}">
+                <Button Margin="0,0,8,8" MinWidth="96" MinHeight="48" Padding="10,4" CommandParameter="{Binding}"
+                        Command="{Binding DataContext.OpenFreeTableCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                        AutomationProperties.Name="{Binding Code}">
+                  <StackPanel>
+                    <TextBlock Text="{Binding Code}" FontWeight="SemiBold" />
+                    <TextBlock Style="{StaticResource Text.Caption}">
+                      <Run Text="{Binding SectionName, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding CapacityText, Mode=OneWay}" />
+                    </TextBlock>
+                  </StackPanel>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
         </StackPanel>
       </Border>
 
@@ -156,7 +344,7 @@
                         <ColumnDefinition Width="44" />
                       </Grid.ColumnDefinitions>
                       <Ellipse Width="10" Height="10" Style="{StaticResource Chart.Swatch}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                      <controls:StatusBadge Grid.Column="1" Display="{Binding Display}" />
+                      <controls:StatusChip Grid.Column="1" Display="{Binding Display}" />
                       <TextBlock Grid.Column="2" Text="{Binding CountText}" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center" />
                       <TextBlock Grid.Column="3" Text="{Binding PercentText}" Style="{StaticResource Text.Caption}" TextAlignment="Right" VerticalAlignment="Center" />
                     </Grid>
@@ -216,8 +404,8 @@
                 <DataGridTextColumn Header="TABLE" Binding="{Binding Order.TableCode}" Width="72" />
                 <DataGridTextColumn Header="WAITER" Binding="{Binding Order.WaiterName}" Width="1*" MinWidth="70" ElementStyle="{StaticResource Text.GridTrim}" />
                 <DataGridTextColumn Header="ITEMS" Binding="{Binding Order.ItemCount}" Width="68" ElementStyle="{StaticResource Text.GridNumber}" />
-                <DataGridTextColumn Header="TOTAL" Binding="{Binding TotalText}" Width="84" ElementStyle="{StaticResource Text.GridNumber}" HeaderStyle="{StaticResource DataGrid.NumberHeader}" />
-                <controls:StatusBadgeColumn Header="STATUS" Binding="{Binding Display}" Width="1.4*" MinWidth="104" />
+                <DataGridTextColumn Header="TOTAL" Binding="{Binding TotalText}" Width="100" ElementStyle="{StaticResource Text.GridNumber}" HeaderStyle="{StaticResource DataGrid.NumberHeader}" />
+                <controls:StatusChipColumn Header="STATUS" Binding="{Binding Display}" Width="1.4*" MinWidth="104" />
                 <DataGridTextColumn Header="ELAPSED" Binding="{Binding ElapsedText}" Width="84" />
                 <DataGridTemplateColumn Header="" Width="72">
                   <DataGridTemplateColumn.CellTemplate>
@@ -267,7 +455,7 @@
               <ItemsControl.ItemTemplate>
                 <DataTemplate DataType="{x:Type dashboard:TableStatusCount}">
                   <StackPanel Orientation="Horizontal" Margin="0,0,16,8">
-                    <controls:StatusBadge Display="{Binding Display}" />
+                    <controls:StatusChip Display="{Binding Display}" />
                     <TextBlock Text="{Binding CountText}" FontWeight="SemiBold" Margin="6,0,0,0" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" />
                   </StackPanel>
                 </DataTemplate>
@@ -299,10 +487,15 @@
                         <controls:Icon Kind="clock" Width="12" Height="12" Margin="0,0,4,0" />
                         <TextBlock Text="{Binding ElapsedText}" FontSize="12" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center" />
                       </StackPanel>
-                      <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,0,0,2">
-                        <controls:Icon Kind="{Binding StatusIcon}" Width="14" Height="14" Margin="0,0,6,0" />
-                        <TextBlock Text="{Binding StatusLine}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                      </StackPanel>
+                          <Grid Grid.Row="2" Margin="0,0,0,2">
+                            <Grid.ColumnDefinitions>
+                              <ColumnDefinition Width="Auto" />
+                              <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <controls:StatusChip Status="{Binding Status}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="{Binding StatusDetail}" FontSize="12" FontWeight="SemiBold" Margin="6,0,0,0" VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis" Visibility="{Binding StatusDetail, Converter={StaticResource StringToVisibility}}" />
+                          </Grid>
                       <TextBlock Grid.Row="3" Text="{Binding GuestsText}" FontSize="12" Opacity="0.9" />
                     </Grid>
                   </Button>
@@ -386,7 +579,7 @@
                         </WrapPanel>
                         <TextBlock Text="{Binding Status}" Style="{StaticResource Text.Caption}" Margin="0,2,0,0" />
                       </StackPanel>
-                      <controls:StatusBadge Grid.Column="2" Display="{Binding Display}" Margin="10,0,0,0" VerticalAlignment="Top" />
+                      <controls:StatusChip Grid.Column="2" Display="{Binding Display}" Margin="10,0,0,0" VerticalAlignment="Top" />
                     </Grid>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
@@ -413,7 +606,7 @@
                               <Run Text="{Binding Kind, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding Status, Mode=OneWay}" />
                             </TextBlock>
                           </StackPanel>
-                          <controls:StatusBadge Grid.Column="1" Display="{Binding Display}" Margin="10,0,0,0" VerticalAlignment="Center" />
+                          <controls:StatusChip Grid.Column="1" Display="{Binding Display}" Margin="10,0,0,0" VerticalAlignment="Center" />
                         </Grid>
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>

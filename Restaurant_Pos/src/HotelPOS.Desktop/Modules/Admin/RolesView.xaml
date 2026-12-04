@@ -1,6 +1,7 @@
 <UserControl x:Class="HotelPOS.Desktop.Modules.Admin.RolesView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:HotelPOS.Desktop.Controls"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:admin="clr-namespace:HotelPOS.Desktop.Modules.Admin"
@@ -15,20 +16,12 @@
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
-    <Grid Margin="0,0,0,16">
-      <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="*" />
-        <ColumnDefinition Width="Auto" />
-      </Grid.ColumnDefinitions>
-      <StackPanel>
-        <TextBlock Text="Roles &amp; Permissions Matrix" Style="{StaticResource Text.Title}" FontSize="20" />
-        <TextBlock Text="Configure fine-grained access policies per role. Admin permissions are fixed; locked permissions are the core of each system role."
-                   Style="{StaticResource Text.Caption}" FontSize="13" Margin="0,4,0,0" />
-      </StackPanel>
-      <Button Grid.Column="1" Command="{Binding RefreshCommand}" ToolTip="Reload from server">
+    <controls:PageHeader ShowTitle="False" Margin="0,0,0,16"
+                         Description="Configure fine-grained access policies per role. Admin permissions are fixed; locked permissions are the core of each system role.">
+      <Button Command="{Binding RefreshCommand}" ToolTip="Reload from server" AutomationProperties.Name="Reload from server">
         <TextBlock Text="&#xE72C;" Style="{StaticResource Text.Icon}" />
       </Button>
-    </Grid>
+    </controls:PageHeader>
 
     <Border Grid.Row="1" Style="{StaticResource Banner.Error}" Margin="0,0,0,12"
             Visibility="{Binding ErrorMessage, Converter={StaticResource StringToVisibility}}">

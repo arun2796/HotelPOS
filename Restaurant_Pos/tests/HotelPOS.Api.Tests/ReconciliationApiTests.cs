@@ -141,6 +141,8 @@ public class ReconciliationApiTests : IClassFixture<ApiFactory>
         final.Sum(p => p.PaidAmount).Should().Be(parts.Sum(p => p.GrandTotal), "what was taken equals what was billed");
         final.Sum(p => p.RefundedAmount).Should().Be(10m);
         final.Select(p => p.BalanceDue).Should().OnlyContain(b => b == 0m, "nothing is outstanding");
+        // Paying is not leaving (BD-01): the party departs, then its table is free.
+        (await (await _factory.CreateAuthenticatedClientAsync("manager1", ApiFactory.DemoPassword)).PostAsync($"/api/orders/{order.Id}/departed", null)).EnsureSuccessStatusCode();
         (await Get<TableMapDto>(waiter, "/api/tables")).Sections.SelectMany(s => s.Tables).Single(t => t.Code == "T01").Status
             .Should().Be(TableStatus.Available, "the table is released once the last bill is paid");
 

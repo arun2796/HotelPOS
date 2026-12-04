@@ -1,6 +1,7 @@
 @page "/home"
 @attribute [Authorize]
 @implements IDisposable
+@using HotelPOS.Contracts.Enums
 @using HotelPOS.Contracts.Orders
 @using HotelPOS.Contracts.Realtime
 @inject WebAuthState Auth
@@ -9,6 +10,7 @@
 @inject NotificationCenter Notifications
 @inject ShellState Shell
 @inject NavigationManager Navigation
+@inject ToastService Toasts
 
 <PageTitle>Home · HotelPOS</PageTitle>
 
@@ -111,7 +113,157 @@ else
         </div>
     }
 
-    @if (Attention.Count > 0)
+    @if (_home is { } home)
+    {
+        <section data-testid="waiter-home" aria-label="Waiter home">
+            <h2 class="section-head">My groups · @home.Groups.Count</h2>
+            @if (home.Groups.Count == 0)
+            {
+                <EmptyState Small="true" Icon="table" Text="No open groups." />
+            }
+            else
+            {
+                <div class="stack" data-testid="my-groups">
+                    @foreach (var group in home.Groups)
+                    {
+                        var g = group;
+                        <div class="card order-card" data-testid="my-group" data-order="@g.Id" style="padding:12px 16px">
+                            <div class="row between">
+                                <div>
+                                    <div class="bold">@GroupLabel(g)</div>
+                                    <div class="muted small">@TextFormat.Count(g.ItemCount, "item") · @g.ApproxTotal.ToString("N2")</div>
+                                </div>
+                                <StatusBadge Display="StatusPresentation.For(g.Status)" />
+                            </div>
+                            <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap">
+                                @if (CanContinue(g))
+                                {
+                                    <button type="button" class="btn primary sm" data-testid="continue-order" @onclick="() => Continue(g)">Continue order</button>
+                                }
+                                <button type="button" class="btn outline sm" data-testid="open-group" @onclick="() => OpenGroup(g)">Open</button>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+
+            <h2 class="section-head">Pending KOTs · @home.PendingTickets.Count</h2>
+            @if (home.PendingTickets.Count == 0)
+            {
+                <EmptyState Small="true" Text="Nothing waiting in the kitchen." />
+            }
+            else
+            {
+                <ul class="activity" data-testid="pending-kots">
+                    @foreach (var t in home.PendingTickets)
+                    {
+                        <li class="activity-item read">
+                            <span class="activity-text">
+                                <span class="activity-title">@TicketLabel(t)</span>
+                                <span class="muted small">@t.ItemSummary</span>
+                            </span>
+                            <span class="muted small">@(t.Status == KitchenOrderStatus.New ? "New" : "Preparing")</span>
+                        </li>
+                    }
+                </ul>
+            }
+
+            <h2 class="section-head">Ready to pick up · @home.ReadyTickets.Count</h2>
+            @if (home.ReadyTickets.Count == 0)
+            {
+                <EmptyState Small="true" Text="Nothing ready yet." />
+            }
+            else
+            {
+                <div class="stack" data-testid="ready-tickets">
+                    @foreach (var ticket in home.ReadyTickets)
+                    {
+                        var t = ticket;
+                        <div class="card order-card" data-testid="ready-ticket" data-ticket="@t.Id" style="padding:12px 16px">
+                            <div class="row between">
+                                <div>
+                                    <div class="bold">@TicketLabel(t)</div>
+                                    <div class="muted small">@t.ItemSummary</div>
+                                </div>
+                                <span class="chip success">Ready @(t.ReadyAtUtc is { } r ? r.ToLocalTime().ToString("HH:mm") : null)</span>
+                            </div>
+                            @if (CanConfirmPickup)
+                            {
+                                <div style="margin-top:8px">
+                                    <button type="button" class="btn primary sm" data-testid="home-confirm-pickup" disabled="@_busy" @onclick="() => ConfirmPickupAsync(t)">Confirm pickup</button>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+
+            <h2 class="section-head">Bill requested · @home.BillRequests.Count</h2>
+            @if (home.BillRequests.Count == 0)
+            {
+                <EmptyState Small="true" Text="No bills waiting." />
+            }
+            else
+            {
+                <div class="stack" data-testid="bill-requests">
+                    @foreach (var bill in home.BillRequests)
+                    {
+                        var b = bill;
+                        <button type="button" class="card order-card" data-testid="bill-request" @onclick="() => OpenGroup(b)">
+                            <div class="row between">
+                                <div class="bold">@GroupLabel(b)</div>
+                                <span class="chip warning">Payment pending</span>
+                            </div>
+                            <div class="muted small">@b.ApproxTotal.ToString("N2")</div>
+                        </button>
+                    }
+                </div>
+            }
+
+            <h2 class="section-head">Held orders · @home.HeldOrders.Count</h2>
+            @if (home.HeldOrders.Count == 0)
+            {
+                <EmptyState Small="true" Text="No held orders." />
+            }
+            else
+            {
+                <div class="stack" data-testid="held-orders">
+                    @foreach (var held in home.HeldOrders)
+                    {
+                        var h = held;
+                        <div class="card order-card" data-testid="held-order" style="padding:12px 16px">
+                            <div class="row between">
+                                <div>
+                                    <div class="bold">@GroupLabel(h)</div>
+                                    <div class="muted small">@TextFormat.Count(h.ItemCount, "item")</div>
+                                </div>
+                                <button type="button" class="btn primary sm" data-testid="resume-held" @onclick="() => ResumeHeld(h)">Resume</button>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+
+            <DraftList />
+
+            <h2 class="section-head">Available tables · @home.AvailableTableCount</h2>
+            @if (home.AvailableTables.Count == 0)
+            {
+                <EmptyState Small="true" Text="No free tables." />
+            }
+            else
+            {
+                <div class="row" style="gap:8px;flex-wrap:wrap" data-testid="available-tables">
+                    @foreach (var table in home.AvailableTables)
+                    {
+                        var tb = table;
+                        <button type="button" class="chip-btn" data-testid="available-table" @onclick="@(() => Navigation.NavigateTo($"tables/{tb.Id}"))">@tb.Code · @tb.Capacity</button>
+                    }
+                </div>
+            }
+        </section>
+    }
+    else if (Attention.Count > 0)
     {
         <h2 class="section-head">Needs attention · @Attention.Count</h2>
         <div class="stack" data-testid="attention">
@@ -172,12 +324,13 @@ else
 
 @code {
     private List<OrderSummaryDto>? _mine;
+    private WaiterHomeDto? _home;
+    private bool _busy;
     private HotelPOS.Contracts.Floor.WaiterTablesOverviewDto? _myTablesOverview;
     private List<HotelPOS.Contracts.Floor.TableDto> _floorTables = new();
     private string? _error;
     private bool _pick;
     private readonly List<IDisposable> _subscriptions = new();
-    private CancellationTokenSource? _debounce;
 
     private List<HotelPOS.Contracts.Floor.MyTableDto> MyTablesList =>
         _myTablesOverview?.Tables.ToList() ?? BuildFallbackTables();
@@ -220,6 +373,56 @@ else
 
     private IReadOnlyList<NotificationEntry> Recent => Notifications.Items.Take(5).ToList();
 
+    private bool CanConfirmPickup => Auth.Has(Permissions.KitchenPickup);
+
+    private static string GroupLabel(OrderSummaryDto o) =>
+        !string.IsNullOrWhiteSpace(o.SeatingLabel) ? o.SeatingLabel!
+        : !string.IsNullOrWhiteSpace(o.TableCode) ? $"{o.TableCode} · Order #{o.OrderNumber}"
+        : $"Order #{o.OrderNumber}";
+
+    private static string TicketLabel(WaiterTicketDto t)
+    {
+        var where = string.IsNullOrWhiteSpace(t.TableCode) ? $"Order #{t.OrderNumber}" : t.TableCode + (string.IsNullOrWhiteSpace(t.BillLetter) ? string.Empty : $" · Bill {t.BillLetter}");
+        return $"{where} · {t.TicketNumber}";
+    }
+
+    // Items can be added while the kitchen part of the order is still running or served; later states need the table page (withdraw bill, supplemental).
+    private static bool CanContinue(OrderSummaryDto o) =>
+        o.Status is OrderStatus.Submitted or OrderStatus.Accepted or OrderStatus.Preparing or OrderStatus.Ready or OrderStatus.Served;
+
+    // The builder opens the order with its table, bill letter and chairs already fixed: nothing is asked again.
+    private void Continue(OrderSummaryDto o) =>
+        Navigation.NavigateTo(o.TableId is { } tableId ? $"tables/{tableId}/order/{o.Id}/add" : $"orders/{o.Id}/add");
+
+    private void ResumeHeld(OrderSummaryDto o) => Continue(o);
+
+    private void OpenGroup(OrderSummaryDto o) =>
+        Navigation.NavigateTo(o.TableId is { } tableId ? $"tables/{tableId}" : $"orders/{o.Id}");
+
+    // Acts on exactly this ticket (Phase 8 rule); the server refuses a ticket that is not Ready.
+    private async Task ConfirmPickupAsync(WaiterTicketDto ticket)
+    {
+        _busy = true;
+        try
+        {
+            var result = await Api.ConfirmTicketPickupAsync(ticket.Id);
+            if (result.Success)
+            {
+                Toasts.Success($"Pickup confirmed for {ticket.TicketNumber}.");
+            }
+            else
+            {
+                Toasts.Error(result.IsConflict ? WaiterApi.ConflictMessage : result.Message);
+            }
+
+            await RefreshAsync();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
     private static string Greeting(string? name)
     {
         var hour = DateTime.Now.Hour;
@@ -234,8 +437,9 @@ else
         Notifications.Changed += OnNotificationsChanged;
         await Notifications.LoadAsync();
         await Realtime.StartAsync();
-        foreach (var name in new[] { HubEvents.OrderCreated, HubEvents.OrderUpdated, HubEvents.OrderCancelled, HubEvents.TableStatusChanged, HubEvents.ChairStatusChanged, HubEvents.TableJoined, HubEvents.ReservationChanged, HubEvents.BillUpdated,
-                                     HubEvents.OrderReady, HubEvents.OrderAccepted, HubEvents.OrderPreparing, HubEvents.OrderServed, HubEvents.PaymentCompleted })
+        foreach (var name in new[] { HubEvents.OrderCreated, HubEvents.OrderUpdated, HubEvents.OrderCancelled, HubEvents.TableStatusChanged, HubEvents.ChairStatusChanged, HubEvents.TableJoined, HubEvents.TableGroupChanged, HubEvents.ReservationChanged, HubEvents.BillUpdated,
+                                     HubEvents.OrderReady, HubEvents.OrderAccepted, HubEvents.OrderPreparing, HubEvents.OrderServed, HubEvents.PaymentCompleted,
+                                     HubEvents.KitchenTicketUpdated, HubEvents.KitchenTicketRecalled, HubEvents.KitchenTicketAmended, HubEvents.KitchenTicketHandedOver, HubEvents.KitchenTicketUncollected, HubEvents.BillRequested })
         {
             _subscriptions.Add(Realtime.Subscribe<System.Text.Json.JsonElement>(name, _ => ScheduleRefresh()));
         }
@@ -249,7 +453,13 @@ else
         var ordersTask = Api.GetActiveOrdersAsync();
         var myTablesTask = Api.GetMyTablesAsync();
         var floorTask = Api.GetTableMapAsync();
-        await Task.WhenAll(ordersTask, myTablesTask, floorTask);
+        var homeTask = Api.GetHomeAsync();
+        await Task.WhenAll(ordersTask, myTablesTask, floorTask, homeTask);
+
+        if (await homeTask is { Success: true, Data: { } homeData })
+        {
+            _home = homeData;
+        }
 
         var result = await ordersTask;
         var myTablesResult = await myTablesTask;
@@ -281,11 +491,13 @@ else
     }
 
     // Several events arrive for one change; one refresh a quarter second later is enough.
+    // Phase 17 (RT-004): single-flight reload with a trailing run, 250 ms coalescing (RefreshCoordinator).
+    private RefreshCoordinator? _liveRefresh;
+
     private void ScheduleRefresh()
     {
-        _debounce?.Cancel();
-        var cts = _debounce = new CancellationTokenSource();
-        _ = Task.Delay(250, cts.Token).ContinueWith(t => { if (!t.IsCanceled) { _ = InvokeAsync(RefreshAsync); } }, TaskScheduler.Default);
+        _liveRefresh ??= new RefreshCoordinator(() => InvokeAsync(RefreshAsync));
+        _ = _liveRefresh.Request();
     }
 
     private void OnNotificationsChanged() => _ = InvokeAsync(StateHasChanged);
@@ -305,7 +517,7 @@ else
     {
         Notifications.Changed -= OnNotificationsChanged;
         Realtime.Reconnected -= RefreshAsync;
-        _debounce?.Cancel();
+        _liveRefresh?.Dispose();
         foreach (var subscription in _subscriptions)
         {
             subscription.Dispose();

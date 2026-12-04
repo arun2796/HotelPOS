@@ -5,6 +5,7 @@ using HotelPOS.Application.Common.Cqrs;
 using HotelPOS.Application.Common.Interfaces;
 using HotelPOS.Application.Common.Results;
 using HotelPOS.Application.Features.Shifts;
+using HotelPOS.Contracts.Admin;
 using HotelPOS.Contracts.Billing;
 using HotelPOS.Contracts.Common;
 using HotelPOS.Contracts.Enums;
@@ -82,7 +83,7 @@ internal sealed class AddPaymentHandler : ICommandHandler<AddPaymentCommand, Bil
         }
 
         PaymentMethod? method = null;
-        int? shiftId = null;
+        ShiftAttribution attribution = new(null, null, null);
         var result = await _workflow.RunAsync(id, request.RowVersion, claim: true,
             prepare: async _ =>
             {
@@ -92,13 +93,16 @@ internal sealed class AddPaymentHandler : ICommandHandler<AddPaymentCommand, Bil
                     return AppErrors.Validation("paymentMethodId", "Choose a payment method.");
                 }
 
-                // Cash goes into a drawer: the terminal's open shift, recorded in the same transaction.
-                if (method.IsCash)
+                // Every payment belongs to the open shift of the signed-in cashier on this terminal, recorded in the same
+                // transaction (BD-06, BD-07); cash needs one always, other methods while Cash.RequireShiftForNonCash is on.
+                var needsShift = method.IsCash || await _db.BoolSettingAsync(SettingKeys.CashRequireShiftForNonCash, true, cancellationToken);
+                var attributed = await _shifts.AttributeAsync(needsShift, request.WithoutShift, request.NoShiftApproval, cancellationToken);
+                if (attributed.IsFailure)
                 {
-                    shiftId = _currentUser.DeviceId is { } deviceId ? await _shifts.LockOpenShiftOfDeviceAsync(deviceId, cancellationToken) : null;
-                    return shiftId is null ? AppErrors.ShiftRequired() : null;
+                    return attributed.Error;
                 }
 
+                attribution = attributed.Value;
                 return null;
             },
             step: async scope =>
@@ -111,12 +115,12 @@ internal sealed class AddPaymentHandler : ICommandHandler<AddPaymentCommand, Bil
 
                 var payment = bill.AddPayment(method!, request.Amount, request.Tendered, request.Reference,
                     _bills.UserId, _currentUser.DeviceId, idempotencyKey, _clock.UtcNow);
-                if (shiftId is { } cashShiftId)
+                if (attribution.ShiftId is { } cashShiftId)
                 {
                     payment.RecordInShift(cashShiftId);
                 }
 
-                _audit.Add(AuditActions.PaymentReceived, nameof(Bill), bill.Id.ToString(CultureInfo.InvariantCulture), newValues: new
+                _workflow.AuditWithInvoiceNumber(() => _audit.Add(AuditActions.PaymentReceived, nameof(Bill), bill.Id.ToString(CultureInfo.InvariantCulture), newValues: new
                 {
                     bill.InvoiceNumber,
                     Method = method!.Code,
@@ -125,8 +129,10 @@ internal sealed class AddPaymentHandler : ICommandHandler<AddPaymentCommand, Bil
                     payment.ChangeAmount,
                     Reference = Mask(payment.Reference),
                     BalanceDue = bill.BalanceDue,
-                    CashShiftId = shiftId,
-                });
+                    CashShiftId = attribution.ShiftId,
+                    OnBehalfOfCashierId = attribution.OnBehalfOfCashierId,
+                    NoShiftApprovedBy = attribution.NoShiftApprovedBy,
+                }));
 
                 if (bill.Status == BillStatus.Settled)
                 {

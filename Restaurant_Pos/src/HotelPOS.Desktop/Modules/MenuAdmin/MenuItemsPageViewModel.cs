@@ -100,6 +100,10 @@ public sealed partial class MenuItemEditorViewModel : ObservableObject
     [ObservableProperty]
     private bool _isAvailable = true;
 
+    // BIL-009: untick for items that need no kitchen (bottled water): no kitchen ticket, billable at the counter at once.
+    [ObservableProperty]
+    private bool _requiresPreparation = true;
+
     [ObservableProperty]
     private bool _isActive = true;
 
@@ -207,6 +211,7 @@ public sealed partial class MenuItemEditorViewModel : ObservableObject
         PackagingCharge = "0";
         SortOrder = "0";
         IsAvailable = IsActive = true;
+        RequiresPreparation = true;
         ImageUrl = ImageFile = PendingImagePath = null;
         Portions.Clear();
         Portions.Add(new PortionRowViewModel { Name = "Regular", IsDefault = true });
@@ -234,6 +239,7 @@ public sealed partial class MenuItemEditorViewModel : ObservableObject
         PackagingCharge = FormNumbers.Money(item.PackagingCharge);
         SortOrder = FormNumbers.Integer(item.SortOrder);
         IsAvailable = item.IsAvailable;
+        RequiresPreparation = item.RequiresPreparation;
         IsActive = item.IsActive;
         ImageUrl = item.ImageUrl;
         ImageFile = PendingImagePath = null;
@@ -420,6 +426,7 @@ public sealed partial class MenuItemEditorViewModel : ObservableObject
             PreparationStationId = Station!.Id,
             SortOrder = int.Parse(SortOrder),
             IsAvailable = IsAvailable,
+            RequiresPreparation = RequiresPreparation,
             ModifierGroupIds = SelectedGroups(),
             Portions = portions,
         };
@@ -441,6 +448,7 @@ public sealed partial class MenuItemEditorViewModel : ObservableObject
             PreparationStationId = create.PreparationStationId,
             SortOrder = create.SortOrder,
             IsAvailable = create.IsAvailable,
+            RequiresPreparation = create.RequiresPreparation,
             ModifierGroupIds = create.ModifierGroupIds,
             Portions = create.Portions,
             IsActive = IsActive,

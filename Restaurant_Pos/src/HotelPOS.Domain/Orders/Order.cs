@@ -55,6 +55,36 @@ public sealed class Order : BaseEntity, IHasRowVersion
     public OrderType OrderType { get; private set; } = OrderType.DineIn;
     public int? TableId { get; private set; }
     public Table? Table { get; private set; }
+
+    // The joined-tables group this order is the shared order of (Phase 5); null for an order on a single table.
+    public int? TableGroupId { get; private set; }
+    public TableGroup? TableGroup { get; private set; }
+
+    // Set on an order that was put together with another one (Phase 5): the order its items and tickets went to. The row stays, cancelled.
+    public int? ConsolidatedIntoOrderId { get; private set; }
+
+    public void MarkConsolidatedInto(int targetOrderId) => ConsolidatedIntoOrderId = targetOrderId;
+
+    // Set on a supplemental order (Phase 6, AO3): more food ordered after the order was billed or paid. It is a new order with its own
+    // bill and tickets that points at the order which started the visit (never at another supplemental one); the paid order stays as it was.
+    public int? ParentOrderId { get; private set; }
+
+    public void MarkSupplementalOf(Order parent)
+    {
+        if (ReferenceEquals(parent, this) || parent.Id == 0)
+        {
+            throw new DomainException("A supplemental order needs a saved order of its own to follow.", ErrorCodes.ValidationError);
+        }
+
+        if (parent.Status is not (OrderStatus.Billed or OrderStatus.Paid or OrderStatus.Completed))
+        {
+            throw new DomainException(
+                $"Order {parent.OrderNumber} is {parent.Status}: add items to it normally. A supplemental order follows an order that is billed or paid.",
+                ErrorCodes.InvalidStateTransition);
+        }
+
+        ParentOrderId = parent.ParentOrderId ?? parent.Id;
+    }
     public string? BillLetter { get; private set; }
     public int WaiterId { get; private set; }
     public int GuestCount { get; private set; }
@@ -105,6 +135,15 @@ public sealed class Order : BaseEntity, IHasRowVersion
     public IReadOnlyCollection<OrderItem> Items => _items;
     public IReadOnlyCollection<OrderChair> OrderChairs => _orderChairs;
 
+    public void AttachToGroup(TableGroup group)
+    {
+        TableGroup = group;
+        if (group.Id != 0)
+        {
+            TableGroupId = group.Id;
+        }
+    }
+
     public void MoveToTable(Table targetTable)
     {
         Table = targetTable;
@@ -140,6 +179,14 @@ public sealed class Order : BaseEntity, IHasRowVersion
         _items.Add(item);
     }
 
+    // A merge moves a line that is already with the kitchen: it keeps its own batch, shifted after this order's batches
+    // (source batch 2 into a target with 3 batches becomes batch 5), and its status. The ticket moves by the same offset.
+    public void AbsorbItemKeepingBatch(OrderItem item, int batchOffset)
+    {
+        item.AssignToBatch(batchOffset + Math.Max(item.BatchNumber, 1), item.Status);
+        _items.Add(item);
+    }
+
     public bool ReleaseItem(OrderItem item) => _items.Remove(item);
 
     public bool ReleaseOrderChair(OrderChair orderChair) => _orderChairs.Remove(orderChair);
@@ -154,17 +201,6 @@ public sealed class Order : BaseEntity, IHasRowVersion
         child.SubmittedAt = source.SubmittedAt ?? nowUtc;
         child.ServedAt = source.ServedAt;
         return child;
-    }
-
-    public void ReplaceActiveItemsWithSingleLine(int userId, string reason, OrderItem splitLine)
-    {
-        foreach (var item in _items.Where(i => i.Status != OrderItemStatus.Cancelled))
-        {
-            item.Cancel(userId, reason);
-        }
-
-        splitLine.AssignToBatch(CurrentBatch + 1, Status == OrderStatus.Draft ? OrderItemStatus.Draft : OrderItemStatus.Sent);
-        _items.Add(splitLine);
     }
 
     public int CurrentBatch => _items.Count == 0 ? 0 : _items.Max(i => i.BatchNumber);

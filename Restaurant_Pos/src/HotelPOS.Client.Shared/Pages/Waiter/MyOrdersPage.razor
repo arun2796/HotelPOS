@@ -9,10 +9,16 @@
 @inject WebRealtimeClient Realtime
 @inject ShellState Shell
 @inject NavigationManager Navigation
+@inject IServiceProvider Services
 
 <PageTitle>My orders · HotelPOS</PageTitle>
 
+@* Tablet (720 px and up): the list on the left, the tapped order on the right (AND-002 master-detail). *@
+<div class="@(Split ? "master-detail" : null)">
+<div class="@(Split ? "md-master" : null)">
 <OfflineBanner>Offline — order states may be out of date until the connection is back.</OfflineBanner>
+
+<DraftList />
 
 <Tabs Items="TabItems" Selected="@_tab" SelectedChanged="SelectTabAsync" />
 
@@ -52,7 +58,7 @@
             @foreach (var order in VisibleOrders)
             {
                 var o = order;
-                <OrderCard Order="o" Elapsed="@Elapsed(o)" OnClick="() => Open(o)" />
+                <OrderCard Order="o" Selected="@IsSelected(o)" Elapsed="@Elapsed(o)" OnClick="() => Open(o)" />
             }
         </div>
     }
@@ -119,11 +125,26 @@ else
             @foreach (var order in VisibleCompleted)
             {
                 var o = order;
-                <OrderCard Order="o" Elapsed="@null" ShowProgress="false" OnClick="() => OpenCompleted(o)" />
+                <OrderCard Order="o" Selected="@(Split && _selOrder == o.Id)" Elapsed="@null" ShowProgress="false" OnClick="() => OpenCompleted(o)" />
             }
         </div>
     }
 }
+</div>
+@if (Split)
+{
+    <section class="md-detail" data-testid="order-detail-pane" aria-label="Selected order">
+        @if (_selTable is not null || _selOrder is not null)
+        {
+            <TableDetailsPage @key="(_selTable, _selOrder)" Id="@(_selTable ?? 0)" OrderId="_selOrder" Embedded="true" />
+        }
+        else
+        {
+            <div class="md-empty"><Icon Name="receipt" Size="32" /><span>Select an order to see it here.</span></div>
+        }
+    </section>
+}
+</div>
 
 @code {
     private const string ActiveTab = "active";
@@ -139,8 +160,8 @@ else
     private string _tab = ActiveTab;
     private OrderType? _channelFilter;
     private readonly List<IDisposable> _subscriptions = new();
-    private CancellationTokenSource? _debounce;
     private Timer? _tick;
+    private int _safetyTicks;
 
     private IEnumerable<OrderSummaryDto> VisibleOrders =>
         (_orders ?? new List<OrderSummaryDto>())
@@ -176,6 +197,11 @@ else
     protected override async Task OnInitializedAsync()
     {
         Shell.Set("My orders", "Live updates from the kitchen");
+        if (Viewport is { } viewport)
+        {
+            viewport.Changed += OnViewportChanged;
+        }
+
         await Realtime.StartAsync();
         foreach (var name in new[] { HubEvents.OrderCreated, HubEvents.OrderUpdated, HubEvents.OrderCancelled, HubEvents.TableStatusChanged,
                                      HubEvents.OrderReady, HubEvents.OrderAccepted, HubEvents.OrderPreparing, HubEvents.OrderServed, HubEvents.BillUpdated, HubEvents.PaymentCompleted })
@@ -184,7 +210,13 @@ else
         }
 
         Realtime.Reconnected += RefreshAsync;
-        _tick = new Timer(_ => _ = InvokeAsync(StateHasChanged), null, TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30));
+        // RT-003/RT-005: safety reload every 60 s while the hub is up, every 15 s while it is down.
+        _tick = new Timer(_ =>
+        {
+            _ = InvokeAsync(StateHasChanged);
+            _safetyTicks++;
+            if (Realtime.Status != WebConnectionStatus.Connected || _safetyTicks % 4 == 0) { ScheduleRefresh(); }
+        }, null, TimeSpan.FromSeconds(15), TimeSpan.FromSeconds(15));
         await RefreshAsync();
     }
 
@@ -265,29 +297,60 @@ else
     }
 
     // Several events arrive for one change; one refresh a quarter second later is enough (the other pages do the same).
+    // Phase 17 (RT-004): single-flight reload with a trailing run, 250 ms coalescing (RefreshCoordinator).
+    private RefreshCoordinator? _liveRefresh;
+
     private void ScheduleRefresh()
     {
-        _debounce?.Cancel();
-        var cts = _debounce = new CancellationTokenSource();
-        _ = Task.Delay(250, cts.Token).ContinueWith(t => { if (!t.IsCanceled) { _ = InvokeAsync(RefreshAsync); } }, TaskScheduler.Default);
+        _liveRefresh ??= new RefreshCoordinator(() => InvokeAsync(RefreshAsync));
+        _ = _liveRefresh.Request();
     }
+
+    private int? _selTable;
+    private int? _selOrder;
+
+    // Active orders open their table in the pane, so the row of that table is the selected one.
+    private bool IsSelected(OrderSummaryDto o) => Split && (_selOrder == o.Id || (_selOrder is null && _selTable is not null && _selTable == o.TableId));
+
+    private ViewportState? Viewport => Services.GetService(typeof(ViewportState)) as ViewportState;
+
+    private bool Split => Viewport is { SplitPane: true };
+
+    private void OnViewportChanged() => _ = InvokeAsync(StateHasChanged);
 
     private void Open(OrderSummaryDto order)
     {
         if (order.TableId is { } tableId)
         {
+            if (Split)
+            {
+                (_selTable, _selOrder) = (tableId, null);
+                return;
+            }
+
             Navigation.NavigateTo($"tables/{tableId}");
         }
         else
         {
-            Navigation.NavigateTo($"orders/{order.Id}");
+            OpenCompleted(order);
         }
     }
 
-    private void Resume(OrderSummaryDto order) => Open(order);
+    // A held order (a server draft) opens in the builder, which edits it and sends it with Submit; the table page cannot send a draft (ORD-003).
+    private void Resume(OrderSummaryDto order) =>
+        Navigation.NavigateTo(order.TableId is { } tableId ? $"tables/{tableId}/order/{order.Id}/add" : $"orders/{order.Id}/add");
 
     // A finished order is no longer the table's current one, so it opens by its own id.
-    private void OpenCompleted(OrderSummaryDto order) => Navigation.NavigateTo($"orders/{order.Id}");
+    private void OpenCompleted(OrderSummaryDto order)
+    {
+        if (Split)
+        {
+            (_selTable, _selOrder) = (null, order.Id);
+            return;
+        }
+
+        Navigation.NavigateTo($"orders/{order.Id}");
+    }
 
     private static string Elapsed(OrderSummaryDto order)
     {
@@ -298,7 +361,12 @@ else
     public void Dispose()
     {
         Realtime.Reconnected -= RefreshAsync;
-        _debounce?.Cancel();
+        if (Viewport is { } viewport)
+        {
+            viewport.Changed -= OnViewportChanged;
+        }
+
+        _liveRefresh?.Dispose();
         _tick?.Dispose();
         foreach (var subscription in _subscriptions)
         {

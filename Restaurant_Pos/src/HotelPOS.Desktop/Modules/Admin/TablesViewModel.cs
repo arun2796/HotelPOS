@@ -109,7 +109,7 @@ public sealed partial class TableEditorViewModel : ObservableObject
         _originalChairCount = chairs;
         Capacity = chairs.ToString();
         SortOrder = table.SortOrder.ToString();
-        HasOccupiedChairs = table.Chairs.Any(c => c.Status == ChairStatus.Occupied || c.Status == ChairStatus.AwaitingBill);
+        HasOccupiedChairs = table.Chairs.Any(c => c.Status == ChairStatus.Occupied || c.Status == ChairStatus.AwaitingBill || c.Status == ChairStatus.PaidSeated);
         IsActive = table.IsActive;
         RowVersion = table.RowVersion;
         Section = Sections.FirstOrDefault(s => s.Id == table.SectionId);

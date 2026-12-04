@@ -18,7 +18,7 @@ public sealed class AuthController : ApiControllerBase
         FromResult(await Sender.Send(new LoginCommand(request), cancellationToken));
 
     [HttpPost("approval")]
-    [AllowAnonymous]
+    [Authorize] // SEC-006: no longer anonymous; the token is bound to the signed-in requester.
     [ProducesResponseType<ApiResponse<ApprovalTokenResponse>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Approval(ApprovalTokenRequest request, CancellationToken cancellationToken) =>
         FromResult(await Sender.Send(new IssueApprovalTokenCommand(request), cancellationToken));

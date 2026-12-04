@@ -26,7 +26,7 @@ internal sealed class ListModifierGroupsHandler : IQueryHandler<ListModifierGrou
     public async Task<Result<IReadOnlyList<ModifierGroupDto>>> Handle(ListModifierGroupsQuery request, CancellationToken cancellationToken)
     {
         var includeInactive = request.IncludeInactive;
-        if (includeInactive && !(_currentUser.IsInRole(Roles.Admin) || _currentUser.IsInRole(Roles.Manager)))
+        if (includeInactive && !_currentUser.HasPermission(Permissions.MenuManage))
         {
             return AppErrors.Forbidden("Only managers can list inactive modifier groups.");
         }

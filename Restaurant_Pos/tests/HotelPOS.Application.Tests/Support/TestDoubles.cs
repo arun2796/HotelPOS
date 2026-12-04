@@ -19,12 +19,39 @@ public sealed class TestCurrentUser : ICurrentUser
     // Requests sent concurrently from one test can come from different terminals (each async flow sets its own).
     private static readonly AsyncLocal<Guid?> DeviceOfFlow = new();
 
+    // Likewise the signed-in user: a waiter and a cashier may act at the same moment (Phase 6 concurrency matrix).
+    private static readonly AsyncLocal<FlowUser?> UserOfFlow = new();
+
+    private sealed record FlowUser(int UserId, string UserName, IReadOnlyList<string> Roles, IReadOnlyList<string> Permissions);
+
+    private int? _userId;
+    private string? _userName;
+    private IReadOnlyList<string> _roles = Array.Empty<string>();
+    private IReadOnlyList<string> _permissions = Array.Empty<string>();
+
     private Guid? _deviceId;
 
     public bool IsAuthenticated => UserId is not null;
-    public int? UserId { get; set; }
-    public string? UserName { get; set; }
-    public IReadOnlyList<string> Roles { get; set; } = Array.Empty<string>();
+    public int? UserId
+    {
+        get => UserOfFlow.Value?.UserId ?? _userId;
+        set => _userId = value;
+    }
+
+    public string? UserName
+    {
+        get => UserOfFlow.Value?.UserName ?? _userName;
+        set => _userName = value;
+    }
+
+    public IReadOnlyList<string> Roles
+    {
+        get => UserOfFlow.Value?.Roles ?? _roles;
+        set => _roles = value;
+    }
+
+    public static void UseUserInThisFlow(int userId, string userName, params string[] roles) =>
+        UserOfFlow.Value = new FlowUser(userId, userName, roles, RolePermissionMap.For(roles));
 
     public Guid? DeviceId
     {
@@ -39,16 +66,22 @@ public sealed class TestCurrentUser : ICurrentUser
     public string? CorrelationId { get; set; } = "test-correlation";
 
     // Defaults of the signed-in roles, as a fresh token would carry; tests may narrow it.
-    public IReadOnlyList<string> Permissions { get; set; } = Array.Empty<string>();
+    public IReadOnlyList<string> Permissions
+    {
+        get => UserOfFlow.Value?.Permissions ?? _permissions;
+        set => _permissions = value;
+    }
 
     public bool IsInRole(string role) => Roles.Contains(role);
 
+    // Phase 12 (SEC-003): no Admin bypass any more - the double answers from the permission list, like the real user does
+    // (Admin gets the seeded map, which leaves out the kitchen floor permissions).
     public bool HasPermission(string permission) =>
         string.Equals(permission, Contracts.Security.Permissions.KitchenOperate, StringComparison.Ordinal)
             ? Permissions.Contains(permission)
             : string.Equals(permission, Contracts.Security.Permissions.KitchenView, StringComparison.Ordinal)
-                ? Roles.Contains(Contracts.Security.Roles.Admin) || Permissions.Contains(permission) || Permissions.Contains(Contracts.Security.Permissions.KitchenOperate)
-                : Roles.Contains(Contracts.Security.Roles.Admin) || Permissions.Contains(permission);
+                ? Permissions.Contains(permission) || Permissions.Contains(Contracts.Security.Permissions.KitchenOperate)
+                : Permissions.Contains(permission);
 
     public void SignIn(int userId, string userName, params string[] roles)
     {

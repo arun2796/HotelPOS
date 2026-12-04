@@ -53,7 +53,9 @@ internal sealed record ImportPlan<T>(
     int ValidRows,
     int ErrorRows,
     int ToCreate,
-    int ToUpdate);
+    int ToUpdate,
+    // STK-007: existing counted dishes whose count in the sheet differs from the live count (kept unless ResetStock is chosen).
+    int StockCountsDiffer = 0);
 
 // The columns each import kind understands, and a guess of which header holds which.
 internal static class ImportFields
@@ -323,8 +325,12 @@ internal static class ImportPlanner
     {
         var stations = await db.PreparationStations.AsNoTracking().Select(s => new { s.Name, s.Code, s.IsActive }).ToListAsync(cancellationToken);
         var hasDefaultStation = stations.Any(s => s.IsActive);
-        var items = await db.MenuItems.AsNoTracking().Select(i => new { Category = i.Category!.Name, i.Name, i.Code }).ToListAsync(cancellationToken);
+        var items = await db.MenuItems.AsNoTracking().Select(i => new { Category = i.Category!.Name, i.Name, i.Code, i.StockMode, i.StockRemaining }).ToListAsync(cancellationToken);
         var existingKeys = items.Select(i => (i.Category.ToUpperInvariant(), i.Name.ToUpperInvariant())).ToHashSet();
+        var liveStock = items.Where(i => i.StockMode != StockTrackingMode.None && i.StockRemaining is not null)
+            .GroupBy(i => (i.Category.ToUpperInvariant(), i.Name.ToUpperInvariant()))
+            .ToDictionary(g => g.Key, g => g.First().StockRemaining!.Value);
+        var defaultTaxId = await DefaultTaxIdAsync(db, cancellationToken);
         var codeOwners = items.Where(i => i.Code != null).ToDictionary(i => i.Code!, i => (i.Category.ToUpperInvariant(), i.Name.ToUpperInvariant()));
         var taxNames = await db.Taxes.AsNoTracking().Select(t => t.Name).ToListAsync(cancellationToken);
 
@@ -684,7 +690,7 @@ internal static class ImportPlanner
         }
 
         var rows = new List<MenuRowData>();
-        int create = 0, update = 0;
+        int create = 0, update = 0, stockDiffer = 0;
         foreach (var builder in groups)
         {
             if (builder.HasExplicitPortions)
@@ -707,7 +713,28 @@ internal static class ImportPlanner
                 ?? builder.Portions.FirstOrDefault(p => p.IsActive)
                 ?? builder.Portions[0];
 
-            if (existingKeys.Contains((builder.Category.ToUpperInvariant(), builder.Item.ToUpperInvariant()))) { update++; } else { create++; }
+            var itemKey = (builder.Category.ToUpperInvariant(), builder.Item.ToUpperInvariant());
+            if (existingKeys.Contains(itemKey))
+            {
+                update++;
+                if (builder.StockCount is { } sheetCount && builder.StockMode != StockTrackingMode.None && liveStock.TryGetValue(itemKey, out var liveCount) && liveCount != sheetCount)
+                {
+                    stockDiffer++;
+                }
+            }
+            else
+            {
+                // STK-006 / BD-22: a new dish with no tax in the file takes the default tax; with no default set the row is refused,
+                // so 80 dishes are never silently billed at 0% GST.
+                if (builder.TaxRate is null && builder.TaxName is null && defaultTaxId is null)
+                {
+                    Fail(builder.FirstRow, "Tax", $"'{builder.Item}' is new and has no tax. Enter a tax in the file, or set the default tax in Settings (Billing.DefaultTaxId).");
+                    continue;
+                }
+
+                create++;
+            }
+
             rows.Add(new MenuRowData(
                 builder.FirstRow,
                 builder.Category,
@@ -730,7 +757,14 @@ internal static class ImportPlanner
                 builder.ReorderLevel));
         }
 
-        return new ImportPlan<MenuRowData>(rows, errors, sheet.Data.Rows.Count, sheet.Data.Rows.Count - errorRows.Count, errorRows.Count, create, update);
+        return new ImportPlan<MenuRowData>(rows, errors, sheet.Data.Rows.Count, sheet.Data.Rows.Count - errorRows.Count, errorRows.Count, create, update, stockDiffer);
+    }
+
+    // The tax a new dish takes when the file leaves Tax blank (BD-22): the setting, only while it names an active tax.
+    public static async Task<int?> DefaultTaxIdAsync(IAppDbContext db, CancellationToken cancellationToken)
+    {
+        var id = await Common.SettingReader.IntSettingAsync(db, SettingKeys.DefaultTaxId, 0, cancellationToken);
+        return id > 0 && await db.Taxes.AsNoTracking().AnyAsync(t => t.Id == id && t.IsActive, cancellationToken) ? id : null;
     }
 
     public static async Task<ImportPlan<CustomerRowData>> PlanCustomersAsync(IAppDbContext db, MappedSheet sheet, CancellationToken cancellationToken)

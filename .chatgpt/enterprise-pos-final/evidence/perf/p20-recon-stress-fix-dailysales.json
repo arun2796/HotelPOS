@@ -1,0 +1,21 @@
+{
+    "success":  true,
+    "data":  [
+                 {
+                     "day":  "2026-12-03",
+                     "bills":  5012,
+                     "covers":  12084,
+                     "subtotal":  1766558.00,
+                     "discounts":  0.00,
+                     "tax":  1870.50,
+                     "grossSales":  1768450.00,
+                     "refunds":  0,
+                     "netSales":  1768450.00
+                 }
+             ],
+    "message":  null,
+    "errors":  [
+
+               ],
+    "correlationId":  "7d9f8ddb2a2842e59dd43a46fece8c6a"
+}

@@ -63,12 +63,16 @@ public sealed partial class SplitGroupViewModel : ObservableObject
 // Detail is the one-line summary ("Spicy, Extra raita (+30.00 each) · Note: less oil"); the workspace's OrderLine shows
 // Modifiers and Note apart, with the item's picture from the menu cache (initials when it has none).
 public sealed record BillLineRow(string Name, string Quantity, string Price, string Total, string? Detail,
-    int QuantityValue = 1, string Modifiers = "", string Note = "", string? ImageFile = null)
+    int QuantityValue = 1, string Modifiers = "", string Note = "", string? ImageFile = null,
+    int BillItemId = 0, bool CanDiscount = false, string? DiscountText = null, System.Windows.Input.ICommand? DiscountCommand = null)
 {
     public bool HasDetail => !string.IsNullOrEmpty(Detail);
+
+    public bool HasDiscountText => !string.IsNullOrEmpty(DiscountText);
 }
 
-public sealed record AmountRow(string Label, string Amount);
+// Phase 14: a payment line also says whether it is a reversal row and whether it can be reversed (BIL-002).
+public sealed record AmountRow(string Label, string Amount, bool IsReversal = false, bool CanReverse = false, int PaymentId = 0, System.Windows.Input.ICommand? ReverseCommand = null);
 
 public sealed partial class BillDetailViewModel : ViewModelBase, INavigationAware, IRefreshable, IDisposable
 {
@@ -87,6 +91,7 @@ public sealed partial class BillDetailViewModel : ViewModelBase, INavigationAwar
     private readonly IOrdersApi? _orders;
     private readonly INotificationRouter? _router;
     private readonly IMenuCache? _menuCache;
+    private readonly ReceiptPrintReporter? _receipts;
     // The bill lines carry only the modifier amount; the chosen options and the note come from the order (keyed by
     // order item id), reloaded when the bill points at a different order. Pictures are joined by menu item id.
     private int _orderItemsOf;
@@ -114,8 +119,10 @@ public sealed partial class BillDetailViewModel : ViewModelBase, INavigationAwar
         ICustomersApi? customers = null,
         IOrdersApi? orders = null,
         INotificationRouter? router = null,
-        IMenuCache? menuCache = null)
+        IMenuCache? menuCache = null,
+        ReceiptPrintReporter? receipts = null)
     {
+        _receipts = receipts;
         _customers = customers;
         _orders = orders;
         _router = router;
@@ -128,8 +135,7 @@ public sealed partial class BillDetailViewModel : ViewModelBase, INavigationAwar
         _navigation = navigation;
         _dialogs = dialogs;
         _notifications = notifications;
-        var roles = session.User?.Roles ?? Array.Empty<string>();
-        _isManager = roles.Contains(Roles.Manager) || roles.Contains(Roles.Admin);
+        _isManager = session.User?.Permissions.Contains(Permissions.BillingVoid) ?? false;
     }
 
     [ObservableProperty]
@@ -248,9 +254,52 @@ public sealed partial class BillDetailViewModel : ViewModelBase, INavigationAwar
     // only when the balance changes (a discount, another counter), so typed amounts and a pending retry survive refreshes.
     partial void OnBillChanged(BillDetailDto? value)
     {
+        OnPropertyChanged(nameof(ReceiptNotPrinted));
+        _ = LoadCapabilitiesAsync(value);
         if (!IsBusy)
         {
             SyncPayment();
+        }
+    }
+
+    // ---- Phase 12 (SEC-003) capabilities: what the server says this user may do with this bill now. Null (not loaded, or the call failed) keeps
+    // the local rule; a loaded list hides the buttons the server would refuse. A "...approval" entry means a manager signs it off.
+    private CapabilitiesDto? _capabilities;
+
+    private string? _capabilitiesKey;
+
+    private bool Allows(string action) =>
+        _capabilities is null || _capabilities.Has(action) || _capabilities.Has(action + BillActions.ApprovalSuffix);
+
+    private async Task LoadCapabilitiesAsync(BillDetailDto? bill)
+    {
+        if (bill is null)
+        {
+            _capabilities = null;
+            _capabilitiesKey = null;
+            return;
+        }
+
+        var key = $"{bill.Id}:{bill.RowVersion}";
+        if (key == _capabilitiesKey)
+        {
+            return;
+        }
+
+        _capabilitiesKey = key;
+        try
+        {
+            var result = await _billingApi.GetCapabilitiesAsync(bill.Id);
+            _capabilities = result is { Success: true, Data: { } data } ? data : null;
+        }
+        catch (Exception)
+        {
+            _capabilities = null;
+        }
+
+        foreach (var name in new[] { nameof(CanPay), nameof(CanFinalize), nameof(CanReopen), nameof(CanVoid), nameof(PaymentRows), nameof(Lines) })
+        {
+            OnPropertyChanged(name);
         }
     }
 
@@ -503,7 +552,11 @@ public sealed partial class BillDetailViewModel : ViewModelBase, INavigationAwar
         i.Quantity,
         LineModifiers(i),
         _orderItems.TryGetValue(i.OrderItemId, out var ordered) ? ordered.Notes?.Trim() ?? string.Empty : string.Empty,
-        ordered is not null && _imageFiles.TryGetValue(ordered.MenuItemId, out var file) ? file : null)).ToList() ?? new List<BillLineRow>();
+        ordered is not null && _imageFiles.TryGetValue(ordered.MenuItemId, out var file) ? file : null,
+        i.Id,
+        CanLineDiscount,
+        i.ItemDiscountAmount > 0 ? $"line discount {Money.Format(i.ItemDiscountAmount)}{(string.IsNullOrWhiteSpace(i.ItemDiscountReason) ? string.Empty : " · " + i.ItemDiscountReason)}" : null,
+        DiscountLineCommand)).ToList() ?? new List<BillLineRow>();
 
     // "Spicy, Extra raita (+30.00 each) · 280.00 each": the chosen options, then the unit price when there is more than one.
     private string LineModifiers(BillItemDto item)
@@ -617,10 +670,16 @@ public sealed partial class BillDetailViewModel : ViewModelBase, INavigationAwar
     public bool HasPayments => Bill?.Payments.Count > 0;
 
     public IReadOnlyList<AmountRow> PaymentRows => Bill?.Payments.Select(p => new AmountRow(
-        p.RefundOfPaymentId is null
+        p.IsReversal
+            ? $"Reversed · {p.MethodName}{(string.IsNullOrWhiteSpace(p.RefundReason) ? string.Empty : " · " + p.RefundReason)}"
+            : p.RefundOfPaymentId is null
             ? $"{p.MethodName}{(p.Reference is null ? string.Empty : " · " + p.Reference)}{(p.ChangeAmount > 0 ? $" (change {Money.Format(p.ChangeAmount.Value)})" : string.Empty)}"
             : $"Refund · {p.MethodName}",
-        Money.Format(p.Amount))).ToList() ?? new List<AmountRow>();
+        Money.Format(p.Amount),
+        p.IsReversal,
+        p.CanReverse && Allows(BillActions.ReversePayment) && !IsBusy,
+        p.Id,
+        ReversePaymentCommand)).ToList() ?? new List<AmountRow>();
 
     public string PaidText => Money.Format(Bill?.PaidAmount ?? 0);
 
@@ -635,15 +694,18 @@ public sealed partial class BillDetailViewModel : ViewModelBase, INavigationAwar
 
     public bool CanEdit => Bill is { IsClaimedByMe: true, Status: BillStatus.Open } && !IsBusy;
 
-    public bool CanPay => Bill is { IsClaimedByMe: true, Status: BillStatus.Open or BillStatus.Finalized, BalanceDue: > 0 } && !IsBusy;
+    // BIL-005: a discount on one line, while the bill is still open for changes.
+    public bool CanLineDiscount => CanEdit && Allows(BillActions.Discount);
 
-    public bool CanFinalize => Bill is { IsClaimedByMe: true, Status: BillStatus.Open or BillStatus.Finalized } && !IsBusy;
+    public bool CanPay => Bill is { IsClaimedByMe: true, Status: BillStatus.Open or BillStatus.Finalized, BalanceDue: > 0 } && !IsBusy && Allows(BillActions.Pay);
+
+    public bool CanFinalize => Bill is { IsClaimedByMe: true, Status: BillStatus.Open or BillStatus.Finalized } && !IsBusy && Allows(BillActions.Finalize);
 
     public string FinalizeText => Bill?.Status == BillStatus.Open ? "Finalize & print" : "Show invoice";
 
-    public bool CanReopen => Bill is { IsClaimedByMe: true, Status: BillStatus.Open or BillStatus.Finalized, PaidAmount: 0 } && !IsBusy;
+    public bool CanReopen => Bill is { IsClaimedByMe: true, Status: BillStatus.Open or BillStatus.Finalized, PaidAmount: 0 } && !IsBusy && Allows(BillActions.Reopen);
 
-    public bool CanVoid => Bill is { IsClaimedByMe: true, Status: BillStatus.Finalized, PaidAmount: 0 } && !IsBusy;
+    public bool CanVoid => Bill is { IsClaimedByMe: true, Status: BillStatus.Finalized, PaidAmount: 0 } && !IsBusy && Allows(BillActions.Void);
 
     public string CustomerText => Bill?.CustomerName is { } name
         ? $"{name}{(Bill.CustomerGstin is null ? string.Empty : " · GSTIN " + Bill.CustomerGstin)}"
@@ -652,6 +714,11 @@ public sealed partial class BillDetailViewModel : ViewModelBase, INavigationAwar
     public async Task OnNavigatedToAsync(object? parameter)
     {
         _billId = parameter is int id ? id : 0;
+        if (_receipts is not null)
+        {
+            _receipts.Reported += OnReceiptReported;
+        }
+
         _subscriptions.Add(_realtime.Subscribe<BillUpdatedEvent>(HubEvents.BillUpdated, e => OnBillEvent(e.BillId)));
         _subscriptions.Add(_realtime.Subscribe<PaymentCompletedEvent>(HubEvents.PaymentCompleted, e => OnBillEvent(e.BillId)));
 
@@ -669,6 +736,11 @@ public sealed partial class BillDetailViewModel : ViewModelBase, INavigationAwar
 
     public void Dispose()
     {
+        if (_receipts is not null)
+        {
+            _receipts.Reported -= OnReceiptReported;
+        }
+
         foreach (var subscription in _subscriptions)
         {
             subscription.Dispose();
@@ -918,6 +990,28 @@ public sealed partial class BillDetailViewModel : ViewModelBase, INavigationAwar
 
     public bool IsPaid => Bill?.Status == BillStatus.Settled;
 
+    // PAY-004: the newest payment was taken but its receipt did not come out ("Payment successful - receipt not printed").
+    // The flag is the server's; reprinting changes only that flag, never the invoice or the payment.
+    // A reversal row (Phase 10) is money going back, not a receipt to print: it never raises the banner.
+    public bool ReceiptNotPrinted => LastReceiptPayment is { ReceiptPrintStatus: ReceiptPrintStatus.Failed };
+
+    private PaymentDto? LastReceiptPayment => Bill?.Payments.Where(p => p.RefundOfPaymentId is null && !p.IsReversal).MaxBy(p => p.Id);
+
+    private void OnReceiptReported(int paymentId, ReceiptPrintStatus status)
+    {
+        if (Bill is { } bill && bill.Payments.Any(p => p.Id == paymentId))
+        {
+            _ = RefreshAsync();
+        }
+    }
+
+    // Prints the receipt of the newest payment again; a Printed outcome from the queue clears the banner.
+    [RelayCommand]
+    private Task ReprintFailedReceiptAsync() =>
+        LastReceiptPayment is { } payment
+            ? _printer.PrintAsync(PrintDocumentType.Receipt, payment.Id)
+            : Task.CompletedTask;
+
     [RelayCommand]
     private void PayWith(PaymentMethodDto? method)
     {
@@ -1031,7 +1125,9 @@ public sealed partial class BillDetailViewModel : ViewModelBase, INavigationAwar
                         ? "Could not confirm the payment. Check the connection and press CONFIRM again; it will not be taken twice."
                         : stillRunning
                             ? "The server is still processing this payment. Wait a moment and press CONFIRM again; it will not be taken twice."
-                            : ApiFailures.Describe(result);
+                            : result.HasError(ErrorCodes.ConcurrencyConflict)
+                                ? "Bill changed - review the new total, then confirm the payment again."
+                                : ApiFailures.Describe(result);
                     if (result.HasError(ErrorCodes.ShiftRequired) && _cashDrawer is not null)
                     {
                         _ = _cashDrawer.OfferOpenShiftAsync();
@@ -1089,7 +1185,7 @@ public sealed partial class BillDetailViewModel : ViewModelBase, INavigationAwar
 
         var bill = Bill;
         var result = await Approvals.WithApprovalAsync(_dialogs, _billingApi, ApprovalActions.Reopen, "reopening an invoiced bill",
-            approval => _billingApi.ReopenAsync(bill.Id, new ReopenBillRequest { Reason = reason, Approval = approval, RowVersion = bill.RowVersion }));
+            approval => _billingApi.ReopenAsync(bill.Id, new ReopenBillRequest { Reason = reason, Approval = approval, RowVersion = bill.RowVersion }), bill.Id);
         if (result.Success)
         {
             _notifications.Success($"Bill reopened. Order #{bill.OrderNumber} can be changed again.");
@@ -1120,7 +1216,7 @@ public sealed partial class BillDetailViewModel : ViewModelBase, INavigationAwar
         var disposition = choice.Second ? StockDisposition.Waste : StockDisposition.Restock;
         var bill = Bill;
         var result = await Approvals.WithApprovalAsync(_dialogs, _billingApi, ApprovalActions.Void, "voiding a bill",
-            approval => _billingApi.VoidAsync(bill.Id, new VoidBillRequest { Reason = reason, Approval = approval, RowVersion = bill.RowVersion, FoodDisposition = disposition }));
+            approval => _billingApi.VoidAsync(bill.Id, new VoidBillRequest { Reason = reason, Approval = approval, RowVersion = bill.RowVersion, FoodDisposition = disposition }), bill.Id);
         if (result.Success)
         {
             _notifications.Success($"Invoice {bill.InvoiceNumber} voided.");
@@ -1129,6 +1225,104 @@ public sealed partial class BillDetailViewModel : ViewModelBase, INavigationAwar
         }
 
         ShowFailure(result);
+    }
+
+    // Phase 10 (BIL-002, BD-16): undo a payment taken by mistake on a Finalized invoice so it can be taken again. Manager approval; the reversal
+    // shows as its own row, the original stays. Cash goes back from the cashier's open shift.
+    [RelayCommand]
+    private async Task ReversePaymentAsync(AmountRow? row)
+    {
+        if (Bill is null || row is null || !row.CanReverse)
+        {
+            return;
+        }
+
+        var reason = await _dialogs.PromptAsync("Reverse payment",
+            $"{row.Label} · {row.Amount} goes back to the customer and the invoice is unpaid again. Why?", "Reverse");
+        if (string.IsNullOrWhiteSpace(reason))
+        {
+            return;
+        }
+
+        var bill = Bill;
+        var result = await Approvals.WithApprovalAsync(_dialogs, _billingApi, ApprovalActions.PaymentReverse,
+            $"reversing the {row.Amount} payment ({reason.Trim()})",
+            approval => _billingApi.ReversePaymentAsync(bill.Id, new ReversePaymentRequest
+            {
+                PaymentId = row.PaymentId,
+                Reason = reason.Trim(),
+                Approval = approval,
+                RowVersion = bill.RowVersion,
+            }, Guid.NewGuid()), bill.Id);
+        if (result.Success && result.Data is not null)
+        {
+            Bill = result.Data;
+            _notifications.Success($"Payment reversed. {BalanceText} is due again.");
+            return;
+        }
+
+        if (!Approvals.IsApprovalError(result))
+        {
+            ShowFailure(result);
+        }
+    }
+
+    // Phase 10 (BIL-005, BD-13): a discount on one line, before the bill-level discount. "10%" or "25" (an amount); 0 removes it.
+    [RelayCommand]
+    private async Task DiscountLineAsync(BillLineRow? line)
+    {
+        if (Bill is null || line is null || line.BillItemId == 0 || !CanLineDiscount)
+        {
+            return;
+        }
+
+        var input = await _dialogs.PromptAsync("Line discount",
+            $"Discount on {line.Name}: type a percentage like 10% or an amount like 25. Type 0 to remove it.", "Apply");
+        if (string.IsNullOrWhiteSpace(input))
+        {
+            return;
+        }
+
+        var text = input.Trim();
+        var isPercent = text.EndsWith('%');
+        if (!Money.TryParse(isPercent ? text[..^1] : text, out var value) || value < 0 || (isPercent && value > 100))
+        {
+            _notifications.Error("Enter a percentage such as 10% or an amount such as 25.");
+            return;
+        }
+
+        string? reason = null;
+        if (value > 0)
+        {
+            reason = await _dialogs.PromptAsync("Line discount", "Why is this line discounted?", "Apply");
+            if (string.IsNullOrWhiteSpace(reason))
+            {
+                return;
+            }
+        }
+
+        var bill = Bill;
+        var result = await Approvals.WithApprovalAsync(_dialogs, _billingApi, ApprovalActions.Discount, "this line discount",
+            approval => _billingApi.SetItemDiscountAsync(bill.Id, new SetItemDiscountRequest
+            {
+                BillItemId = line.BillItemId,
+                Type = isPercent ? DiscountType.Percentage : DiscountType.FixedAmount,
+                Value = value,
+                Reason = reason?.Trim(),
+                Approval = approval,
+                RowVersion = bill.RowVersion,
+            }), bill.Id);
+        if (result.Success && result.Data is not null)
+        {
+            Bill = result.Data;
+            _notifications.Success($"Line discount saved. New total {GrandTotalText}.");
+            return;
+        }
+
+        if (!Approvals.IsApprovalError(result))
+        {
+            ShowFailure(result);
+        }
     }
 
     [RelayCommand]
@@ -1184,7 +1378,7 @@ public sealed partial class BillDetailViewModel : ViewModelBase, INavigationAwar
         PanelError = null;
         try
         {
-            var result = await Approvals.WithApprovalAsync(_dialogs, _billingApi, ApprovalActions.Discount, "this discount", call);
+            var result = await Approvals.WithApprovalAsync(_dialogs, _billingApi, ApprovalActions.Discount, "this discount", call, Bill?.Id);
             if (result.Success && result.Data is not null)
             {
                 Bill = result.Data;
@@ -1260,7 +1454,7 @@ public sealed partial class BillDetailViewModel : ViewModelBase, INavigationAwar
         }
 
         ErrorMessage = result.HasError(ErrorCodes.ConcurrencyConflict)
-            ? "This bill was changed on another counter. The latest version is shown."
+            ? "Bill changed - review the new total. The latest version is shown."
             : ApiFailures.Describe(result);
     }
 

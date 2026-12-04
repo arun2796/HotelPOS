@@ -27,7 +27,7 @@ internal sealed class ListCategoriesHandler : IQueryHandler<ListCategoriesQuery,
 
     public async Task<Result<IReadOnlyList<CategoryDto>>> Handle(ListCategoriesQuery request, CancellationToken cancellationToken)
     {
-        if (request.IncludeInactive && !(_currentUser.IsInRole(Roles.Admin) || _currentUser.IsInRole(Roles.Manager)))
+        if (request.IncludeInactive && !_currentUser.HasPermission(Permissions.MenuManage))
         {
             return AppErrors.Forbidden("Only managers can list inactive categories.");
         }

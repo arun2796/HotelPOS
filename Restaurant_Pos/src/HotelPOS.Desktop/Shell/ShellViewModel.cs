@@ -31,6 +31,7 @@ public sealed partial class ShellViewModel : ObservableObject, INavigationAware,
     private readonly IMenuCache _menuCache;
     private readonly INotificationRouter _notificationRouter;
     private readonly IKotAutoPrinter _kotPrinter;
+    private readonly IPrintFailureTracker? _failureTracker;
     private readonly IAppNavigator _navigator;
     private readonly NavigationService _navigation;
     private readonly ISystemApi _systemApi;
@@ -73,12 +74,34 @@ public sealed partial class ShellViewModel : ObservableObject, INavigationAware,
         _dialogs = dialogs;
         _logger = logger;
         Notices = notices;
-        StatusBar = new StatusBarViewModel(realtime, settings, printQueue);
+        _failureTracker = services.GetService(typeof(IPrintFailureTracker)) as IPrintFailureTracker;
+        StatusBar = new StatusBarViewModel(realtime, settings, printQueue, _failureTracker);
         Palette = ActivatorUtilities.CreateInstance<CommandPaletteViewModel>(services);
         ShiftBar = services.GetService<ShiftBarViewModel>() ?? ActivatorUtilities.CreateInstance<ShiftBarViewModel>(services);
         Banner = services.GetService<StatusBannerViewModel>() ?? ActivatorUtilities.CreateInstance<StatusBannerViewModel>(services);
         _isSidebarCollapsed = false;
         StatusBar.PropertyChanged += OnStatusBarChanged;
+        ShiftBar.PropertyChanged += OnTopBarSourceChanged;
+        Banner.PropertyChanged += OnTopBarSourceChanged;
+    }
+
+    // UIX-004: the merged banner strip and the top-bar chips follow the banner and the shift bar.
+    private void OnTopBarSourceChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        var count = StripCount;
+        if (count > _lastStripCount)
+        {
+            _stripDismissed = false;
+        }
+
+        _lastStripCount = count;
+        OnPropertyChanged(nameof(IsStripMulti));
+        OnPropertyChanged(nameof(ShowStripRows));
+        OnPropertyChanged(nameof(StripCount));
+        OnPropertyChanged(nameof(IsStripVisible));
+        OnPropertyChanged(nameof(StripSummary));
+        OnPropertyChanged(nameof(BusinessDateText));
+        OnPropertyChanged(nameof(IsModalOpen));
     }
 
     private void OnStatusBarChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -145,6 +168,7 @@ public sealed partial class ShellViewModel : ObservableObject, INavigationAware,
         _notificationRouter.Start();
 
         _kotPrinter.Start();
+        _failureTracker?.Start();
 
         await ShiftBar.StartAsync();
         _ = Banner.RefreshAsync();
@@ -165,6 +189,7 @@ public sealed partial class ShellViewModel : ObservableObject, INavigationAware,
         _menuCache.Stop();
         _notificationRouter.Stop();
         _kotPrinter.Stop();
+        _failureTracker?.Stop();
         _navigation.Detach(this);
         StatusBar.Dispose();
         ShiftBar.Stop();
@@ -221,6 +246,8 @@ public sealed partial class ShellViewModel : ObservableObject, INavigationAware,
     partial void OnSelectedNavItemChanged(NavItemViewModel? value)
     {
         OnPropertyChanged(nameof(PageDescription));
+        OnPropertyChanged(nameof(PageGroup));
+        RefreshGroupFolds();
         if (value is not null && !_suppressNavigation)
         {
             _ = NavigateToAsync(value.Key, null);
@@ -243,7 +270,7 @@ public sealed partial class ShellViewModel : ObservableObject, INavigationAware,
 
     /// <summary>The "Notifications…" dialog while open; null otherwise.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsPreferencesOpen))]
+    [NotifyPropertyChangedFor(nameof(IsPreferencesOpen), nameof(IsModalOpen))]
     private NotificationPreferencesViewModel? _preferences;
 
     public bool IsPreferencesOpen => Preferences is not null;
@@ -274,8 +301,6 @@ public sealed partial class ShellViewModel : ObservableObject, INavigationAware,
 
     public static bool IsNarrowWindow(double width) => width > 0 && width < AutoCollapseBelowWidth;
 
-    private bool? _narrowWindow;
-
     /// <summary>Below this window width the top-bar search shrinks, so the page title and subtitle keep a usable width.</summary>
     public const double CompactSearchBelowWidth = 1280;
 
@@ -299,8 +324,38 @@ public sealed partial class ShellViewModel : ObservableObject, INavigationAware,
         }
     }
 
+    // ---- BD-23 / UIX-002: adaptive sidebar ----
+
+    public const double SidebarExpandedWidth = 232;
+    public const double SidebarCompactWidth = 68;
+
+    /// <summary>Below this window width (DIP) the sidebar is the 68 DIP icon rail unless the user pinned it expanded.</summary>
+    public const double CompactSidebarBelowWidth = 1280;
+
+    public const string SidebarCompactPreference = "Compact";
+    public const string SidebarExpandedPreference = "Expanded";
+
+    /// <summary>True when the rail is used for a window of this width and this stored preference (null = automatic).</summary>
+    public static bool IsCompactFor(double width, string? preference) => preference switch
+    {
+        SidebarCompactPreference => true,
+        SidebarExpandedPreference => false,
+        _ => width > 0 && width < CompactSidebarBelowWidth,
+    };
+
+    private double _windowWidth;
+
+    public double SidebarWidth => IsSidebarCollapsed ? SidebarCompactWidth : SidebarExpandedWidth;
+
+    partial void OnIsSidebarCollapsedChanged(bool value)
+    {
+        OnPropertyChanged(nameof(SidebarWidth));
+        RefreshGroupFolds();
+    }
+
     /// <summary>
-    /// Sidebar stays fixed at one width (Option B) so the right workspace never shifts or shrinks across window sizes.
+    /// Sidebar 232 / 68 DIP (BD-23): compact below 1280 DIP unless pinned, a toggle remembers the user's choice; the top-bar search
+    /// shrinks at the same width.
     /// </summary>
     public void ApplyWindowWidth(double width)
     {
@@ -309,9 +364,15 @@ public sealed partial class ShellViewModel : ObservableObject, INavigationAware,
             return;
         }
 
-        _narrowWindow = IsNarrowWindow(width);
+        _windowWidth = width;
         TopBarSearchWidth = SearchWidthFor(width);
-        IsSidebarCollapsed = false;
+        if (_topBarCompact != (width < CompactSearchBelowWidth))
+        {
+            _topBarCompact = width < CompactSearchBelowWidth;
+            OnPropertyChanged(nameof(IsTopBarCompact));
+        }
+
+        IsSidebarCollapsed = IsCompactFor(width, _settings.Current.SidebarPreference);
     }
 
     private void UpdateBadges()
@@ -326,14 +387,109 @@ public sealed partial class ShellViewModel : ObservableObject, INavigationAware,
     [RelayCommand]
     private void ToggleSidebar()
     {
-        IsSidebarCollapsed = false;
+        // The toggle pins the opposite of what is shown now; the choice is remembered on this terminal.
+        var pin = IsSidebarCollapsed ? SidebarExpandedPreference : SidebarCompactPreference;
         var settings = _settings.Current;
-        if (settings.SidebarCollapsed)
+        settings.SidebarPreference = pin;
+        _settings.Save(settings);
+        IsSidebarCollapsed = pin == SidebarCompactPreference;
+    }
+
+    // ---- UIX-007: foldable sidebar groups, remembered per user ----
+
+    private static readonly string[] AdminDefaultFolded = { "Devices", "System" };
+
+    private string UserKey => _session.User?.Username ?? _session.User?.DisplayName ?? string.Empty;
+
+    private HashSet<string> LoadFoldedGroups()
+    {
+        var map = _settings.Current.CollapsedNavGroups;
+        if (map.TryGetValue(UserKey, out var stored))
         {
-            settings.SidebarCollapsed = false;
-            _settings.Save(settings);
+            return new HashSet<string>(stored);
+        }
+
+        var isAdmin = _session.User?.Roles.Contains(HotelPOS.Contracts.Security.Roles.Admin) == true;
+        return isAdmin ? new HashSet<string>(AdminDefaultFolded) : new HashSet<string>();
+    }
+
+    private HashSet<string> _foldedGroups = new();
+
+    private void ToggleGroup(string group)
+    {
+        if (!_foldedGroups.Remove(group))
+        {
+            _foldedGroups.Add(group);
+        }
+
+        var settings = _settings.Current;
+        settings.CollapsedNavGroups[UserKey] = _foldedGroups.ToList();
+        _settings.Save(settings);
+        RefreshGroupFolds();
+    }
+
+    /// <summary>Folds the groups the user folded (never in the compact rail, and never the group of the open page).</summary>
+    private void RefreshGroupFolds()
+    {
+        var openGroup = SelectedNavItem?.Group;
+        foreach (var item in NavItems)
+        {
+            var collapsed = _foldedGroups.Contains(item.Group) && item.Group != openGroup;
+            item.IsGroupCollapsed = collapsed;
+            item.IsFolded = collapsed && !IsSidebarCollapsed;
         }
     }
+
+    // ---- UIX-004: top bar chips and the merged banner strip ----
+
+    public string PageGroup => SelectedNavItem?.Group ?? string.Empty;
+
+    /// <summary>Business-date chip: the open shift's business day, else today's date; the tooltip carries the wall clock.</summary>
+    public string BusinessDateText => ShiftBar.BusinessDayText ?? DateTime.Now.ToString("ddd dd MMM", CultureInfo.CurrentCulture);
+
+    private bool _stripDismissed;
+
+    private int _lastStripCount;
+
+    partial void OnIsStripExpandedChanged(bool value) => OnPropertyChanged(nameof(ShowStripRows));
+
+    /// <summary>Below 1280 DIP the top-bar search is an icon.</summary>
+    public bool IsTopBarCompact => _topBarCompact;
+
+    private bool _topBarCompact;
+
+    [ObservableProperty]
+    private bool _isStripExpanded;
+
+    /// <summary>Licence note, update offer and the day notice, merged into one strip.</summary>
+    public int StripCount => (Banner.ShowLicense ? 1 : 0) + (Banner.ShowUpdate ? 1 : 0) + (ShiftBar.HasDayNotice ? 1 : 0);
+
+    public bool IsStripVisible => !_stripDismissed && StripCount > 0;
+
+    public bool IsStripMulti => StripCount > 1;
+
+    public bool ShowStripRows => StripCount == 1 || IsStripExpanded;
+
+    public string StripSummary => StripCount switch
+    {
+        0 => string.Empty,
+        1 => Banner.ShowLicense ? Banner.LicenseText : Banner.ShowUpdate ? Banner.UpdateText : ShiftBar.DayNotice ?? string.Empty,
+        _ => $"{StripCount} notes: licence, update or business-day changes need a look.",
+    };
+
+    [RelayCommand]
+    private void DismissStrip()
+    {
+        _stripDismissed = true;
+        IsStripExpanded = false;
+        OnPropertyChanged(nameof(IsStripVisible));
+    }
+
+    [RelayCommand]
+    private void ToggleStrip() => IsStripExpanded = !IsStripExpanded;
+
+    /// <summary>UIX-005: a shift or preferences panel is open; the shell ignores navigation keys and the palette meanwhile.</summary>
+    public bool IsModalOpen => ShiftBar.IsPanelOpen || IsPreferencesOpen;
 
     [RelayCommand]
     private Task OpenPaletteAsync()
@@ -396,6 +552,12 @@ public sealed partial class ShellViewModel : ObservableObject, INavigationAware,
     // Window-level keys (forwarded by the shell view). Returns true when the key was used.
     public bool HandleShortcut(Key key, ModifierKeys modifiers)
     {
+        // UIX-005: while a shift or preferences panel is open only Esc (preferences) works; no palette, no screen jumps, no help.
+        if (IsModalOpen && !(key == Key.Escape && Preferences is not null))
+        {
+            return modifiers == ModifierKeys.Control && key is Key.K or Key.D or Key.T or Key.B or Key.R;
+        }
+
         if (modifiers == ModifierKeys.Control && key == Key.K)
         {
             if (Palette.IsOpen)
@@ -462,6 +624,7 @@ public sealed partial class ShellViewModel : ObservableObject, INavigationAware,
     private void BuildNavigation()
     {
         NavItems.Clear();
+        _foldedGroups = LoadFoldedGroups();
         var roles = _session.User?.Roles ?? Array.Empty<string>();
         var permissions = _session.User?.Permissions ?? Array.Empty<string>();
         var roleList = roles.ToList();
@@ -474,7 +637,7 @@ public sealed partial class ShellViewModel : ObservableObject, INavigationAware,
         {
             for (var i = 0; i < modules.Count; i++)
             {
-                NavItems.Add(new NavItemViewModel(modules[i], showGroupHeader: i == 0, showGroupDivider: i == 0 && !firstGroup));
+                NavItems.Add(new NavItemViewModel(modules[i], showGroupHeader: i == 0, showGroupDivider: i == 0 && !firstGroup, toggleGroup: ToggleGroup));
             }
 
             firstGroup = false;
@@ -485,6 +648,7 @@ public sealed partial class ShellViewModel : ObservableObject, INavigationAware,
             NavItems.Add(new NavItemViewModel(module, showGroupHeader: false));
         }
 
+        RefreshGroupFolds();
         UpdateBadges();
 
         var allowed = NavItems.Select(n => n.Key).ToHashSet();

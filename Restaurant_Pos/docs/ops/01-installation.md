@@ -32,6 +32,13 @@ Only when a PostgreSQL server already runs for HotelPOS (this PC or another one)
 server**; then PostgreSQL 14 or later must be reachable, the role and database `hotelpos` are created by Setup from the
 `postgres` superuser password, and the superuser is never needed again. The API never needs the superuser.
 
+HotelPOS needs the PostgreSQL extension **`btree_gist`** (seat reservations cannot double-book a chair). It is part of
+PostgreSQL's standard "contrib" files: the bundled PostgreSQL and the EDB installer include it. Setup creates it in the
+`hotelpos` database as the `postgres` user (`new-database.ps1`) and checks again that the `hotelpos` role can create it
+(it can on PostgreSQL 13 or later, because the database owner may create trusted extensions); when it cannot, Setup stops
+with a message naming the extension. When you prepare the database by hand, run `CREATE EXTENSION IF NOT EXISTS btree_gist;`
+once as `postgres` while connected to the `hotelpos` database. PostgreSQL 18 (the bundled version) is supported.
+
 ## 4. Install the server
 
 1. Run `HotelPOS-Server-Setup-<version>.exe` as administrator.

@@ -69,7 +69,7 @@ public class StaffClientFlowTests : IClassFixture<ApiFactory>
 
         // The waiter's Table details page reloads the order and sees the kitchen's progress.
         var reloaded = (await (await waiter.GetAsync($"/api/orders/{order.Id}")).ReadEnvelopeAsync<OrderDetailDto>()).Data!;
-        reloaded.Tickets.Should().Contain(t => t.Id == ticket.Id && t.Status == KitchenOrderStatus.Accepted);
+        reloaded.Tickets.Should().Contain(t => t.Id == ticket.Id && t.Status == KitchenOrderStatus.Preparing);
 
         // A kitchen user cannot do waiter work and vice versa — the server decides, not the device type.
         (await kitchen.PostAsJsonAsync("/api/orders", request, PosJson.Options)).StatusCode.Should().Be(HttpStatusCode.Forbidden);

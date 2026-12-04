@@ -17,7 +17,8 @@ public static class Approvals
         IBillingApi billingApi,
         string actionType,
         string action,
-        Func<ManagerApprovalDto?, Task<ApiResult<T>>> call)
+        Func<ManagerApprovalDto?, Task<ApiResult<T>>> call,
+        int? entityId = null)
     {
         var result = await call(null);
         var message = $"A manager must approve {action}.";
@@ -34,6 +35,7 @@ public static class Approvals
                 ApproverUsername = credentials.ApproverUsername ?? string.Empty,
                 ApproverPassword = credentials.ApproverPassword ?? string.Empty,
                 ActionType = actionType,
+                EntityId = entityId, // SEC-006: the token is good for this bill only
             });
             if (!token.Success)
             {
@@ -79,6 +81,78 @@ public static class Money
         >= 1_000m => (amount / 1_000m).ToString("0.#", CultureInfo.CurrentCulture) + "K",
         _ => amount.ToString("0", CultureInfo.CurrentCulture),
     };
+
+    /// <summary>
+    /// Phase 14 leftover: a count box that accepts what a cashier actually types, whatever the Windows region: "1250", "1,250.50", "1.250,50",
+    /// "1250,5" and a leading currency sign or "Rs". The last separator is the decimal one when both appear; a single separator followed by one
+    /// or two digits is a decimal separator, anything else groups thousands. More than two decimals are refused (money has paise, not more).
+    /// </summary>
+    public static bool TryParseTolerant(string? text, out decimal amount)
+    {
+        amount = 0m;
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return false;
+        }
+
+        var cleaned = new string(text.Where(c => char.IsDigit(c) || c is '.' or ',' or '-').ToArray());
+        if (cleaned.Length == 0 || cleaned.Count(c => c == '-') > 1 || (cleaned.Contains('-') && cleaned[0] != '-'))
+        {
+            return false;
+        }
+
+        var lastDot = cleaned.LastIndexOf('.');
+        var lastComma = cleaned.LastIndexOf(',');
+        char? decimalSeparator = null;
+        if (lastDot >= 0 && lastComma >= 0)
+        {
+            decimalSeparator = lastDot > lastComma ? '.' : ',';
+        }
+        else if (lastDot >= 0 || lastComma >= 0)
+        {
+            var separator = lastDot >= 0 ? '.' : ',';
+            var last = Math.Max(lastDot, lastComma);
+            var digitsAfter = cleaned.Length - last - 1;
+            var occurrences = cleaned.Count(c => c == separator);
+            if (occurrences == 1 && digitsAfter is >= 1 and <= 2)
+            {
+                decimalSeparator = separator;
+            }
+            else if (occurrences > 1 || digitsAfter != 3)
+            {
+                // "12,5" is read above; "1,250" is a thousand group; "1,2500" or a trailing separator is not a number.
+                if (occurrences == 1 && digitsAfter != 3)
+                {
+                    return false;
+                }
+            }
+        }
+
+        var normalised = new System.Text.StringBuilder();
+        for (var i = 0; i < cleaned.Length; i++)
+        {
+            var c = cleaned[i];
+            if (c is '.' or ',')
+            {
+                if (decimalSeparator is { } d && c == d && i == (d == '.' ? lastDot : lastComma))
+                {
+                    normalised.Append('.');
+                }
+
+                continue;
+            }
+
+            normalised.Append(c);
+        }
+
+        if (!decimal.TryParse(normalised.ToString(), NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out amount))
+        {
+            return false;
+        }
+
+        return decimal.Round(amount, 2) == amount;
+    }
+
 
     public static bool TryParse(string? text, out decimal amount) =>
         decimal.TryParse(text?.Trim(), NumberStyles.Number, CultureInfo.CurrentCulture, out amount)

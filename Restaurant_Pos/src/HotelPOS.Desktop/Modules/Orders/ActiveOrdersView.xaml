@@ -36,6 +36,50 @@
     </Grid>
 
     <StackPanel Grid.Row="1" Margin="0,0,0,12">
+      <!-- Phase 6: unsent orders kept on this terminal, with the state of each (Unsent / Waiting for confirmation / Failed). -->
+      <Border Visibility="{Binding Drafts.HasDrafts, Converter={StaticResource BoolToVisibility}}" Background="{DynamicResource Brush.WarningSoft}"
+              CornerRadius="8" Padding="14,10" Margin="0,0,0,12" AutomationProperties.Name="Drafts on this terminal">
+        <StackPanel>
+          <TextBlock Text="{Binding Drafts.HeaderText}" FontWeight="SemiBold" Foreground="{DynamicResource Brush.TextPrimary}" />
+          <TextBlock Text="{Binding Drafts.StatusMessage}" Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="0,4,0,0"
+                     Visibility="{Binding Drafts.StatusMessage, Converter={StaticResource StringToVisibility}}" />
+          <ItemsControl ItemsSource="{Binding Drafts.Rows}" Margin="0,6,0,0">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="{x:Type orders:DraftRowViewModel}">
+                <Grid Margin="0,4">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                      <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Foreground="{DynamicResource Brush.TextPrimary}" />
+                      <TextBlock Text=" · " Style="{StaticResource Text.Caption}" />
+                      <TextBlock Text="{Binding ItemsText}" Style="{StaticResource Text.Caption}" />
+                      <TextBlock Text=" · " Style="{StaticResource Text.Caption}" />
+                      <TextBlock Text="{Binding StateText}" FontWeight="SemiBold" Foreground="{DynamicResource Brush.TextPrimary}" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding Message}" Style="{StaticResource Text.Error}" TextWrapping="Wrap"
+                               Visibility="{Binding HasMessage, Converter={StaticResource BoolToVisibility}}" />
+                    <TextBlock Text="{Binding NeedsReviewText}" Style="{StaticResource Text.Caption}"
+                               Visibility="{Binding NeedsReview, Converter={StaticResource BoolToVisibility}}" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <Button Content="Resume" Margin="6,0,0,0" Command="{Binding DataContext.Drafts.ResumeCommand, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" CommandParameter="{Binding}" />
+                    <Button Content="Retry" Margin="6,0,0,0" Command="{Binding DataContext.Drafts.RetryCommand, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" CommandParameter="{Binding}"
+                            Visibility="{Binding CanRetry, Converter={StaticResource BoolToVisibility}}" />
+                    <Button Content="Check status" Margin="6,0,0,0" Command="{Binding DataContext.Drafts.CheckStatusCommand, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" CommandParameter="{Binding}"
+                            Visibility="{Binding CanRetry, Converter={StaticResource BoolToVisibility}}" />
+                    <Button Content="Discard" Margin="6,0,0,0" Command="{Binding DataContext.Drafts.DiscardCommand, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" CommandParameter="{Binding}"
+                            Visibility="{Binding CanDiscard, Converter={StaticResource BoolToVisibility}}" />
+                  </StackPanel>
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+
       <ListBox Style="{StaticResource ChipList}" ItemsSource="{Binding ChannelFilters}" SelectedItem="{Binding SelectedChannelFilter}"
                Margin="0,0,0,8" AutomationProperties.Name="Order channel">
         <ListBox.ItemTemplate>
@@ -55,35 +99,30 @@
       </ListBox>
     </StackPanel>
 
-    <Border Grid.Row="2" Style="{StaticResource Banner.Error}" Margin="0,0,0,12"
-            Visibility="{Binding ErrorMessage, Converter={StaticResource StringToVisibility}}">
-      <TextBlock Text="{Binding ErrorMessage}" Style="{StaticResource Text.Error}" />
-    </Border>
-
     <Grid Grid.Row="3">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="*" />
         <ColumnDefinition Width="Auto" />
       </Grid.ColumnDefinitions>
 
-      <controls:EmptyState Icon="utensils" Title="No active orders" Message="Orders appear here as soon as a waiter opens one. Try another status or clear the search."
-                           Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}" />
-
+      <!-- Phase 14 UIX-010: loading, empty and error come from the one DataPage. -->
+      <controls:DataPage ItemCount="{Binding Rows.Count}" IsBusy="{Binding IsBusy}" ErrorMessage="{Binding ErrorMessage}"
+                         BusyMessage="Loading orders…" EmptyIcon="utensils" EmptyTitle="No active orders"
+                         EmptyMessage="Orders appear here as soon as a waiter opens one. Try another status or clear the search.">
       <DataGrid ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}" controls:SelectorBehaviors.ScrollSelectedIntoView="True"
-                HorizontalScrollBarVisibility="Disabled" Visibility="{Binding IsEmpty, Converter={StaticResource InverseBoolToVisibility}}"
-                AutomationProperties.Name="Active orders">
+                HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Active orders">
         <DataGrid.InputBindings>
           <MouseBinding Gesture="LeftDoubleClick" Command="{Binding OpenSelectedTableCommand}" />
         </DataGrid.InputBindings>
         <DataGrid.Columns>
-          <DataGridTextColumn Header="#" Binding="{Binding Order.OrderNumber}" Width="64" ElementStyle="{StaticResource Text.GridNumber}" />
+          <DataGridTextColumn Header="#" Binding="{Binding Order.OrderNumber}" Width="64" ElementStyle="{StaticResource Text.GridNumber}" HeaderStyle="{StaticResource DataGrid.NumberHeader}" />
           <DataGridTextColumn Header="TABLE" Binding="{Binding Order.TableCode}" Width="72" />
           <DataGridTextColumn Header="CHANNEL" Binding="{Binding ChannelText}" Width="80" />
           <DataGridTextColumn Header="WAITER" Binding="{Binding Order.WaiterName}" Width="1.2*" MinWidth="100" ElementStyle="{StaticResource Text.GridTrim}" />
-          <DataGridTextColumn Header="ITEMS" Binding="{Binding Order.ItemCount}" Width="64" ElementStyle="{StaticResource Text.GridNumber}" />
-          <DataGridTextColumn Header="TOTAL" Binding="{Binding TotalText}" Width="104" ElementStyle="{StaticResource Text.GridNumber}"
+          <DataGridTextColumn Header="ITEMS" Binding="{Binding Order.ItemCount}" Width="64" ElementStyle="{StaticResource Text.GridNumber}" HeaderStyle="{StaticResource DataGrid.NumberHeader}" />
+          <DataGridTextColumn Header="TOTAL" Binding="{Binding TotalText}" SortMemberPath="Order.ApproxTotal" Width="104" ElementStyle="{StaticResource Text.GridNumber}"
                               HeaderStyle="{StaticResource DataGrid.NumberHeader}" />
-          <controls:StatusBadgeColumn Header="STATUS" Binding="{Binding Display}" Width="1.3*" MinWidth="140" />
+          <controls:StatusChipColumn Header="STATUS" Binding="{Binding Display}" Width="1.3*" MinWidth="140" />
           <DataGridTextColumn Header="CREATED" Binding="{Binding CreatedText}" Width="96" />
           <DataGridTextColumn Header="ELAPSED" Binding="{Binding ElapsedText}" Width="112" />
           <DataGridTemplateColumn Header="" Width="80">
@@ -97,6 +136,7 @@
           </DataGridTemplateColumn>
         </DataGrid.Columns>
       </DataGrid>
+      </controls:DataPage>
 
       <controls:DetailPane Grid.Column="1" Margin="16,0,0,0" PaneWidth="340" Title="{Binding DetailTitle}" Subtitle="{Binding DetailSubtitle}"
                            CloseCommand="{Binding CloseDetailCommand}"

@@ -173,6 +173,7 @@ public static class GstIssueCodes
     public const string RestaurantGstinInvalid = "RESTAURANT_GSTIN_INVALID";
     public const string CustomerGstinInvalid = "CUSTOMER_GSTIN_INVALID";
     public const string CustomerStateMismatch = "CUSTOMER_STATE_MISMATCH";
+    public const string SellerGstinChanged = "SELLER_GSTIN_CHANGED";
     public const string InvoiceNumberMissing = "INVOICE_NUMBER_MISSING";
     public const string SalesTotalMismatch = "SALES_TOTAL_MISMATCH";
     public const string SalesTaxMismatch = "SALES_TAX_MISMATCH";

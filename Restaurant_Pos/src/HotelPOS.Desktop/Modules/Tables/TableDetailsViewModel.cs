@@ -9,6 +9,7 @@ using HotelPOS.Contracts.Kitchen;
 using HotelPOS.Contracts.Orders;
 using HotelPOS.Contracts.Print;
 using HotelPOS.Contracts.Reservations;
+using HotelPOS.Contracts.Security;
 using HotelPOS.Desktop.Modules.Billing;
 using HotelPOS.Desktop.Modules.Common;
 using HotelPOS.Desktop.Modules.Orders;
@@ -20,7 +21,22 @@ using HotelPOS.Desktop.Services.Ui;
 
 namespace HotelPOS.Desktop.Modules.Tables;
 
+// One order that can be combined into the open one; the text carries a tick once it is picked.
+public sealed record CombineChoiceViewModel(int OrderId, string Text, bool IsPicked);
+
 public sealed record OrderBatchViewModel(string Title, IReadOnlyList<OrderLineViewModel> Lines);
+
+// One customer group seated at the table: Bill A · chairs 1,2 · #1010 · waiter. OrderId is null for another waiter's group.
+public sealed record GroupChoiceViewModel(string Letter, int? OrderId, string Text)
+{
+    public bool CanOpen => OrderId is not null;
+}
+
+// One chair of the table as the details show it: "C3 · Bill B", its state with icon, and whether the signed-in user may release it (guest left early).
+public sealed record ChairChipViewModel(int ChairId, string Label, string StatusText, string? Icon, string? BillLetter, string Caption, int? ActiveOrderId, bool CanRelease, ChairDto Chair)
+{
+    public bool HasIcon => Icon is not null;
+}
 
 public sealed record OrderTicketRowViewModel(
     OrderTicketDto Ticket,
@@ -30,9 +46,17 @@ public sealed record OrderTicketRowViewModel(
     bool IsPicked,
     bool CanConfirmPickup);
 
-public sealed record OrderLineViewModel(int ItemId, string Text, string Detail, string Total, bool IsCancelled, bool CanCancel)
+public sealed record OrderLineViewModel(int ItemId, string Text, string Detail, string Total, bool IsCancelled, bool CanCancel,
+    int Quantity = 1, KitchenOrderStatus? TicketStatus = null, string? NoteText = null)
 {
     public bool HasDetail => Detail.Length > 0;
+
+    // ORD-007: a line the kitchen has had can be reduced (more than one portion) or re-noted (not once the dish is ready).
+    public bool CanReduce => CanCancel && Quantity > 1;
+
+    public bool CanEditNote => CanCancel && TicketStatus != KitchenOrderStatus.Ready;
+
+    public bool StartedInKitchen => TicketStatus is KitchenOrderStatus.Preparing or KitchenOrderStatus.Ready;
 }
 
 public sealed partial class TableDetailsViewModel : ViewModelBase
@@ -43,6 +67,12 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
 
     private readonly IFloorApi _floorApi;
     private readonly IOrdersApi _ordersApi;
+
+    // Phase 12 (SEC-008): the server's list of what this user may do with the shown order; null until loaded or when the server has no such endpoint.
+    private HotelPOS.Contracts.Security.CapabilitiesDto? _caps;
+
+    private bool Allowed(string action, bool localRule) => _caps is null ? localRule : _caps.Has(action);
+
     private readonly ILocalDraftStore _drafts;
     private readonly INavigationService _navigation;
     private readonly IDialogService _dialogs;
@@ -50,8 +80,10 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
     private readonly Action<TableDto> _applyTable;
     private readonly Func<Task> _refreshMap;
     private readonly bool _canTakeOrders;
+    private readonly bool _canConfirmPickup;
     private readonly bool _isManager;
     private readonly bool _isCashier;
+    private readonly int? _currentUserId;
     private readonly IReservationsApi? _reservationsApi;
     private readonly Func<IEnumerable<TableTileViewModel>>? _mergeCandidates;
     private readonly IDocumentPrinter? _printer;
@@ -71,8 +103,13 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
         bool isCashier = false,
         IReservationsApi? reservationsApi = null,
         Func<IEnumerable<TableTileViewModel>>? mergeCandidates = null,
-        IDocumentPrinter? printer = null)
+        IDocumentPrinter? printer = null,
+        bool? canConfirmPickup = null,
+        int? currentUserId = null)
     {
+        _currentUserId = currentUserId;
+        // Only a waiter or a manager may confirm pickup on the server (KIT-009); callers that do not say fall back to "can take orders".
+        _canConfirmPickup = canConfirmPickup ?? canTakeOrders;
         _mergeCandidates = mergeCandidates;
         _printer = printer;
         _floorApi = floorApi;
@@ -90,7 +127,7 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
     }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsOpen), nameof(OccupiedSinceText), nameof(ShowKeypad))]
+    [NotifyPropertyChangedFor(nameof(IsOpen), nameof(OccupiedSinceText), nameof(ShowKeypad), nameof(HasSeveralGroups), nameof(GroupChoices))]
     private TableTileViewModel? _table;
 
     [ObservableProperty]
@@ -200,6 +237,41 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
 
     public IReadOnlyList<string> Keys { get; } = new[] { "1", "2", "3", "4", "5", "6", "7", "8", "9" };
 
+    // FLR-001: with several customer groups at the table nothing is "the table's order". The groups are listed and the
+    // order of the chosen group opens; until one is chosen there is no order, so no Request bill / Cancel to misapply.
+    private int? _selectedGroupOrderId;
+
+    [ObservableProperty]
+    private string? _selectedGroupLetter;
+
+    public bool HasSeveralGroups => Table?.HasSeveralGroups == true;
+
+    public IReadOnlyList<GroupChoiceViewModel> GroupChoices => Table is null || !Table.HasSeveralGroups
+        ? Array.Empty<GroupChoiceViewModel>()
+        : Table.ActiveGroups.Select(g => new GroupChoiceViewModel(
+            g.Letter,
+            g.OrderId,
+            $"Bill {g.Letter} · {ChairsText(g.ChairNumbers)}"
+                + (g.OrderNumber is { } number ? $" · #{number}" : " · occupied")
+                + (string.IsNullOrWhiteSpace(g.WaiterName) ? string.Empty : $" · {g.WaiterName}"))).ToList();
+
+    private int? TargetOrderId => Table is null ? null : Table.HasSeveralGroups ? _selectedGroupOrderId : Table.CurrentOrderId;
+
+    private static string ChairsText(IReadOnlyList<int> chairs) => chairs.Count == 0 ? "no chairs" : $"chair{(chairs.Count > 1 ? "s" : string.Empty)} {string.Join(",", chairs)}";
+
+    [RelayCommand]
+    private async Task SelectGroupAsync(GroupChoiceViewModel? choice)
+    {
+        if (choice?.OrderId is not { } orderId)
+        {
+            return;
+        }
+
+        _selectedGroupOrderId = orderId;
+        SelectedGroupLetter = choice.Letter;
+        await ReloadOrderAsync();
+    }
+
     public bool ShowOccupy => Table?.IsAvailable == true;
 
     public bool ShowSeatReservation => Table is { HasUpcomingReservation: true, IsAvailable: true };
@@ -223,23 +295,241 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
 
     public bool HasMergeChoices => MergeChoices.Count > 0;
 
+    // ---- Combine orders (Phase 5, MT7): pick other active orders, read what would happen, confirm with a reason ----
+
+    public bool ShowCombine => Allowed(OrderActions.Combine, _canTakeOrders && Order is { CanModify: true } order
+        && order.Status is OrderStatus.Submitted or OrderStatus.Accepted or OrderStatus.Preparing or OrderStatus.Ready or OrderStatus.Served);
+
+    [ObservableProperty]
+    private bool _isCombineOpen;
+
+    [ObservableProperty]
+    private IReadOnlyList<CombineChoiceViewModel> _combineChoices = Array.Empty<CombineChoiceViewModel>();
+
+    [ObservableProperty]
+    private string _combinePreviewText = string.Empty;
+
+    [ObservableProperty]
+    private IReadOnlyList<string> _combineWarnings = Array.Empty<string>();
+
+    [ObservableProperty]
+    private string? _combineBlockedReason;
+
+    [ObservableProperty]
+    private string _combineReason = "Customers joined the party";
+
+    private ConsolidationPreviewDto? _combinePreview;
+    private readonly HashSet<int> _combinePicked = new();
+    private List<OrderSummaryDto> _combineCandidates = new();
+
+    public bool HasCombineWarnings => CombineWarnings.Count > 0;
+
+    public bool HasCombineBlockedReason => !string.IsNullOrEmpty(CombineBlockedReason);
+
+    public bool CanConfirmCombine => !IsBusy && _combinePreview is { CanConsolidate: true } && !string.IsNullOrWhiteSpace(CombineReason);
+
+    partial void OnCombineReasonChanged(string value) => RefreshCombine();
+
+    partial void OnCombineWarningsChanged(IReadOnlyList<string> value) => OnPropertyChanged(nameof(HasCombineWarnings));
+
+    partial void OnCombineBlockedReasonChanged(string? value) => OnPropertyChanged(nameof(HasCombineBlockedReason));
+
+    private void RefreshCombine()
+    {
+        OnPropertyChanged(nameof(CanConfirmCombine));
+        ConfirmCombineCommand.NotifyCanExecuteChanged();
+    }
+
+    private void ResetCombinePreview()
+    {
+        _combinePreview = null;
+        CombinePreviewText = string.Empty;
+        CombineWarnings = Array.Empty<string>();
+        CombineBlockedReason = null;
+        RefreshCombine();
+    }
+
+    private void RebuildCombineChoices() =>
+        CombineChoices = _combineCandidates
+            .Select(o => new CombineChoiceViewModel(o.Id, $"{(_combinePicked.Contains(o.Id) ? "✓ " : string.Empty)}#{o.OrderNumber} · {o.TableCode}{(string.IsNullOrWhiteSpace(o.BillLetter) ? string.Empty : $" · Bill {o.BillLetter}")} · {Plural.Count(o.GuestCount, "guest")}", _combinePicked.Contains(o.Id)))
+            .ToList();
+
+    [RelayCommand]
+    private async Task CombineAsync()
+    {
+        var order = Order;
+        if (order is null)
+        {
+            return;
+        }
+
+        _combinePicked.Clear();
+        ResetCombinePreview();
+        await ExecuteAsync(async () =>
+        {
+            var active = await _ordersApi.GetActiveAsync();
+            if (!active.Success || active.Data is null)
+            {
+                ErrorMessage = ApiFailures.Describe(active);
+                return;
+            }
+
+            // Orders still being worked on (no drafts, nothing at the bill): the same ones the server accepts.
+            _combineCandidates = active.Data
+                .Where(o => o.Id != order.Id && o.Status is not (OrderStatus.Draft or OrderStatus.BillRequested or OrderStatus.Billed or OrderStatus.Paid or OrderStatus.Completed or OrderStatus.Cancelled))
+                .OrderBy(o => o.OrderNumber)
+                .ToList();
+            RebuildCombineChoices();
+            IsCombineOpen = true;
+        });
+    }
+
+    [RelayCommand]
+    private async Task TogglePickAsync(CombineChoiceViewModel? choice)
+    {
+        var order = Order;
+        if (choice is null || order is null)
+        {
+            return;
+        }
+
+        if (!_combinePicked.Add(choice.OrderId))
+        {
+            _combinePicked.Remove(choice.OrderId);
+        }
+
+        RebuildCombineChoices();
+        ResetCombinePreview();
+        if (_combinePicked.Count == 0)
+        {
+            return;
+        }
+
+        await ExecuteAsync(async () =>
+        {
+            var result = await _ordersApi.GetConsolidationPreviewAsync(order.Id, _combinePicked.OrderBy(i => i).ToList());
+            if (!result.Success || result.Data is not { } preview)
+            {
+                ErrorMessage = ApiFailures.Describe(result);
+                return;
+            }
+
+            _combinePreview = preview;
+            CombineBlockedReason = preview.CanConsolidate ? null : preview.BlockedReason;
+            CombineWarnings = preview.Warnings;
+            CombinePreviewText = preview.CanConsolidate
+                ? $"{Plural.Count(preview.LinesMoved, "line")} ({Plural.Count(preview.QuantityMoved, "dish")}) move into #{preview.TargetOrderNumber} · {Plural.Count(preview.Tickets.Count, "kitchen ticket")} keep their numbers · {Plural.Count(preview.GuestsAfter, "guest")} after · from {string.Join(", ", preview.Sources.Select(s => $"#{s.OrderNumber} ({s.TableCode})"))}"
+                : string.Empty;
+        });
+        RefreshCombine();
+    }
+
+    [RelayCommand(CanExecute = nameof(CanConfirmCombine))]
+    private async Task ConfirmCombineAsync()
+    {
+        var order = Order;
+        if (order is null || _combinePreview is not { CanConsolidate: true } preview || !CanConfirmCombine)
+        {
+            return;
+        }
+
+        var request = new ConsolidateOrdersRequest
+        {
+            TargetOrderId = order.Id,
+            SourceOrderIds = _combinePicked.OrderBy(i => i).ToList(),
+            RowVersions = preview.RowVersions,
+            Reason = CombineReason.Trim(),
+        };
+        await ExecuteAsync(async () =>
+        {
+            var result = await _ordersApi.ConsolidateAsync(request, Guid.NewGuid());
+            if (result.Success)
+            {
+                _notifications.Success($"Orders combined into #{order.OrderNumber}.");
+                IsCombineOpen = false;
+                ResetCombinePreview();
+                await _refreshMap();
+            }
+            else
+            {
+                ErrorMessage = ApiFailures.Describe(result);
+            }
+        });
+        await ReloadOrderAsync();
+    }
+
+    [RelayCommand]
+    private void CancelCombine()
+    {
+        IsCombineOpen = false;
+        _combinePicked.Clear();
+        ResetCombinePreview();
+    }
+
     public bool ShowOpenOrder => Order is { Status: OrderStatus.Draft, CanModify: true };
 
-    public bool ShowAddItems => Order is { CanModify: true } order
-        && order.Status is OrderStatus.Submitted or OrderStatus.Accepted or OrderStatus.Preparing or OrderStatus.Ready or OrderStatus.Served;
+    public bool ShowAddItems => Allowed(OrderActions.AddItems, Order is { CanModify: true } order
+        && order.Status is OrderStatus.Submitted or OrderStatus.Accepted or OrderStatus.Preparing or OrderStatus.Ready or OrderStatus.Served);
 
-    public bool ShowServe => _canTakeOrders && Order is { } order && order.Tickets.Any(t => t.Status == KitchenOrderStatus.Ready);
+    // AO3 (Phase 6): a bill request is taken back by the order's waiter, a manager or the counter; the server checks the same and a claimed bill.
+    public bool ShowWithdrawBill => _canTakeOrders && Order is { Status: OrderStatus.BillRequested } order
+        && (_isManager || _isCashier || _currentUserId is null || order.WaiterId == _currentUserId);
 
-    public bool ShowCancelOrder => Order is { CanModify: true } order
-        && order.Status is OrderStatus.Draft or OrderStatus.Submitted or OrderStatus.Accepted or OrderStatus.Preparing or OrderStatus.Ready;
+    // A paid order is never changed: new items become a supplemental order ("Bill A+"); the builder sends them that way.
+    // Only while the party is still here (chairs held, or the table not free yet); a takeaway has no table. The server checks the same.
+    public bool ShowAddSupplemental => _canTakeOrders && Order is { Status: OrderStatus.Paid or OrderStatus.Completed } order
+        && (order.TableId is null || order.Chairs.Any(c => c.IsActive) || Table is { Status: not TableStatus.Available });
 
-    public bool ShowRequestBill => Order is { Bill: null, Status: OrderStatus.Served or OrderStatus.Ready } order
-        && (order.CanModify || _isCashier || _isManager);
+    public bool ShowServe => Allowed(OrderActions.Serve, _canConfirmPickup && _canTakeOrders && Order is { } order && order.Tickets.Any(t => t.Status == KitchenOrderStatus.Ready));
+
+    public bool ShowCancelOrder => Allowed(OrderActions.Cancel, Order is { CanModify: true } order
+        && order.Status is OrderStatus.Draft or OrderStatus.Submitted or OrderStatus.Accepted or OrderStatus.Preparing or OrderStatus.Ready);
+
+    public bool ShowRequestBill => Allowed(OrderActions.RequestBill, Order is { Bill: null, Status: OrderStatus.Served or OrderStatus.Ready } order
+        && (order.CanModify || _isCashier || _isManager));
+
+    // The group has paid and still sits (PaidSeated): its own waiter or a manager marks it gone, which frees only its chairs. The server checks the same.
+    public bool ShowMarkDeparted => _canTakeOrders && Order is { Status: OrderStatus.Paid or OrderStatus.Completed } order && order.Chairs.Any(c => c.IsActive)
+        && (_isManager || _currentUserId is null || order.WaiterId == _currentUserId);
+
+    // One guest of a group of several leaves early; a group keeps at least one chair (cancel, or mark it departed once paid).
+    public bool ShowReleaseChair => Allowed(OrderActions.ReleaseChair, _canTakeOrders && Order is { CanModify: true } order && order.Chairs.Count(c => c.IsActive) > 1);
+
+    // Chairs wiped after a group left (Floor.CleaningRequired) go back to Free.
+    public bool ShowCleanChairs => _canTakeOrders && Table is { } table && table.Chairs.Any(c => c.Status == ChairStatus.Cleaning);
+
+    // The chairs with their state, icon and bill letter (TC3, UX9).
+    public IReadOnlyList<ChairChipViewModel> ChairChips
+    {
+        get
+        {
+            if (Table is not { } table)
+            {
+                return Array.Empty<ChairChipViewModel>();
+            }
+
+            var own = ShowReleaseChair ? Order!.Chairs.Where(c => c.IsActive).Select(c => c.ChairId).ToHashSet() : new HashSet<int>();
+            // The party of joined tables sits on all of them: every table's chairs, named by table once there are two (MT3, MT4).
+            var companions = table.HasCompanions
+                ? (_mergeCandidates?.Invoke() ?? Array.Empty<TableTileViewModel>()).Where(t => t.MergedIntoTableId == table.Id).OrderBy(t => t.Code, StringComparer.OrdinalIgnoreCase).ToList()
+                : new List<TableTileViewModel>();
+            var qualify = companions.Count > 0;
+            var chairs = table.Chairs.OrderBy(c => c.Number).Concat(companions.SelectMany(t => t.Chairs.OrderBy(c => c.Number)));
+            return chairs.Select(c =>
+            {
+                var label = qualify ? c.Label : $"C{c.Number}";
+                var caption = string.IsNullOrWhiteSpace(c.BillLetter) ? label : $"{label} · Bill {c.BillLetter}";
+                return new ChairChipViewModel(c.Id, label, ChairDto.StatusLabel(c.Status), ChairDto.StatusIcon(c.Status), c.BillLetter, caption, c.ActiveOrderId, own.Contains(c.Id), c);
+            }).ToList();
+        }
+    }
 
     public string NewOrderText => HasLocalDraft ? "Resume order" : "New order";
 
     public void Show(TableTileViewModel? table)
     {
+        _selectedGroupOrderId = null;
+        SelectedGroupLetter = null;
         Table = table;
         GuestInput = string.Empty;
         ErrorMessage = null;
@@ -254,7 +544,20 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
     {
         OnPropertyChanged(nameof(OccupiedSinceText));
         OnPropertyChanged(nameof(ShowKeypad));
-        if (Table?.CurrentOrderId != Order?.Id)
+        OnPropertyChanged(nameof(HasSeveralGroups));
+        OnPropertyChanged(nameof(GroupChoices));
+        OnPropertyChanged(nameof(ChairChips));
+        OnPropertyChanged(nameof(ShowCleanChairs));
+        MarkChairsCleanCommand.NotifyCanExecuteChanged();
+        // A chosen group that has left) the table (paid, moved) is dropped; a table back to one group opens that order again.
+        if (_selectedGroupOrderId is { } chosen
+            && (Table is not { HasSeveralGroups: true } current || current.ActiveGroups.All(g => g.OrderId != chosen)))
+        {
+            _selectedGroupOrderId = null;
+            SelectedGroupLetter = null;
+        }
+
+        if (TargetOrderId != Order?.Id)
         {
             _ = ReloadOrderAsync();
         }
@@ -265,9 +568,10 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
     public async Task ReloadOrderAsync()
     {
         var table = Table;
-        HasLocalDraft = table is not null && _drafts.Exists(table.Id);
-        if (table?.CurrentOrderId is not { } orderId)
+        HasLocalDraft = table is not null && _drafts.HasDraftForTable(_currentUserId ?? 0, table.Id);
+        if (table is null || TargetOrderId is not { } orderId)
         {
+            _caps = null;
             Order = null;
             BillDetail = null;
             Batches = Array.Empty<OrderBatchViewModel>();
@@ -285,6 +589,14 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
 
         if (result.Success && result.Data is not null)
         {
+            // Phase 12 (SEC-008): fetched before the order is shown, so the buttons come up right the first time.
+            var capabilities = await _ordersApi.GetCapabilitiesAsync(orderId);
+            if (!ReferenceEquals(table, Table))
+            {
+                return;
+            }
+
+            _caps = capabilities is { Success: true, Data: { } granted } ? granted : null;
             Order = result.Data;
             var order = result.Data;
             SeatGroupLines = order.SeatGroups.Select(SeatGroupText).ToList();
@@ -520,7 +832,7 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
         int guests;
         if (table.IsAvailable)
         {
-            var draft = _drafts.Load(table.Id);
+            var draft = _drafts.Load(HotelPOS.Contracts.Drafts.DraftKey.DineInNew(_currentUserId ?? 0, table.Id));
             if (GuestInput.Length == 0 && draft is { Mode: OrderBuilderMode.NewOrder })
             {
                 guests = draft.GuestCount;
@@ -553,6 +865,44 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
         _navigation.NavigateToPageAsync<OrderBuilderViewModel>(
             new OrderBuilderContext(Table!.Id, Table.Code, OrderBuilderMode.AppendItems, Order!.GuestCount, Order.Id, Order.OrderNumber));
 
+    private bool CanAddSupplemental() => !IsBusy && ShowAddSupplemental;
+
+    [RelayCommand(CanExecute = nameof(CanAddSupplemental))]
+    private Task AddSupplementalAsync() =>
+        _navigation.NavigateToPageAsync<OrderBuilderViewModel>(
+            new OrderBuilderContext(Table!.Id, Table.Code, OrderBuilderMode.AppendItems, Order!.GuestCount, Order.Id, Order.OrderNumber));
+
+    private bool CanWithdrawBill() => !IsBusy && ShowWithdrawBill;
+
+    [RelayCommand(CanExecute = nameof(CanWithdrawBill))]
+    private async Task WithdrawBillAsync()
+    {
+        var order = Order!;
+        var reason = await _dialogs.PromptAsync(
+            $"Withdraw the bill request of order #{order.OrderNumber}",
+            "Why is the bill request withdrawn? The bill is voided and items can be added again.",
+            "Withdraw bill request");
+        if (string.IsNullOrWhiteSpace(reason))
+        {
+            return;
+        }
+
+        await ExecuteAsync(async () =>
+        {
+            var result = await _ordersApi.WithdrawBillAsync(order.Id, new WithdrawBillRequest { Reason = reason.Trim(), RowVersion = order.RowVersion }, Guid.NewGuid());
+            if (result.Success)
+            {
+                _notifications.Success($"Bill request for order #{order.OrderNumber} withdrawn. Items can be added again.");
+                await _refreshMap();
+            }
+            else
+            {
+                ErrorMessage = ApiFailures.Describe(result);
+            }
+        });
+        await ReloadOrderAsync();
+    }
+
     private bool CanCancelOrder() => !IsBusy && ShowCancelOrder;
 
     [RelayCommand(CanExecute = nameof(CanCancelOrder))]
@@ -575,7 +925,7 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
             {
                 if (order.TableId is { } tid)
                 {
-                    _drafts.Delete(tid);
+                    _drafts.TryDelete(HotelPOS.Contracts.Drafts.DraftKey.DineInAppend(_currentUserId ?? 0, tid, order.Id));
                 }
                 _notifications.Success($"Order #{order.OrderNumber} cancelled.");
                 await _refreshMap();
@@ -596,7 +946,8 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
         var order = Order!;
         await ExecuteAsync(async () =>
         {
-            var result = await _ordersApi.ServeAsync(order.Id);
+            var readyIds = order.Tickets.Where(t => t.Status == KitchenOrderStatus.Ready).Select(t => t.Id).ToList();
+            var result = readyIds.Count == 0 ? await _ordersApi.ServeAsync(order.Id) : await _ordersApi.ServeAsync(order.Id, readyIds);
             if (result.Success)
             {
                 _notifications.Success($"Order #{order.OrderNumber} served.");
@@ -631,6 +982,99 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
             }
         });
         await ReloadOrderAsync();
+    }
+
+    private bool CanMarkDeparted() => !IsBusy && ShowMarkDeparted;
+
+    [RelayCommand(CanExecute = nameof(CanMarkDeparted))]
+    private async Task MarkDepartedAsync()
+    {
+        var order = Order!;
+        await ExecuteAsync(async () =>
+        {
+            var result = await _ordersApi.MarkDepartedAsync(order.Id);
+            if (result.Success)
+            {
+                _notifications.Success($"Order #{order.OrderNumber}: guests marked as departed.");
+                await _refreshMap();
+            }
+            else
+            {
+                ErrorMessage = ApiFailures.Describe(result);
+            }
+        });
+        await ReloadOrderAsync();
+    }
+
+    // A guest of the group got up and left: their chair goes free, the rest of the group stays (FLR-011).
+    [RelayCommand]
+    private async Task ReleaseChairAsync(ChairChipViewModel? chip)
+    {
+        if (chip is not { CanRelease: true } || Order is not { } order || IsBusy)
+        {
+            return;
+        }
+
+        await ExecuteAsync(async () =>
+        {
+            var request = new ChangeOrderChairsRequest { RemoveChairIds = new[] { chip.ChairId }, Reason = ChairReleaseReason.Left, RowVersion = order.RowVersion };
+            var result = await _ordersApi.ChangeChairsAsync(order.Id, request);
+            if (result.Success)
+            {
+                _notifications.Success($"{chip.Label} released.");
+                await _refreshMap();
+            }
+            else
+            {
+                ErrorMessage = ApiFailures.Describe(result);
+            }
+        });
+        await ReloadOrderAsync();
+    }
+
+    private bool CanMarkChairsClean() => !IsBusy && ShowCleanChairs;
+
+    [RelayCommand(CanExecute = nameof(CanMarkChairsClean))]
+    private async Task MarkChairsCleanAsync()
+    {
+        var table = Table!;
+        var ids = table.Chairs.Where(c => c.Status == ChairStatus.Cleaning).Select(c => c.Id).ToList();
+        await ExecuteAsync(async () =>
+        {
+            var result = await _floorApi.MarkChairsCleanAsync(table.Id, new MarkChairsCleanRequest { ChairIds = ids });
+            if (result.Success && result.Data is not null)
+            {
+                _applyTable(result.Data);
+                _notifications.Success($"Chairs of {table.Code} marked clean.");
+                return;
+            }
+
+            HandleFailure(result, "marked clean");
+        });
+        RefreshCommands();
+    }
+
+    // Tapping a chair opens the group the server named for it (own group, or any group for a manager or cashier); another waiter's chair
+    // only says whose bill it is (Phase 2B masking).
+    [RelayCommand]
+    private async Task TapChairAsync(ChairChipViewModel? chip)
+    {
+        if (chip is null)
+        {
+            return;
+        }
+
+        var tap = ChairTapRouting.For(chip.Chair, Order?.Id);
+        if (tap.Kind == ChairTapKind.Info && tap.Message is { } message)
+        {
+            _notifications.Info(message);
+        }
+        else if (tap.Kind == ChairTapKind.OpenGroup && tap.OrderId is { } orderId)
+        {
+            _selectedGroupOrderId = orderId;
+            SelectedGroupLetter = chip.BillLetter;
+            await ReloadOrderAsync();
+        }
     }
 
     private bool CanRequestBill() => !IsBusy && ShowRequestBill;
@@ -700,15 +1144,34 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
             return;
         }
 
-        var reason = await _dialogs.PromptAsync("Cancel item", $"Cancel {line.Text}? Enter the reason for the kitchen.", "Cancel item", cancelText: "Keep item");
-        if (reason is null)
+        if (line.StartedInKitchen)
+        {
+            // A dish the kitchen has started is always written off (BD-21), so there is nothing to choose.
+            var startedReason = await _dialogs.PromptAsync("Cancel item", $"Cancel {line.Text}? Enter the reason for the kitchen.", "Cancel item", cancelText: "Keep item");
+            if (startedReason is null)
+            {
+                return;
+            }
+
+            await AmendAsync(order, line, new AmendItemRequest { Kind = AmendKind.Cancel, Reason = startedReason.Trim() }, $"{line.Text} cancelled.");
+            return;
+        }
+
+        // STK-002: not started yet, so the portion can go back on the kitchen count or be written off. The server ignores the choice for a
+        // dish that is not counted, so one prompt serves every line (the order line does not say whether its dish is counted).
+        var answer = await _dialogs.PromptTwoWayAsync("Cancel item",
+            $"Cancel {line.Text}? Enter the reason for the kitchen. If this dish is counted in the kitchen stock, say what happens to the portion.",
+            "Return to kitchen stock", "Waste", cancelText: "Keep item");
+        if (answer is not { } choice)
         {
             return;
         }
 
+        var reason = choice.Reason;
+        var disposition = choice.Second ? StockDisposition.Waste : StockDisposition.Restock;
         await ExecuteAsync(async () =>
         {
-            var result = await _ordersApi.CancelItemAsync(order.Id, line.ItemId, new CancelOrderItemRequest { Reason = reason });
+            var result = await _ordersApi.CancelItemAsync(order.Id, line.ItemId, new CancelOrderItemRequest { Reason = reason, Disposition = disposition });
             if (result.Success)
             {
                 _notifications.Success($"{line.Text} cancelled.");
@@ -721,11 +1184,85 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
         await ReloadOrderAsync();
     }
 
+    // ORD-007: make fewer of a line the kitchen already has; the station prints "MAKE n (was m)".
+    [RelayCommand]
+    private async Task ReduceItemAsync(OrderLineViewModel? line)
+    {
+        var order = Order;
+        if (line is null || order is null || !line.CanReduce)
+        {
+            return;
+        }
+
+        var typed = await _dialogs.PromptAsync("Make fewer", $"{line.Text}: how many should the kitchen make now (1 to {line.Quantity - 1})?", "Next", cancelText: "Keep as is");
+        if (!int.TryParse(typed?.Trim(), NumberStyles.Integer, CultureInfo.CurrentCulture, out var quantity) || quantity < 1 || quantity >= line.Quantity)
+        {
+            return;
+        }
+
+        var reason = await _dialogs.PromptAsync("Make fewer", $"Why does {line.Text} change? The kitchen sees this on the AMEND slip.", "Tell the kitchen", cancelText: "Keep as is");
+        if (reason is null)
+        {
+            return;
+        }
+
+        await AmendAsync(order, line, new AmendItemRequest { Kind = AmendKind.QtyReduce, NewQuantity = quantity, Reason = reason.Trim() }, $"{line.Text}: the kitchen will make {quantity}.");
+    }
+
+    // ORD-007: correct the note of a line (for example "no onion"); the station prints the new note.
+    [RelayCommand]
+    private async Task EditItemNoteAsync(OrderLineViewModel? line)
+    {
+        var order = Order;
+        if (line is null || order is null || !line.CanEditNote)
+        {
+            return;
+        }
+
+        var note = await _dialogs.PromptAsync("Change note", $"New note for the kitchen on {line.Text} (empty clears it):", "Tell the kitchen", cancelText: "Keep as is");
+        if (note is null)
+        {
+            return;
+        }
+
+        await AmendAsync(order, line, new AmendItemRequest { Kind = AmendKind.NoteFix, NewNote = note.Trim(), Reason = "Note corrected" }, $"{line.Text}: note sent to the kitchen.");
+    }
+
+    // One amend call; a refusal that needs a manager asks for the approval once and sends the same change again.
+    private async Task AmendAsync(OrderDetailDto order, OrderLineViewModel line, AmendItemRequest request, string successMessage)
+    {
+        if (!_isManager && request.Kind is AmendKind.Cancel or AmendKind.QtyReduce && line.StartedInKitchen)
+        {
+            var approval = await _dialogs.RequestApprovalAsync("Manager approval", $"{line.Text} is already being cooked. A manager must approve changing it.");
+            if (approval is null)
+            {
+                return;
+            }
+
+            request = request with { Approval = approval };
+        }
+
+        await ExecuteAsync(async () =>
+        {
+            var result = await _ordersApi.AmendItemAsync(order.Id, line.ItemId, request);
+            if (result.Success)
+            {
+                _notifications.Success(successMessage);
+            }
+            else
+            {
+                ErrorMessage = ApiFailures.Describe(result);
+            }
+        });
+        await ReloadOrderAsync();
+    }
+
     protected override void OnBusyChanged() => RefreshCommands();
 
+    // Phase 8: a dish the kitchen has started (Preparing or Ready) can still be cancelled through the amend route: a reason and a
+    // manager approval (unless the user is a manager), the food is written off and the station prints a CANCEL slip.
     private bool CanCancelItem(OrderDetailDto order, OrderItemDto item) => order.CanModify && item.Status == OrderItemStatus.Sent
-        && (item.TicketStatus is KitchenOrderStatus.New or KitchenOrderStatus.Accepted
-            || (item.TicketStatus == KitchenOrderStatus.Preparing && _isManager));
+        && item.TicketStatus is KitchenOrderStatus.New or KitchenOrderStatus.Accepted or KitchenOrderStatus.Preparing or KitchenOrderStatus.Ready;
 
     private OrderTicketRowViewModel ToTicketRow(OrderTicketDto ticket)
     {
@@ -734,6 +1271,7 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
         {
             KitchenOrderStatus.Ready => "Waiting for pickup",
             KitchenOrderStatus.Completed => "Picked",
+            KitchenOrderStatus.Accepted => "Preparing",
             _ => ticket.Status.ToString(),
         };
         return new OrderTicketRowViewModel(
@@ -742,7 +1280,7 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
             status,
             ticket.Status == KitchenOrderStatus.Ready,
             ticket.Status == KitchenOrderStatus.Completed,
-            _canTakeOrders && ticket.Status == KitchenOrderStatus.Ready);
+            _canConfirmPickup && ticket.Status == KitchenOrderStatus.Ready);
     }
 
     private static string TicketStatusWord(KitchenOrderStatus status) => status switch
@@ -783,7 +1321,7 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
         SeatReservationCommand.NotifyCanExecuteChanged();
         ServeCommand.NotifyCanExecuteChanged();
         RequestBillCommand.NotifyCanExecuteChanged();
-        foreach (var name in new[] { nameof(ShowSeatReservation), nameof(ShowServe), nameof(ShowRequestBill), nameof(ShowOccupy), nameof(ShowRelease), nameof(ShowMerge), nameof(ShowUnmerge), nameof(ShowNewOrder), nameof(ShowOpenOrder), nameof(ShowAddItems), nameof(ShowCancelOrder), nameof(NewOrderText) })
+        foreach (var name in new[] { nameof(ShowSeatReservation), nameof(ShowServe), nameof(ShowRequestBill), nameof(ShowOccupy), nameof(ShowRelease), nameof(ShowMerge), nameof(ShowUnmerge), nameof(ShowNewOrder), nameof(ShowOpenOrder), nameof(ShowAddItems), nameof(ShowWithdrawBill), nameof(ShowAddSupplemental), nameof(ShowCancelOrder), nameof(NewOrderText), nameof(ShowMarkDeparted), nameof(ShowReleaseChair), nameof(ShowCleanChairs), nameof(ChairChips), nameof(ShowCombine) })
         {
             OnPropertyChanged(name);
         }
@@ -795,7 +1333,11 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
         NewOrderCommand.NotifyCanExecuteChanged();
         OpenOrderCommand.NotifyCanExecuteChanged();
         AddItemsCommand.NotifyCanExecuteChanged();
+        WithdrawBillCommand.NotifyCanExecuteChanged();
+        AddSupplementalCommand.NotifyCanExecuteChanged();
         CancelOrderCommand.NotifyCanExecuteChanged();
+        MarkDepartedCommand.NotifyCanExecuteChanged();
+        MarkChairsCleanCommand.NotifyCanExecuteChanged();
     }
 
     private static OrderLineViewModel ToLine(OrderItemDto item, bool canCancel) => new(
@@ -806,7 +1348,10 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
             .Concat(item.Notes is null ? Array.Empty<string>() : new[] { $"“{item.Notes}”" })),
         item.LineTotal.ToString("N2", CultureInfo.CurrentCulture),
         item.Status == OrderItemStatus.Cancelled,
-        canCancel);
+        canCancel,
+        item.Quantity,
+        item.TicketStatus,
+        item.Notes);
 
     private void HandleFailure(ApiResult<TableDto> result, string action)
     {

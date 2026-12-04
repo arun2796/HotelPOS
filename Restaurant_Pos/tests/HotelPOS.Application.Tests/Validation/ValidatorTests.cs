@@ -74,7 +74,8 @@ public class ValidatorTests
     [Fact]
     public void RolePermissionMap_GivesAdminEverything_AndWaiterNoAdministration()
     {
-        RolePermissionMap.For(new[] { Roles.Admin }).Should().BeEquivalentTo(Permissions.All.Where(p => p != Permissions.KitchenOperate));
+        RolePermissionMap.For(new[] { Roles.Admin }).Should().BeEquivalentTo(Permissions.All.Where(p => !Permissions.NotForAdmin.Contains(p))); // Phase 8 (rulings): the four kitchen floor permissions are not for Admin
+        Permissions.NotForAdmin.Should().BeEquivalentTo(new[] { Permissions.KitchenOperate, Permissions.KitchenHandover, Permissions.KitchenRecall, Permissions.KitchenPickup });
 
         var waiter = RolePermissionMap.For(new[] { Roles.Waiter });
         waiter.Should().Contain(Permissions.OrdersCreate);

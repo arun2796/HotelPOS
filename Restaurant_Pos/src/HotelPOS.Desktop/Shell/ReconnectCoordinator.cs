@@ -20,6 +20,8 @@ public sealed class ReconnectCoordinator : IDisposable
     private readonly Func<Task> _reloadShellData;
     private readonly Func<DateTime> _now;
     private NoticeItem? _last;
+    private readonly Timer _safety;
+    private int _safetyTicks;
 
     public ReconnectCoordinator(
         IRealtimeClient realtime,
@@ -36,16 +38,52 @@ public sealed class ReconnectCoordinator : IDisposable
         _reloadShellData = reloadShellData;
         _now = now ?? (() => DateTime.Now);
         _realtime.Reconnected += OnReconnected;
+        _safety = new Timer(_ => _dispatcher.Post(SafetyTick), null, SafetyInterval, SafetyInterval);
     }
 
-    public void Dispose() => _realtime.Reconnected -= OnReconnected;
+    // Phase 17: 15 s while the hub is down (HTTP may still work), 60 s while it is up.
+    public static readonly TimeSpan SafetyInterval = TimeSpan.FromSeconds(15);
+
+    public void Dispose()
+    {
+        _realtime.Reconnected -= OnReconnected;
+        _safety.Dispose();
+    }
+
+    private void SafetyTick()
+    {
+        _safetyTicks++;
+        if (_currentPage() is ISafetyPolled page && (_realtime.Status != ConnectionStatus.Connected || _safetyTicks % 4 == 0))
+        {
+            _ = RefreshPageAsync(page);
+        }
+    }
+
+    // One failing page must never become an unobserved exception on the UI thread.
+    private static async Task RefreshPageAsync(IRefreshable page)
+    {
+        try
+        {
+            await page.RefreshAsync();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            System.Diagnostics.Debug.WriteLine("Reconnect refresh failed: " + ex.Message);
+        }
+    }
 
     private void OnReconnected(object? sender, EventArgs e)
     {
         _ = _reloadShellData();
         if (_currentPage() is IRefreshable refreshable)
         {
-            _ = refreshable.RefreshAsync();
+            _ = RefreshPageAsync(refreshable);
+        }
+
+        // Phase 17 (RT-006): a sequence gap reloads like a reconnect but nothing was disconnected, so no bell entry.
+        if (e is RealtimeResyncEventArgs)
+        {
+            return;
         }
 
         var at = _now();

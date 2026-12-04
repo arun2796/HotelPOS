@@ -173,6 +173,8 @@ public class OperationsApiTests : IClassFixture<ApiFactory>
         }).Build();
 
         var services = new ServiceCollection()
+            // Phase 16 (PERF-003): QueryTimingInterceptor reads Performance:SlowQueryMs; a real host always has IConfiguration.
+            .AddSingleton<IConfiguration>(configuration)
             .AddLogging()
             .AddHttpContextAccessor()
             .AddScoped<ICurrentUser, HttpCurrentUser>();

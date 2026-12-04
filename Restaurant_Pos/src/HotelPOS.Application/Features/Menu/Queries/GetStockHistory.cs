@@ -71,7 +71,7 @@ internal sealed class GetStockHistoryHandler : IQueryHandler<GetStockHistoryQuer
             Remaining = item.StockRemaining,
             Sold = -(Sum(StockMovementType.OrderReservation) + Sum(StockMovementType.OrderRelease)),
             Refilled = Sum(StockMovementType.Refill),
-            Wasted = -Sum(StockMovementType.Waste),
+            Wasted = -(Sum(StockMovementType.Waste) + Sum(StockMovementType.PreparedCancelled)),
             Movements = movements,
         };
     }

@@ -33,6 +33,9 @@ internal sealed class PrintLogEntryConfiguration : IEntityTypeConfiguration<Prin
         });
         builder.Property(p => p.PrinterName).HasMaxLength(TemplateLimits.PrinterNameMaxLength);
         builder.Property(p => p.Error).HasMaxLength(TemplateLimits.ErrorMaxLength);
+        builder.Property(p => p.ReprintReason).HasMaxLength(PrintLimits.ReasonMaxLength);
+        builder.Ignore(p => p.IsKitchenDocument);
+        builder.Ignore(p => p.KitchenCopyLabel);
         builder.Ignore(p => p.IsOriginal);
         builder.Ignore(p => p.CopyLabel);
 

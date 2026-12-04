@@ -1,0 +1,212 @@
+@using HotelPOS.Contracts.Menu
+@inject MenuAdminApi Api
+@inject ToastService Toasts
+
+@* Menu setup > Stations (menu.stations.manage): the kitchen stations a dish is cooked at. List, create, edit, switch off / on.
+   The pickup reminder blank = the shop-wide setting. *@
+<div class="station-setup" data-testid="station-setup">
+    <div class="row" style="margin-top: 12px; gap: 8px;">
+        <div class="grow muted small">Kitchen stations. Each dish goes to one station's screen.</div>
+        <button type="button" class="btn primary" data-testid="station-new" @onclick="OpenNew" disabled="@(_stations is null)"><Icon Name="plus" /> New station</button>
+    </div>
+    @if (_error is not null)
+    {
+        <ErrorState Message="@_error" OnRetry="LoadAsync" />
+    }
+    else if (_stations is null)
+    {
+        <Skeleton Variant="Skeleton.SkeletonVariant.Card" Count="3" Label="Loading stations" />
+    }
+    else if (_stations.Count == 0)
+    {
+        <EmptyState Small="true" Icon="search" Text="No station is set up yet." />
+    }
+    else
+    {
+        <div class="stack" data-testid="station-list" style="margin-top: 8px;">
+            @foreach (var station in _stations)
+            {
+                var s = station;
+                <button type="button" class="card order-card" data-testid="station-row" @onclick="() => OpenEdit(s)">
+                    <div class="row between">
+                        <div class="grow">
+                            <div class="bold">@s.Name</div>
+                            <div class="muted small">@s.Code@(s.PickupReminderMinutes is { } m ? $" · reminder {(m == 0 ? "off" : m + " min")}" : null)</div>
+                        </div>
+                        @if (!s.IsActive)
+                        {
+                            <span class="chip">Off</span>
+                        }
+                    </div>
+                </button>
+            }
+        </div>
+    }
+</div>
+
+@if (_open)
+{
+    <BottomSheet Open="true" Title="@(_edit is null ? "New station" : _edit.Name)" OnClose="Close">
+        <label class="field"><span>Name</span>
+            <input class="input" type="text" data-testid="station-name" @bind="_name" maxlength="@MenuLimits.NameMaxLength" /></label>
+        <div class="row" style="gap: 8px;">
+            <label class="field grow"><span>Code</span>
+                <input class="input" type="text" data-testid="station-code" @bind="_code" maxlength="@MenuLimits.CodeMaxLength" /></label>
+            <label class="field grow"><span>Order on screen</span>
+                <input class="input num" type="text" inputmode="numeric" data-testid="station-sort" @bind="_sort" /></label>
+        </div>
+        <label class="field"><span>Uncollected-food reminder, minutes (blank = shop setting, 0 = none)</span>
+            <input class="input num" type="text" inputmode="numeric" data-testid="station-reminder" @bind="_reminder" /></label>
+        @if (_edit is not null)
+        {
+            <label class="row toggle" style="gap: 8px;"><input type="checkbox" checked="@_active" @onchange="e => _active = e.Value is true" data-testid="station-active" /> In use</label>
+        }
+        @if (_formError is not null)
+        {
+            <div class="banner error" role="alert" data-testid="station-error">@_formError</div>
+        }
+        <div class="actions">
+            @if (_edit is { IsActive: true })
+            {
+                <button class="btn danger-outline" data-testid="station-remove" @onclick="RemoveAsync" disabled="@_busy"><Icon Name="trash" /> Switch off</button>
+            }
+            <button class="btn" @onclick="Close">Close</button>
+            <button class="btn primary" data-testid="station-save" @onclick="SaveAsync" disabled="@_busy">@(_edit is null ? "Create station" : "Save")</button>
+        </div>
+    </BottomSheet>
+}
+
+@code {
+    /// <summary>Raised after a change so the dish form reloads its station list.</summary>
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private List<StationDto>? _stations;
+    private string? _error;
+    private bool _open;
+    private bool _busy;
+    private StationDto? _edit;
+    private string _name = string.Empty;
+    private string _code = string.Empty;
+    private string _sort = "0";
+    private string _reminder = string.Empty;
+    private bool _active = true;
+    private string? _formError;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _error = null;
+        var result = await Api.GetAllStationsAsync();
+        if (!result.Success)
+        {
+            _error = result.Message;
+            return;
+        }
+
+        _stations = (result.Data ?? new List<StationDto>()).OrderByDescending(s => s.IsActive).ThenBy(s => s.SortOrder).ThenBy(s => s.Name).ToList();
+    }
+
+    private void OpenNew()
+    {
+        (_edit, _name, _code, _sort, _reminder, _active, _formError, _open) = (null, string.Empty, string.Empty, ((_stations?.Count ?? 0) + 1).ToString(), string.Empty, true, null, true);
+    }
+
+    private void OpenEdit(StationDto station)
+    {
+        (_edit, _name, _code, _sort, _reminder, _active, _formError, _open) =
+            (station, station.Name, station.Code, station.SortOrder.ToString(), station.PickupReminderMinutes?.ToString() ?? string.Empty, station.IsActive, null, true);
+    }
+
+    private void Close() => _open = false;
+
+    private SaveStationRequest? Read()
+    {
+        if (string.IsNullOrWhiteSpace(_name) || string.IsNullOrWhiteSpace(_code))
+        {
+            _formError = "Give the station a name and a code.";
+            return null;
+        }
+
+        if (!int.TryParse(_sort.Trim(), out var sort) || sort < 0)
+        {
+            _formError = "The screen order is a whole number, 0 or more.";
+            return null;
+        }
+
+        int? reminder = null;
+        if (!string.IsNullOrWhiteSpace(_reminder))
+        {
+            if (!int.TryParse(_reminder.Trim(), out var minutes) || minutes < 0)
+            {
+                _formError = "The reminder is a whole number of minutes, or blank.";
+                return null;
+            }
+
+            reminder = minutes;
+        }
+        else if (_edit?.PickupReminderMinutes is not null)
+        {
+            reminder = -1; // blank on an edit clears the station's own value (server: negative = use the shop setting)
+        }
+
+        _formError = null;
+        return new SaveStationRequest { Name = _name.Trim(), Code = _code.Trim(), SortOrder = sort, IsActive = _edit is null || _active, PickupReminderMinutes = reminder };
+    }
+
+    private async Task SaveAsync()
+    {
+        if (Read() is not { } request)
+        {
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            var result = _edit is null ? await Api.CreateStationAsync(request) : await Api.UpdateStationAsync(_edit.Id, request);
+            if (!result.Success)
+            {
+                _formError = result.Message;
+                return;
+            }
+
+            Toasts.Success($"{request.Name} saved.");
+            _open = false;
+            await LoadAsync();
+            await OnChanged.InvokeAsync();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task RemoveAsync()
+    {
+        if (_edit is null)
+        {
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            var result = await Api.DeactivateStationAsync(_edit.Id);
+            if (!result.Success)
+            {
+                _formError = result.Message;
+                return;
+            }
+
+            Toasts.Success($"{_edit.Name} switched off.");
+            _open = false;
+            await LoadAsync();
+            await OnChanged.InvokeAsync();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

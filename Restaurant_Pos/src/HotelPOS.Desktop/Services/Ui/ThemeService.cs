@@ -44,6 +44,7 @@ public sealed class ThemeService
 
     public void ApplySaved()
     {
+        HookHighContrast();
         var settings = _settings.Current;
         Apply(settings.Theme);
         ApplyDensity(ResolveDensity(settings));
@@ -65,7 +66,8 @@ public sealed class ThemeService
             return;
         }
 
-        Swap(app, "Themes/Tokens.", $"Themes/Tokens.{Current}.xaml");
+        // Tokens.Light/Dark swap; Tokens.xaml (spacing, radii, type ramp) is theme-independent and stays.
+        Swap(app, source => source.Contains("Themes/Tokens.Light.xaml", StringComparison.Ordinal) || source.Contains("Themes/Tokens.Dark.xaml", StringComparison.Ordinal), $"Themes/Tokens.{Current}.xaml");
 
         // MaterialDesign's own brushes (calendar, context menus) follow the same base theme.
         foreach (var palette in app.Resources.MergedDictionaries.OfType<CustomColorTheme>())
@@ -77,14 +79,64 @@ public sealed class ThemeService
         {
             WindowBackdrop.Apply(window, IsDark);
         }
+
+        ApplyHighContrast();
     }
+
+    // Forced colours (Phase 13 gap): while Windows high-contrast is on, Themes/Tokens.HighContrast.xaml (system colours) is merged after the
+    // Light/Dark tokens so it wins; switching high-contrast on or off in Windows applies without a restart.
+    private const string HighContrastPath = "Themes/Tokens.HighContrast.xaml";
+    private bool _highContrastHooked;
+
+    public bool IsHighContrast => SystemParameters.HighContrast;
+
+    private void HookHighContrast()
+    {
+        if (_highContrastHooked)
+        {
+            return;
+        }
+
+        _highContrastHooked = true;
+        SystemParameters.StaticPropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(SystemParameters.HighContrast) && Application.Current is { } app)
+            {
+                app.Dispatcher.BeginInvoke(ApplyHighContrast);
+            }
+        };
+    }
+
+    public void ApplyHighContrast()
+    {
+        if (OwnApplication() is not { } app)
+        {
+            return;
+        }
+
+        var dictionaries = app.Resources.MergedDictionaries;
+        var existing = dictionaries.FirstOrDefault(d => d.Source is { } s && s.OriginalString.EndsWith(HighContrastPath, StringComparison.Ordinal));
+        if (existing is not null)
+        {
+            dictionaries.Remove(existing);
+        }
+
+        if (SystemParameters.HighContrast)
+        {
+            dictionaries.Add(new ResourceDictionary
+            {
+                Source = new Uri($"pack://application:,,,/HotelPOS.Desktop;component/{HighContrastPath}", UriKind.Absolute),
+            });
+        }
+    }
+
 
     public void ApplyDensity(string? density)
     {
         CurrentDensity = string.Equals(density, Comfort, StringComparison.OrdinalIgnoreCase) ? Comfort : Compact;
         if (OwnApplication() is { } app)
         {
-            Swap(app, "Themes/Density.", $"Themes/Density.{CurrentDensity}.xaml");
+            Swap(app, source => source.Contains("Themes/Density.", StringComparison.Ordinal), $"Themes/Density.{CurrentDensity}.xaml");
         }
     }
 
@@ -102,14 +154,14 @@ public sealed class ThemeService
         }
     }
 
-    private static void Swap(Application app, string marker, string path)
+    private static void Swap(Application app, Func<string, bool> isCurrent, string path)
     {
         var dictionaries = app.Resources.MergedDictionaries;
         var replacement = new ResourceDictionary
         {
             Source = new Uri($"pack://application:,,,/HotelPOS.Desktop;component/{path}", UriKind.Absolute),
         };
-        var existing = dictionaries.FirstOrDefault(d => d.Source?.OriginalString.Contains(marker, StringComparison.Ordinal) == true);
+        var existing = dictionaries.FirstOrDefault(d => d.Source is { } source && isCurrent(source.OriginalString));
         if (existing is null)
         {
             dictionaries.Add(replacement);

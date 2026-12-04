@@ -1,0 +1,32 @@
+  Determining projects to restore...
+C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Client.Tests\HotelPOS.Client.Tests.csproj : warning NU1902: Package 'AngleSharp' 1.3.0 has a known moderate severity vulnerability, https://github.com/advisories/GHSA-pgww-w46g-26qg [C:\a-personal\Project\HotelPOS\Restaurant_Pos\HotelPOS.sln]
+  All projects are up-to-date for restore.
+C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Client.Tests\HotelPOS.Client.Tests.csproj : warning NU1902: Package 'AngleSharp' 1.3.0 has a known moderate severity vulnerability, https://github.com/advisories/GHSA-pgww-w46g-26qg
+  HotelPOS.Contracts -> C:\a-personal\Project\HotelPOS\Restaurant_Pos\src\HotelPOS.Contracts\bin\Debug\net10.0\HotelPOS.Contracts.dll
+  HotelPOS.Domain -> C:\a-personal\Project\HotelPOS\Restaurant_Pos\src\HotelPOS.Domain\bin\Debug\net10.0\HotelPOS.Domain.dll
+  HotelPOS.LoadTest -> C:\a-personal\Project\HotelPOS\Restaurant_Pos\tools\HotelPOS.LoadTest\bin\Debug\net10.0\HotelPOS.LoadTest.dll
+  HotelPOS.LicenseGenerator -> C:\a-personal\Project\HotelPOS\Restaurant_Pos\tools\HotelPOS.LicenseGenerator\bin\Debug\net10.0\HotelPOS.LicenseGenerator.dll
+  HotelPOS.Domain.Tests -> C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Domain.Tests\bin\Debug\net10.0\HotelPOS.Domain.Tests.dll
+  HotelPOS.Application -> C:\a-personal\Project\HotelPOS\Restaurant_Pos\src\HotelPOS.Application\bin\Debug\net10.0\HotelPOS.Application.dll
+  HotelPOS.Infrastructure -> C:\a-personal\Project\HotelPOS\Restaurant_Pos\src\HotelPOS.Infrastructure\bin\Debug\net10.0\HotelPOS.Infrastructure.dll
+  HotelPOS.Application.Tests -> C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Application.Tests\bin\Debug\net10.0\HotelPOS.Application.Tests.dll
+  HotelPOS.Api -> C:\a-personal\Project\HotelPOS\Restaurant_Pos\src\HotelPOS.Api\bin\Debug\net10.0\HotelPOS.Api.dll
+  HotelPOS.Client.Shared -> C:\a-personal\Project\HotelPOS\Restaurant_Pos\src\HotelPOS.Client.Shared\bin\Debug\net10.0\HotelPOS.Client.Shared.dll
+C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Api.Tests\StaffClientFlowTests.cs(86,94): warning CS8602: Dereference of a possibly null reference. [C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Api.Tests\HotelPOS.Api.Tests.csproj]
+  HotelPOS.Api.Tests -> C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Api.Tests\bin\Debug\net10.0\HotelPOS.Api.Tests.dll
+  HotelPOS.Client.Tests -> C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Client.Tests\bin\Debug\net10.0\HotelPOS.Client.Tests.dll
+  HotelPOS.Android -> C:\a-personal\Project\HotelPOS\Restaurant_Pos\src\HotelPOS.Android\bin\Debug\net10.0-android\HotelPOS.Android.dll
+  HotelPOS.Contracts -> C:\a-personal\Project\HotelPOS\Restaurant_Pos\src\HotelPOS.Contracts\bin\Debug\net10.0\HotelPOS.Contracts.dll
+  HotelPOS.Desktop -> C:\a-personal\Project\HotelPOS\Restaurant_Pos\src\HotelPOS.Desktop\bin\Debug\net10.0-windows\HotelPOS.Desktop.dll
+  HotelPOS.Desktop.Tests -> C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\bin\Debug\net10.0-windows\HotelPOS.Desktop.Tests.dll
+  HotelPOS.Client.Shared -> C:\a-personal\Project\HotelPOS\Restaurant_Pos\src\HotelPOS.Client.Shared\bin\Debug\net10.0\HotelPOS.Client.Shared.dll
+
+Build succeeded.
+
+C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Client.Tests\HotelPOS.Client.Tests.csproj : warning NU1902: Package 'AngleSharp' 1.3.0 has a known moderate severity vulnerability, https://github.com/advisories/GHSA-pgww-w46g-26qg [C:\a-personal\Project\HotelPOS\Restaurant_Pos\HotelPOS.sln]
+C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Client.Tests\HotelPOS.Client.Tests.csproj : warning NU1902: Package 'AngleSharp' 1.3.0 has a known moderate severity vulnerability, https://github.com/advisories/GHSA-pgww-w46g-26qg
+C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Api.Tests\StaffClientFlowTests.cs(86,94): warning CS8602: Dereference of a possibly null reference. [C:\a-personal\Project\HotelPOS\Restaurant_Pos\tests\HotelPOS.Api.Tests\HotelPOS.Api.Tests.csproj]
+    3 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:04:18.58

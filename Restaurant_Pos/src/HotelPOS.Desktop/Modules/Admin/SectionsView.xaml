@@ -21,7 +21,8 @@
       <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
 
-    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,0,16">
+    <controls:PageHeader ShowTitle="False" Description="Sections group the tables on the floor map; the order here is the order of the tabs." Margin="0,0,0,16">
+      <StackPanel Orientation="Horizontal">
       <Button Command="{Binding RefreshListCommand}" ToolTip="Reload from the server">
         <TextBlock Text="&#xE72C;" Style="{StaticResource Text.Icon}" />
       </Button>
@@ -31,7 +32,8 @@
           <TextBlock Text="New section" Margin="8,0,0,0" />
         </StackPanel>
       </Button>
-    </StackPanel>
+      </StackPanel>
+    </controls:PageHeader>
 
     <Border Grid.Row="1" Style="{StaticResource Banner.Error}" Margin="0,0,0,12"
             Visibility="{Binding ErrorMessage, Converter={StaticResource StringToVisibility}}">
@@ -39,17 +41,20 @@
     </Border>
 
     <Grid Grid.Row="2">
-      <DataGrid ItemsSource="{Binding Sections}" SelectedItem="{Binding SelectedSection}" controls:SelectorBehaviors.ScrollSelectedIntoView="True" HorizontalScrollBarVisibility="Disabled">
+      <controls:DataPage  ItemCount="{Binding Sections.Count}" IsBusy="{Binding IsBusy}"
+                         EmptyTitle="No sections yet" EmptyMessage="Add a section such as Ground floor or Terrace, then give it tables." EmptyIcon="table">
+      <DataGrid ItemsSource="{Binding Sections}" SelectedItem="{Binding SelectedSection}" controls:SelectorBehaviors.ScrollSelectedIntoView="True" HorizontalScrollBarVisibility="Auto">
         <DataGrid.InputBindings>
           <MouseBinding Gesture="LeftDoubleClick" Command="{Binding EditCommand}" />
         </DataGrid.InputBindings>
         <DataGrid.Columns>
-          <DataGridTextColumn Header="ORDER" Binding="{Binding SortOrder}" Width="0.5*" MinWidth="70" />
+          <DataGridTextColumn Header="ORDER" Binding="{Binding SortOrder}" Width="0.5*" MinWidth="70" HeaderStyle="{StaticResource DataGrid.NumberHeader}" ElementStyle="{StaticResource Text.GridNumber}" />
           <DataGridTextColumn Header="NAME" Binding="{Binding Name}" Width="2*" MinWidth="140" />
           <DataGridTextColumn Header="ACTIVE TABLES" Binding="{Binding TableCount}" Width="1*" MinWidth="110" />
           <DataGridTextColumn Header="STATUS" Binding="{Binding IsActive, Converter={StaticResource ActiveText}}" Width="0.8*" MinWidth="80" />
         </DataGrid.Columns>
       </DataGrid>
+      </controls:DataPage>
       <ProgressBar IsIndeterminate="True" Height="3" VerticalAlignment="Top"
                    Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
     </Grid>
@@ -58,7 +63,7 @@
       <Button Content="Edit" Command="{Binding EditCommand}" MinWidth="90" />
     </StackPanel>
 
-    <Border Grid.Column="1" Grid.RowSpan="4" Style="{StaticResource Card}" Width="360" Margin="20,0,0,0"
+    <Border Grid.Column="1" Grid.RowSpan="4" controls:EditorDrawer.Enabled="True" Style="{StaticResource Card}" Width="360" Margin="20,0,0,0"
             DataContext="{Binding Editor}"
             Visibility="{Binding IsOpen, Converter={StaticResource BoolToVisibility}}">
       <Grid>

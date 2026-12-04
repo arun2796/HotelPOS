@@ -16,10 +16,6 @@ namespace HotelPOS.Api.Controllers;
 [Authorize]
 public sealed class OrdersController : ApiControllerBase
 {
-    private const string OrderTakers = Roles.Admin + "," + Roles.Manager + "," + Roles.Waiter;
-
-    private const string BillRequesters = OrderTakers + "," + Roles.Cashier;
-
     [HttpPost]
     [Idempotent]
     [Authorize(Policy = Permissions.OrdersCreate)]
@@ -37,6 +33,12 @@ public sealed class OrdersController : ApiControllerBase
     [ProducesResponseType<ApiResponse<IReadOnlyList<OrderSummaryDto>>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Active(CancellationToken cancellationToken) =>
         FromResult(await Sender.Send(new ListActiveOrdersQuery(), cancellationToken));
+
+    // The order created (or appended to) with this Idempotency-Key: how a client learns whether a send whose reply was lost succeeded.
+    [HttpGet("by-key/{key:guid}")]
+    [ProducesResponseType<ApiResponse<OrderDetailDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetByKey(Guid key, CancellationToken cancellationToken) =>
+        FromResult(await Sender.Send(new GetOrderByKeyQuery(key), cancellationToken));
 
     [HttpGet("{id:int}")]
     [ProducesResponseType<ApiResponse<OrderDetailDto>>(StatusCodes.Status200OK)]
@@ -56,6 +58,7 @@ public sealed class OrdersController : ApiControllerBase
         FromResult(await Sender.Send(new ReplaceOrderItemsCommand(id, request), cancellationToken), message: "Draft saved.");
 
     [HttpPost("{id:int}/submit")]
+    [Idempotent(KeyOptional = true)]
     [Authorize(Policy = Permissions.OrdersCreate)]
     [ProducesResponseType<ApiResponse<OrderDetailDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Submit(int id, CancellationToken cancellationToken) =>
@@ -68,11 +71,40 @@ public sealed class OrdersController : ApiControllerBase
     public async Task<IActionResult> AppendItems(int id, AppendOrderItemsRequest request, CancellationToken cancellationToken) =>
         FromResult(await Sender.Send(new AppendOrderItemsCommand(id, request, RequestIdempotencyKey), cancellationToken), message: "Items sent to the kitchen.");
 
-    [HttpPost("{id:int}/serve")]
+    // AO3: the guests want more after the bill was requested: take the request back, then add items (WITHDRAW_BILL_FIRST names this route).
+    [HttpPost("{id:int}/withdraw-bill")]
+    [Idempotent(KeyOptional = true)]
     [Authorize(Policy = Permissions.OrdersCreate)]
     [ProducesResponseType<ApiResponse<OrderDetailDto>>(StatusCodes.Status200OK)]
-    public async Task<IActionResult> Serve(int id, CancellationToken cancellationToken) =>
-        FromResult(await Sender.Send(new ServeOrderCommand(id), cancellationToken), message: "Served.");
+    public async Task<IActionResult> WithdrawBill(int id, WithdrawBillRequest request, CancellationToken cancellationToken) =>
+        FromResult(await Sender.Send(new WithdrawBillRequestCommand(id, request.Reason, request.RowVersion), cancellationToken), message: "Bill request withdrawn.");
+
+    // AO3: more items for a paid or part paid order: a new order linked to it (ORDER_PAID names this route).
+    [HttpPost("{id:int}/supplemental")]
+    [Idempotent]
+    [Authorize(Policy = Permissions.OrdersCreate)]
+    [ProducesResponseType<ApiResponse<OrderDetailDto>>(StatusCodes.Status201Created)]
+    public async Task<IActionResult> CreateSupplemental(int id, AppendOrderItemsRequest request, CancellationToken cancellationToken) =>
+        FromResult(await Sender.Send(new CreateSupplementalOrderCommand(id, request, RequestIdempotencyKey), cancellationToken), StatusCodes.Status201Created, "Items sent to the kitchen on a supplemental order.");
+
+    // KIT-003: optional body { ticketIds }; no body keeps "every ready ticket". Waiter (owner) or Manager only (PickupPolicy).
+    [HttpPost("{id:int}/serve")]
+    [Authorize(Policy = Permissions.OrdersCreate)]
+    [Authorize(Policy = Permissions.KitchenPickup)]
+    [ProducesResponseType<ApiResponse<OrderDetailDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Serve(
+        int id,
+        [FromBody(EmptyBodyBehavior = Microsoft.AspNetCore.Mvc.ModelBinding.EmptyBodyBehavior.Allow)] ServeOrderRequest? input,
+        CancellationToken cancellationToken) =>
+        FromResult(await Sender.Send(new ServeOrderCommand(id, input), cancellationToken), message: "Served.");
+
+    // ORD-006 / ORD-007 / KIT-006: cancel, reduce, re-note or drop options on a line already with the kitchen; prints a
+    // CANCEL / AMEND slip at the station (PRN-005).
+    [HttpPost("{id:int}/items/{itemId:int}/amend")]
+    [Authorize(Policy = Permissions.OrdersCreate)]
+    [ProducesResponseType<ApiResponse<OrderDetailDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> AmendItem(int id, int itemId, AmendItemRequest request, CancellationToken cancellationToken) =>
+        FromResult(await Sender.Send(new AmendOrderItemCommand(id, itemId, request), cancellationToken), message: "Kitchen told.");
 
     [HttpPost("{id:int}/items/{itemId:int}/cancel")]
     [Authorize(Policy = Permissions.OrdersCreate)]
@@ -98,17 +130,47 @@ public sealed class OrdersController : ApiControllerBase
     public async Task<IActionResult> AssignChairs(int id, HotelPOS.Contracts.Floor.AssignOrderChairsRequest request, CancellationToken cancellationToken) =>
         FromResult(await Sender.Send(new AssignOrderChairsCommand(id, request), cancellationToken), message: "Chairs assigned.");
 
+    [HttpPost("{id:int}/departed")]
+    [Authorize(Policy = Permissions.OrdersCreate)]
+    [ProducesResponseType<ApiResponse<OrderDetailDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> MarkDeparted(int id, CancellationToken cancellationToken) =>
+        FromResult(await Sender.Send(new MarkGroupDepartedCommand(id), cancellationToken), message: "Group marked as departed.");
+
+    [HttpPost("{id:int}/chairs/change")]
+    [Authorize(Policy = Permissions.OrdersCreate)]
+    [ProducesResponseType<ApiResponse<OrderDetailDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> ChangeChairs(int id, HotelPOS.Contracts.Floor.ChangeOrderChairsRequest request, CancellationToken cancellationToken) =>
+        FromResult(await Sender.Send(new ChangeOrderChairsCommand(id, request.AddChairIds, request.RemoveChairIds, request.Reason, request.RowVersion), cancellationToken), message: "Chairs changed.");
+
     [HttpPost("{id:int}/split")]
     [Authorize(Policy = Permissions.OrdersCreate)]
     [ProducesResponseType<ApiResponse<HotelPOS.Contracts.Floor.SplitOrderResponseDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Split(int id, HotelPOS.Contracts.Floor.SplitOrderRequest request, CancellationToken cancellationToken) =>
         FromResult(await Sender.Send(new SplitOrderCommand(id, request), cancellationToken), message: "Order split.");
 
+    // BD-27: kept for one release as a wrapper over consolidation (same safety rules), then 410. Use consolidation-preview + consolidate.
     [HttpPost("merge")]
     [Authorize(Policy = Permissions.OrdersCreate)]
     [ProducesResponseType<ApiResponse<OrderDetailDto>>(StatusCodes.Status200OK)]
-    public async Task<IActionResult> Merge(HotelPOS.Contracts.Floor.MergeOrdersRequest request, CancellationToken cancellationToken) =>
-        FromResult(await Sender.Send(new MergeOrdersCommand(request), cancellationToken), message: "Orders merged.");
+    public async Task<IActionResult> Merge(HotelPOS.Contracts.Floor.MergeOrdersRequest request, CancellationToken cancellationToken)
+    {
+        Response.Headers["Deprecation"] = "true";
+        return FromResult(await Sender.Send(new MergeOrdersCommand(request), cancellationToken), message: "Orders merged.");
+    }
+
+    // What combining orders would do, before it is done (MT7).
+    [HttpGet("consolidation-preview")]
+    [Authorize(Policy = Permissions.OrdersCreate)]
+    [ProducesResponseType<ApiResponse<ConsolidationPreviewDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> ConsolidationPreview([FromQuery] int targetOrderId, [FromQuery] int[] sourceOrderIds, CancellationToken cancellationToken) =>
+        FromResult(await Sender.Send(new HotelPOS.Application.Features.Orders.Queries.GetConsolidationPreviewQuery(targetOrderId, sourceOrderIds), cancellationToken));
+
+    [HttpPost("consolidate")]
+    [Idempotent]
+    [Authorize(Policy = Permissions.OrdersCreate)]
+    [ProducesResponseType<ApiResponse<OrderDetailDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Consolidate(ConsolidateOrdersRequest request, CancellationToken cancellationToken) =>
+        FromResult(await Sender.Send(new ConsolidateOrdersCommand(request.TargetOrderId, request.SourceOrderIds, request.RowVersions, request.Reason, RequireRowVersions: true), cancellationToken), message: "Orders combined.");
 
     [HttpPost("{id:int}/move")]
     [Authorize(Policy = Permissions.OrdersCreate)]
@@ -131,7 +193,7 @@ public sealed class OrdersController : ApiControllerBase
     [HttpPost("{id:int}/request-bill")]
     [HttpPost("{id:int}/bill")]
     [Idempotent]
-    [Authorize(Roles = BillRequesters)]
+    [Authorize(Policy = Permissions.OrdersCreate)]
     [ProducesResponseType<ApiResponse<BillDetailDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> RequestBill(int id, [FromQuery] bool splitBySeat = false, CancellationToken cancellationToken = default)
     {

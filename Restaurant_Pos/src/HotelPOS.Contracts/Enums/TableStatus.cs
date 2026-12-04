@@ -9,4 +9,5 @@ public enum TableStatus
     Ready = 5,
     Billing = 6,
     OutOfService = 7,
+    Cleaning = 8,
 }

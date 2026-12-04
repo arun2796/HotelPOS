@@ -34,13 +34,23 @@ internal sealed class UpdateRolePermissionsHandler : ICommandHandler<UpdateRoleP
     private readonly IAuditTrail _audit;
     private readonly IClock _clock;
     private readonly ILogger<UpdateRolePermissionsHandler> _logger;
+    private readonly IAfterCommit _afterCommit;
+    private readonly HotelPOS.Application.Security.IAccessChangeNotifier _access;
 
-    public UpdateRolePermissionsHandler(IAppDbContext db, IAuditTrail audit, IClock clock, ILogger<UpdateRolePermissionsHandler> logger)
+    public UpdateRolePermissionsHandler(
+        IAppDbContext db,
+        IAuditTrail audit,
+        IClock clock,
+        ILogger<UpdateRolePermissionsHandler> logger,
+        IAfterCommit afterCommit,
+        HotelPOS.Application.Security.IAccessChangeNotifier access)
     {
         _db = db;
         _audit = audit;
         _clock = clock;
         _logger = logger;
+        _afterCommit = afterCommit;
+        _access = access;
     }
 
     public async Task<Result> Handle(UpdateRolePermissionsCommand command, CancellationToken cancellationToken)
@@ -116,6 +126,11 @@ internal sealed class UpdateRolePermissionsHandler : ICommandHandler<UpdateRoleP
         }
 
         await _db.SaveChangesAsync(cancellationToken);
+
+        // SEC-002: the role's users get the new permissions on their next request (cache dropped) and their open hub connections
+        // move into/out of the groups the new permissions allow, without waiting for the access token to expire.
+        var affected = await _db.UserRoles.Where(ur => ur.RoleId == roleId).Select(ur => ur.UserId).ToListAsync(cancellationToken);
+        _afterCommit.Enqueue(() => _access.UsersChangedAsync(affected));
         return Result.Success();
     }
 }

@@ -29,6 +29,7 @@ public sealed class WebRealtimeClient : IAsyncDisposable
 {
     private readonly IClientHost _host;
     private readonly WebAuthState _auth;
+    private readonly ISecureTokenStore? _tokens;
     private readonly object _gate = new();
     private readonly Dictionary<string, List<Subscriber>> _subscribers = new(StringComparer.Ordinal);
     private readonly HashSet<string> _bound = new(StringComparer.Ordinal);
@@ -37,11 +38,15 @@ public sealed class WebRealtimeClient : IAsyncDisposable
     // True after the hub was lost or never came up: events published meanwhile were missed, so the next successful
     // connection must make the pages reload their data (the same as an automatic reconnect does).
     private bool _needsResync;
+    private readonly SequenceGapDetector _gaps = new();
 
-    public WebRealtimeClient(IClientHost host, WebAuthState auth)
+    /// <param name="tokens">The device's secure store. When it holds this terminal's enrolled id and secret they go on the hub handshake
+    /// (SEC-001, the same X-Device-Id / X-Device-Secret headers the desktop sends); a host without a store (tests) sends neither.</param>
+    public WebRealtimeClient(IClientHost host, WebAuthState auth, ISecureTokenStore? tokens = null)
     {
         _host = host;
         _auth = auth;
+        _tokens = tokens;
     }
 
     public WebConnectionStatus Status { get; private set; } = WebConnectionStatus.Disconnected;
@@ -51,6 +56,23 @@ public sealed class WebRealtimeClient : IAsyncDisposable
     /// <summary>Raised after an outage ends; pages reload their data from the API in response.</summary>
     public event Func<Task>? Reconnected;
 
+    private async Task<(Guid? DeviceId, string? Secret)> ReadDeviceCredentialAsync()
+    {
+        if (_tokens is null)
+        {
+            return (null, null);
+        }
+
+        try
+        {
+            return await _tokens.GetDeviceCredentialAsync();
+        }
+        catch (Exception)
+        {
+            return (null, null); // an unreadable store must not keep the live view down; the hub then falls back to the token's device claim
+        }
+    }
+
     public async Task StartAsync()
     {
         if (_connection is not null || !_auth.IsSignedIn)
@@ -59,8 +81,32 @@ public sealed class WebRealtimeClient : IAsyncDisposable
         }
 
         var hubUrl = _host.Resolve(HubRoutes.Restaurant);
+        if (_station is { } stationAtStart)
+        {
+            // RT-008: a station-bound kitchen screen is in its station group from the first moment of the connection.
+            var withStation = new UriBuilder(hubUrl)
+            {
+                Query = HubRoutes.StationQuery + "=" + stationAtStart.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            };
+            hubUrl = withStation.Uri;
+        }
+
+        var (deviceId, deviceSecret) = await ReadDeviceCredentialAsync();
         var connection = new HubConnectionBuilder()
-            .WithUrl(hubUrl, options => options.AccessTokenProvider = async () => await _auth.GetAccessTokenAsync())
+            .WithUrl(hubUrl, options =>
+            {
+                options.AccessTokenProvider = async () => await _auth.GetAccessTokenAsync();
+                if (deviceId is { } id)
+                {
+                    options.Headers[PosHeaders.DeviceId] = id.ToString();
+                }
+
+                // SEC-001: the hub refuses a handshake whose secret does not match the one this terminal was enrolled with.
+                if (!string.IsNullOrEmpty(deviceSecret))
+                {
+                    options.Headers[PosHeaders.DeviceSecret] = deviceSecret;
+                }
+            })
             .WithAutomaticReconnect(new ForeverRetryPolicy())
             .AddJsonProtocol(options => PosJson.Apply(options.PayloadSerializerOptions))
             .Build();
@@ -71,10 +117,8 @@ public sealed class WebRealtimeClient : IAsyncDisposable
             await WaitUntilServerReadyAsync(connection);
             SetStatus(WebConnectionStatus.Connected);
             await RejoinStationAsync();
-            if (Reconnected is { } handler)
-            {
-                await handler();
-            }
+            BeginSyncStream(connection);
+            await RaiseReconnectedAsync();
         };
         connection.Closed += async _ =>
         {
@@ -87,6 +131,15 @@ public sealed class WebRealtimeClient : IAsyncDisposable
                 await ConnectAsync();
             }
         };
+
+        // RT-006: the sync marks follow every event; a hole (or a server-flagged lost event) reloads the live pages.
+        connection.On<SyncMarkEvent>(HubEvents.SyncMark, mark =>
+        {
+            if (_gaps.Observe(mark) == SequenceVerdict.ResyncNeeded)
+            {
+                _ = RaiseReconnectedAsync();
+            }
+        });
 
         _connection = connection;
         string[] names;
@@ -244,20 +297,11 @@ public sealed class WebRealtimeClient : IAsyncDisposable
             await WaitUntilServerReadyAsync(connection);
             SetStatus(WebConnectionStatus.Connected);
             await RejoinStationAsync();
+            BeginSyncStream(connection);
             if (_needsResync)
             {
                 _needsResync = false;
-                if (Reconnected is { } handler)
-                {
-                    try
-                    {
-                        await handler();
-                    }
-                    catch (Exception)
-                    {
-                        // a page failing to refresh must not tear down a healthy connection
-                    }
-                }
+                await RaiseReconnectedAsync();
             }
         }
         catch (Exception) when (_connection is not null)
@@ -269,6 +313,54 @@ public sealed class WebRealtimeClient : IAsyncDisposable
                 await Task.Delay(TimeSpan.FromSeconds(5));
                 await ConnectAsync();
             });
+        }
+    }
+
+    // RT-009: every handler runs (concurrently) and is awaited; one that throws costs the others nothing. The old
+    // `await handler()` on the multicast delegate awaited only the last handler and let the first exception stop the rest.
+    private async Task RaiseReconnectedAsync()
+    {
+        if (Reconnected is not { } multicast)
+        {
+            return;
+        }
+
+        var running = multicast.GetInvocationList().Select(d => RunHandlerAsync((Func<Task>)d)).ToArray();
+        await Task.WhenAll(running);
+    }
+
+    private static async Task RunHandlerAsync(Func<Task> handler)
+    {
+        try
+        {
+            await handler();
+        }
+        catch (Exception ex)
+        {
+            // a page failing to refresh must not tear down a healthy connection or stop the other pages
+            Console.Error.WriteLine($"HotelPOS realtime: a reconnect handler failed: {ex.Message}");
+        }
+    }
+
+    private void BeginSyncStream(HubConnection connection)
+    {
+        _gaps.Reset();
+        _ = ReadBaselineAsync(connection);
+    }
+
+    private async Task ReadBaselineAsync(HubConnection connection)
+    {
+        try
+        {
+            var state = await connection.InvokeAsync<SyncState>(HubMethods.GetSyncState);
+            if (state is { Epoch.Length: > 0 })
+            {
+                _gaps.SetBaselineIfEmpty(state);
+            }
+        }
+        catch (Exception)
+        {
+            // the first mark becomes the baseline
         }
     }
 
@@ -292,14 +384,26 @@ public sealed class WebRealtimeClient : IAsyncDisposable
     {
         if (_station is { } station && _connection is { State: HubConnectionState.Connected } connection)
         {
-            try
+            for (var attempt = 0; attempt < 2; attempt++)
             {
-                await connection.InvokeAsync(HubMethods.JoinStation, station);
-            }
-            catch (Exception)
-            {
-                // The server may refuse the subscription (this user has no kitchen permission) or the link may have dropped again.
-                // Either way the connection itself is fine, so this must not mark it Disconnected or trigger a reconnect loop.
+                try
+                {
+                    await connection.InvokeAsync(HubMethods.JoinStation, station);
+                    return;
+                }
+                catch (Exception ex)
+                {
+                    // The server may refuse the subscription (this user has no kitchen permission) or the link may have dropped again.
+                    // Either way the connection itself is fine, so this must not mark it Disconnected or trigger a reconnect loop;
+                    // RT-008: it is logged and tried once more instead of vanishing.
+                    Console.Error.WriteLine($"HotelPOS realtime: could not join station {station} (attempt {attempt + 1}): {ex.Message}");
+                    if (connection.State != HubConnectionState.Connected)
+                    {
+                        return;
+                    }
+
+                    await Task.Delay(TimeSpan.FromSeconds(2));
+                }
             }
         }
     }

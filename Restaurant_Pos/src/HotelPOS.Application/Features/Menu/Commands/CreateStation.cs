@@ -41,6 +41,7 @@ internal sealed class CreateStationHandler : ICommandHandler<CreateStationComman
     {
         var request = command.Input;
         var station = new PreparationStation(request.Name, request.Code, request.SortOrder);
+        station.SetPickupReminder(request.PickupReminderMinutes);
         if (await _stations.CodeTakenAsync(station.Code, null, cancellationToken))
         {
             return AppErrors.Duplicate($"Station code '{station.Code}' is already used.");

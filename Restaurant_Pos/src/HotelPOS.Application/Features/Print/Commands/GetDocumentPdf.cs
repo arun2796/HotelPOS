@@ -54,7 +54,7 @@ internal sealed class GetDocumentPdfHandler : ICommandHandler<GetDocumentPdfComm
 
         // A kitchen ticket opened from a copy the browser reserved first (POST kot/{id}/copies, then PUT copies/{logId}
         // to report) renders that copy and takes no new one; without a log id it logs its own PDF copy like a receipt.
-        var reserved = command.LogId is { } logId && command.DocumentType == PrintDocumentType.Kot
+        var reserved = command.LogId is { } logId && command.DocumentType is PrintDocumentType.Kot or PrintDocumentType.KotAmendment
             ? await _log.ForReservedAsync(command.DocumentType, command.DocumentId, logId, cancellationToken)
             : await _log.ReserveAsync(command.DocumentType, command.DocumentId, PrintOutput.Pdf, null, null, cancellationToken);
         if (reserved.IsFailure)
@@ -76,7 +76,7 @@ internal sealed class GetDocumentPdfHandler : ICommandHandler<GetDocumentPdfComm
                     $"receipt-{receipt.PaymentId.ToString(CultureInfo.InvariantCulture)}-copy{copy}.pdf");
             case KitchenTicketDocument kot:
                 return new ExportFile(_pdf.Kitchen(kot, requested ?? PaperSize.Mm80), ExportFormats.ContentType(ExportFormat.Pdf),
-                    $"kot-{Safe(kot.TicketNumber)}-copy{copy}.pdf");
+                    $"kot-{Safe(kot.SlipNumber ?? kot.TicketNumber)}-copy{copy}.pdf");
             default:
                 return AppErrors.Validation("documentType", "This document has no PDF.");
         }

@@ -5,6 +5,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:admin="clr-namespace:HotelPOS.Desktop.Modules.Admin"
+             xmlns:pres="clr-namespace:HotelPOS.Contracts.Presentation;assembly=HotelPOS.Contracts"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance admin:DevicesViewModel}"
              d:DesignWidth="1100" d:DesignHeight="700">
@@ -17,74 +18,49 @@
       <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
 
-    <Grid Margin="0,0,0,16">
-      <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="*" />
-        <ColumnDefinition Width="Auto" />
-      </Grid.ColumnDefinitions>
-      <StackPanel>
-        <TextBlock Text="Terminal &amp; Device Management" Style="{StaticResource Text.Title}" FontSize="20" />
-        <TextBlock Text="View connected terminals, track online status, rename, and manage terminal authorizations."
-                   Style="{StaticResource Text.Caption}" FontSize="13" Margin="0,4,0,0" />
-      </StackPanel>
-      <Button Grid.Column="1" Command="{Binding RefreshCommand}" ToolTip="Reload from server">
+    <controls:PageHeader ShowTitle="False" Margin="0,0,0,16"
+                         Description="View connected terminals, track online status, rename, and manage terminal authorizations.">
+      <Button Command="{Binding RefreshCommand}" ToolTip="Reload from server" AutomationProperties.Name="Reload from server">
         <TextBlock Text="&#xE72C;" Style="{StaticResource Text.Icon}" />
       </Button>
-    </Grid>
+    </controls:PageHeader>
 
-    <Border Grid.Row="1" Style="{StaticResource Banner.Error}" Margin="0,0,0,12"
-            Visibility="{Binding ErrorMessage, Converter={StaticResource StringToVisibility}}">
-      <TextBlock Text="{Binding ErrorMessage}" Style="{StaticResource Text.Error}" />
-    </Border>
-
-    <Grid Grid.Row="2">
-      <DataGrid ItemsSource="{Binding Devices}" SelectedItem="{Binding SelectedDevice}" HorizontalScrollBarVisibility="Disabled">
+    <!-- Phase 14 UIX-010: loading, empty and error all come from the one DataPage. -->
+    <controls:DataPage Grid.Row="2" ItemCount="{Binding Devices.Count}" IsBusy="{Binding IsBusy}" ErrorMessage="{Binding ErrorMessage}"
+                       BusyMessage="Loading terminals…" EmptyIcon="signal" EmptyTitle="No terminals yet"
+                       EmptyMessage="A terminal appears here the first time someone signs in from it.">
+      <DataGrid ItemsSource="{Binding Devices}" SelectedItem="{Binding SelectedDevice}" HorizontalScrollBarVisibility="Auto">
         <DataGrid.Columns>
           <!-- Online status -->
-          <DataGridTemplateColumn Header="LIVE" Width="100" MinWidth="100">
+          <DataGridTemplateColumn Header="LIVE" Width="120" MinWidth="120">
             <DataGridTemplateColumn.CellTemplate>
               <DataTemplate>
-                <Border CornerRadius="4" Padding="6,2" HorizontalAlignment="Left" VerticalAlignment="Center">
-                  <Border.Style>
-                    <Style TargetType="Border">
-                      <Setter Property="Background" Value="{DynamicResource Brush.SurfaceSubtle}" />
-                      <Style.Triggers>
-                        <DataTrigger Binding="{Binding IsOnline}" Value="True">
-                          <Setter Property="Background" Value="{DynamicResource Brush.SuccessSoft}" />
-                        </DataTrigger>
-                      </Style.Triggers>
-                    </Style>
-                  </Border.Style>
-                  <StackPanel Orientation="Horizontal">
-                    <Ellipse Width="7" Height="7" VerticalAlignment="Center">
-                      <Ellipse.Style>
-                        <Style TargetType="Ellipse">
-                          <Setter Property="Fill" Value="{DynamicResource Brush.TextSecondary}" />
-                          <Style.Triggers>
-                            <DataTrigger Binding="{Binding IsOnline}" Value="True">
-                              <Setter Property="Fill" Value="{DynamicResource Brush.Success}" />
-                            </DataTrigger>
-                          </Style.Triggers>
-                        </Style>
-                      </Ellipse.Style>
-                    </Ellipse>
-                    <TextBlock FontSize="12" Margin="6,0,0,0" VerticalAlignment="Center">
-                      <TextBlock.Style>
-                        <Style TargetType="TextBlock">
-                          <Setter Property="Text" Value="Offline" />
-                          <Setter Property="Foreground" Value="{DynamicResource Brush.TextSecondary}" />
-                          <Style.Triggers>
-                            <DataTrigger Binding="{Binding IsOnline}" Value="True">
-                              <Setter Property="Text" Value="Online" />
-                              <Setter Property="Foreground" Value="{DynamicResource Brush.Success}" />
-                              <Setter Property="FontWeight" Value="SemiBold" />
-                            </DataTrigger>
-                          </Style.Triggers>
-                        </Style>
-                      </TextBlock.Style>
-                    </TextBlock>
-                  </StackPanel>
-                </Border>
+                <!-- Phase 13 gap: the live pill is a StatusChip from the one presentation map (Connected / Offline). -->
+                <Grid VerticalAlignment="Center" HorizontalAlignment="Left">
+                  <controls:StatusChip Display="{x:Static pres:StatusPresentation.Offline}">
+                    <controls:StatusChip.Style>
+                      <Style TargetType="controls:StatusChip" BasedOn="{StaticResource {x:Type controls:StatusChip}}">
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding IsOnline}" Value="True">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                          </DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </controls:StatusChip.Style>
+                  </controls:StatusChip>
+                  <controls:StatusChip Display="{x:Static pres:StatusPresentation.Connected}">
+                    <controls:StatusChip.Style>
+                      <Style TargetType="controls:StatusChip" BasedOn="{StaticResource {x:Type controls:StatusChip}}">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding IsOnline}" Value="True">
+                            <Setter Property="Visibility" Value="Visible" />
+                          </DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </controls:StatusChip.Style>
+                  </controls:StatusChip>
+                </Grid>
               </DataTemplate>
             </DataGridTemplateColumn.CellTemplate>
           </DataGridTemplateColumn>
@@ -92,8 +68,8 @@
           <DataGridTextColumn Header="NAME" Binding="{Binding Name}" Width="1.5*" MinWidth="130" />
           <DataGridTextColumn Header="TYPE" Binding="{Binding Type}" Width="1*" MinWidth="90" />
           <DataGridTextColumn Header="STATION" Binding="{Binding StationName, TargetNullValue='—'}" Width="1.2*" MinWidth="100" />
-          <DataGridTextColumn Header="MACHINE" Binding="{Binding MachineName}" Width="1.2*" MinWidth="100" />
-          <DataGridTextColumn Header="VERSION" Binding="{Binding AppVersion}" Width="0.8*" MinWidth="70" />
+          <DataGridTextColumn Header="MACHINE" Binding="{Binding MachineName}" Width="1.2*" MinWidth="130" />
+          <DataGridTextColumn Header="VERSION" Binding="{Binding AppVersion}" Width="0.8*" MinWidth="86" />
           <DataGridTemplateColumn Header="STATUS" Width="0.9*" MinWidth="112">
             <DataGridTemplateColumn.CellTemplate>
               <DataTemplate>
@@ -116,36 +92,40 @@
               </DataTemplate>
             </DataGridTemplateColumn.CellTemplate>
           </DataGridTemplateColumn>
-          <DataGridTextColumn Header="LAST SEEN" Binding="{Binding LastSeenAtUtc, Converter={StaticResource UtcToLocal}}" Width="1.3*" MinWidth="130" />
+          <DataGridTemplateColumn Header="ENROLMENT" Width="0.9*" MinWidth="132" SortMemberPath="HasSecret">
+            <DataGridTemplateColumn.CellTemplate>
+              <DataTemplate>
+                <controls:StatusBadge ToolTip="A terminal with a secret proves who it is at every sign-in (Phase 12). Not enrolled: it enrols at its next sign-in.">
+                  <controls:StatusBadge.Style>
+                    <Style TargetType="controls:StatusBadge" BasedOn="{StaticResource {x:Type controls:StatusBadge}}">
+                      <Setter Property="Tone" Value="Warning" />
+                      <Setter Property="Label" Value="Not enrolled" />
+                      <Setter Property="Icon" Value="alert" />
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding HasSecret}" Value="True">
+                          <Setter Property="Tone" Value="Success" />
+                          <Setter Property="Label" Value="Enrolled" />
+                          <Setter Property="Icon" Value="lock" />
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </controls:StatusBadge.Style>
+                </controls:StatusBadge>
+              </DataTemplate>
+            </DataGridTemplateColumn.CellTemplate>
+          </DataGridTemplateColumn>
+          <DataGridTextColumn Header="LAST SEEN" Binding="{Binding LastSeenAtUtc, Converter={StaticResource UtcToLocal}}" Width="1.3*" MinWidth="150" />
         </DataGrid.Columns>
       </DataGrid>
-
-      <ProgressBar IsIndeterminate="True" Height="3" VerticalAlignment="Top"
-                   Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
-      <controls:EmptyState Icon="signal" Title="No terminals yet" Message="A terminal appears here the first time someone signs in from it."
-                           VerticalAlignment="Center" IsHitTestVisible="False">
-        <controls:EmptyState.Style>
-          <Style TargetType="controls:EmptyState" BasedOn="{StaticResource {x:Type controls:EmptyState}}">
-            <Setter Property="Visibility" Value="Collapsed" />
-            <Style.Triggers>
-              <MultiDataTrigger>
-                <MultiDataTrigger.Conditions>
-                  <Condition Binding="{Binding Devices.Count}" Value="0" />
-                  <Condition Binding="{Binding IsBusy}" Value="False" />
-                </MultiDataTrigger.Conditions>
-                <Setter Property="Visibility" Value="Visible" />
-              </MultiDataTrigger>
-            </Style.Triggers>
-          </Style>
-        </controls:EmptyState.Style>
-      </controls:EmptyState>
-    </Grid>
+    </controls:DataPage>
 
     <!-- Bottom Actions -->
     <Grid Grid.Row="3" Margin="0,14,0,0">
       <StackPanel Orientation="Horizontal">
         <Button Content="Rename terminal" Command="{Binding RenameCommand}" MinWidth="130" />
         <Button Content="{Binding ToggleActiveText}" Command="{Binding ToggleActiveCommand}" Margin="8,0,0,0" MinWidth="120" />
+        <Button Content="Reset secret" Command="{Binding ResetSecretCommand}" Margin="8,0,0,0" MinWidth="120"
+                ToolTip="Clears this terminal's device secret; it enrols again at its next sign-in" />
         <TextBlock Text="Kitchen station" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" Margin="24,0,8,0" />
         <ComboBox ItemsSource="{Binding Stations}" SelectedItem="{Binding SelectedStation}" DisplayMemberPath="Name"
                   MinWidth="220" IsEnabled="{Binding HasSelection}" />

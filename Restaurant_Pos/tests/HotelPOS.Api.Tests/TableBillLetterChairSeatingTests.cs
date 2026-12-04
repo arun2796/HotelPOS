@@ -58,6 +58,8 @@ public class TableBillLetterChairSeatingTests : IClassFixture<ApiFactory>
             Submit = false,
         }, Guid.NewGuid());
         conflictChairResp.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        var conflictBody = await conflictChairResp.ReadEnvelopeAsync<object>();
+        conflictBody.Errors.Should().Contain(e => e.Code == "CHAIR_CONFLICT" && e.Message.Contains("C2"), "the loser is told which chair went (FLR-022)");
 
         // 3. Table 02 (5 chairs -> A..E) is completely independent: Bill A + chairs 1, 2 can be locked on Table 02
         var lockT02Resp = await PostJsonAsync(waiter1, $"/api/tables/{t02.Id}/orders", new CreateTableOrderRequest
@@ -137,7 +139,8 @@ public class TableBillLetterChairSeatingTests : IClassFixture<ApiFactory>
     {
         var waiter1 = await _factory.CreateAuthenticatedClientAsync("waiter1", ApiFactory.DemoPassword);
         var waiter2 = await _factory.CreateAuthenticatedClientAsync("waiter2", ApiFactory.DemoPassword);
-        var cashier = await _factory.CreateAuthenticatedClientAsync("cashier1", ApiFactory.DemoPassword);
+        // Phase 10: a UPI payment needs the cashier's open shift on a terminal (SHIFT_REQUIRED, BD-29); the helper opens one.
+        var cashier = await _factory.CreateTerminalClientAsync("cashier1", ApiFactory.DemoPassword, "BILLING-01");
         var manager = await _factory.CreateAuthenticatedClientAsync("manager1", ApiFactory.DemoPassword);
 
         var t01 = await FindTableAsync(waiter1, "01");
@@ -204,7 +207,7 @@ public class TableBillLetterChairSeatingTests : IClassFixture<ApiFactory>
                 bill.ShowChairColumn.Should().BeFalse();
                 bill.GrandTotal.Should().Be(Math.Round(bill.TaxableAmount + bill.TaxAmount, 0, MidpointRounding.AwayFromZero));
 
-                // Pay Bill B (UPI method 3) -> releases ONLY chairs 3, 4 and letter B; C (chairs 5, 6) stays locked!
+                // Pay Bill B (UPI method 3) -> frees letter B and leaves chairs 3, 4 paid-seated (BD-01); C (chairs 5, 6) stays locked!
                 var payResp = await PostJsonAsync(cashier, $"/api/billing/{bill.Id}/payments", new AddPaymentRequest
                 {
                     PaymentMethodId = 3,
@@ -217,8 +220,12 @@ public class TableBillLetterChairSeatingTests : IClassFixture<ApiFactory>
                 var t01AfterPay = await GetTableAsync(cashier, t01.Id);
                 t01AfterPay.BillLetters.Single(b => b.Letter == "B").State.Should().Be(BillLetterState.Free);
                 t01AfterPay.BillLetters.Single(b => b.Letter == "C").State.Should().Be(BillLetterState.Locked);
-                t01AfterPay.Chairs.Where(c => c.Number is 3 or 4).Should().OnlyContain(c => c.Status == ChairStatus.Free);
+                t01AfterPay.Chairs.Where(c => c.Number is 3 or 4).Should().OnlyContain(c => c.Status == ChairStatus.PaidSeated);
                 t01AfterPay.Chairs.Where(c => c.Number is 5 or 6).Should().OnlyContain(c => c.Status == ChairStatus.Occupied);
+
+                // The paid group leaves: its chairs free again, and the shared demo table is left as it was found.
+                (await manager.PostAsync($"/api/orders/{orderB.Id}/departed", null)).EnsureSuccessStatusCode();
+                (await GetTableAsync(cashier, t01.Id)).Chairs.Where(c => c.Number is 3 or 4).Should().OnlyContain(c => c.Status == ChairStatus.Free);
             }
             finally
             {

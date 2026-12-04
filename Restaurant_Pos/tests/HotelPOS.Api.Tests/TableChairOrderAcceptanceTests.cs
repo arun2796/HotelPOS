@@ -62,7 +62,8 @@ public class TableChairOrderAcceptanceTests : IClassFixture<ApiFactory>
 
         var waiter = await _factory.CreateAuthenticatedClientAsync("waiter1", ApiFactory.DemoPassword);
         var manager = Client(managerLogin);
-        var cashier = await _factory.CreateAuthenticatedClientAsync("cashier1", ApiFactory.DemoPassword);
+        // Phase 10: a UPI payment needs the cashier's open shift on a terminal (SHIFT_REQUIRED, BD-29); the helper opens one.
+        var cashier = await _factory.CreateTerminalClientAsync("cashier1", ApiFactory.DemoPassword, "BILLING-01");
         var kitchen = await _factory.CreateAuthenticatedClientAsync("kitchen1", ApiFactory.DemoPassword);
 
         var tableA = await FindTableAsync(waiter, "A");
@@ -81,7 +82,20 @@ public class TableChairOrderAcceptanceTests : IClassFixture<ApiFactory>
         var order1 = (await p1Resp.ReadEnvelopeAsync<OrderDetailDto>()).Data!;
         order1.ChairNumbers.Should().Equal(1, 3);
 
-        (await signal.WaitAsync(TimeSpan.FromSeconds(5))).Should().BeTrue();
+        // One event per chair arrives separately: wait until both chairs were reported (a single signal was not enough and made this test flaky).
+        for (var waited = 0; waited < 100; waited++)
+        {
+            lock (chairEvents)
+            {
+                if (chairEvents.Where(e => e.TableCode == "A" && e.Status == ChairStatus.Occupied).Select(e => e.ChairNumber).Intersect(new[] { 1, 3 }).Count() == 2)
+                {
+                    break;
+                }
+            }
+
+            await signal.WaitAsync(TimeSpan.FromMilliseconds(100));
+        }
+
         lock (chairEvents)
         {
             chairEvents.Where(e => e.TableCode == "A" && e.Status == ChairStatus.Occupied).Select(e => e.ChairNumber).Should().Contain(new[] { 1, 3 });
@@ -131,7 +145,7 @@ public class TableChairOrderAcceptanceTests : IClassFixture<ApiFactory>
         var disableResp = await manager.DeleteAsync($"/api/tables/{tableA.Id}");
         disableResp.IsSuccessStatusCode.Should().BeFalse();
 
-        // 5. Serve & settle ONLY Party 1's bill -> Chairs 1,3 become Free while Chair 2 stays Occupied
+        // 5. Serve & settle ONLY Party 1's bill -> Chairs 1,3 become PaidSeated, then Free once it departs, while Chair 2 stays Occupied
         foreach (var ticket in order1.Tickets)
         {
             (await kitchen.PostAsync($"/api/kitchen/orders/{ticket.Id}/start", null)).EnsureSuccessStatusCode();
@@ -156,10 +170,19 @@ public class TableChairOrderAcceptanceTests : IClassFixture<ApiFactory>
         (await cashier.SendAsync(payReq)).EnsureSuccessStatusCode();
 
         var afterSettle = await FindTableAsync(waiter, "A");
-        afterSettle.Chairs.Single(c => c.Number == 1).Status.Should().Be(ChairStatus.Free);
-        afterSettle.Chairs.Single(c => c.Number == 3).Status.Should().Be(ChairStatus.Free);
+        // Paying is not leaving (BD-01): the paid party still sits on chairs 1 and 3 until it is marked departed.
+        afterSettle.Chairs.Single(c => c.Number == 1).Status.Should().Be(ChairStatus.PaidSeated);
+        afterSettle.Chairs.Single(c => c.Number == 3).Status.Should().Be(ChairStatus.PaidSeated);
         afterSettle.Chairs.Single(c => c.Number == 2).Status.Should().Be(ChairStatus.Occupied);
-        afterSettle.OccupancyLabel.Should().Be("A 1/4");
+        afterSettle.OccupancyLabel.Should().Be("A 3/4");
+
+        (await waiter.PostAsync($"/api/orders/{order1.Id}/departed", null)).EnsureSuccessStatusCode();
+
+        var afterDeparture = await FindTableAsync(waiter, "A");
+        afterDeparture.Chairs.Single(c => c.Number == 1).Status.Should().Be(ChairStatus.Free);
+        afterDeparture.Chairs.Single(c => c.Number == 3).Status.Should().Be(ChairStatus.Free);
+        afterDeparture.Chairs.Single(c => c.Number == 2).Status.Should().Be(ChairStatus.Occupied);
+        afterDeparture.OccupancyLabel.Should().Be("A 1/4");
 
         // Cleanup Party 2
         (await manager.PostAsJsonAsync($"/api/orders/{order2.Id}/cancel", new CancelOrderRequest { Reason = "Test cleanup" }, PosJson.Options)).EnsureSuccessStatusCode();
@@ -238,22 +261,21 @@ public class TableChairOrderAcceptanceTests : IClassFixture<ApiFactory>
         splitResult.ChildOrders.Should().ContainSingle();
         (splitResult.SourceOrder.ApproxSubtotal + splitResult.ChildOrders[0].ApproxSubtotal).Should().Be(originalTotal);
 
-        // Split the source order further by EqualShare across 3 bills -> exact decimal rounding sum preservation
+        // Phase 5 (BD-28, FLR-009): an order is no longer split equally (it rewrote the dishes); that is a bill split. The request is refused and nothing changes.
         var preEqualTotal = splitResult.SourceOrder.ApproxSubtotal;
         var equalResp = await waiter.PostAsJsonAsync($"/api/orders/{order.Id}/split", new SplitOrderRequest
         {
             Mode = SplitOrderMode.EqualShare,
             Parts = 3,
         }, PosJson.Options);
-        equalResp.EnsureSuccessStatusCode();
-        var equalResult = (await equalResp.ReadEnvelopeAsync<SplitOrderResponseDto>()).Data!;
-        equalResult.ChildOrders.Should().HaveCount(2);
-        var sumEqual = equalResult.SourceOrder.ApproxSubtotal + equalResult.ChildOrders.Sum(c => c.ApproxSubtotal);
-        sumEqual.Should().Be(preEqualTotal);
+        equalResp.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await equalResp.ReadEnvelopeAsync<SplitOrderResponseDto>()).Errors.Should().Contain(e => e.Code == "USE_BILL_SPLIT");
+        var afterRefusal = (await (await waiter.GetAsync($"/api/orders/{order.Id}")).ReadEnvelopeAsync<OrderDetailDto>()).Data!;
+        afterRefusal.ApproxSubtotal.Should().Be(preEqualTotal);
 
         // Cleanup via manager
         var manager = await _factory.CreateAuthenticatedClientAsync("manager1", ApiFactory.DemoPassword);
-        foreach (var id in new[] { order.Id, splitResult.ChildOrders[0].Id }.Concat(equalResult.ChildOrders.Select(x => x.Id)))
+        foreach (var id in new[] { order.Id, splitResult.ChildOrders[0].Id })
         {
             await manager.PostAsJsonAsync($"/api/orders/{id}/cancel", new CancelOrderRequest { Reason = "Cleanup" }, PosJson.Options);
         }
@@ -318,6 +340,12 @@ public class TableChairOrderAcceptanceTests : IClassFixture<ApiFactory>
         wlResp.StatusCode.Should().Be(HttpStatusCode.Created);
         var wl = (await wlResp.ReadEnvelopeAsync<WaitlistEntryDto>()).Data!;
         (await manager.PostAsJsonAsync($"/api/reservations/waitlist/{wl.Id}/seat", new SeatWaitlistRequest { TableId = tableD.Id }, PosJson.Options)).EnsureSuccessStatusCode();
+
+        // Seating the waitlist party is real now (FLR-019): it holds 3 chairs of table D as a draft group. Clean it up so the shared demo table is free again.
+        var seatedD = (await (await manager.GetAsync($"/api/tables/{tableD.Id}")).ReadEnvelopeAsync<TableDetailDto>()).Data!.Table;
+        seatedD.OccupiedChairCount.Should().Be(3);
+        var seatedOrderId = seatedD.BillLetters.Single(b => b.State != BillLetterState.Free).OrderId!.Value;
+        (await manager.PostAsJsonAsync($"/api/orders/{seatedOrderId}/cancel", new CancelOrderRequest { Reason = "Test cleanup" }, PosJson.Options)).EnsureSuccessStatusCode();
 
         // 3. Floor performance report returns rows
         var reportResp = await manager.GetAsync("/api/reports/floor-performance");

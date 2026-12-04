@@ -1,3 +1,4 @@
+using HotelPOS.Contracts.Enums;
 using HotelPOS.Domain.Common;
 using HotelPOS.Domain.Floor;
 
@@ -36,13 +37,21 @@ public sealed class OrderChair : BaseEntity
     public DateTime AssignedAtUtc { get; private set; }
     public DateTime? ReleasedAtUtc { get; private set; }
 
+    // A draft that was never sent holds its chairs only until this moment (BD-02); null for a sent order.
+    public DateTime? HoldExpiresAtUtc { get; private set; }
+
+    // Why the link ended; null while active and for links that ended before reasons were recorded.
+    public ChairReleaseReason? ReleaseReason { get; private set; }
+
     public void ReassignOrder(Order targetOrder)
     {
         Order = targetOrder;
         OrderId = targetOrder.Id;
     }
 
-    public void Release(DateTime nowUtc)
+    public void SetHold(DateTime? expiresAtUtc) => HoldExpiresAtUtc = expiresAtUtc;
+
+    public void Release(DateTime nowUtc, ChairReleaseReason? reason = null)
     {
         if (!IsActive)
         {
@@ -51,5 +60,7 @@ public sealed class OrderChair : BaseEntity
 
         IsActive = false;
         ReleasedAtUtc = nowUtc;
+        ReleaseReason = reason;
+        HoldExpiresAtUtc = null;
     }
 }

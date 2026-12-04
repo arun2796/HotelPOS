@@ -1,0 +1,8 @@
+Phase 5 Task 7 (2026-12-02). Commands run from Restaurant_Pos with HOTELPOS_TEST_POSTGRES set.
+dotnet build tests/HotelPOS.Application.Tests   (before the implementation)
+  error CS0103 'ShareLineBackfill' ...; error CS0117 'ErrorCodes' does not contain 'UseBillSplit'; error CS1061 'OrderItem' ... 'IsShareLine'   (RED: test file complete)
+dotnet test tests/HotelPOS.Application.Tests --filter "FullyQualifiedName~EqualShareTests|FullyQualifiedName~SplitOrder|FullyQualifiedName~ReportTests"
+  Passed!  - Failed: 0, Passed: 28, Total: 28
+dotnet test tests/HotelPOS.Api.Tests   (whole project)
+  Failed 1 of 275: SecurityApiTests.DeactivatingDevice_ClosesItsOpenHubConnection_AfterServerNotice_AndAnnouncesPresence (a hub timing test, nothing near this task);
+  re-run alone: Passed 1/1. The acceptance test that used the equal split of an order was changed (see 33) and passed in this run.

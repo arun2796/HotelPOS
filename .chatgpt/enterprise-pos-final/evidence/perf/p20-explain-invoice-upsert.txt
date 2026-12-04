@@ -1,0 +1,33 @@
+BEGIN
+                                                 QUERY PLAN                                                  
+-------------------------------------------------------------------------------------------------------------
+ Insert on "InvoiceCounters"  (cost=0.00..0.01 rows=1 width=66) (actual time=8.221..8.222 rows=1.00 loops=1)
+   Conflict Resolution: UPDATE
+   Conflict Arbiter Indexes: PK_InvoiceCounters
+   Tuples Inserted: 0
+   Conflicting Tuples: 1
+   Buffers: shared hit=12 read=2 dirtied=2
+   ->  Result  (cost=0.00..0.01 rows=1 width=66) (actual time=0.003..0.003 rows=1.00 loops=1)
+ Planning:
+   Buffers: shared hit=30
+ Planning Time: 0.271 ms
+ Execution Time: 8.487 ms
+(11 rows)
+
+                                                                     QUERY PLAN                                                                     
+----------------------------------------------------------------------------------------------------------------------------------------------------
+ Result  (cost=4.30..4.31 rows=1 width=1) (actual time=0.076..0.076 rows=1.00 loops=1)
+   Buffers: shared hit=3
+   InitPlan 1
+     ->  Index Only Scan using "IX_Bills_InvoiceNumber" on "Bills" b  (cost=0.28..4.30 rows=1 width=0) (actual time=0.072..0.072 rows=1.00 loops=1)
+           Index Cond: ("InvoiceNumber" = 'INV-202612-000001'::text)
+           Heap Fetches: 0
+           Index Searches: 1
+           Buffers: shared hit=3
+ Planning:
+   Buffers: shared hit=184
+ Planning Time: 9.085 ms
+ Execution Time: 0.105 ms
+(12 rows)
+
+ROLLBACK

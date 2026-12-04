@@ -27,7 +27,7 @@ internal sealed class ListMenuItemsHandler : IQueryHandler<ListMenuItemsQuery, I
     public async Task<Result<IReadOnlyList<MenuItemDto>>> Handle(ListMenuItemsQuery request, CancellationToken cancellationToken)
     {
         var query = request.Input;
-        if (query.IncludeInactive && !(_currentUser.IsInRole(Roles.Admin) || _currentUser.IsInRole(Roles.Manager)))
+        if (query.IncludeInactive && !_currentUser.HasPermission(Permissions.MenuManage))
         {
             return AppErrors.Forbidden("Only managers can list inactive items.");
         }

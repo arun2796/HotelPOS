@@ -111,6 +111,36 @@ public class OrdersApiTests : IClassFixture<ApiFactory>
         (await CountOrdersAsync(table.Id)).Should().Be(1);
     }
 
+    // ORD-002: a 409 describes the state at that moment ("table taken", "order locked", "changed by another device"),
+    // not the request. Replaying it for 48 h made a corrected retry with the same key fail for ever.
+    [Fact]
+    public async Task AStateDependentConflict_IsNotReplayedOnceTheStateChanged_SoTheSameKeyCanSucceed()
+    {
+        var waiter = await _factory.CreateAuthenticatedClientAsync("waiter1", ApiFactory.DemoPassword);
+        var table = await FindTableAsync(waiter, "T05");
+        var naan = (await MenuAsync(waiter)).Items.First(i => i.Name == "Butter Naan");
+        var request = new CreateOrderRequest
+        {
+            TableId = table.Id,
+            GuestCount = 2,
+            Items = new[] { new OrderItemInput { MenuItemId = naan.Id, Quantity = 1 } },
+            Submit = true,
+        };
+        var first = await PostAsync<OrderDetailDto>(waiter, "/api/orders", request, Guid.NewGuid());
+        var key = Guid.NewGuid();
+
+        var refused = await SendAsync(waiter, "/api/orders", request, key);
+        refused.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await refused.ReadEnvelopeAsync<object>()).Errors.Single().Code.Should().Be(ErrorCodes.TableNotAvailable);
+        (await waiter.PostAsJsonAsync($"/api/orders/{first.Id}/cancel", new CancelOrderRequest { Reason = "Guests left" }, PosJson.Options))
+            .StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var retry = await SendAsync(waiter, "/api/orders", request, key);
+
+        retry.StatusCode.Should().Be(HttpStatusCode.Created, "the table is free now; the stored 409 must not be replayed");
+        retry.Headers.Contains(IdempotencyMiddleware.ReplayedHeader).Should().BeFalse();
+    }
+
     [Fact]
     public async Task Create_WithoutAnIdempotencyKey_Returns400()
     {

@@ -33,6 +33,10 @@ internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.Property(o => o.DeliveryNotes).HasMaxLength(OrderLimits.NotesMaxLength);
         builder.Property(o => o.CancelReason).HasMaxLength(OrderLimits.ReasonMaxLength);
         builder.Property(o => o.RowVersion).IsRowVersion();
+        builder.HasOne<Order>().WithMany().HasForeignKey(o => o.ConsolidatedIntoOrderId).IsRequired(false).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(o => o.ConsolidatedIntoOrderId).HasFilter("\"ConsolidatedIntoOrderId\" IS NOT NULL");
+        builder.HasOne<Order>().WithMany().HasForeignKey(o => o.ParentOrderId).IsRequired(false).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(o => o.ParentOrderId).HasFilter("\"ParentOrderId\" IS NOT NULL");
 
         var inactive = string.Join(", ", new[] { OrderStatus.Paid, OrderStatus.Completed, OrderStatus.Cancelled }.Select(s => (int)s));
         builder.HasIndex(o => o.TableId).IsUnique(false).HasFilter($"\"TableId\" IS NOT NULL AND \"Status\" NOT IN ({inactive})").HasDatabaseName("IX_Orders_TableId_Active");
@@ -77,6 +81,10 @@ internal sealed class OrderItemConfiguration : IEntityTypeConfiguration<OrderIte
         builder.Property(i => i.PortionQuantity).HasPrecision(18, 3);
         builder.Property(i => i.SeatCode).HasMaxLength(16);
         builder.Property(i => i.ChairId).IsRequired(false);
+        builder.Property(i => i.ServingTableCode).HasMaxLength(HotelPOS.Contracts.Floor.FloorLimits.CodeMaxLength);
+        builder.Property(i => i.IsShareLine).HasDefaultValue(false);
+        builder.HasOne<HotelPOS.Domain.Floor.Table>().WithMany().HasForeignKey(i => i.ServingTableId).IsRequired(false).OnDelete(DeleteBehavior.SetNull);
+        builder.HasIndex(i => i.ServingTableId);
         builder.HasIndex(i => i.ChairId);
         builder.HasIndex(i => i.OrderId);
         // Deleting a portion keeps the order line: the name, quantity, unit and price are frozen on it.
@@ -104,13 +112,39 @@ internal sealed class OrderChairConfiguration : IEntityTypeConfiguration<OrderCh
 {
     public void Configure(EntityTypeBuilder<OrderChair> builder)
     {
-        builder.ToTable("OrderChairs");
+        builder.ToTable("OrderChairs", t => t.HasCheckConstraint("CK_OrderChairs_ReleaseReason", "\"ReleaseReason\" IS NULL OR \"ReleaseReason\" IN (1, 2, 3, 4, 5, 6, 7)"));
         builder.HasIndex(oc => oc.OrderId);
         // HPOS-F007: Enforce at PostgreSQL level that a chair belongs to at most one open/active order at a time.
         builder.HasIndex(oc => oc.ChairId).IsUnique().HasFilter("\"IsActive\" = TRUE").HasDatabaseName("IX_OrderChairs_ChairId_Active");
         builder.HasOne(oc => oc.Chair)
             .WithMany()
             .HasForeignKey(oc => oc.ChairId)
-            .OnDelete(DeleteBehavior.Cascade);
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class OrderBatchKeyConfiguration : IEntityTypeConfiguration<OrderBatchKey>
+{
+    public void Configure(EntityTypeBuilder<OrderBatchKey> builder)
+    {
+        builder.ToTable("OrderBatchKeys");
+        // The key is the primary key: two requests with the same key can never both commit a batch.
+        builder.HasKey(k => k.IdempotencyKey);
+        builder.Property(k => k.IdempotencyKey).ValueGeneratedNever();
+        builder.HasIndex(k => k.OrderId);
+        builder.HasOne<Order>().WithMany().HasForeignKey(k => k.OrderId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+internal sealed class OrderConsolidationConfiguration : IEntityTypeConfiguration<OrderConsolidation>
+{
+    public void Configure(EntityTypeBuilder<OrderConsolidation> builder)
+    {
+        builder.ToTable("OrderConsolidations");
+        builder.Property(c => c.Reason).HasMaxLength(OrderLimits.ReasonMaxLength).IsRequired();
+        builder.HasOne<Order>().WithMany().HasForeignKey(c => c.SourceOrderId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Order>().WithMany().HasForeignKey(c => c.TargetOrderId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(c => c.SourceOrderId);
+        builder.HasIndex(c => c.TargetOrderId);
     }
 }

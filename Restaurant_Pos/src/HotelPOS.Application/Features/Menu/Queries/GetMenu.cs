@@ -39,7 +39,7 @@ internal sealed class GetMenuHandler : IQueryHandler<GetMenuQuery, MenuDto>
             .Where(c => c.IsActive)
             .OrderBy(c => c.SortOrder)
             .ThenBy(c => c.Name)
-            .Select(c => new MenuCategoryDto(c.Id, c.Name, c.SortOrder))
+            .Select(c => new MenuCategoryDto(c.Id, c.Name, c.SortOrder, c.ParentId))
             .ToListAsync(cancellationToken);
 
         var groups = await _db.ModifierGroups.AsNoTracking()
@@ -79,10 +79,12 @@ internal sealed class GetMenuHandler : IQueryHandler<GetMenuQuery, MenuDto>
                 TaxRate = i.Tax == null ? 0m : i.Tax.RatePercent,
                 i.PreparationStationId,
                 i.IsAvailable,
+                i.ManuallyUnavailable,
                 i.PackagingCharge,
                 i.StockMode,
                 i.StockRemaining,
                 i.ReorderLevel,
+                i.RequiresPreparation,
                 i.ImagePath,
                 i.SortOrder,
                 Groups = i.ModifierGroups.OrderBy(l => l.SortOrder).Select(l => l.ModifierGroupId).ToList(),
@@ -91,7 +93,7 @@ internal sealed class GetMenuHandler : IQueryHandler<GetMenuQuery, MenuDto>
                     .OrderByDescending(p => p.IsDefault)
                     .ThenBy(p => p.SortOrder)
                     .ThenBy(p => p.Id)
-                    .Select(p => new MenuItemPortionDto { Id = p.Id, Name = p.Name, Quantity = p.Quantity, Unit = p.Unit, Price = p.Price, IsDefault = p.IsDefault, IsActive = p.IsActive, SortOrder = p.SortOrder })
+                    .Select(p => new MenuItemPortionDto { Id = p.Id, Name = p.Name, Quantity = p.Quantity, Unit = p.Unit, Price = p.Price, IsDefault = p.IsDefault, IsActive = p.IsActive, SortOrder = p.SortOrder, StockUnitsPerPortion = p.StockUnitsPerPortion })
                     .ToList(),
             })
             .ToListAsync(cancellationToken);
@@ -112,10 +114,12 @@ internal sealed class GetMenuHandler : IQueryHandler<GetMenuQuery, MenuDto>
                 TaxRatePercent = i.TaxRate,
                 StationId = i.PreparationStationId,
                 IsAvailable = i.IsAvailable,
+                ManuallyUnavailable = i.ManuallyUnavailable,
                 PackagingCharge = i.PackagingCharge > 0m ? i.PackagingCharge : defaultPackaging,
                 StockMode = i.StockMode,
                 StockRemaining = i.StockRemaining,
                 ReorderLevel = i.ReorderLevel,
+                RequiresPreparation = i.RequiresPreparation,
                 ImageUrl = i.ImagePath is null ? null : MenuImageRoutes.UrlFor(i.ImagePath),
                 SortOrder = i.SortOrder,
                 ModifierGroupIds = i.Groups.Where(activeGroups.Contains).ToList(),

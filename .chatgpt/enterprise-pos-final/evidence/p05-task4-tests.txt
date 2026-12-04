@@ -1,0 +1,9 @@
+Phase 5 Task 4 (2026-12-02). Commands run from Restaurant_Pos with HOTELPOS_TEST_POSTGRES set.
+dotnet build tests/HotelPOS.Application.Tests   (before the implementation)
+  error CS0117: 'OrderItemInput' does not contain a definition for 'ServingTableId'; error CS1061: 'OrderItemDto' ... 'ServingTableCode'   (RED: test file complete apart from one using)
+dotnet test tests/HotelPOS.Application.Tests --filter "FullyQualifiedName~JoinedTableSettlementTests"
+  Passed!  - Failed: 0, Passed: 6, Total: 6
+dotnet test tests/HotelPOS.Desktop.Tests --filter "FullyQualifiedName~Printing|FullyQualifiedName~Kitchen"
+  Passed!  - Failed: 0, Passed: 52, Total: 52
+dotnet test tests/HotelPOS.Client.Tests --filter "FullyQualifiedName~JoinedTables"
+  first run: Failed 1 (no IClientHost registered in my test; test fixed)  /  re-run Passed 1/1

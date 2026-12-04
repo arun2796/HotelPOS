@@ -1,6 +1,7 @@
 using HotelPOS.Contracts.Enums;
 using HotelPOS.Contracts.Floor;
 using HotelPOS.Domain.Floor;
+using HotelPOS.Domain.Orders;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -68,6 +69,7 @@ internal sealed class ChairConfiguration : IEntityTypeConfiguration<Chair>
             t.HasCheckConstraint("CK_Chairs_Status", ConfigurationHelpers.EnumCheck<ChairStatus>("Status"));
             t.HasCheckConstraint("CK_Chairs_Number", "\"Number\" >= 1");
         });
+        builder.Property(c => c.IsActive).HasDefaultValue(true);
         builder.HasIndex(c => new { c.TableId, c.Number }).IsUnique();
         builder.Property(c => c.RowVersion).IsRowVersion();
     }
@@ -124,3 +126,57 @@ internal sealed class ReservationConfiguration : IEntityTypeConfiguration<Reserv
     }
 }
 
+
+internal sealed class ReservationChairConfiguration : IEntityTypeConfiguration<ReservationChair>
+{
+    public void Configure(EntityTypeBuilder<ReservationChair> builder)
+    {
+        builder.ToTable("ReservationChairs", t => t.HasCheckConstraint("CK_ReservationChairs_Status", ConfigurationHelpers.EnumCheck<ReservationStatus>("Status")));
+
+        // The no-overlap rule itself is the exclusion constraint EX_ReservationChairs_ChairId_Window (btree_gist), written in migration
+        // Phase40_ReservationChairs: one chair, one Booked reservation at a time.
+        builder.HasIndex(rc => new { rc.ReservationId, rc.ChairId }).IsUnique();
+        builder.HasIndex(rc => rc.ChairId);
+
+        builder.HasOne(rc => rc.Reservation)
+            .WithMany()
+            .HasForeignKey(rc => rc.ReservationId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne(rc => rc.Chair)
+            .WithMany()
+            .HasForeignKey(rc => rc.ChairId)
+            .OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+internal sealed class TableGroupConfiguration : IEntityTypeConfiguration<TableGroup>
+{
+    public void Configure(EntityTypeBuilder<TableGroup> builder)
+    {
+        builder.ToTable("TableGroups", t => t.HasCheckConstraint("CK_TableGroups_Status", ConfigurationHelpers.EnumCheck<TableGroupStatus>("Status")));
+        builder.Property(g => g.RowVersion).IsRowVersion();
+        builder.HasOne(g => g.PrimaryTable).WithMany().HasForeignKey(g => g.PrimaryTableId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(g => g.PrimaryOrder).WithMany().HasForeignKey(g => g.PrimaryOrderId).IsRequired(false).OnDelete(DeleteBehavior.Restrict);
+        builder.HasMany(g => g.Members).WithOne(m => m.Group).HasForeignKey(m => m.TableGroupId).OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(g => g.Members).UsePropertyAccessMode(PropertyAccessMode.Field);
+        builder.Ignore(g => g.ActiveMembers);
+        builder.Ignore(g => g.ActiveTableIds);
+        builder.HasMany<Order>().WithOne(o => o.TableGroup).HasForeignKey(o => o.TableGroupId).IsRequired(false).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(g => g.PrimaryOrderId);
+        // One open group per primary table.
+        builder.HasIndex(g => g.PrimaryTableId).IsUnique().HasFilter("\"Status\" = 1").HasDatabaseName("IX_TableGroups_PrimaryTableId_Active");
+    }
+}
+
+internal sealed class TableGroupMemberConfiguration : IEntityTypeConfiguration<TableGroupMember>
+{
+    public void Configure(EntityTypeBuilder<TableGroupMember> builder)
+    {
+        builder.ToTable("TableGroupMembers");
+        builder.Ignore(m => m.IsActive);
+        builder.HasOne(m => m.Table).WithMany().HasForeignKey(m => m.TableId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(m => m.TableGroupId);
+        // A table is in at most one open group, as primary or as member: no cycles, no duplicate joins (FLR-014, FLR-015).
+        builder.HasIndex(m => m.TableId).IsUnique().HasFilter("\"LeftAtUtc\" IS NULL").HasDatabaseName("IX_TableGroupMembers_TableId_Active");
+    }
+}

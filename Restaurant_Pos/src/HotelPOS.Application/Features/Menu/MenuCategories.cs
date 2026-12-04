@@ -34,7 +34,36 @@ internal sealed class MenuCategories
             SortOrder = c.SortOrder,
             IsActive = c.IsActive,
             ItemCount = _db.MenuItems.Count(i => i.CategoryId == c.Id && i.IsActive),
+            ParentId = c.ParentId,
+            ParentName = _db.Categories.Where(p => p.Id == c.ParentId).Select(p => p.Name).FirstOrDefault(),
         });
+
+    // Phase 49: a subcategory sits under an existing top-level category; a category that has subcategories cannot become one.
+    public async Task<AppError?> CheckParentAsync(int? categoryId, int parentId, CancellationToken cancellationToken)
+    {
+        if (parentId == categoryId)
+        {
+            return AppErrors.BusinessRule("A category cannot be its own parent.");
+        }
+
+        var parent = await _db.Categories.AsNoTracking().Where(c => c.Id == parentId).Select(c => new { c.ParentId }).FirstOrDefaultAsync(cancellationToken);
+        if (parent is null)
+        {
+            return AppErrors.NotFound("Category", parentId);
+        }
+
+        if (parent.ParentId is not null)
+        {
+            return AppErrors.BusinessRule("A subcategory cannot have subcategories of its own. Choose a top-level category.");
+        }
+
+        if (categoryId is { } id && await _db.Categories.AnyAsync(c => c.ParentId == id, cancellationToken))
+        {
+            return AppErrors.BusinessRule("This category has subcategories, so it cannot become a subcategory itself.");
+        }
+
+        return null;
+    }
 
     public Task<bool> NameTakenAsync(string name, int? excludingId, CancellationToken cancellationToken)
     {

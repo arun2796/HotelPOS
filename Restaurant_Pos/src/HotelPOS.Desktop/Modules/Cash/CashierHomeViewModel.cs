@@ -22,7 +22,7 @@ namespace HotelPOS.Desktop.Modules.Cash;
 // state of the business day, each tile opening the screen behind it. Only existing endpoints: the billing queue, the
 // current shift with its X report, and the business-day events. The Day End precheck is for managers, so a cashier's
 // tile follows the day-closed/reopened events instead. The Print failures tile (20.8) counts this terminal's failed prints from the print queue and opens the print log on its Failed filter.
-public sealed partial class CashierHomeViewModel : ViewModelBase, INavigationAware, IRefreshable, IDisposable
+public sealed partial class CashierHomeViewModel : ViewModelBase, INavigationAware, ISafetyPolled, IDisposable
 {
     private static readonly string[] RefreshEvents =
     {

@@ -88,10 +88,20 @@ internal sealed class UpdateMenuItemHandler : ICommandHandler<UpdateMenuItemComm
             }
         }
 
-        // A counted item that has run to zero stays sold out until the kitchen loads more.
-        item.SetAvailability(request.IsAvailable && !(item.IsStockTracked && (item.StockRemaining ?? 0) <= 0));
+        // STK-004: the "Available" box shows the effective state (a counted item at zero shows unticked). Saving the form without
+        // touching the box must not turn that into a manual switch-off, so the switch only moves when the box differs.
+        if (request.IsAvailable != item.IsAvailable)
+        {
+            item.SetAvailability(request.IsAvailable);
+        }
+
         item.SetModifierGroups(request.ModifierGroupIds);
         item.SetHsnSac(request.HsnSac);
+        if (request.RequiresPreparation is { } requiresPreparation)
+        {
+            item.SetRequiresPreparation(requiresPreparation);
+        }
+
         item.SetPackagingCharge(request.PackagingCharge);
         if (request.IsActive)
         {

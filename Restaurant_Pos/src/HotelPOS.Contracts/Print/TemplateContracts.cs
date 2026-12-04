@@ -59,6 +59,9 @@ public static class TemplateLimits
     public const int LogoMaxBytes = 2 * 1024 * 1024;
     public const int LogoMaxPixels = 600;
     public const string DuplicateLabel = "DUPLICATE";
+
+    // Phase 18 (PRN-002): a kitchen ticket that is not the first copy says it is not a new order, so the kitchen does not cook it twice.
+    public const string KotReprintLabel = "REPRINT - NOT A NEW ORDER";
 }
 
 // How a document is laid out. Presentation only: amounts, tax and numbers always come from the persisted bill.
@@ -154,6 +157,21 @@ public sealed record ReserveCopyRequest
 {
     public PrintOutput Output { get; init; } = PrintOutput.Printer;
     public string? PrinterName { get; init; }
+
+    // PRN-001: set by a terminal's automatic KOT printing. The server answers 409 when another terminal already holds or has printed an
+    // automatic copy of the ticket, so two kitchen PCs never both print it. Manual prints leave it false.
+    public bool AutoPrint { get; init; }
+
+    // Phase 18 (KOT reprint reason, PRN-002): a person asked to print a kitchen ticket or slip again. With IsReprint the server requires
+    // the reason (max PrintLimits.ReasonMaxLength), keeps it on the log entry and audits it. Old clients leave both unset.
+    public bool IsReprint { get; init; }
+    public string? Reason { get; init; }
+}
+
+// PRN-006: POST api/print/drawer. The reason of a manual "No sale" opening of the cash drawer (audited as Cash.DrawerOpened).
+public sealed record DrawerOpenRequest
+{
+    public string Reason { get; init; } = string.Empty;
 }
 
 public sealed record CompletePrintRequest
@@ -176,6 +194,37 @@ public sealed record PrintLogDto
     public DateTime CreatedAtUtc { get; init; }
     public PrintResult Result { get; init; }
     public string? Error { get; init; }
+
+    // Phase 18: why a kitchen ticket or slip was printed again; null for everything else.
+    public string? ReprintReason { get; init; }
+}
+
+// Phase 18 (PRN-007): a printed copy that is not confirmed: the terminal reported a failure, or it never answered (still Reserved after
+// PrintFailures.UnconfirmedAfterMinutes). GET api/print/failures. Survives an app restart because it comes from the server log.
+// Superseded copies (a later copy of the same document printed fine) are not listed.
+public sealed record PrintFailureDto
+{
+    public long PrintLogId { get; init; }
+    public PrintDocumentType DocumentType { get; init; }
+    public int DocumentId { get; init; }
+
+    // Invoice number or ticket/slip number; null when the document has none.
+    public string? DocumentNumber { get; init; }
+    public int CopyNumber { get; init; }
+    public string? PrinterName { get; init; }
+    public string? DeviceName { get; init; }
+    public DateTime CreatedAtUtc { get; init; }
+
+    // Failed (the terminal said so) or Reserved (it never answered).
+    public PrintResult Result { get; init; }
+    public string? Error { get; init; }
+}
+
+public static class PrintFailures
+{
+    public const int UnconfirmedAfterMinutes = 2;
+    public const int LookBackDays = 7;
+    public const int MaxRows = 100;
 }
 
 public sealed record DocumentPrintedEvent : Realtime.RealtimeEvent
@@ -191,4 +240,15 @@ public static class PrintCopies
 {
     // Copy 1 is the original; every later copy says DUPLICATE. 0 is a preview (no copy reserved).
     public static string? LabelFor(int copyNumber) => copyNumber > 1 ? TemplateLimits.DuplicateLabel : null;
+}
+
+// PRN-001: a ticket (or CANCEL / AMEND slip) of the station that has no printed copy yet. GET api/print/kot/pending.
+public sealed record PendingKotDto
+{
+    public PrintDocumentType DocumentType { get; init; }
+    public int DocumentId { get; init; }
+    public int TicketId { get; init; }
+    public string Number { get; init; } = string.Empty;
+    public int StationId { get; init; }
+    public DateTime CreatedAtUtc { get; init; }
 }

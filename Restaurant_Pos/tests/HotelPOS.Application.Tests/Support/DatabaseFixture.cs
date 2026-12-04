@@ -79,6 +79,7 @@ public sealed class DatabaseFixture : IAsyncLifetime
         Realtime.Reset();
         Connections.Reset();
         Presence.Reset();
+        ClearApprovalPauses();
 
         await using var scope = Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -98,6 +99,15 @@ public sealed class DatabaseFixture : IAsyncLifetime
 
         var seeder = scope.ServiceProvider.GetRequiredService<DbSeeder>();
         await seeder.SeedAsync(scope.ServiceProvider.GetRequiredService<IOptions<SeedOptions>>().Value);
+    }
+
+    // SEC-006: wrong approver passwords are counted in a singleton in memory (not in the database), so a pause one test caused
+    // for "mgr" would otherwise reach the next test.
+    private void ClearApprovalPauses()
+    {
+        var counter = Services.GetRequiredService<HotelPOS.Application.Features.Security.ApprovalFailureCounter>();
+        var state = typeof(HotelPOS.Application.Features.Security.ApprovalFailureCounter).GetField("_state", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(counter)!;
+        state.GetType().GetMethod("Clear", Type.EmptyTypes)!.Invoke(state, null);
     }
 
     public async Task DisposeAsync()

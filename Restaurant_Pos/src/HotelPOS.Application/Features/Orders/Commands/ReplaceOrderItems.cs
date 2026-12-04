@@ -6,6 +6,7 @@ using HotelPOS.Application.Common.Results;
 using HotelPOS.Contracts.Enums;
 using HotelPOS.Contracts.Orders;
 using HotelPOS.Contracts.Security;
+using HotelPOS.Application.Features.Floor;
 using Microsoft.EntityFrameworkCore;
 
 namespace HotelPOS.Application.Features.Orders.Commands;
@@ -32,9 +33,11 @@ internal sealed class ReplaceOrderItemsHandler : ICommandHandler<ReplaceOrderIte
     private readonly IAppDbContext _db;
     private readonly OrderSteps _orders;
     private readonly OrderItemFactory _itemFactory;
+    private readonly ChairLifecycle _chairs;
 
-    public ReplaceOrderItemsHandler(IAppDbContext db, OrderSteps orders, OrderItemFactory itemFactory)
+    public ReplaceOrderItemsHandler(IAppDbContext db, OrderSteps orders, OrderItemFactory itemFactory, ChairLifecycle chairs)
     {
+        _chairs = chairs;
         _db = db;
         _orders = orders;
         _itemFactory = itemFactory;
@@ -65,7 +68,15 @@ internal sealed class ReplaceOrderItemsHandler : ICommandHandler<ReplaceOrderIte
             return items.Error!;
         }
 
+        var wrongChair = HotelPOS.Application.Features.Floor.ChairLifecycle.ItemChairError(
+            items.Value.Select(i => i.ChairId), order.OrderChairs.Where(oc => oc.IsActive).Select(oc => oc.ChairId).ToList());
+        if (wrongChair is not null)
+        {
+            return wrongChair;
+        }
+
         order.ReplaceDraftItems(items.Value);
+        await _chairs.RefreshDraftHoldAsync(order, startHold: false, cancellationToken);
         _db.Entry(order).State = EntityState.Modified;
         return await _orders.SaveAsync(order, cancellationToken);
     }

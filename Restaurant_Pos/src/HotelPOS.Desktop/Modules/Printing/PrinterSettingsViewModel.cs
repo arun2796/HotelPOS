@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using HotelPOS.Contracts.Print;
 using HotelPOS.Desktop.Modules.Common;
+using HotelPOS.Desktop.Services.Api;
 using HotelPOS.Desktop.Services.Configuration;
 using HotelPOS.Desktop.Services.Navigation;
 using HotelPOS.Desktop.Services.Printing;
@@ -13,9 +14,11 @@ namespace HotelPOS.Desktop.Modules.Printing;
 
 public sealed partial class PrinterProfileEditor : ObservableObject
 {
-    public PrinterProfileEditor(PrintDocumentType type, PrinterProfile? profile, bool autoPrint)
+    public PrinterProfileEditor(PrintDocumentType type, PrinterProfile? profile, bool autoPrint, int? stationId = null, string? stationName = null)
     {
         Type = type;
+        StationId = stationId;
+        StationName = stationName;
         _isEnabled = profile is not null;
         _autoPrint = autoPrint;
         var p = profile ?? new PrinterProfile();
@@ -27,11 +30,22 @@ public sealed partial class PrinterProfileEditor : ObservableObject
         _copies = Math.Clamp(p.Copies, 1, PrintLimits.MaxCopies);
         _model = p.Model;
         _currencyFallback = p.CurrencyFallback ?? string.Empty;
+        _openDrawer = p.OpenDrawer;
+        _drawerPin = p.DrawerPin == 1 ? 1 : 0;
     }
 
     public PrintDocumentType Type { get; }
 
-    public string Title => DocumentPrinter.Label(Type) + (Type == PrintDocumentType.Kot ? " (kitchen)" : string.Empty);
+    // Phase 18 (PRN-008): a station editor is the kitchen printer of one preparation station on this terminal; off = the terminal's kitchen printer.
+    public int? StationId { get; }
+
+    public string? StationName { get; }
+
+    public bool IsStationEditor => StationId is not null;
+
+    public bool ShowAutoPrint => StationId is null;
+
+    public string Title => StationName is not null ? $"Kitchen printer · {StationName}" : DocumentPrinter.Label(Type) + (Type == PrintDocumentType.Kot ? " (kitchen)" : string.Empty);
 
     public string AutoPrintText => Type switch
     {
@@ -79,6 +93,31 @@ public sealed partial class PrinterProfileEditor : ObservableObject
     [ObservableProperty]
     private string _currencyFallback;
 
+    // PRN-006: this printer's drawer port is wired to the cash drawer (receipts of cash payments kick it, ESC p).
+    [ObservableProperty]
+    private bool _openDrawer;
+
+    [ObservableProperty]
+    private int _drawerPin;
+
+    public IReadOnlyList<int> DrawerPins { get; } = new[] { 0, 1 };
+
+    // PRN-004: the answer of the last "Check printer" (paper, cover, reachable).
+    [ObservableProperty]
+    private string? _statusText;
+
+    [ObservableProperty]
+    private bool _statusFailed;
+
+    [ObservableProperty]
+    private bool _isChecking;
+
+    public bool ShowsDrawer => Type != PrintDocumentType.Kot;
+
+    public bool ShowDrawerPin => OpenDrawer && ShowsDrawer;
+
+    partial void OnOpenDrawerChanged(bool value) => OnPropertyChanged(nameof(ShowDrawerPin));
+
     [ObservableProperty]
     private string? _error;
 
@@ -122,6 +161,8 @@ public sealed partial class PrinterProfileEditor : ObservableObject
             Copies = Math.Clamp(Copies, 1, PrintLimits.MaxCopies),
             Model = Model,
             CurrencyFallback = string.IsNullOrWhiteSpace(CurrencyFallback) ? null : CurrencyFallback.Trim(),
+            OpenDrawer = OpenDrawer && IsThermal && ShowsDrawer,
+            DrawerPin = DrawerPin == 1 ? 1 : 0,
         };
         if (!PrinterProfiles.IsUsable(profile))
         {
@@ -140,8 +181,13 @@ public sealed partial class PrinterSettingsViewModel : ViewModelBase, INavigatio
     private readonly IWindowsPrinterChannel _windows;
     private readonly INotificationService _notifications;
 
-    public PrinterSettingsViewModel(IClientSettingsService settings, IDocumentPrinter printer, IWindowsPrinterChannel windows, INotificationService notifications)
+    private readonly IPrinterStatusProbe? _probe;
+    private readonly IMenuApi? _menuApi;
+
+    public PrinterSettingsViewModel(IClientSettingsService settings, IDocumentPrinter printer, IWindowsPrinterChannel windows, INotificationService notifications, IPrinterStatusProbe? probe = null, IMenuApi? menuApi = null)
     {
+        _menuApi = menuApi;
+        _probe = probe;
         _settings = settings;
         _printer = printer;
         _windows = windows;
@@ -150,11 +196,16 @@ public sealed partial class PrinterSettingsViewModel : ViewModelBase, INavigatio
 
     public ObservableCollection<PrinterProfileEditor> Profiles { get; } = new();
 
+    // Phase 18 (PRN-008): one kitchen printer per preparation station, for the kitchen terminal that prints each station's tickets.
+    public ObservableCollection<PrinterProfileEditor> StationProfiles { get; } = new();
+
+    public bool HasStationProfiles => StationProfiles.Count > 0;
+
     public ObservableCollection<string> InstalledPrinters { get; } = new();
 
     public string DeviceName => _settings.Current.DeviceName;
 
-    public Task OnNavigatedToAsync(object? parameter)
+    public async Task OnNavigatedToAsync(object? parameter)
     {
         var current = _settings.Current;
         Profiles.Clear();
@@ -169,7 +220,32 @@ public sealed partial class PrinterSettingsViewModel : ViewModelBase, INavigatio
             InstalledPrinters.Add(name);
         }
 
-        return Task.CompletedTask;
+        await LoadStationEditorsAsync(current);
+    }
+
+    private async Task LoadStationEditorsAsync(ClientSettings current)
+    {
+        StationProfiles.Clear();
+        if (_menuApi is not null)
+        {
+            try
+            {
+                var stations = await _menuApi.GetStationsAsync(includeInactive: false);
+                if (stations is { Success: true, Data: { } list })
+                {
+                    foreach (var station in list.OrderBy(s => s.SortOrder))
+                    {
+                        StationProfiles.Add(new PrinterProfileEditor(PrintDocumentType.Kot, current.KotPrinters.GetValueOrDefault(station.Id), autoPrint: true, station.Id, station.Name));
+                    }
+                }
+            }
+            catch (Exception)
+            {
+                // The stations are optional here: the terminal's own kitchen printer still works.
+            }
+        }
+
+        OnPropertyChanged(nameof(HasStationProfiles));
     }
 
     public void OnNavigatedFrom()
@@ -214,6 +290,26 @@ public sealed partial class PrinterSettingsViewModel : ViewModelBase, INavigatio
             }
         }
 
+        foreach (var editor in StationProfiles)
+        {
+            var profile = editor.Build(out var error);
+            editor.Error = error;
+            if (error is not null)
+            {
+                ErrorMessage = "Fix the highlighted printer before saving.";
+                return;
+            }
+
+            if (profile is null)
+            {
+                updated.KotPrinters.Remove(editor.StationId!.Value);
+            }
+            else
+            {
+                updated.KotPrinters[editor.StationId!.Value] = profile;
+            }
+        }
+
         _settings.Save(updated);
         _notifications.Success("Printer settings saved for this terminal.");
     }
@@ -253,6 +349,39 @@ public sealed partial class PrinterSettingsViewModel : ViewModelBase, INavigatio
         finally
         {
             editor.IsTesting = false;
+        }
+    }
+
+    // PRN-004: connects to the printer and reads its status (paper, cover) without printing anything.
+    [RelayCommand]
+    private async Task CheckStatusAsync(PrinterProfileEditor? editor)
+    {
+        if (editor is null || editor.IsChecking || _probe is null)
+        {
+            return;
+        }
+
+        var profile = editor.Build(out var error);
+        editor.Error = error;
+        if (profile is null)
+        {
+            editor.StatusFailed = true;
+            editor.StatusText = error ?? "Enable the printer first.";
+            return;
+        }
+
+        editor.IsChecking = true;
+        editor.StatusFailed = false;
+        editor.StatusText = "Checking…";
+        try
+        {
+            var status = await _probe.ProbeAsync(profile);
+            editor.StatusFailed = !status.IsUsable;
+            editor.StatusText = $"{profile.Target}: {status.Message}";
+        }
+        finally
+        {
+            editor.IsChecking = false;
         }
     }
 

@@ -31,6 +31,10 @@ public sealed partial class DenominationEditRow : ObservableObject
     [ObservableProperty]
     private string _valueText;
 
+    /// <summary>The typed value as a number (0 when blank or not a number): the VALUE column sorts on it, not on the text.</summary>
+    public decimal ValueNumber =>
+        decimal.TryParse(ValueText, NumberStyles.Number, CultureInfo.CurrentCulture, out var v) || decimal.TryParse(ValueText, NumberStyles.Number, CultureInfo.InvariantCulture, out v) ? v : 0m;
+
     [ObservableProperty]
     private bool _isCoin;
 

@@ -13,7 +13,8 @@ using Microsoft.EntityFrameworkCore;
 namespace HotelPOS.Application.Features.Import;
 
 // The uploaded file and how to read it. Mapping: field key -> header; null lets the server guess from the headers.
-public sealed record ImportFileRequest(ImportKind Kind, string FileName, byte[] Content, IReadOnlyDictionary<string, string>? Mapping, bool SkipInvalid);
+// ResetStock (STK-007): false (default) keeps the live count of dishes already counted; true lets the file overwrite it.
+public sealed record ImportFileRequest(ImportKind Kind, string FileName, byte[] Content, IReadOnlyDictionary<string, string>? Mapping, bool SkipInvalid, bool ResetStock = false);
 
 public sealed class ImportFileRequestValidator : AbstractValidator<ImportFileRequest>
 {
@@ -136,6 +137,7 @@ internal sealed class PreviewImportHandler : IQueryHandler<PreviewImportQuery, I
             ValidRows = menu?.ValidRows ?? customers!.ValidRows,
             ToCreate = menu?.ToCreate ?? customers!.ToCreate,
             ToUpdate = menu?.ToUpdate ?? customers!.ToUpdate,
+            StockCountsDiffer = menu?.StockCountsDiffer ?? 0,
             Errors = errors.Take(ImportLimits.MaxErrorsListed).ToList(),
             ErrorsTruncated = errors.Count > ImportLimits.MaxErrorsListed,
         };
@@ -200,7 +202,7 @@ internal sealed class ApplyImportHandler : ICommandHandler<ApplyImportCommand, I
         {
             if (menu is not null)
             {
-                await _executor.ApplyMenuAsync(batch, menu.Rows, cancellationToken);
+                await _executor.ApplyMenuAsync(batch, menu.Rows, request.ResetStock, cancellationToken);
             }
             else
             {

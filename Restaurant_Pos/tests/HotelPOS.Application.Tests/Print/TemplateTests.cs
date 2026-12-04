@@ -30,6 +30,7 @@ public class TemplateTests : PrintScenario
             (PrintDocumentType.Kot, 1, "Standard", true),
             (PrintDocumentType.Invoice, 1, "Standard", true),
             (PrintDocumentType.Receipt, 1, "Standard", true),
+            (PrintDocumentType.KotAmendment, 1, "Standard", true), // Phase 8: the amendment slip is a fourth document type
         });
         all.Should().OnlyContain(t => t.Layout == TemplateLayout.DefaultFor(t.DocumentType) || t.Layout.Columns.SequenceEqual(TemplateLayout.DefaultColumns));
         var invoice = all.Single(t => t.DocumentType == PrintDocumentType.Invoice).Layout;
@@ -167,7 +168,7 @@ public class TemplateTests : PrintScenario
         real.Invoice.UpiQrPayload.Should().Be($"upi://pay?pa=hotelsb%40okbank&pn=Hotel%20Saravana%20Bhavan&am=630.00&cu=INR&tn={Uri.EscapeDataString(s.InvoiceNumber)}");
         real.Invoice.UpiQrPng.Should().NotBeNull();
         real.Invoice.UpiQrPng!.Take(4).Should().Equal(0x89, (byte)'P', (byte)'N', (byte)'G');
-        (await QueryAsync(db => db.DocumentTemplates.CountAsync())).Should().Be(3);
+        (await QueryAsync(db => db.DocumentTemplates.CountAsync())).Should().Be(4); // Phase 8: four document types, one standard template each
         (await QueryAsync(db => db.PrintLogs.CountAsync())).Should().Be(0);
 
         var single = (await SendAsync(new PreviewTemplateQuery(new TemplatePreviewRequest

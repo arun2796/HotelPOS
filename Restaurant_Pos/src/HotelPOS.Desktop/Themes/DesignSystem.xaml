@@ -1,7 +1,8 @@
 ﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes"
-                    xmlns:conv="clr-namespace:HotelPOS.Desktop.Converters">
+                    xmlns:conv="clr-namespace:HotelPOS.Desktop.Converters"
+                    xmlns:ui="clr-namespace:HotelPOS.Desktop.Services.Ui">
 
   <!-- HotelPOS design system (Phase 11), after BillingHub's DesignSystem.xaml. Theme-independent: every colour comes
        from Tokens.Light/Dark.xaml and every size that changes with density from Density.Comfort/Compact.xaml, always
@@ -861,10 +862,16 @@
             </Grid>
           </Border>
           <ControlTemplate.Triggers>
-            <Trigger Property="IsIndeterminate" Value="True">
+            <!-- UIX-012 / Phase 13 gap: the sliding segment only runs while Windows animation effects are on (MotionPolicy);
+                 with reduced motion an indeterminate bar is a calm full bar at half strength. -->
+            <MultiDataTrigger>
+              <MultiDataTrigger.Conditions>
+                <Condition Binding="{Binding IsIndeterminate, RelativeSource={RelativeSource Self}}" Value="True" />
+                <Condition Binding="{Binding Source={x:Static ui:MotionPolicy.AnimationsAllowed}}" Value="True" />
+              </MultiDataTrigger.Conditions>
               <Setter TargetName="PART_Indicator" Property="Visibility" Value="Collapsed" />
               <Setter TargetName="Runner" Property="Visibility" Value="Visible" />
-              <Trigger.EnterActions>
+              <MultiDataTrigger.EnterActions>
                 <BeginStoryboard x:Name="Run">
                   <Storyboard RepeatBehavior="Forever">
                     <DoubleAnimation Storyboard.TargetName="Runner"
@@ -872,11 +879,18 @@
                                      From="-120" To="1400" Duration="0:0:1.6" />
                   </Storyboard>
                 </BeginStoryboard>
-              </Trigger.EnterActions>
-              <Trigger.ExitActions>
+              </MultiDataTrigger.EnterActions>
+              <MultiDataTrigger.ExitActions>
                 <StopStoryboard BeginStoryboardName="Run" />
-              </Trigger.ExitActions>
-            </Trigger>
+              </MultiDataTrigger.ExitActions>
+            </MultiDataTrigger>
+            <MultiDataTrigger>
+              <MultiDataTrigger.Conditions>
+                <Condition Binding="{Binding IsIndeterminate, RelativeSource={RelativeSource Self}}" Value="True" />
+                <Condition Binding="{Binding Source={x:Static ui:MotionPolicy.AnimationsAllowed}}" Value="False" />
+              </MultiDataTrigger.Conditions>
+              <Setter TargetName="PART_Indicator" Property="Opacity" Value="0.5" />
+            </MultiDataTrigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
       </Setter.Value>
@@ -1236,6 +1250,17 @@
         </ControlTemplate>
       </Setter.Value>
     </Setter>
+    <!-- Phase 20: the tile text takes its colour from the Button (the content's logical parent is the Button, not the surface Border), so the
+         tone text colours are repeated here; before, the labels were system black on the dark theme's dark tile fills. -->
+    <Setter Property="Foreground" Value="{DynamicResource Brush.SuccessText}" />
+    <Style.Triggers>
+      <DataTrigger Binding="{Binding Status}" Value="Occupied"><Setter Property="Foreground" Value="{DynamicResource Brush.InfoText}" /></DataTrigger>
+      <DataTrigger Binding="{Binding Status}" Value="Ordering"><Setter Property="Foreground" Value="{DynamicResource Brush.InfoText}" /></DataTrigger>
+      <DataTrigger Binding="{Binding Status}" Value="Preparing"><Setter Property="Foreground" Value="{DynamicResource Brush.WarningText}" /></DataTrigger>
+      <DataTrigger Binding="{Binding Status}" Value="Ready"><Setter Property="Foreground" Value="{DynamicResource Brush.PrimaryText}" /></DataTrigger>
+      <DataTrigger Binding="{Binding Status}" Value="Billing"><Setter Property="Foreground" Value="{DynamicResource Brush.BillingFluorText}" /></DataTrigger>
+      <DataTrigger Binding="{Binding Status}" Value="OutOfService"><Setter Property="Foreground" Value="{DynamicResource Brush.NeutralText}" /></DataTrigger>
+    </Style.Triggers>
   </Style>
 
   <!-- Status of a table as a badge (table details header): soft tone fill and tone text, Ready solid. -->
@@ -1352,7 +1377,8 @@
        item is a filled primary pill with white text, hover is a lighter navy; a count badge (SidebarBadge) on items that have a count.
        A module with ShowInNav = false is collapsed (still selectable by the shell, never shown). -->
   <Style x:Key="NavItem" TargetType="ListBoxItem">
-    <Setter Property="FocusVisualStyle" Value="{StaticResource Focus.Visual}" />
+    <!-- UIX-006: the shared focus ring (Margin -3) would overlap the neighbouring items 2 DIP away; the item draws its own inset ring (FocusRing). -->
+    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
     <Setter Property="AutomationProperties.Name" Value="{Binding Title}" />
     <Setter Property="Cursor" Value="Hand" />
     <Setter Property="Template">
@@ -1361,14 +1387,40 @@
           <StackPanel>
             <Border x:Name="GroupDivider" Height="1" Margin="18,12,18,0" Background="{DynamicResource Brush.SidebarDivider}"
                     Visibility="{Binding ShowGroupDivider, Converter={StaticResource BoolToVisibility}}" />
-            <TextBlock x:Name="GroupHeader" Text="{Binding GroupLabel}"
-                       Visibility="{Binding ShowGroupHeader, Converter={StaticResource BoolToVisibility}}"
-                       Margin="22,16,12,6"
-                       FontSize="12"
-                       FontWeight="SemiBold"
-                       Opacity="0.85"
-                       Foreground="{DynamicResource Brush.SidebarTextMuted}" />
-            <Grid Margin="10,1">
+            <!-- UIX-007: the group header is a button that folds / unfolds its group (keyboard reachable, remembered per user). -->
+            <Button x:Name="GroupHeader" Command="{Binding ToggleGroupCommand}" ToolTip="{Binding GroupToggleText}"
+                    AutomationProperties.Name="{Binding GroupToggleText}"
+                    Visibility="{Binding ShowGroupHeader, Converter={StaticResource BoolToVisibility}}"
+                    Margin="10,12,10,2" Cursor="Hand" HorizontalContentAlignment="Stretch" Focusable="True">
+              <Button.Template>
+                <ControlTemplate TargetType="Button">
+                  <Border x:Name="Hdr" CornerRadius="6" Padding="12,4" Background="Transparent" BorderThickness="2" BorderBrush="Transparent">
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                      </Grid.ColumnDefinitions>
+                      <TextBlock Text="{Binding GroupLabel}" FontSize="12" FontWeight="SemiBold" Opacity="0.85"
+                                 Foreground="{DynamicResource Brush.SidebarTextMuted}" VerticalAlignment="Center" />
+                      <TextBlock x:Name="Chevron" Grid.Column="1" Text="&#xE70D;" Style="{StaticResource Text.Icon}" FontSize="10"
+                                 Foreground="{DynamicResource Brush.SidebarTextMuted}" VerticalAlignment="Center" />
+                    </Grid>
+                  </Border>
+                  <ControlTemplate.Triggers>
+                    <DataTrigger Binding="{Binding IsGroupCollapsed}" Value="True">
+                      <Setter TargetName="Chevron" Property="Text" Value="&#xE76C;" />
+                    </DataTrigger>
+                    <Trigger Property="IsMouseOver" Value="True">
+                      <Setter TargetName="Hdr" Property="Background" Value="{DynamicResource Brush.SidebarHover}" />
+                    </Trigger>
+                    <Trigger Property="IsKeyboardFocused" Value="True">
+                      <Setter TargetName="Hdr" Property="BorderBrush" Value="{DynamicResource Brush.Focus}" />
+                    </Trigger>
+                  </ControlTemplate.Triggers>
+                </ControlTemplate>
+              </Button.Template>
+            </Button>
+            <Grid x:Name="ItemHost" Margin="10,1" Visibility="{Binding IsItemShown, Converter={StaticResource BoolToVisibility}}">
               <Border x:Name="Root" CornerRadius="8" Padding="12,0" Height="{DynamicResource Size.NavItem}" Background="Transparent">
                 <Grid>
                   <Grid.ColumnDefinitions>
@@ -1393,13 +1445,22 @@
                   </Border>
                 </Grid>
               </Border>
+              <!-- UIX-006: selected = fill + 3 DIP accent bar (not fill alone); keyboard focus = inset 2 DIP ring inside the item (never over a neighbour). -->
+              <Border x:Name="Accent" Width="3" HorizontalAlignment="Left" Margin="0,10" CornerRadius="2" IsHitTestVisible="False"
+                      Background="{DynamicResource Brush.SidebarAccent}" Visibility="Collapsed" />
+              <Border x:Name="FocusRing" CornerRadius="8" BorderThickness="2" IsHitTestVisible="False"
+                      BorderBrush="{DynamicResource Brush.Focus}" Visibility="Collapsed" />
             </Grid>
           </StackPanel>
           <ControlTemplate.Triggers>
             <Trigger SourceName="Root" Property="IsMouseOver" Value="True">
               <Setter TargetName="Root" Property="Background" Value="{DynamicResource Brush.SidebarHover}" />
             </Trigger>
+            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+              <Setter TargetName="FocusRing" Property="Visibility" Value="Visible" />
+            </Trigger>
             <Trigger Property="IsSelected" Value="True">
+              <Setter TargetName="Accent" Property="Visibility" Value="Visible" />
               <Setter TargetName="Root" Property="Background" Value="{DynamicResource Brush.SidebarSelected}" />
               <Setter TargetName="Title" Property="Foreground" Value="{DynamicResource Brush.SidebarTextActive}" />
               <Setter TargetName="Title" Property="FontWeight" Value="SemiBold" />
@@ -1414,13 +1475,18 @@
               <Setter TargetName="Badge" Property="HorizontalAlignment" Value="Right" />
               <Setter TargetName="Badge" Property="VerticalAlignment" Value="Top" />
               <Setter TargetName="Badge" Property="Margin" Value="0,-6,-12,0" />
+              <!-- 68 DIP rail: the glyph is centred in the 48 DIP item (BD-23). -->
+              <Setter TargetName="Root" Property="Padding" Value="0" />
+              <Setter TargetName="Glyph" Property="Grid.ColumnSpan" Value="3" />
+              <Setter TargetName="Glyph" Property="HorizontalAlignment" Value="Center" />
+              <Setter TargetName="Glyph" Property="FontSize" Value="18" />
             </DataTrigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
       </Setter.Value>
     </Setter>
     <Style.Triggers>
-      <DataTrigger Binding="{Binding ShowInNav}" Value="False">
+      <DataTrigger Binding="{Binding ContainerVisible}" Value="False">
         <Setter Property="Visibility" Value="Collapsed" />
       </DataTrigger>
       <DataTrigger Binding="{Binding DataContext.IsSidebarCollapsed, RelativeSource={RelativeSource AncestorType=ListBox}}" Value="True">

@@ -110,7 +110,7 @@
             <Border Style="{StaticResource Card}" Padding="20" Margin="0,0,0,16">
               <StackPanel>
                 <TextBlock Text="Sales" Style="{StaticResource Text.Subtitle}" Margin="0,0,0,8" />
-                <ItemsControl ItemsSource="{Binding Totals}" ItemTemplate="{StaticResource Line}" Focusable="False" />
+                <ItemsControl ItemsSource="{Binding SalesLines}" ItemTemplate="{StaticResource Line}" Focusable="False" />
               </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}" Padding="20">
@@ -119,10 +119,38 @@
                 <ItemsControl ItemsSource="{Binding Payments}" ItemTemplate="{StaticResource Line}" Focusable="False" />
               </StackPanel>
             </Border>
+            <Border Style="{StaticResource Card}" Padding="20" Margin="0,16,0,0" Visibility="{Binding HasBridge, Converter={StaticResource BoolToVisibility}}">
+              <StackPanel>
+                <Grid>
+                  <TextBlock Text="Sales and collections" Style="{StaticResource Text.Subtitle}" />
+                  <Button Content="Outstanding…" Command="{Binding OpenOutstandingCommand}" Style="{StaticResource Button.Link}" HorizontalAlignment="Right"
+                          ToolTip="Bills and invoices that still have a balance" />
+                </Grid>
+                <TextBlock Text="Sales are counted on the invoice day, money on the day it was taken; this is how the two fit." Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="0,2,0,8" />
+                <ItemsControl ItemsSource="{Binding BridgeSection}" ItemTemplate="{StaticResource Line}" Focusable="False" />
+              </StackPanel>
+            </Border>
           </StackPanel>
         </ScrollViewer>
         <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
           <StackPanel>
+            <Border Style="{StaticResource Banner.Warning}" Padding="20" Margin="0,0,0,16" Visibility="{Binding HasExceptions, Converter={StaticResource BoolToVisibility}}">
+              <StackPanel>
+                <TextBlock Text="Exceptions to look at" Style="{StaticResource Text.Subtitle}" />
+                <TextBlock Text="Money outside its normal shift (payments taken with no shift are listed one by one), and tills that closed with a difference. Nothing here blocks the day; each is in the audit log." Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="0,2,0,8" />
+                <ItemsControl ItemsSource="{Binding ExceptionLines}" ItemTemplate="{StaticResource Line}" Focusable="False" />
+              </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}" Padding="20" Margin="0,0,0,16" Visibility="{Binding HasAdjustments, Converter={StaticResource BoolToVisibility}}">
+              <StackPanel>
+                <Grid>
+                  <TextBlock Text="Cash adjustments" Style="{StaticResource Text.Subtitle}" />
+                  <TextBlock Text="{Binding AdjustmentTotalText}" Style="{StaticResource Text.Amount}" HorizontalAlignment="Right" />
+                </Grid>
+                <TextBlock Text="Shortage (-) or excess (+) posted when a shift closed, with the reason the cashier gave." Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="0,2,0,8" />
+                <ItemsControl ItemsSource="{Binding AdjustmentLines}" ItemTemplate="{StaticResource Line}" Focusable="False" />
+              </StackPanel>
+            </Border>
             <Border Style="{StaticResource Card}" Padding="20" Margin="0,0,0,16">
               <StackPanel>
                 <TextBlock Text="Shifts and variances" Style="{StaticResource Text.Subtitle}" Margin="0,0,0,8" />

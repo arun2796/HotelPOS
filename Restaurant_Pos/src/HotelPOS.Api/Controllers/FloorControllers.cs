@@ -101,6 +101,18 @@ public sealed class TablesController : ApiControllerBase
     public async Task<IActionResult> Release(int id, CancellationToken cancellationToken) =>
         FromResult(await Sender.Send(new ReleaseTableCommand(id), cancellationToken), message: "Table released.");
 
+    [HttpPost("{id:int}/seat")]
+    [Authorize(Policy = Permissions.OrdersCreate)]
+    [ProducesResponseType<ApiResponse<HotelPOS.Contracts.Orders.OrderDetailDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> SeatParty(int id, SeatPartyRequest request, CancellationToken cancellationToken) =>
+        FromResult(await Sender.Send(new SeatPartyCommand(id, request), cancellationToken), StatusCodes.Status201Created, "Party seated.");
+
+    [HttpPost("{id:int}/chairs/clean")]
+    [Authorize(Policy = Permissions.TablesOperate)]
+    [ProducesResponseType<ApiResponse<TableDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> MarkChairsClean(int id, MarkChairsCleanRequest request, CancellationToken cancellationToken) =>
+        FromResult(await Sender.Send(new MarkChairsCleanCommand(id, request.ChairIds), cancellationToken), message: "Chairs marked clean.");
+
     [HttpPost("{id:int}/merge")]
     [Authorize(Policy = Permissions.TablesOperate)]
     [ProducesResponseType<ApiResponse<TableDto>>(StatusCodes.Status200OK)]
@@ -141,6 +153,7 @@ public sealed class TablesController : ApiControllerBase
             Items = request.Items,
             ChairIds = request.ChairIds,
             ChairNumbers = request.ChairNumbers,
+            ChairRefs = request.ChairRefs,
             Submit = request.Submit,
         }, RequestIdempotencyKey);
         return FromResult(await Sender.Send(cmd, cancellationToken), StatusCodes.Status201Created,

@@ -18,9 +18,7 @@ internal sealed record ActiveTableOrderInfo(
 internal static class BillLetterHelper
 {
     public static bool IsPrivilegedViewer(ICurrentUser currentUser) =>
-        currentUser.IsInRole(Roles.Cashier)
-        || currentUser.IsInRole(Roles.Manager)
-        || currentUser.IsInRole(Roles.Admin);
+        HotelPOS.Application.Features.Security.StaffScope.IsDesk(currentUser);
 
     public static string? Normalize(string? letter) =>
         string.IsNullOrWhiteSpace(letter) ? null : letter.Trim().ToUpperInvariant();

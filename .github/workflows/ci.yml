@@ -1,7 +1,7 @@
 name: CI
 
 # Automated regression gate: every push/PR builds with warnings-as-errors for src/**, runs every test project and
-# fails on High/Critical NuGet advisories. No secrets are used; the PostgreSQL service is a throw-away container.
+# fails on High/Critical NuGet advisories in every project (scripts/ci/vulnerability-scan.sh). No secrets are used; the PostgreSQL service is a throw-away container.
 on:
   pull_request:
   push:
@@ -53,15 +53,12 @@ jobs:
         run: |
           dotnet build src/HotelPOS.Api -c Release --nologo
           dotnet build src/HotelPOS.Client.Shared -c Release --nologo
-      - name: Dependency advisories (High/Critical fail the build)
-        run: |
-          out=$(dotnet list src/HotelPOS.Api package --vulnerable --include-transitive)
-          out="$out
-          $(dotnet list src/HotelPOS.Client.Shared package --vulnerable --include-transitive)"
-          echo "$out"
-          if echo "$out" | grep -E '^\s+>.*\b(High|Critical)\b'; then
-            echo "High/Critical vulnerable package"; exit 1
-          fi
+      - name: Dependency advisories - every project but WPF/Android (High/Critical fail the build; SEC-012)
+        run: >
+          bash scripts/ci/vulnerability-scan.sh
+          src/HotelPOS.Contracts src/HotelPOS.Domain src/HotelPOS.Application src/HotelPOS.Infrastructure src/HotelPOS.Api src/HotelPOS.Client.Shared
+          tests/HotelPOS.Domain.Tests tests/HotelPOS.Application.Tests tests/HotelPOS.Api.Tests tests/HotelPOS.Client.Tests
+          tools/HotelPOS.LoadTest tools/HotelPOS.LicenseGenerator
       - name: Domain tests
         run: dotnet test tests/HotelPOS.Domain.Tests -c Release --nologo
       - name: Application tests
@@ -86,6 +83,9 @@ jobs:
       # Desktop first: building the test project in the same invocation can trip the WPF temp-project glitch.
       - run: dotnet build src/HotelPOS.Desktop -c Release --nologo
       - run: dotnet test tests/HotelPOS.Desktop.Tests -c Release --nologo
+      - name: Dependency advisories - Desktop (High/Critical fail the build; SEC-012)
+        shell: bash
+        run: bash scripts/ci/vulnerability-scan.sh src/HotelPOS.Desktop tests/HotelPOS.Desktop.Tests
 
   android:
     name: Android app build
@@ -101,3 +101,6 @@ jobs:
           global-json-file: Restaurant_Pos/global.json
       - run: dotnet workload install maui-android
       - run: dotnet build src/HotelPOS.Android -c Release --nologo
+      - name: Dependency advisories - Android (High/Critical fail the build; SEC-012)
+        shell: bash
+        run: bash scripts/ci/vulnerability-scan.sh src/HotelPOS.Android

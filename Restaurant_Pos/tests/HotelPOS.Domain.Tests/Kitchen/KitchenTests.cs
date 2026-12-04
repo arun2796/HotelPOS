@@ -14,9 +14,9 @@ public class KitchenTicketTests
     {
         var allowed = new HashSet<(KitchenOrderStatus, KitchenOrderStatus)>
         {
-            (KitchenOrderStatus.New, KitchenOrderStatus.Accepted),
             (KitchenOrderStatus.New, KitchenOrderStatus.Preparing),
             (KitchenOrderStatus.Accepted, KitchenOrderStatus.Preparing),
+            (KitchenOrderStatus.Accepted, KitchenOrderStatus.Ready),
             (KitchenOrderStatus.Preparing, KitchenOrderStatus.Ready),
             (KitchenOrderStatus.Ready, KitchenOrderStatus.Completed),
             (KitchenOrderStatus.Ready, KitchenOrderStatus.Preparing),
@@ -44,6 +44,47 @@ public class KitchenTicketTests
         KitchenOrderStateMachine.CanTransition(from, to).Should().Be(allowed);
     }
 
+    // KT1: Accept is the one step from New; it starts the cooking clock too.
+    [Fact]
+    public void Accept_MovesANewTicketDirectlyToPreparing_AndStampsStartedAt()
+    {
+        var ticket = NewTicket(out _);
+
+        ticket.Accept(5, Now);
+
+        ticket.Status.Should().Be(KitchenOrderStatus.Preparing);
+        ticket.AcceptedBy.Should().Be(5);
+        ticket.AcceptedAt.Should().Be(Now);
+        ticket.StartedAt.Should().Be(Now);
+    }
+
+    // A row persisted as Accepted before KT1 must not be stranded: it can still be cooked, finished and called back.
+    [Fact]
+    public void LegacyAcceptedTicket_CanBeMarkedReady()
+    {
+        var ticket = NewTicket(out _);
+        MakeLegacyAccepted(ticket);
+
+        ticket.MarkReady(Now.AddMinutes(8));
+
+        ticket.Status.Should().Be(KitchenOrderStatus.Ready);
+        ticket.ReadyAt.Should().Be(Now.AddMinutes(8));
+    }
+
+    [Fact]
+    public void LegacyAcceptedTicket_AcceptOrStartMovesItToPreparing_KeepingItsAcceptStamp()
+    {
+        var ticket = NewTicket(out _);
+        MakeLegacyAccepted(ticket);
+
+        ticket.Accept(6, Now.AddMinutes(3));
+
+        ticket.Status.Should().Be(KitchenOrderStatus.Preparing);
+        ticket.AcceptedAt.Should().Be(Now);
+        ticket.AcceptedBy.Should().Be(5);
+        ticket.StartedAt.Should().Be(Now.AddMinutes(3));
+    }
+
     [Fact]
     public void Workflow_RecordsWhoAndWhen_AndStartFromNewAcceptsImplicitly()
     {
@@ -64,6 +105,121 @@ public class KitchenTicketTests
         ticket.Invoking(t => t.Recall()).Should().Throw<DomainException>();
     }
 
+    // BIL-001 / KIT-002: paying never decides that food nobody has cooked was served.
+    [Theory]
+    [InlineData(KitchenOrderStatus.New)]
+    [InlineData(KitchenOrderStatus.Accepted)]
+    [InlineData(KitchenOrderStatus.Preparing)]
+    public void CloseOnSettle_LeavesNewAcceptedAndPreparingTicketsOpen(KitchenOrderStatus status)
+    {
+        var ticket = NewTicket(out _);
+        if (status == KitchenOrderStatus.Accepted)
+        {
+            MakeLegacyAccepted(ticket);
+        }
+
+        if (status == KitchenOrderStatus.Preparing)
+        {
+            ticket.Start(5, Now);
+        }
+
+        ticket.CloseOnSettle(9, Now.AddMinutes(30));
+
+        ticket.Status.Should().Be(status);
+        ticket.CompletedAt.Should().BeNull();
+        ticket.IsOpen.Should().BeTrue();
+    }
+
+    [Fact]
+    public void ApplyKitchenStatus_DoesNotDemoteAPaidOrder()
+    {
+        var ticket = NewTicket(out _);
+        var order = ticket.Order!;
+        order.RequestBill(Now, allowBeforeReady: true);
+        order.MarkBilled();
+        order.MarkPaid();
+
+        order.ApplyKitchenStatus(OrderStatus.Preparing, Now.AddMinutes(1)).Should().BeFalse();
+
+        order.Status.Should().Be(OrderStatus.Paid);
+    }
+
+    // KIT-004: Completed used to mean "picked", "served in bulk" and "closed by payment" alike; the kind tells them apart.
+    [Fact]
+    public void Complete_RecordsWaiterPickup()
+    {
+        var ticket = NewTicket(out _);
+        ticket.Start(5, Now);
+        ticket.MarkReady(Now.AddMinutes(9));
+
+        ticket.Complete(6, Now.AddMinutes(10));
+
+        ticket.PickupKind.Should().Be(PickupKind.WaiterPickup);
+        ticket.CompletedBy.Should().Be(6);
+    }
+
+    [Fact]
+    public void Complete_CanRecordAManagerOverride()
+    {
+        var ticket = NewTicket(out _);
+        ticket.Start(5, Now);
+        ticket.MarkReady(Now.AddMinutes(9));
+
+        ticket.Complete(2, Now.AddMinutes(10), PickupKind.ManagerOverride);
+
+        ticket.PickupKind.Should().Be(PickupKind.ManagerOverride);
+    }
+
+    [Fact]
+    public void HandOver_RecordsCounterHandover_OnlyFromReady()
+    {
+        var ticket = NewTicket(out _);
+        ticket.Start(5, Now);
+        ticket.Invoking(t => t.HandOver(7, Now)).Should().Throw<DomainException>();
+        ticket.MarkReady(Now.AddMinutes(9));
+
+        ticket.HandOver(7, Now.AddMinutes(10));
+
+        ticket.Status.Should().Be(KitchenOrderStatus.Completed);
+        ticket.PickupKind.Should().Be(PickupKind.CounterHandover);
+        ticket.CompletedBy.Should().Be(7);
+    }
+
+    [Fact]
+    public void CloseOnSettle_RecordsSettledHandover()
+    {
+        var ticket = NewTicket(out _);
+        ticket.Start(5, Now);
+        ticket.MarkReady(Now.AddMinutes(9));
+
+        ticket.CloseOnSettle(9, Now.AddMinutes(30));
+
+        ticket.PickupKind.Should().Be(PickupKind.SettledHandover);
+    }
+
+    [Fact]
+    public void ATicketThatWasNeverCompleted_HasNoPickupKind()
+    {
+        var ticket = NewTicket(out _);
+        ticket.Start(5, Now);
+
+        ticket.PickupKind.Should().BeNull();
+    }
+
+    [Fact]
+    public void CloseOnSettle_ClosesAReadyTicketAsHandedOver()
+    {
+        var ticket = NewTicket(out _);
+        ticket.Start(5, Now);
+        ticket.MarkReady(Now.AddMinutes(9));
+
+        ticket.CloseOnSettle(9, Now.AddMinutes(30));
+
+        ticket.Status.Should().Be(KitchenOrderStatus.Completed);
+        ticket.CompletedBy.Should().Be(9);
+        ticket.CompletedAt.Should().Be(Now.AddMinutes(30));
+    }
+
     [Fact]
     public void CancellingTheLastOpenItem_CancelsTheTicket()
     {
@@ -75,6 +231,14 @@ public class KitchenTicketTests
 
         ticket.Status.Should().Be(KitchenOrderStatus.Cancelled);
         ticket.CancelledAt.Should().Be(Now);
+    }
+
+    // Reproduces a row written before Accept started preparation (the persisted value 2 still exists).
+    private static void MakeLegacyAccepted(KitchenOrder ticket)
+    {
+        typeof(KitchenOrder).GetProperty(nameof(KitchenOrder.Status))!.SetValue(ticket, KitchenOrderStatus.Accepted);
+        typeof(KitchenOrder).GetProperty(nameof(KitchenOrder.AcceptedAt))!.SetValue(ticket, Now);
+        typeof(KitchenOrder).GetProperty(nameof(KitchenOrder.AcceptedBy))!.SetValue(ticket, 5);
     }
 
     private static KitchenOrder NewTicket(out List<OrderItem> items)
@@ -135,13 +299,13 @@ public class OrderStatusDerivationTests
     public void Table_ShowsReady_WhileAnyTicketIsReady_AndOccupiedOnceServed()
     {
         var table = new Table("T05", null, 1, 4) { Id = 5 };
-        table.AttachOrder(new Order(table, 3, 2, null), DateTime.UtcNow);
+        var now = DateTime.UtcNow;
 
-        table.FollowKitchen(OrderStatus.Submitted, anyTicketReady: true);
+        TableOccupancy.Apply(table, new[] { new GroupState(1, OrderStatus.Submitted, 2, now, AnyTicketReady: true) }, 2, now);
         table.Status.Should().Be(TableStatus.Ready);
-        table.FollowKitchen(OrderStatus.Preparing, anyTicketReady: false);
+        TableOccupancy.Apply(table, new[] { new GroupState(1, OrderStatus.Preparing, 2, now, AnyTicketReady: false) }, 2, now);
         table.Status.Should().Be(TableStatus.Preparing);
-        table.FollowKitchen(OrderStatus.Served, anyTicketReady: false);
+        TableOccupancy.Apply(table, new[] { new GroupState(1, OrderStatus.Served, 2, now, AnyTicketReady: false) }, 2, now);
         table.Status.Should().Be(TableStatus.Occupied);
     }
 }

@@ -33,7 +33,9 @@ public class PrintKotButtonTests : TestContext
             {
                 AccessToken = "token",
                 AccessTokenExpiresAtUtc = DateTime.UtcNow.AddHours(1),
-                User = new CurrentUserDto { Id = 9, Username = "u", DisplayName = "U", Roles = new[] { _role }, Permissions = Array.Empty<string>() },
+                User = new CurrentUserDto { Id = 9, Username = "u", DisplayName = "U", Roles = new[] { _role },
+                    // Phase 12: the button follows the print.kot permission; the default Waiter, Kitchen, Manager and Admin roles hold it, the Cashier does not.
+                    Permissions = _role == Roles.Cashier ? Array.Empty<string>() : new[] { Permissions.PrintKot } },
             }, HttpStatusCode.OK));
 
         public Task<ApiResult<LoginResponse>> RefreshAsync(CancellationToken cancellationToken) =>

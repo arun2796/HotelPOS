@@ -22,6 +22,7 @@ public sealed record SubmitOrderCommand(int Id) : ICommand<OrderDetailDto>, IReq
 internal sealed class SubmitOrderHandler : ICommandHandler<SubmitOrderCommand, OrderDetailDto>
 {
     private readonly IAppDbContext _db;
+    private readonly TableOccupancyService _occupancy;
     private readonly IAuditTrail _audit;
     private readonly IAfterCommit _afterCommit;
     private readonly IClock _clock;
@@ -31,6 +32,7 @@ internal sealed class SubmitOrderHandler : ICommandHandler<SubmitOrderCommand, O
     private readonly KitchenSync _kitchen;
     private readonly TableEvents _tableEvents;
     private readonly OrderStock _stock;
+    private readonly ChairLifecycle _chairs;
 
     public SubmitOrderHandler(
         IAppDbContext db,
@@ -42,8 +44,12 @@ internal sealed class SubmitOrderHandler : ICommandHandler<SubmitOrderCommand, O
         TicketFactory tickets,
         KitchenSync kitchen,
         TableEvents tableEvents,
-        OrderStock stock)
+        OrderStock stock,
+        TableOccupancyService occupancy,
+        ChairLifecycle chairs)
     {
+        _chairs = chairs;
+        _occupancy = occupancy;
         _stock = stock;
         _db = db;
         _audit = audit;
@@ -82,6 +88,13 @@ internal sealed class SubmitOrderHandler : ICommandHandler<SubmitOrderCommand, O
     public async Task<Result<OrderDetailDto>> Handle(SubmitOrderCommand command, CancellationToken cancellationToken)
     {
         var id = command.Id;
+        // One party at a time per table: a draft that gave its chairs up may take chairs again below.
+        var lockTableId = await _db.Orders.AsNoTracking().Where(o => o.Id == id).Select(o => o.TableId).FirstOrDefaultAsync(cancellationToken);
+        if (lockTableId is { } toLock)
+        {
+            await _db.LockTableAsync(toLock, cancellationToken);
+        }
+
         var (order, error) = await _orders.LoadForChangeAsync(id, cancellationToken);
         if (error is not null)
         {
@@ -105,6 +118,17 @@ internal sealed class SubmitOrderHandler : ICommandHandler<SubmitOrderCommand, O
             return portionError;
         }
 
+        // A draft whose hold ran out (BD-02) kept its dishes but gave its chairs up: take chairs again, or say which ones are gone.
+        if (order.Table is { } seatTable && order.OrderType == OrderType.DineIn)
+        {
+            var waiterName = await _orders.WaiterNameAsync(order.WaiterId, cancellationToken);
+            var reacquired = await _chairs.ReacquireChairsAsync(order, seatTable, waiterName, cancellationToken);
+            if (reacquired.IsFailure)
+            {
+                return reacquired.Error!;
+            }
+        }
+
         // The draft cart is checked again here: the supervisor may have run an item out since it was added.
         var outOfStock = await _stock.ReserveAsync(order.Items, cancellationToken, order.Id);
         if (outOfStock is not null)
@@ -113,13 +137,14 @@ internal sealed class SubmitOrderHandler : ICommandHandler<SubmitOrderCommand, O
         }
 
         order.Submit(_clock.UtcNow);
+        await _chairs.RefreshDraftHoldAsync(order, startHold: false, cancellationToken);
         var table = order.Table;
-        if (table is not null)
-        {
-            table.FollowOrder(order.Status);
-        }
         var tickets = await _tickets.CreateAsync(order, 1, cancellationToken);
         _db.KitchenOrders.AddRange(tickets);
+        if (table is not null)
+        {
+            await _occupancy.RecomputeAsync(table, cancellationToken);
+        }
         var tableLabel = OrderChannels.TableLabel(order.OrderType, order.OrderNumber, table?.Code);
         _audit.Add(AuditActions.OrderSubmitted, nameof(Order), order.Id.ToString(),
             newValues: new { order.OrderNumber, Table = tableLabel, Items = order.Items.Count });

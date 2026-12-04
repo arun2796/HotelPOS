@@ -1,0 +1,47 @@
+@* Phase 15 (B1 / Phase 8 gap): the manager-approval step on the phone. A waiter cancelling or reducing a dish the kitchen has
+   already started needs a manager to approve it; the manager types their own username and password here. The password goes only
+   to POST api/auth/approval (the page does the call); the action itself then carries the short-lived single-use token. This is
+   for kitchen-line actions only: BD-17 keeps payments and bill approvals off Android. *@
+<BottomSheet Open="Open" Title="Manager approval" OnClose="OnClose">
+    <p class="muted" data-testid="approval-message">A manager must approve @ActionText. They sign in here for this one action; nothing is saved.</p>
+    @if (!string.IsNullOrEmpty(Error))
+    {
+        <div class="banner error" role="alert" data-testid="approval-error">@Error</div>
+    }
+    <label class="field"><span>Manager username</span>
+        <input class="input" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" data-testid="approval-user" @bind="_user" @bind:event="oninput" /></label>
+    <label class="field"><span>Manager password</span>
+        <input class="input" type="password" autocomplete="off" data-testid="approval-password" @bind="_password" @bind:event="oninput" /></label>
+    <div class="actions">
+        <button type="button" class="btn" @onclick="OnClose" disabled="@Busy">Cancel</button>
+        <button type="button" class="btn primary" data-testid="approval-submit" @onclick="SubmitAsync" disabled="@(Busy || string.IsNullOrWhiteSpace(_user) || string.IsNullOrEmpty(_password))">Approve</button>
+    </div>
+</BottomSheet>
+
+@code {
+    private string _user = string.Empty;
+    private string _password = string.Empty;
+
+    /// <summary>What is being approved, as a phrase that follows "A manager must approve" (for example "cancelling Paneer Tikka").</summary>
+    [Parameter] public string ActionText { get; set; } = "this action";
+
+    [Parameter] public bool Open { get; set; }
+
+    [Parameter] public bool Busy { get; set; }
+
+    [Parameter] public string? Error { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    [Parameter] public EventCallback<Credentials> OnSubmit { get; set; }
+
+    public sealed record Credentials(string Username, string Password);
+
+    private async Task SubmitAsync()
+    {
+        var credentials = new Credentials(_user, _password);
+        // The password does not stay in the page after it has been handed over.
+        _password = string.Empty;
+        await OnSubmit.InvokeAsync(credentials);
+    }
+}

@@ -1,4 +1,5 @@
 using HotelPOS.Application.Common;
+using HotelPOS.Application.Common.Cqrs;
 using HotelPOS.Application.Common.Interfaces;
 using HotelPOS.Application.Common.Results;
 using HotelPOS.Contracts.Admin;
@@ -16,13 +17,20 @@ namespace HotelPOS.Application.Features.Orders;
 // Steps shared by the order commands and queries.
 internal sealed class OrderSteps
 {
+    // How long an order stays "in use" after its editor took it (AcquireOrderLockCommand refreshes it).
+    public static readonly TimeSpan LockTtl = TimeSpan.FromMinutes(5);
+
     private readonly IAppDbContext _db;
     private readonly ICurrentUser _currentUser;
+    private readonly IClock _clock;
+    private readonly IAuditTrail _audit;
 
-    public OrderSteps(IAppDbContext db, ICurrentUser currentUser)
+    public OrderSteps(IAppDbContext db, ICurrentUser currentUser, IClock clock, IAuditTrail audit)
     {
         _db = db;
         _currentUser = currentUser;
+        _clock = clock;
+        _audit = audit;
     }
 
     public int UserId => _currentUser.UserId ?? throw new InvalidOperationException("Orders require a signed-in user.");
@@ -31,15 +39,51 @@ internal sealed class OrderSteps
 
     private bool MayEditAny => _currentUser.HasPermission(Permissions.OrdersEditAny);
 
-    public bool IsWaiterOnly => _currentUser.IsInRole(Roles.Waiter)
-        && !_currentUser.IsInRole(Roles.Cashier)
-        && !_currentUser.IsInRole(Roles.Manager)
-        && !_currentUser.IsInRole(Roles.Admin);
+    public bool IsWaiterOnly => HotelPOS.Application.Features.Security.StaffScope.IsWaiterOnly(_currentUser);
+
+    // Another waiter has the order open for editing (taken in the last 5 minutes): changes to it wait. Every change goes through
+    // LoadForChangeAsync, so the lock holds for all of them (SEC-004). A user who may edit any order (a manager) goes ahead, and the
+    // override is written to the audit trail with the name of the waiter whose edit it overrode.
+    public async Task<AppError?> EditLockErrorAsync(Order order, CancellationToken cancellationToken)
+    {
+        if (order.LockedByUserId is { } lockerId
+            && lockerId != UserId
+            && order.LockedAtUtc is { } lockedAt
+            && lockedAt > _clock.UtcNow - LockTtl)
+        {
+            if (MayEditAny)
+            {
+                _audit.Add(AuditActions.OrderLockOverridden, nameof(Order), order.Id.ToString(),
+                    newValues: new { order.OrderNumber, Holder = order.LockedByWaiterName, HolderUserId = lockerId });
+                return null;
+            }
+
+            return AppErrors.OrderLocked($"Order #{order.OrderNumber} is in use by {order.LockedByWaiterName ?? "another waiter"}.", await GetDetailAsync(order.Id, cancellationToken));
+        }
+
+        return null;
+    }
+
+    // Phase 12 (SEC-008): a plain read of the same lock rule as EditLockErrorAsync (no audit row, no override), for the capabilities query.
+    public async Task<bool> IsLockedByOtherAsync(int orderId, CancellationToken cancellationToken)
+    {
+        var cutoff = _clock.UtcNow - LockTtl;
+        return await _db.Orders.AsNoTracking()
+            .AnyAsync(o => o.Id == orderId && o.LockedByUserId != null && o.LockedByUserId != UserId && o.LockedAtUtc != null && o.LockedAtUtc > cutoff, cancellationToken);
+    }
+
+    // How the order stands, for the client of an append that was refused (ORD-010).
+    public AppendConflictDto AppendConflict(Order order, string reason) => new()
+    {
+        OrderRowVersion = RowVersions.Encode(order.RowVersion),
+        Reason = reason,
+        CurrentItemsCount = order.ActiveItems.Count(),
+    };
 
     public Task<bool> IsAnyWaiterEditAllowedAsync(CancellationToken cancellationToken) => AnyWaiterMayEditAsync(cancellationToken);
 
     public IQueryable<Order> WithItems() =>
-        _db.Orders.Include(o => o.Table).Include(o => o.OrderChairs).ThenInclude(oc => oc.Chair).Include(o => o.Items).ThenInclude(i => i.Modifiers);
+        _db.Orders.Include(o => o.Table).Include(o => o.OrderChairs).ThenInclude(oc => oc.Chair).ThenInclude(c => c!.Table).Include(o => o.Items).ThenInclude(i => i.Modifiers);
 
     public async Task<(Order? Order, AppError? Error)> LoadForChangeAsync(int id, CancellationToken cancellationToken)
     {
@@ -49,9 +93,12 @@ internal sealed class OrderSteps
             return (null, AppErrors.NotFound("Order", id));
         }
 
-        return await CanModifyAsync(order, cancellationToken)
-            ? (order, null)
-            : (null, AppErrors.Forbidden($"Order {order.OrderNumber} belongs to another waiter. Ask a manager to change it."));
+        if (!await CanModifyAsync(order, cancellationToken))
+        {
+            return (null, AppErrors.Forbidden($"Order {order.OrderNumber} belongs to another waiter. Ask a manager to change it."));
+        }
+
+        return await EditLockErrorAsync(order, cancellationToken) is { } locked ? (null, locked) : (order, null);
     }
 
     public async Task<bool> IsOwnerAsync(Order order, CancellationToken cancellationToken) =>
@@ -123,7 +170,10 @@ internal sealed class OrderSteps
                 PaidAmount = b.PaidAmount,
             })
             .FirstOrDefaultAsync(cancellationToken);
-        return ToDetail(order, waiterName, await CanModifyAsync(order, cancellationToken), tickets, stations) with { Bill = bill };
+        var parentNumber = order.ParentOrderId is { } parentId
+            ? await _db.Orders.AsNoTracking().Where(o => o.Id == parentId).Select(o => (int?)o.OrderNumber).FirstOrDefaultAsync(cancellationToken)
+            : null;
+        return ToDetail(order, waiterName, await CanModifyAsync(order, cancellationToken), tickets, stations) with { Bill = bill, ParentOrderNumber = parentNumber };
     }
 
     public async Task<OrderSummaryDto?> SummaryAsync(int orderId, CancellationToken cancellationToken)
@@ -141,13 +191,18 @@ internal sealed class OrderSteps
     private static OrderSummaryDto StampSummarySeating(OrderSummaryDto dto)
     {
         var seating = HotelPOS.Contracts.Floor.SeatingLabel.FromOrder(dto.OrderType, dto.TableCode, dto.BillLetter, dto.ChairNumbers);
-        return seating.IsEmpty ? dto : dto with { SeatingLabel = seating.FormatHeader() };
+        return seating.IsEmpty ? dto : dto with { SeatingLabel = Supplemental(seating, dto.ParentOrderId).FormatHeader() };
     }
+
+    // A supplemental order shows the bill letter of the order it follows with a plus ("Bill A+"): same party, new bill (AO3).
+    private static HotelPOS.Contracts.Floor.SeatingLabel Supplemental(HotelPOS.Contracts.Floor.SeatingLabel label, int? parentOrderId) =>
+        parentOrderId is not null && !string.IsNullOrWhiteSpace(label.BillLetter) ? label with { BillLetter = label.BillLetter + "+" } : label;
 
     public IQueryable<OrderSummaryDto> Summaries(IQueryable<Order> orders) =>
         orders.Select(o => new OrderSummaryDto
         {
             Id = o.Id,
+            ParentOrderId = o.ParentOrderId,
             OrderNumber = o.OrderNumber,
             OrderType = o.OrderType,
             TableId = o.TableId,
@@ -175,7 +230,7 @@ internal sealed class OrderSteps
 
     private async Task<bool> AnyWaiterMayEditAsync(CancellationToken cancellationToken)
     {
-        if (!_currentUser.IsInRole(Roles.Waiter))
+        if (!IsWaiterOnly)
         {
             return false;
         }
@@ -193,6 +248,7 @@ internal sealed class OrderSteps
         return new OrderDetailDto
         {
             Id = order.Id,
+            ParentOrderId = order.ParentOrderId,
             OrderNumber = order.OrderNumber,
             OrderType = order.OrderType,
             TableId = order.TableId,
@@ -203,7 +259,7 @@ internal sealed class OrderSteps
                 order.Table?.Code,
                 order.BillLetter,
                 order.OrderChairs.Where(oc => oc.IsActive && oc.Chair != null).Select(oc => oc.Chair!.Number).OrderBy(n => n).ToList()) is { IsEmpty: false } sl
-                ? sl.FormatHeader()
+                ? Supplemental(sl, order.ParentOrderId).FormatHeader()
                 : null,
             CustomerName = order.CustomerName,
             CustomerPhone = order.CustomerPhone,
@@ -242,6 +298,8 @@ internal sealed class OrderSteps
                     PackagingCharge = i.PackagingCharge,
                     SeatCode = i.SeatCode,
                     ChairId = i.ChairId,
+                    ServingTableId = i.ServingTableId,
+                    ServingTableCode = i.ServingTableCode,
                     ChairNumber = i.ChairId is { } cid ? order.OrderChairs.FirstOrDefault(oc => oc.ChairId == cid)?.Chair?.Number : null,
                     Modifiers = i.Modifiers.Select(m => new OrderItemModifierDto(m.ModifierOptionId, m.Name, m.PriceDelta)).ToList(),
                     LineTotal = i.LineTotal,
@@ -284,12 +342,16 @@ internal sealed class OrderSteps
                 ChairId = oc.ChairId,
                 ChairNumber = oc.Chair?.Number ?? 0,
                 TableId = oc.Chair?.TableId ?? order.TableId ?? 0,
-                TableCode = order.Table?.Code ?? string.Empty,
+                TableCode = oc.Chair?.Table?.Code ?? order.Table?.Code ?? string.Empty,
                 IsActive = oc.IsActive,
                 AssignedAtUtc = oc.AssignedAtUtc,
                 ReleasedAtUtc = oc.ReleasedAtUtc,
             }).ToList(),
             ChairNumbers = order.OrderChairs.Where(oc => oc.IsActive && oc.Chair != null).Select(oc => oc.Chair!.Number).OrderBy(n => n).ToList(),
+            ChairLabels = order.OrderChairs.Where(oc => oc.IsActive && oc.Chair != null)
+                .Select(oc => (Table: oc.Chair!.Table?.Code ?? order.Table?.Code ?? string.Empty, oc.Chair.Number))
+                .OrderBy(x => x.Table, StringComparer.OrdinalIgnoreCase).ThenBy(x => x.Number)
+                .Select(x => HotelPOS.Contracts.Floor.ChairDto.LabelFor(x.Table, x.Number)).ToList(),
             LockedByWaiterName = order.LockedByWaiterName,
             RowVersion = RowVersions.Encode(order.RowVersion),
         };

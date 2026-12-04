@@ -71,7 +71,8 @@ internal sealed class CancelReservationHandler : ICommandHandler<CancelReservati
         }
 
         reservation.Cancel(_clock.UtcNow, input.Reason);
-        await _chairSync.ReleaseReservedChairsAsync(reservation.TableId, reservation.GetChairNumbers(), reservation.Table?.Code ?? string.Empty, cancellationToken);
+        await _chairSync.ReleaseReservedChairsAsync(reservation.TableId, reservation.GetChairNumbers(), reservation.Table?.Code ?? string.Empty, cancellationToken, reservation.Id);
+        await ReservationChairRows.FollowStatusAsync(_db, reservation, cancellationToken);
 
         try
         {

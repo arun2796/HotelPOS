@@ -166,7 +166,8 @@ public class StockAcceptanceApiTests : IClassFixture<ApiFactory>
             var race = await Task.WhenAll(OrderAsync(waiter1, "T04", grill, 3), OrderAsync(waiter2, "T05", grill, 3));
             race.Count(r => r.StatusCode == HttpStatusCode.Created).Should().Be(1, "4 grills cannot serve 3 + 3");
             var loser = race.Single(r => r.StatusCode != HttpStatusCode.Created);
-            (await loser.Content.ReadAsStringAsync()).Should().Contain("Only 1 Grill left", "the second waiter is told what is left");
+            // Phase 11 (STK-009): the refusal lists every short dish with what is left and what was asked.
+            (await loser.Content.ReadAsStringAsync()).Should().Contain("Only 1 portion of Grill available (3 ordered)", "the second waiter is told what is left");
             await AllSeeAsync(grill, 1, "after the race");
 
             // ---- the last grill sells out everywhere

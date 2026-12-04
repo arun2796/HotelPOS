@@ -212,7 +212,7 @@ public sealed class FloorOverviewApiTests : IClassFixture<ApiFactory>
         var parcelOrder = await CreateOrderAsync(waiter, t06.Id, item.Id, mods, guests: 1, isParcel: true);
 
         // Select BOTH merged tables (T03 + T05) + T06 and an available table (e.g. T08) on the server overview endpoint.
-        var t08 = map.Sections.SelectMany(s => s.Tables).First(t => t.Status == TableStatus.Available && t.Id != t05.Id && t.Id != t06.Id);
+        var t08 = map.Sections.SelectMany(s => s.Tables).First(t => t.Status == TableStatus.Available && t.Id != t03.Id && t.Id != t05.Id && t.Id != t06.Id);
         var overviewResp = await adminOrManager(manager).GetAsync(
             $"/api/tables/overview?selectedTableIds={t03.Id}&selectedTableIds={t05.Id}&selectedTableIds={t06.Id}&selectedTableIds={t08.Id}");
         overviewResp.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -226,7 +226,7 @@ public sealed class FloorOverviewApiTests : IClassFixture<ApiFactory>
         row5.IsMergedCompanion.Should().BeTrue();
         row5.TotalOrderValue.Should().Be(0m, "merged companion must not double-count primary party's order");
         row5.GuestCount.Should().Be(0);
-        row8.TotalOrderValue.Should().Be(0m, "available tables carry zero order value");
+        row8.TotalOrderValue.Should().Be(0m, $"available tables carry zero order value (table {t08.Code})");
 
         var expectedBilledTotal = splitAFin.GrandTotal + splitB.GrandTotal;
         row3.BilledTotalValue.Should().Be(expectedBilledTotal, "voided bill excluded, split bills summed without double count");

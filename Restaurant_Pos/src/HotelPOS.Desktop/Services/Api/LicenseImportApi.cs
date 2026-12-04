@@ -34,6 +34,12 @@ public interface IImportApi
 
     Task<ApiResult<ImportResultDto>> ApplyAsync(ImportKind kind, Stream content, string fileName, IReadOnlyDictionary<string, string>? mapping, bool skipInvalid, CancellationToken cancellationToken = default);
 
+    // STK-007: resetStock also overwrites the live count of dishes that are already counted (default off).
+    Task<ApiResult<ImportResultDto>> ApplyAsync(ImportKind kind, Stream content, string fileName, IReadOnlyDictionary<string, string>? mapping, bool skipInvalid, bool resetStock, CancellationToken cancellationToken = default);
+
+    // STK-012: the menu as a CSV in the import's own columns.
+    Task<ApiResult<byte[]>> DownloadMenuExportAsync(bool includeStock, CancellationToken cancellationToken = default);
+
     Task<ApiResult<ImportBatchDto>> UndoAsync(CancellationToken cancellationToken = default);
 
     Task<ApiResult<ImportBatchDto>> GetLastAsync(CancellationToken cancellationToken = default);
@@ -57,6 +63,12 @@ public sealed class ImportApi : IImportApi
     public Task<ApiResult<ImportResultDto>> ApplyAsync(ImportKind kind, Stream content, string fileName, IReadOnlyDictionary<string, string>? mapping, bool skipInvalid, CancellationToken cancellationToken = default) =>
         _api.UploadAsync<ImportResultDto>("api/import/apply", content, fileName, ContentTypeOf(fileName), cancellationToken, Fields(kind, mapping, skipInvalid));
 
+    public Task<ApiResult<ImportResultDto>> ApplyAsync(ImportKind kind, Stream content, string fileName, IReadOnlyDictionary<string, string>? mapping, bool skipInvalid, bool resetStock, CancellationToken cancellationToken = default) =>
+        _api.UploadAsync<ImportResultDto>("api/import/apply", content, fileName, ContentTypeOf(fileName), cancellationToken, Fields(kind, mapping, skipInvalid, resetStock));
+
+    public Task<ApiResult<byte[]>> DownloadMenuExportAsync(bool includeStock, CancellationToken cancellationToken = default) =>
+        _api.DownloadAsync("api/import/menu-export?includeStock=" + (includeStock ? "true" : "false"), cancellationToken);
+
     public Task<ApiResult<ImportBatchDto>> UndoAsync(CancellationToken cancellationToken = default) =>
         _api.PostAsync<ImportBatchDto>("api/import/undo", null, cancellationToken);
 
@@ -69,12 +81,13 @@ public sealed class ImportApi : IImportApi
     private static string ContentTypeOf(string fileName) =>
         fileName.EndsWith(".csv", StringComparison.OrdinalIgnoreCase) ? "text/csv" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
-    private static Dictionary<string, string> Fields(ImportKind kind, IReadOnlyDictionary<string, string>? mapping, bool skipInvalid)
+    private static Dictionary<string, string> Fields(ImportKind kind, IReadOnlyDictionary<string, string>? mapping, bool skipInvalid, bool resetStock = false)
     {
         var fields = new Dictionary<string, string>
         {
             ["kind"] = kind.ToString(),
             ["skipInvalid"] = skipInvalid ? "true" : "false",
+            ["resetStock"] = resetStock ? "true" : "false",
         };
         if (mapping is { Count: > 0 })
         {

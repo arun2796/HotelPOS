@@ -29,6 +29,7 @@ internal static class TableMapping
         Status = table.Status,
         GuestCount = table.GuestCount,
         OccupiedAtUtc = table.OccupiedAt,
+        OccupancyStamp = table.OccupiedAt is { } occupiedAt ? $"o{occupiedAt.Ticks:x}" : $"f{(table.UpdatedAt ?? table.CreatedAt).Ticks:x}",
         IsActive = table.IsActive,
         CurrentOrderId = table.CurrentOrderId,
         CurrentOrderNumber = table.CurrentOrder?.OrderNumber,
@@ -36,6 +37,7 @@ internal static class TableMapping
         MergedIntoTableId = table.MergedIntoTableId,
         MergedIntoTableCode = table.MergedInto?.Code,
         MergedTableCodes = table.MergedTables.Select(t => t.Code).OrderBy(c => c, StringComparer.OrdinalIgnoreCase).ToList(),
+        MergedTableIds = table.MergedTables.OrderBy(t => t.Code, StringComparer.OrdinalIgnoreCase).Select(t => t.Id).ToList(),
         SeatCodes = TableSeats.CodesFor(table.Code, table.Capacity),
         UpcomingReservation = upcomingReservation,
         PosX = table.PosX,
@@ -44,10 +46,11 @@ internal static class TableMapping
         Height = table.Height,
         Shape = table.Shape,
         Rotation = table.Rotation,
-        Chairs = chairs ?? table.Chairs.OrderBy(c => c.Number).Select(c => new ChairDto
+        Chairs = chairs ?? table.Chairs.Where(c => c.IsActive).OrderBy(c => c.Number).Select(c => new ChairDto
         {
             Id = c.Id,
             TableId = c.TableId,
+            TableCode = table.Code,
             Number = c.Number,
             Status = c.Status,
             RowVersion = RowVersions.Encode(c.RowVersion),

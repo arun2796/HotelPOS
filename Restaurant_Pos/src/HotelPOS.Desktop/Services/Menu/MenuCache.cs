@@ -37,7 +37,9 @@ public sealed class MenuCache : IMenuCache
     private readonly ILogger<MenuCache> _logger;
     private readonly SemaphoreSlim _refreshGate = new(1, 1);
     private readonly ConcurrentDictionary<string, Task<string?>> _downloads = new(StringComparer.OrdinalIgnoreCase);
+    private readonly object _patchLock = new();
     private IDisposable? _subscription;
+    private IDisposable? _stockSubscription;
 
     public MenuCache(
         IMenuApi menuApi,
@@ -66,6 +68,8 @@ public sealed class MenuCache : IMenuCache
             return;
         }
 
+        // Live stock: StockChanged arrives just before MenuChanged of the same version; patching in place makes that reload unnecessary.
+        _stockSubscription = _realtime.Subscribe<StockChangedEvent>(HubEvents.StockChanged, OnStockChanged);
         _subscription = _realtime.Subscribe<MenuChangedEvent>(HubEvents.MenuChanged, OnMenuChanged);
         _realtime.Reconnected += OnReconnected;
         await RefreshAsync();
@@ -75,6 +79,8 @@ public sealed class MenuCache : IMenuCache
     {
         _subscription?.Dispose();
         _subscription = null;
+        _stockSubscription?.Dispose();
+        _stockSubscription = null;
         _realtime.Reconnected -= OnReconnected;
         Menu = null;
     }
@@ -96,7 +102,7 @@ public sealed class MenuCache : IMenuCache
                 return true;
             }
 
-            Menu = result.Data;
+            lock (_patchLock) { Menu = result.Data; }
             _logger.LogInformation("Menu version {Version} loaded: {Items} items", Menu.Version, Menu.Items.Count);
         }
         finally
@@ -152,6 +158,29 @@ public sealed class MenuCache : IMenuCache
     private void OnMenuChanged(MenuChangedEvent change)
     {
         if (change.MenuVersion != Menu?.Version)
+        {
+            _ = RefreshAsync();
+        }
+    }
+
+    private void OnStockChanged(StockChangedEvent change)
+    {
+        bool patched;
+        lock (_patchLock)
+        {
+            var next = MenuStockPatch.Apply(Menu, change.MenuVersion, change.Levels);
+            patched = next is not null;
+            if (next is not null)
+            {
+                Menu = next;
+            }
+        }
+
+        if (patched)
+        {
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+        else if (change.MenuVersion != Menu?.Version)
         {
             _ = RefreshAsync();
         }

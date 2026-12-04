@@ -67,7 +67,7 @@ public sealed partial class ImportWizardViewModel : ViewModelBase, INavigationAw
     public ObservableCollection<ImportRowErrorDto> Errors { get; } = new();
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(KindHelp))]
+    [NotifyPropertyChangedFor(nameof(KindHelp), nameof(IsMenuKind))]
     private ImportKind _kind = ImportKind.Menu;
 
     [ObservableProperty]
@@ -79,12 +79,16 @@ public sealed partial class ImportWizardViewModel : ViewModelBase, INavigationAw
     private string _fileName = string.Empty;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Summary), nameof(HasErrors), nameof(CanApply))]
+    [NotifyPropertyChangedFor(nameof(Summary), nameof(HasErrors), nameof(CanApply), nameof(ShowResetStock), nameof(ResetStockText))]
     private ImportPreviewDto? _preview;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanApply))]
     private bool _skipInvalid;
+
+    // STK-007: also overwrite the live count of dishes that are already counted. Off unless the owner ticks it.
+    [ObservableProperty]
+    private bool _resetStock;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ResultText))]
@@ -106,7 +110,14 @@ public sealed partial class ImportWizardViewModel : ViewModelBase, INavigationAw
 
     public bool HasFile => FileName.Length > 0;
 
+    public bool IsMenuKind => Kind == ImportKind.Menu;
+
     public bool HasErrors => Preview is { ErrorRows: > 0 };
+
+    // The file would change the live count of counted dishes; they keep it unless the box is ticked.
+    public bool ShowResetStock => Preview is { StockCountsDiffer: > 0 };
+
+    public string ResetStockText => Preview is { } p ? $"Reset stock counts: overwrite the live count of {p.StockCountsDiffer} counted dish(es) with the file (otherwise they keep their live count)" : string.Empty;
 
     public string KindHelp => Kind == ImportKind.Menu
         ? "Columns: category, item name and price are needed. Optional: portion (repeat category + item name for Half, Full, 1 KG...), portion qty/unit, default, tax, station, code, packing charge, description, HSN/SAC, sort order, available, stock and modifiers. Existing items are updated."
@@ -165,6 +176,31 @@ public sealed partial class ImportWizardViewModel : ViewModelBase, INavigationAw
 
             await File.WriteAllBytesAsync(path, result.Data);
             _notifications.Success("Template saved. Fill it in, then choose it here.");
+            _files.Open(path);
+        });
+    }
+
+    // STK-012: the live menu in the import's own columns, ready to edit and bring back. Live stock counts are left out.
+    [RelayCommand]
+    private async Task ExportMenuAsync()
+    {
+        var path = _files.PickSavePath("menu-export.csv", "CSV file (*.csv)|*.csv");
+        if (path is null)
+        {
+            return;
+        }
+
+        await ExecuteAsync(async () =>
+        {
+            var result = await _api.DownloadMenuExportAsync(false);
+            if (!result.Success || result.Data is null)
+            {
+                ErrorMessage = ApiFailures.Describe(result);
+                return;
+            }
+
+            await File.WriteAllBytesAsync(path, result.Data);
+            _notifications.Success("Menu exported. Edit it, then choose it here to import the changes.");
             _files.Open(path);
         });
     }
@@ -230,6 +266,7 @@ public sealed partial class ImportWizardViewModel : ViewModelBase, INavigationAw
             }
 
             SkipInvalid = false;
+            ResetStock = false;
             Step = ImportStep.Preview;
         });
     }
@@ -250,7 +287,9 @@ public sealed partial class ImportWizardViewModel : ViewModelBase, INavigationAw
 
         await ExecuteAsync(async () =>
         {
-            var result = await _api.ApplyAsync(Kind, new MemoryStream(_content), FileName, CurrentMapping(), SkipInvalid);
+            var result = ResetStock
+                ? await _api.ApplyAsync(Kind, new MemoryStream(_content), FileName, CurrentMapping(), SkipInvalid, true)
+                : await _api.ApplyAsync(Kind, new MemoryStream(_content), FileName, CurrentMapping(), SkipInvalid);
             if (!result.Success || result.Data is null)
             {
                 ErrorMessage = ApiFailures.Describe(result);

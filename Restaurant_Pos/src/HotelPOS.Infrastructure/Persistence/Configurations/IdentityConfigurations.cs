@@ -105,6 +105,9 @@ internal sealed class DeviceConfiguration : IEntityTypeConfiguration<Device>
         builder.HasIndex(d => d.Name).IsUnique();
         builder.Property(d => d.MachineName).HasMaxLength(100);
         builder.Property(d => d.AppVersion).HasMaxLength(30);
+        // Phase 12 (SEC-001): SHA-256 (hex) of the server-issued device secret; null = not enrolled yet. Migration: add Devices.SecretHash varchar(64) NULL, Devices.SecretIssuedAt timestamptz NULL.
+        builder.Property(d => d.SecretHash).HasMaxLength(64);
+        builder.Property(d => d.SecretIssuedAt);
         builder.Property(d => d.DeactivatedAt);
         builder.HasOne<PreparationStation>()
             .WithMany()

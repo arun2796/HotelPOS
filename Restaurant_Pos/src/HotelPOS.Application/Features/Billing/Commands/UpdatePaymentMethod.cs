@@ -38,6 +38,10 @@ internal sealed class UpdatePaymentMethodHandler : ICommandHandler<UpdatePayment
         try
         {
             method.Update(request.Name, request.Code, request.RequiresReference, request.SortOrder);
+            if (request.Verification is { } verification)
+            {
+                method.SetVerification(verification);
+            }
         }
         catch (DomainException ex)
         {

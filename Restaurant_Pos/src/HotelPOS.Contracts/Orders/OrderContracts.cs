@@ -40,6 +40,9 @@ public sealed record OrderItemInput
     // HPOS-F007: optional specific ChairId for per-chair split/billing.
     public int? ChairId { get; init; }
 
+    // Joined tables (MT5): the table of the group the dish is served at. Null = the whole party; one KOT either way.
+    public int? ServingTableId { get; init; }
+
     // The portion ordered (Quarter, Half...). Null on an item with a single portion on sale means that portion; on an item with
     // two or more portions on sale it is refused, so an older app can never charge the wrong one by default.
     public int? PortionId { get; init; }
@@ -59,6 +62,12 @@ public sealed record CreateOrderRequest
     public IReadOnlyList<OrderItemInput> Items { get; init; } = Array.Empty<OrderItemInput>();
     public IReadOnlyList<int> ChairIds { get; init; } = Array.Empty<int>();
     public IReadOnlyList<int> ChairNumbers { get; init; } = Array.Empty<int>();
+
+    // Chairs named by table (T02-C1) for a party on several joined tables (MT4); bare ChairNumbers mean the order table.
+    public IReadOnlyList<Floor.ChairRef> ChairRefs { get; init; } = Array.Empty<Floor.ChairRef>();
+
+    // Set by the seating flow (SeatParty): the booking whose reserved chairs this group may take (FLR-017).
+    public int? ReservationId { get; init; }
     public bool Submit { get; init; }
 }
 
@@ -71,6 +80,39 @@ public sealed record ReplaceOrderItemsRequest
 public sealed record AppendOrderItemsRequest
 {
     public IReadOnlyList<OrderItemInput> Items { get; init; } = Array.Empty<OrderItemInput>();
+}
+
+// What an append that could not be applied (409) says about the order as it is now, so the client keeps its cart and can
+// "Review & resend" (ORD-010). OrderRowVersion is the order's version right now; CurrentItemsCount the lines on it that are not cancelled.
+public sealed record AppendConflictDto
+{
+    public string OrderRowVersion { get; init; } = string.Empty;
+    public string Reason { get; init; } = string.Empty;
+    public int CurrentItemsCount { get; init; }
+}
+
+// Values of AppendConflictDto.Reason.
+public static class AppendConflictReasons
+{
+    // Another terminal changed the order at the same moment; nothing was added.
+    public const string Changed = "changed";
+    // Another user has the order open for editing.
+    public const string Locked = "locked";
+    // The bill was requested: withdraw it first (AO3).
+    public const string BillRequested = "bill_requested";
+    // The invoice is finalized: a manager must reopen the bill first (AO3).
+    public const string InvoiceFinalized = "invoice_finalized";
+    // The order is paid or part paid: add a supplemental order (AO3).
+    public const string Paid = "paid";
+    // The order is cancelled or otherwise closed.
+    public const string Closed = "closed";
+}
+
+// Takes a bill request back so items can be added to the order again (AO3). RowVersion is the order's version as the screen saw it.
+public sealed record WithdrawBillRequest
+{
+    public string Reason { get; init; } = string.Empty;
+    public string RowVersion { get; init; } = string.Empty;
 }
 
 public sealed record UpdateOrderRequest
@@ -88,6 +130,9 @@ public sealed record CancelOrderRequest
 {
     public string? Reason { get; init; }
     public Billing.ManagerApprovalDto? Approval { get; init; }
+
+    // STK-001: null = by kitchen progress per dish; Restock never puts back dishes the kitchen has started; Waste writes all off.
+    public Enums.StockDisposition? Disposition { get; init; }
 }
 
 public sealed record OrderQuery : PagedQuery
@@ -105,6 +150,8 @@ public sealed record OrderSummaryDto
 {
     public int Id { get; init; }
     public int OrderNumber { get; init; }
+    // The paid order this one adds to (a supplemental order, AO3); null for an ordinary order.
+    public int? ParentOrderId { get; init; }
     public OrderType OrderType { get; init; }
     public int? TableId { get; init; }
     public string TableCode { get; init; } = string.Empty;
@@ -127,6 +174,9 @@ public sealed record OrderDetailDto
 {
     public int Id { get; init; }
     public int OrderNumber { get; init; }
+    // The paid order this one adds to (a supplemental order, AO3); null for an ordinary order. Its number is for display.
+    public int? ParentOrderId { get; init; }
+    public int? ParentOrderNumber { get; init; }
     public OrderType OrderType { get; init; }
     public int? TableId { get; init; }
     public string TableCode { get; init; } = string.Empty;
@@ -155,6 +205,9 @@ public sealed record OrderDetailDto
 
     public bool CanModify { get; init; }
     public IReadOnlyList<Floor.OrderChairDto> Chairs { get; init; } = Array.Empty<Floor.OrderChairDto>();
+
+    // The chairs of the order named by their table ("T01-C1", "T02-C6"): numbers alone are ambiguous once the order sits on joined tables.
+    public IReadOnlyList<string> ChairLabels { get; init; } = Array.Empty<string>();
     public string? LockedByWaiterName { get; init; }
     public string RowVersion { get; init; } = string.Empty;
 }
@@ -184,6 +237,8 @@ public sealed record OrderItemDto
     public string? SeatCode { get; init; }
     public int? ChairId { get; init; }
     public int? ChairNumber { get; init; }
+    public int? ServingTableId { get; init; }
+    public string? ServingTableCode { get; init; }
     public IReadOnlyList<OrderItemModifierDto> Modifiers { get; init; } = Array.Empty<OrderItemModifierDto>();
     public decimal LineTotal { get; init; }
     public int? TicketId { get; init; }
@@ -219,4 +274,53 @@ public sealed record TransferOrderRequest
 {
     public int WaiterId { get; init; }
     public string RowVersion { get; init; } = string.Empty;
+}
+
+// Putting active orders together (Phase 5, FLR-007, MT7). RowVersions: the version of the target and of every source as the screen saw them.
+public sealed record ConsolidateOrdersRequest
+{
+    public int TargetOrderId { get; init; }
+    public IReadOnlyList<int> SourceOrderIds { get; init; } = Array.Empty<int>();
+    public IReadOnlyDictionary<int, string> RowVersions { get; init; } = new Dictionary<int, string>();
+    public string Reason { get; init; } = string.Empty;
+}
+
+public sealed record ConsolidationSourceDto
+{
+    public int OrderId { get; init; }
+    public int OrderNumber { get; init; }
+    public string TableCode { get; init; } = string.Empty;
+    public string? BillLetter { get; init; }
+    public string WaiterName { get; init; } = string.Empty;
+    public OrderStatus Status { get; init; }
+    public int GuestCount { get; init; }
+    public int ItemCount { get; init; }
+    public decimal ApproxSubtotal { get; init; }
+}
+
+public sealed record ConsolidationTicketDto
+{
+    public int TicketId { get; init; }
+    public string TicketNumber { get; init; } = string.Empty;
+    public int FromOrderId { get; init; }
+    public KitchenOrderStatus Status { get; init; }
+}
+
+// What combining would do, read-only. CanConsolidate false: BlockedReason says why (a draft, a paid or billed order...).
+public sealed record ConsolidationPreviewDto
+{
+    public int TargetOrderId { get; init; }
+    public int TargetOrderNumber { get; init; }
+    public string TargetTableCode { get; init; } = string.Empty;
+    public IReadOnlyList<ConsolidationSourceDto> Sources { get; init; } = Array.Empty<ConsolidationSourceDto>();
+    public int LinesMoved { get; init; }
+    public int QuantityMoved { get; init; }
+    public IReadOnlyList<ConsolidationTicketDto> Tickets { get; init; } = Array.Empty<ConsolidationTicketDto>();
+    public int OpenBillsAffected { get; init; }
+    public int GuestsAfter { get; init; }
+    public decimal ApproxSubtotalAfter { get; init; }
+    public IReadOnlyList<string> Warnings { get; init; } = Array.Empty<string>();
+    public bool CanConsolidate { get; init; }
+    public string? BlockedReason { get; init; }
+    public IReadOnlyDictionary<int, string> RowVersions { get; init; } = new Dictionary<int, string>();
 }

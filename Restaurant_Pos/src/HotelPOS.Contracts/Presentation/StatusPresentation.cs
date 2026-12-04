@@ -72,13 +72,16 @@ public static class StatusPresentation
         ReservationStatus.Seated => new("Seated", StatusTone.Success, "check", StatusFill.Solid),
         ReservationStatus.Cancelled => new("Cancelled", StatusTone.Danger, "ban"),
         ReservationStatus.NoShow => new("No-show", StatusTone.Warning, "alert"),
+        // Phase 4 added AutoReleased (the hold ran out) but no wording; without it the reverse map of StatusStates threw for every chip (found in Phase 19).
+        ReservationStatus.AutoReleased => new("Released", StatusTone.Neutral, "clock"),
         _ => throw Unmapped(status),
     };
 
     public static StatusDisplay For(KitchenOrderStatus status) => status switch
     {
         KitchenOrderStatus.New => new("New", StatusTone.Info, "bell"),
-        KitchenOrderStatus.Accepted => new("Accepted", StatusTone.Info, "check"),
+        // Only a persisted legacy value since KT1 (Accept starts cooking): shown as what it is, cooking.
+        KitchenOrderStatus.Accepted => new("Preparing", StatusTone.Warning, "flame"),
         KitchenOrderStatus.Preparing => new("Preparing", StatusTone.Warning, "flame"),
         KitchenOrderStatus.Ready => new("Ready", StatusTone.Success, "check", StatusFill.Solid),
         KitchenOrderStatus.Completed => new("Picked", StatusTone.Success, "utensils"),
@@ -104,6 +107,7 @@ public static class StatusPresentation
         TableStatus.Ready => new("Ready", StatusTone.Success, "check", StatusFill.Solid),
         TableStatus.Billing => new("Bill requested", StatusTone.Warning, "receipt"),
         TableStatus.OutOfService => new("Out of service", StatusTone.Neutral, "ban"),
+        TableStatus.Cleaning => new("Cleaning", StatusTone.Neutral, "sparkles"),
         _ => throw Unmapped(status),
     };
 
@@ -119,7 +123,7 @@ public static class StatusPresentation
     public static StatusDisplay For(PaymentStatus status) => status switch
     {
         PaymentStatus.Pending => new("Unpaid", StatusTone.Warning, "clock"),
-        PaymentStatus.PartiallyPaid => new("Partially paid", StatusTone.Warning, "clock"),
+        PaymentStatus.PartiallyPaid => new("Partially paid", StatusTone.Warning, "pie"),
         PaymentStatus.Paid => new("Paid", StatusTone.Success, "check"),
         PaymentStatus.Refunded => new("Refunded", StatusTone.Info, "undo"),
         PaymentStatus.Cancelled => new("Cancelled", StatusTone.Danger, "ban"),

@@ -30,7 +30,8 @@ internal sealed class GetStockOverviewHandler : IQueryHandler<GetStockOverviewQu
     public async Task<Result<StockOverviewDto>> Handle(GetStockOverviewQuery request, CancellationToken cancellationToken)
     {
         var items = await _db.MenuItems.AsNoTracking()
-            .Where(i => i.IsActive && i.StockMode != StockTrackingMode.None && i.StockRemaining != null)
+            // Phase 49 (STK-004): a dish that is switched off is listed even without a count, so the manager can switch it back on here.
+            .Where(i => i.IsActive && ((i.StockMode != StockTrackingMode.None && i.StockRemaining != null) || !i.IsAvailable || i.ManuallyUnavailable))
             .OrderBy(i => i.Category!.SortOrder).ThenBy(i => i.Name)
             .Select(i => new
             {
@@ -42,6 +43,7 @@ internal sealed class GetStockOverviewHandler : IQueryHandler<GetStockOverviewQu
                 i.StockOpening,
                 i.StockRemaining,
                 i.IsAvailable,
+                i.ManuallyUnavailable,
                 i.ReorderLevel,
             })
             .ToListAsync(cancellationToken);
@@ -91,10 +93,11 @@ internal sealed class GetStockOverviewHandler : IQueryHandler<GetStockOverviewQu
                 Reserved = reserved.GetValueOrDefault(i.Id),
                 Sold = -Sum(i.Id, StockMovementType.OrderReservation, StockMovementType.OrderRelease),
                 Refilled = Sum(i.Id, StockMovementType.Refill),
-                Wasted = -Sum(i.Id, StockMovementType.Waste),
+                Wasted = -Sum(i.Id, StockMovementType.Waste, StockMovementType.PreparedCancelled),
                 Available = i.StockRemaining ?? 0,
                 ReorderLevel = i.ReorderLevel,
                 Status = StockStatusRules.For(i.StockMode, i.StockRemaining, i.IsAvailable, i.ReorderLevel),
+                ManuallyUnavailable = i.ManuallyUnavailable,
                 LastUpdatedUtc = movement?.CreatedAt,
                 UpdatedBy = movement?.CreatedBy is { } uid && users.TryGetValue(uid, out var name) ? name : null,
             };

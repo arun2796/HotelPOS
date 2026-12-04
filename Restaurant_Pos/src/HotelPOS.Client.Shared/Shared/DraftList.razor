@@ -1,0 +1,127 @@
+@using HotelPOS.Contracts.Drafts
+@inject DraftStore Drafts
+@inject WaiterApi Api
+@inject IdempotentSender Sender
+@inject WebAuthState Auth
+@inject NavigationManager Navigation
+@inject ToastService Toasts
+
+@if (_drafts.Count > 0)
+{
+    <section class="stack draft-list" data-testid="draft-list" aria-label="Drafts on this phone" style="margin-bottom: 16px;">
+        <div class="page-sub">@TextFormat.Count(_drafts.Count, "draft") on this phone</div>
+        @foreach (var draft in _drafts)
+        {
+            var d = draft;
+            <div class="card order-card" data-testid="draft-row" data-state="@d.State" style="padding: 12px 16px;">
+                <div class="order-card-head" style="display: flex; justify-content: space-between; gap: 8px; align-items: center;">
+                    <b class="order-card-title">@d.Title</b>
+                    <span class="status-badge @StateClass(d.State)" data-testid="draft-state">@d.StateText</span>
+                </div>
+                <div class="muted small">@TextFormat.Count(d.ItemCount, "item")</div>
+                @if (d.State == DraftState.Failed && !string.IsNullOrWhiteSpace(d.Message))
+                {
+                    <div class="small danger-text" data-testid="draft-message">@d.Message</div>
+                }
+                @if (d.State == DraftState.WaitingForConfirmation)
+                {
+                    <div class="muted small">It may already be with the kitchen. Retry sends it exactly as before; Check status asks the server.</div>
+                }
+                @if (d.NeedsReview)
+                {
+                    <div class="muted small">@DraftTerms.NeedsReview</div>
+                }
+                <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px;">
+                    <button type="button" class="btn small primary" data-testid="draft-resume" disabled="@_busy" @onclick="() => ResumeAsync(d)">Resume</button>
+                    @if (d.State == DraftState.WaitingForConfirmation)
+                    {
+                        <button type="button" class="btn small" data-testid="draft-retry" disabled="@_busy" @onclick="() => RetryAsync(d)">Retry</button>
+                        <button type="button" class="btn small outline" data-testid="draft-check" disabled="@_busy" @onclick="() => CheckAsync(d)">Check status</button>
+                    }
+                    else
+                    {
+                        <button type="button" class="btn small outline" data-testid="draft-discard" disabled="@_busy" @onclick="() => DiscardAsync(d)">Discard</button>
+                    }
+                </div>
+            </div>
+        }
+    </section>
+}
+
+@code {
+    private IReadOnlyList<DraftSummary> _drafts = Array.Empty<DraftSummary>();
+    private bool _busy;
+    private DraftRecovery? _recovery;
+
+    private DraftRecovery Recovery => _recovery ??= new DraftRecovery(Drafts, Api, Sender);
+
+    protected override async Task OnInitializedAsync() => await ReloadAsync();
+
+    /// <summary>Re-reads the drafts (the page calls this when something may have changed them).</summary>
+    public async Task ReloadAsync()
+    {
+        _drafts = await Drafts.ListAsync(Auth.User?.Id ?? 0);
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private static string StateClass(DraftState state) => state switch
+    {
+        DraftState.WaitingForConfirmation => "warning",
+        DraftState.Failed => "danger",
+        _ => string.Empty,
+    };
+
+    private Task ResumeAsync(DraftSummary d)
+    {
+        var key = d.Key;
+        Navigation.NavigateTo(key.Kind switch
+        {
+            DraftKind.Takeaway => $"orders/new?type=takeaway&draft={key.LocalId}",
+            DraftKind.Delivery => $"orders/new?type=delivery&draft={key.LocalId}",
+            DraftKind.DineInAppend => key.TableId is { } t ? $"tables/{t}/order/{key.OrderId}/add" : $"orders/{key.OrderId}/add",
+            _ => $"tables/{key.TableId}/order" + (string.IsNullOrEmpty(key.BillLetter) ? string.Empty : $"?bill={key.BillLetter}"),
+        });
+        return Task.CompletedTask;
+    }
+
+    private Task RetryAsync(DraftSummary d) => RunAsync(() => Recovery.RetryAsync(d.Key));
+
+    private Task CheckAsync(DraftSummary d) => RunAsync(() => Recovery.CheckStatusAsync(d.Key));
+
+    private async Task DiscardAsync(DraftSummary d)
+    {
+        // Guarded: a draft that is waiting for confirmation is never thrown away from here.
+        if (!await Drafts.TryRemoveAsync(d.Key))
+        {
+            Toasts.Info("This draft is waiting for confirmation. Retry it or check its status first.");
+        }
+
+        await ReloadAsync();
+    }
+
+    private async Task RunAsync(Func<Task<DraftRecoveryOutcome>> action)
+    {
+        _busy = true;
+        try
+        {
+            var outcome = await action();
+            if (outcome.Result is DraftRecoveryResult.Received)
+            {
+                Toasts.Success(outcome.Message);
+            }
+            else if (outcome.Result is DraftRecoveryResult.Refused)
+            {
+                Toasts.Error(outcome.Message);
+            }
+            else
+            {
+                Toasts.Info(outcome.Message);
+            }
+        }
+        finally
+        {
+            _busy = false;
+            await ReloadAsync();
+        }
+    }
+}

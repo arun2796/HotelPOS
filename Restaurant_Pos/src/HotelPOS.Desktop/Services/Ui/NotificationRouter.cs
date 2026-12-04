@@ -82,6 +82,13 @@ public sealed class NotificationRouter : INotificationRouter
 
         _subscriptions.Add(_realtime.Subscribe<KitchenTicketCreatedEvent>(HubEvents.KitchenTicketCreated,
             e => Publish(Audience() is { } who ? NotificationMapper.TicketCreated(e, who) : null)));
+        // Phase 8: recall (KIT-005), uncollected ready food (KIT-008) and CANCEL / AMEND slips (ORD-006).
+        _subscriptions.Add(_realtime.Subscribe<KitchenTicketRecalledEvent>(HubEvents.KitchenTicketRecalled,
+            e => Publish(Audience() is { } who ? NotificationMapper.TicketRecalled(e, who) : null)));
+        _subscriptions.Add(_realtime.Subscribe<KitchenTicketUncollectedEvent>(HubEvents.KitchenTicketUncollected,
+            e => Publish(Audience() is { } who ? NotificationMapper.TicketUncollected(e, who) : null)));
+        _subscriptions.Add(_realtime.Subscribe<KitchenTicketAmendedEvent>(HubEvents.KitchenTicketAmended,
+            e => Publish(Audience() is { } who ? NotificationMapper.TicketAmended(e, who) : null)));
         _subscriptions.Add(_realtime.Subscribe<BillRequestedEvent>(HubEvents.BillRequested,
             e => Publish(Audience() is { } who ? NotificationMapper.BillRequested(e, who) : null)));
         _subscriptions.Add(_realtime.Subscribe<BillUpdatedEvent>(HubEvents.BillUpdated,
@@ -134,6 +141,8 @@ public sealed class NotificationRouter : INotificationRouter
             NotificationTargetType.Table => _navigation.NavigateToAsync(ModuleRegistry.Tables),
             NotificationTargetType.Order => _navigation.NavigateToAsync(isWaiter ? ModuleRegistry.MyOrders : ModuleRegistry.Tables),
             NotificationTargetType.Bill => _navigation.NavigateToAsync(ModuleRegistry.Billing),
+            // Phase 9 gap: a cashier hears about Ready counter food (KIT-008) but has no kitchen screen; the notice opens the workspace on Hand over.
+            NotificationTargetType.Ticket when IsCashierOnly(roles) => _navigation.NavigateToAsync(ModuleRegistry.Billing, Modules.Billing.QueueFilter.Pickups),
             NotificationTargetType.Ticket => _navigation.NavigateToAsync(ModuleRegistry.KitchenDisplay),
             NotificationTargetType.Device => _navigation.NavigateToAsync(ModuleRegistry.Devices),
             // A failed print opens the print log on its Failed filter (cashier and managers have it; others have no such module).
@@ -142,6 +151,12 @@ public sealed class NotificationRouter : INotificationRouter
             _ => Task.CompletedTask,
         };
     }
+
+    private static bool IsCashierOnly(IEnumerable<string> roles) =>
+        roles.Contains(HotelPOS.Contracts.Security.Roles.Cashier, StringComparer.OrdinalIgnoreCase)
+        && !roles.Any(r => r.Equals(HotelPOS.Contracts.Security.Roles.Kitchen, StringComparison.OrdinalIgnoreCase)
+            || r.Equals(HotelPOS.Contracts.Security.Roles.Manager, StringComparison.OrdinalIgnoreCase)
+            || r.Equals(HotelPOS.Contracts.Security.Roles.Admin, StringComparison.OrdinalIgnoreCase));
 
     public void ExpectOwn(NotificationKind kind, NotificationTargetType targetType, string targetId)
     {

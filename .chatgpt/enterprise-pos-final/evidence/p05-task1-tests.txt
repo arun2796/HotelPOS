@@ -1,0 +1,17 @@
+Phase 5 Task 1 (2026-12-02). Commands run from Restaurant_Pos with HOTELPOS_TEST_POSTGRES set.
+dotnet test tests/HotelPOS.Domain.Tests --filter "FullyQualifiedName~TableGroupTests"   (before the implementation)
+  Build FAILED: error CS0246 'TableGroup' could not be found; CS0117 ErrorCodes.TableHasOtherGuests / TableGroupHasSeparateOrder   (RED: test file complete)
+dotnet test tests/HotelPOS.Domain.Tests --filter "FullyQualifiedName~TableGroupTests"   (after)
+  Passed!  - Failed: 0, Passed: 19, Total: 19
+dotnet test tests/HotelPOS.Domain.Tests   (whole project)
+  Passed!  - Failed: 0, Passed: 680, Total: 680     (661 before + 19)
+Application TableGroupPersistenceTests: written first; the project did not compile before the change (TableGroups, TableGroupMembers, TableGroupBackfill missing; the
+  src project itself stopped compiling once Table.Merge/Join were removed). The explicit RED run of this file alone was not taken separately.
+dotnet test tests/HotelPOS.Application.Tests --filter "FullyQualifiedName~TableGroupPersistenceTests"
+  Passed!  - Failed: 0, Passed: 4, Total: 4
+dotnet test tests/HotelPOS.Application.Tests --filter "FullyQualifiedName~Floor|FullyQualifiedName~MergeOrders|FullyQualifiedName~Billing"
+  Passed!  - Failed: 0, Passed: 134, Total: 134, Duration: 3 m 31 s
+dotnet test tests/HotelPOS.Api.Tests --filter (Phase27ApiTests, SeatGroupApiTests, SeatGroupProductionApiTests, TableChairOrderAcceptanceTests, FloorOverviewApiTests, AuthorizationMatrixTests)
+  first run: Failed 2 of 30 (Merge_LocksTheCompanion_..., Acceptance_JoinAndUnjoinTables_...: TableGroups.CloseAsync called Table.Unmerge() on a companion the group had just unmerged -> 409). Fixed (IsMerged guard).
+  re-run of the two + authorization matrix: Passed 4/4. The other 26 passed in the first run.
+Backfill: evidence/p05-backfill-unresolved.txt (written by the persistence test from seeded legacy rows on the test database).

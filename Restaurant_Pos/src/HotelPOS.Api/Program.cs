@@ -105,6 +105,7 @@ app.UseStatusCodePages(async context =>
 
 if (app.Environment.IsDevelopment())
 {
+    app.UseMiddleware<ServerTimingMiddleware>(); // PF3: where a slow call spent its time (never outside Development)
     app.UseSwagger();
     app.UseSwaggerUI(options => options.DocumentTitle = "HotelPOS API");
 }
@@ -135,9 +136,11 @@ app.UseStaticFiles(new StaticFileOptions
 
 app.UseMiddleware<LoginRateLimitingMiddleware>();
 app.UseAuthentication();
+// SEC-002: runs BEFORE authorization so the permission policies see the user's current roles and permissions (refreshed from the
+// access cache), not the ones frozen into the token.
+app.UseMiddleware<AccessEnforcementMiddleware>();
 app.UseMiddleware<RequestContextLoggingMiddleware>();
 app.UseAuthorization();
-app.UseMiddleware<AccessEnforcementMiddleware>();
 app.UseMiddleware<LicenseEnforcementMiddleware>();
 app.UseMiddleware<IdempotencyMiddleware>();
 

@@ -57,7 +57,7 @@ public sealed class Table : BaseEntity, IHasRowVersion
     public void SyncChairs(int count)
     {
         var existing = Chairs.OrderBy(c => c.Number).ToList();
-        if (existing.Count == count)
+        if (existing.Count(c => c.IsActive) == count)
         {
             return;
         }
@@ -67,15 +67,23 @@ public sealed class Table : BaseEntity, IHasRowVersion
             throw new DomainException($"Cannot change chair count on table {Code} while a chair is occupied.", ErrorCodes.InvalidStateTransition);
         }
 
-        if (existing.Count > count)
+        // The active seats are always 1..count. Seats above it are switched off, not deleted (allocation history, FLR-024);
+        // growing again switches the same seats back on before it adds new ones.
+        foreach (var chair in existing.Where(c => c.IsActive && c.Number > count))
         {
-            Chairs.RemoveAll(c => c.Number > count);
+            chair.Deactivate();
         }
-        else
+
+        for (var n = 1; n <= count; n++)
         {
-            for (var n = existing.Count + 1; n <= count; n++)
+            var chair = existing.FirstOrDefault(c => c.Number == n);
+            if (chair is null)
             {
                 Chairs.Add(new Chair(Id, n));
+            }
+            else if (!chair.IsActive)
+            {
+                chair.Reactivate();
             }
         }
     }
@@ -90,67 +98,20 @@ public sealed class Table : BaseEntity, IHasRowVersion
 
     public bool IsMerged => MergedIntoTableId is not null;
 
-    // This table (the primary) takes the companion into its party. The companion shows Occupied but cannot be
-    // opened, released or ordered on until the primary is done with.
-    public void Merge(Table companion, DateTime nowUtc)
+    // Only TableGroup.Join calls this: the companion becomes a locked part of the primary party. It shows Occupied but takes no
+    // order of its own; its chairs are used by the primary order (Phase 5).
+    internal void EnterGroup(Table primary, DateTime nowUtc)
     {
-        if (companion.Id == Id)
+        MergedIntoTableId = primary.Id;
+        MergedInto = primary;
+        if (!primary.MergedTables.Contains(this))
         {
-            throw new DomainException("A table cannot be merged with itself.");
+            primary.MergedTables.Add(this);
         }
 
-        if (!IsActive || IsMerged || Status is TableStatus.Available or TableStatus.OutOfService or TableStatus.Billing)
-        {
-            throw new DomainException($"Table {Code} must have seated guests (and no bill requested) before another table is merged into it.", ErrorCodes.InvalidStateTransition);
-        }
-
-        if (!companion.IsActive || companion.IsMerged || companion.MergedTables.Count > 0
-            || companion.Status != TableStatus.Available || companion.CurrentOrderId is not null)
-        {
-            throw new DomainException($"Table {companion.Code} is not free, so it cannot be merged.", ErrorCodes.TableNotAvailable);
-        }
-
-        companion.MergedIntoTableId = Id;
-        companion.MergedInto = this;
-        if (!MergedTables.Contains(companion))
-        {
-            MergedTables.Add(companion);
-        }
-
-        companion.Status = TableStatus.Occupied;
-        companion.GuestCount = GuestCount;
-        companion.OccupiedAt = nowUtc;
-    }
-
-    /// <summary>Joins a free table onto a primary table (available or occupied) under a shared TableJoin group.</summary>
-    public void Join(Table companion, DateTime nowUtc)
-    {
-        if (companion.Id == Id)
-        {
-            throw new DomainException("A table cannot be joined with itself.");
-        }
-
-        if (!IsActive || IsMerged || Status is TableStatus.OutOfService or TableStatus.Billing)
-        {
-            throw new DomainException($"Table {Code} is not eligible to lead a table join ({Status}).", ErrorCodes.InvalidStateTransition);
-        }
-
-        if (!companion.IsActive || companion.IsMerged || companion.MergedTables.Count > 0
-            || companion.Status != TableStatus.Available || companion.CurrentOrderId is not null || companion.HasOccupiedChairs)
-        {
-            throw new DomainException($"Table {companion.Code} is not free, so it cannot be joined.", ErrorCodes.TableNotAvailable);
-        }
-
-        companion.MergedIntoTableId = Id;
-        companion.MergedInto = this;
-        if (!MergedTables.Contains(companion))
-        {
-            MergedTables.Add(companion);
-        }
-
-        companion.Status = TableStatus.Occupied;
-        companion.GuestCount = GuestCount ?? 1;
-        companion.OccupiedAt = nowUtc;
+        Status = TableStatus.Occupied;
+        GuestCount = primary.GuestCount ?? 1;
+        OccupiedAt = nowUtc;
     }
 
     // Back to a free table. Used when the party leaves, or when the merge was a mistake.
@@ -322,80 +283,50 @@ public sealed class Table : BaseEntity, IHasRowVersion
         IsActive = false;
     }
 
-    public void AttachOrder(Order order, DateTime nowUtc)
+    // The guards of the old AttachOrder / AttachChairOrder. Writing the status, guests and current order is
+    // TableOccupancy's job alone.
+    public void EnsureCanTakeNewOrder()
     {
         if (!CanTakeNewOrder)
         {
             throw new DomainException($"Table {Code} already has an order or is not available.", ErrorCodes.TableNotAvailable);
         }
-
-        CurrentOrder = order;
-        GuestCount = order.GuestCount;
-        OccupiedAt ??= nowUtc;
-        FollowOrder(order.Status);
     }
 
-    /// <summary>Attaches an independent chair-party order without rejecting other active chair orders on the table.</summary>
-    public void AttachChairOrder(Order order, int totalActiveGuests, DateTime nowUtc)
+    public void EnsureCanTakeChairOrder()
     {
         if (!IsActive || IsMerged || Status == TableStatus.OutOfService)
         {
             throw new DomainException($"Table {Code} is not available for ordering.", ErrorCodes.TableNotAvailable);
         }
-
-        if (CurrentOrderId is null && CurrentOrder is null)
-        {
-            CurrentOrder = order;
-            FollowOrder(order.Status);
-        }
-        else if (Status == TableStatus.Available)
-        {
-            Status = TableStatus.Occupied;
-        }
-
-        GuestCount = Math.Max(totalActiveGuests, 1);
-        OccupiedAt ??= nowUtc;
     }
 
-    public void FollowOrder(OrderStatus status)
+    // Only TableOccupancy.Apply calls this: the status, the guests and the compat pointer are derived from the active groups.
+    internal void ApplyOccupancy(TableStatus status, int? guestCount, DateTime? occupiedAt, int? currentOrderId, Order? currentOrder)
     {
-        Status = status switch
+        Status = status;
+        GuestCount = guestCount;
+        OccupiedAt = occupiedAt;
+        if (currentOrder is not null)
         {
-            OrderStatus.Draft => TableStatus.Ordering,
-            OrderStatus.Submitted or OrderStatus.Accepted or OrderStatus.Preparing => TableStatus.Preparing,
-            OrderStatus.Ready => TableStatus.Ready,
-            OrderStatus.Served => TableStatus.Occupied,
-            OrderStatus.BillRequested or OrderStatus.Billed => TableStatus.Billing,
-            _ => Status,
-        };
-    }
-
-    // A table shows Ready while any of its tickets waits to be served, even if other stations are still cooking.
-    public void FollowKitchen(OrderStatus orderStatus, bool anyTicketReady)
-    {
-        if (anyTicketReady && orderStatus is OrderStatus.Submitted or OrderStatus.Accepted or OrderStatus.Preparing or OrderStatus.Ready)
-        {
-            Status = TableStatus.Ready;
-            return;
+            CurrentOrder = currentOrder;
+            if (currentOrder.Id != 0)
+            {
+                CurrentOrderId = currentOrder.Id;
+            }
         }
-
-        FollowOrder(orderStatus);
-    }
-
-    public void SetGuestCount(int guestCount) => GuestCount = guestCount;
-
-    public void DetachOrder(bool keepGuestsSeated)
-    {
-        CurrentOrderId = null;
-        CurrentOrder = null;
-        if (keepGuestsSeated)
+        else if (currentOrderId is { } id)
         {
-            Status = TableStatus.Occupied;
-            return;
+            CurrentOrderId = id;
+            if (CurrentOrder is not null && CurrentOrder.Id != id)
+            {
+                CurrentOrder = null;
+            }
         }
-
-        Status = TableStatus.Available;
-        GuestCount = null;
-        OccupiedAt = null;
+        else
+        {
+            CurrentOrderId = null;
+            CurrentOrder = null;
+        }
     }
 }

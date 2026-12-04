@@ -1,6 +1,7 @@
 <UserControl x:Class="HotelPOS.Desktop.Modules.MenuAdmin.ModifiersPageView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:HotelPOS.Desktop.Controls"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:m="clr-namespace:HotelPOS.Desktop.Modules.MenuAdmin"
@@ -43,7 +44,9 @@
     </Border>
 
     <Grid Grid.Row="2">
-      <DataGrid ItemsSource="{Binding Groups}" SelectedItem="{Binding SelectedGroup}" HorizontalScrollBarVisibility="Disabled">
+      <controls:DataPage  ItemCount="{Binding Groups.Count}" IsBusy="{Binding IsBusy}"
+                         EmptyTitle="No modifier groups yet" EmptyMessage="A group is a choice such as Spice level or Extras; add one, then its options." EmptyIcon="utensils">
+      <DataGrid ItemsSource="{Binding Groups}" SelectedItem="{Binding SelectedGroup}" HorizontalScrollBarVisibility="Auto">
         <DataGrid.InputBindings>
           <MouseBinding Gesture="LeftDoubleClick" Command="{Binding EditGroupCommand}" />
         </DataGrid.InputBindings>
@@ -54,6 +57,7 @@
           <DataGridTextColumn Header="STATUS" Binding="{Binding Group.IsActive, Converter={StaticResource ActiveText}}" Width="0.7*" MinWidth="80" />
         </DataGrid.Columns>
       </DataGrid>
+      </controls:DataPage>
       <ProgressBar IsIndeterminate="True" Height="3" VerticalAlignment="Top"
                    Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
     </Grid>
@@ -66,19 +70,22 @@
       </StackPanel>
     </Grid>
 
-    <DataGrid Grid.Row="4" ItemsSource="{Binding Options}" SelectedItem="{Binding SelectedOption}" HorizontalScrollBarVisibility="Disabled">
+    <controls:DataPage Grid.Row="4" ItemCount="{Binding Options.Count}" IsBusy="{Binding IsBusy}"
+                         EmptyTitle="No options in this group" EmptyMessage="Select a group, then add the options guests can choose." EmptyIcon="utensils">
+      <DataGrid ItemsSource="{Binding Options}" SelectedItem="{Binding SelectedOption}" HorizontalScrollBarVisibility="Auto">
       <DataGrid.InputBindings>
         <MouseBinding Gesture="LeftDoubleClick" Command="{Binding EditOptionCommand}" />
       </DataGrid.InputBindings>
       <DataGrid.Columns>
-        <DataGridTextColumn Header="ORDER" Binding="{Binding SortOrder}" Width="0.5*" MinWidth="70" />
+        <DataGridTextColumn Header="ORDER" Binding="{Binding SortOrder}" Width="0.5*" MinWidth="70" HeaderStyle="{StaticResource DataGrid.NumberHeader}" ElementStyle="{StaticResource Text.GridNumber}" />
         <DataGridTextColumn Header="OPTION" Binding="{Binding Name}" Width="2*" MinWidth="140" />
-        <DataGridTextColumn Header="PRICE CHANGE" Binding="{Binding PriceDelta, StringFormat=+0.00;-0.00;0}" Width="1*" MinWidth="110" />
+        <DataGridTextColumn Header="PRICE CHANGE" Binding="{Binding PriceDelta, StringFormat=+0.00;-0.00;0}" Width="1*" MinWidth="110" SortMemberPath="PriceDelta" HeaderStyle="{StaticResource DataGrid.NumberHeader}" ElementStyle="{StaticResource Text.GridNumber}" />
         <DataGridTextColumn Header="STATUS" Binding="{Binding IsActive, Converter={StaticResource ActiveText}}" Width="0.8*" MinWidth="80" />
       </DataGrid.Columns>
     </DataGrid>
+      </controls:DataPage>
 
-    <Border Grid.Column="1" Grid.RowSpan="5" Style="{StaticResource Card}" Width="360" Margin="20,0,0,0"
+    <Border Grid.Column="1" Grid.RowSpan="5" controls:EditorDrawer.Enabled="True" Style="{StaticResource Card}" Width="360" Margin="20,0,0,0"
             Visibility="{Binding IsEditorOpen, Converter={StaticResource BoolToVisibility}}">
       <Grid>
         <Grid.RowDefinitions>

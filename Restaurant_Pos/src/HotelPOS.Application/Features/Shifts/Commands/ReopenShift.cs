@@ -96,6 +96,8 @@ internal sealed class ReopenShiftHandler : ICommandHandler<ReopenShiftCommand, C
         var before = new { shift.Status, shift.ExpectedCash, shift.CountedCash, shift.Variance, shift.VarianceReason };
         try
         {
+            // The first count stays as a revision and its variance adjustment is cancelled (SHF-004, SHF-007).
+            await _shifts.PreserveClosingAsync(shift, request.Reason.Trim(), approval.Value, cancellationToken);
             shift.Reopen();
             await _db.SaveChangesAsync(cancellationToken);
         }

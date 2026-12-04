@@ -131,8 +131,48 @@ public sealed record AddCashMovementRequest
     public ManagerApprovalDto? Approval { get; init; }
 }
 
+// Phase 10 (PAY-005): what the cashier says was received for one non-cash method at close.
+public sealed record MethodReconciliationDto
+{
+    public int PaymentMethodId { get; init; }
+    public decimal Amount { get; init; }
+}
+
+// Phase 10 (PAY-005): what the system expected for the method, what was counted and the difference. Stored with the close.
+public sealed record ShiftMethodReconciliationDto
+{
+    public int PaymentMethodId { get; init; }
+    public string Method { get; init; } = string.Empty;
+    public decimal Expected { get; init; }
+    public decimal Counted { get; init; }
+    public decimal Variance { get; init; }
+}
+
+// Phase 10 (SHF-007): a shortage or excess posted when a shift closes with a variance; a reopen posts the opposite amount.
+public sealed record CashAdjustmentDto
+{
+    public int Id { get; init; }
+    public int ShiftId { get; init; }
+    public decimal Amount { get; init; }
+    public string Reason { get; init; } = string.Empty;
+    public string? ApprovedByName { get; init; }
+    public DateTime AtUtc { get; init; }
+}
+
+// Phase 10 (SHF-008): a bill the cashier is still handling when the shift is counted. A warning, never a block.
+public sealed record ShiftWarningDto
+{
+    public int BillId { get; init; }
+    public string? InvoiceNumber { get; init; }
+    public string Kind { get; init; } = string.Empty;
+    public string Message { get; init; } = string.Empty;
+}
+
 public sealed record ShiftPaymentRowDto
 {
+    // Phase 10 (PAY-005): lets a client send a count for any method, not only UPI and card.
+    public int PaymentMethodId { get; init; }
+
     public string Method { get; init; } = string.Empty;
     public string MethodCode { get; init; } = string.Empty;
     public bool IsCash { get; init; }
@@ -174,6 +214,14 @@ public sealed record ShiftReportDto
     public IReadOnlyList<CashMovementDto> Movements { get; init; } = Array.Empty<CashMovementDto>();
     public IReadOnlyList<CountedDenominationDto> OpeningCount { get; init; } = Array.Empty<CountedDenominationDto>();
     public IReadOnlyList<CountedDenominationDto> ClosingCount { get; init; } = Array.Empty<CountedDenominationDto>();
+
+    // Phase 10: per-method reconciliation (PAY-005), adjustments (SHF-007), warnings about bills still in hand (SHF-008).
+    public IReadOnlyList<ShiftMethodReconciliationDto> MethodReconciliations { get; init; } = Array.Empty<ShiftMethodReconciliationDto>();
+    public IReadOnlyList<CashAdjustmentDto> Adjustments { get; init; } = Array.Empty<CashAdjustmentDto>();
+    public IReadOnlyList<ShiftWarningDto> Warnings { get; init; } = Array.Empty<ShiftWarningDto>();
+
+    // Phase 10 (SHF-004): the figures come from the snapshot taken at close, not from a live recount.
+    public bool FromSnapshot { get; init; }
 }
 
 public sealed record CloseShiftRequest
@@ -183,6 +231,8 @@ public sealed record CloseShiftRequest
     public ManagerApprovalDto? Approval { get; init; }
     public decimal? UpiReconciledAmount { get; init; }
     public decimal? CardReconciledAmount { get; init; }
+    // Phase 10 (PAY-005): the counted amount of any other non-cash method (wallet, voucher), by payment method id. UPI and card may keep using the two fields above.
+    public IReadOnlyList<MethodReconciliationDto> MethodReconciliations { get; init; } = Array.Empty<MethodReconciliationDto>();
     public string RowVersion { get; init; } = string.Empty;
 }
 
@@ -194,6 +244,8 @@ public sealed record HandOverShiftRequest
     public int NextCashierUserId { get; init; }
     public decimal? UpiReconciledAmount { get; init; }
     public decimal? CardReconciledAmount { get; init; }
+    // Phase 10 (PAY-005): the counted amount of any other non-cash method (wallet, voucher), by payment method id. UPI and card may keep using the two fields above.
+    public IReadOnlyList<MethodReconciliationDto> MethodReconciliations { get; init; } = Array.Empty<MethodReconciliationDto>();
     public string RowVersion { get; init; } = string.Empty;
 }
 
@@ -209,6 +261,8 @@ public sealed record ForceCloseShiftRequest
     public string Reason { get; init; } = string.Empty;
     public decimal? UpiReconciledAmount { get; init; }
     public decimal? CardReconciledAmount { get; init; }
+    // Phase 10 (PAY-005): the counted amount of any other non-cash method (wallet, voucher), by payment method id. UPI and card may keep using the two fields above.
+    public IReadOnlyList<MethodReconciliationDto> MethodReconciliations { get; init; } = Array.Empty<MethodReconciliationDto>();
     public string RowVersion { get; init; } = string.Empty;
 }
 
@@ -315,6 +369,54 @@ public sealed record DayEndSummaryDto
     public decimal NonTillTotal { get; init; }
     public IReadOnlyList<DayEndShiftRowDto> Shifts { get; init; } = Array.Empty<DayEndShiftRowDto>();
     public decimal CashVariance { get; init; }
+
+    // Phase 18 (RPT-002/008, SHF-007): shortage (negative) or excess (positive) postings of this day's shifts, and how the day's
+    // sales (invoice day) and collections (payment day) fit together. Null/empty on snapshots stored before Phase 18.
+    public decimal CashAdjustmentsTotal { get; init; }
+    public IReadOnlyList<DayEndAdjustmentRowDto> Adjustments { get; init; } = Array.Empty<DayEndAdjustmentRowDto>();
+    public DayEndReconciliationDto? Reconciliation { get; init; }
+
+    // Phase 49 (BD-30): money taken or returned with no shift (the manager no-shift override), for the manager to read before closing.
+    public IReadOnlyList<DayEndExceptionRowDto> Exceptions { get; init; } = Array.Empty<DayEndExceptionRowDto>();
+}
+
+public sealed record DayEndAdjustmentRowDto
+{
+    [NoTotal]
+    public int ShiftId { get; init; }
+
+    public string CashierName { get; init; } = string.Empty;
+    public decimal Amount { get; init; }
+    public string Reason { get; init; } = string.Empty;
+    public DateTime AtUtc { get; init; }
+}
+
+// RPT-002 / RPT-008 / BD-09. Sales are recognised on the invoice day, collections on the payment day, so the two differ by
+// (a) money taken today for invoices of earlier days, (b) money taken on bills that have no invoice yet, (c) invoices of today
+// still unpaid, (d) refunds and reversals. Every figure here is a sum over the day's payment window (cut-off aware) except where noted.
+public sealed record DayEndReconciliationDto
+{
+    // Payments that are not refunds/reversals, by when their bill was invoiced.
+    public decimal CollectedOnTodaysInvoices { get; init; }
+    public decimal CollectedOnEarlierInvoices { get; init; }
+    public decimal CollectedOnLaterInvoices { get; init; }
+    public decimal CollectedOnBillsWithoutInvoice { get; init; }
+
+    // Money returned today (negative payment rows) as positive magnitudes.
+    public decimal RefundsToday { get; init; }
+    public decimal ReversalsToday { get; init; }
+
+    // Sum of the payments report's Net column; equals the four collected figures minus refunds and reversals.
+    public decimal NetCollections { get; init; }
+
+    // Balance still due on invoices dated today (live, so it changes when they are paid later).
+    public decimal UnpaidOnTodaysInvoices { get; init; }
+
+    // RPT-008: collections by shift (ShiftId) versus by payment time.
+    public decimal ShiftsNet { get; init; }
+    public decimal ShiftsNetOutsideWindow { get; init; }
+    public decimal OtherDaysShiftsNetInWindow { get; init; }
+    public decimal OutsideAnyShiftNet { get; init; }
 }
 
 public sealed record DayEndPrecheckDto
@@ -375,4 +477,21 @@ public sealed record ReopenDayRequest
 {
     public string Reason { get; init; } = string.Empty;
     public ManagerApprovalDto? Approval { get; init; }
+}
+
+// Phase 49 (BD-30): one payment, refund or reversal recorded without an open shift (an audited manager override).
+public sealed record DayEndExceptionRowDto
+{
+    [NoTotal]
+    public int PaymentId { get; init; }
+
+    [NoTotal]
+    public int BillId { get; init; }
+
+    public string BillLabel { get; init; } = string.Empty;
+    public string Method { get; init; } = string.Empty;
+    public decimal Amount { get; init; }
+    public string CashierName { get; init; } = string.Empty;
+    public string? ApprovedByName { get; init; }
+    public DateTime AtUtc { get; init; }
 }

@@ -7,4 +7,5 @@ public enum ChairStatus
     AwaitingBill = 3,
     Cleaning = 4,
     Reserved = 5,
+    PaidSeated = 6,
 }

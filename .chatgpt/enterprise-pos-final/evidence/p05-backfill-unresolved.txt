@@ -1,0 +1,2 @@
+# Rows the Phase41_TableGroups backfill could not resolve (test database, seeded legacy data). Columns: reason, table id, detail.
+MULTIPLE_ACTIVE_ORDERS	5	2 active orders on the primary table: the shared order of the group was not guessed

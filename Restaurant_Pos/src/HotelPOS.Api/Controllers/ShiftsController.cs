@@ -1,3 +1,4 @@
+using HotelPOS.Api.Common;
 using HotelPOS.Application.Features.Shifts.Commands;
 using HotelPOS.Application.Features.Shifts.Queries;
 using HotelPOS.Contracts.Cash;
@@ -34,6 +35,7 @@ public sealed class ShiftsController : ApiControllerBase
         FromResult(await Sender.Send(new ListShiftsQuery(query), cancellationToken));
 
     [HttpPost("{id:int}/movements")]
+    [Idempotent(KeyOptional = true)]
     [ProducesResponseType<ApiResponse<ShiftReportDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> AddMovement(int id, AddCashMovementRequest request, CancellationToken cancellationToken) =>
         FromResult(await Sender.Send(new AddCashMovementCommand(id, request), cancellationToken), message: "Cash movement recorded.");

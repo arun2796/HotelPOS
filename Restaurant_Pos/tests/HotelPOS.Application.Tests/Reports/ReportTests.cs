@@ -90,6 +90,20 @@ public class ReportTests : DatabaseTestBase
         rows.Value[0].Tax.Should().Be(30m);
     }
 
+    // RPT-001: refunding a payment in full must not make it vanish from the payments report.
+    [Fact]
+    public async Task PaymentsReport_AfterAFullRefund_ShowsTheSaleTheRefundAndZeroNet()
+    {
+        var s = await SetupAsync();
+        var bill = await SettledBillAsync(s, s.Tables[0], Line(s.Biryani, 2));
+        await RefundAsync(s, bill, bill.GrandTotal);
+
+        var payments = await SendAsAdminAsync(new GetPaymentsReportQuery(new ReportQuery()));
+
+        payments.Value.Select(p => (p.Method, p.Payments, p.Amount, p.Refunds, p.RefundAmount, p.Net)).Should().Equal(
+            ("Cash", 1, 525m, 1, 525m, 0m));
+    }
+
     [Fact]
     public async Task HourlySales_ZeroFillsAll24Hours_AndReconcilesWithDailySales()
     {
@@ -269,10 +283,9 @@ public class ReportTests : DatabaseTestBase
         var ticket = order.Tickets.Single().Id;
         CurrentUser.SignIn(s.Cook, "cook", Roles.Kitchen);
         Clock.Advance(TimeSpan.FromMinutes(2));
+        // KT1: Accept is the start of cooking, so there is no separate Start 3 minutes later.
         await SendAsync(new AcceptKitchenTicketCommand(ticket));
-        Clock.Advance(TimeSpan.FromMinutes(3));
-        await SendAsync(new StartKitchenTicketCommand(ticket));
-        Clock.Advance(TimeSpan.FromMinutes(20));
+        Clock.Advance(TimeSpan.FromMinutes(23));
         await SendAsync(new MarkKitchenTicketReadyCommand(ticket));
 
         var cancellations = await SendAsAdminAsync(new GetCancellationsReportQuery(new ReportQuery()));
@@ -283,7 +296,7 @@ public class ReportTests : DatabaseTestBase
         var row = kitchen.Value.Should().ContainSingle().Subject;
         row.Station.Should().Be("MAIN");
         row.AverageAcceptMinutes.Should().Be(2m);
-        row.AveragePrepMinutes.Should().Be(20m);
+        row.AveragePrepMinutes.Should().Be(23m);
         row.AverageTotalMinutes.Should().Be(25m);
         row.LateTickets.Should().Be(1, "25 minutes is over the 20-minute late threshold");
         row.LatePercent.Should().Be(100m);
@@ -316,7 +329,18 @@ public class ReportTests : DatabaseTestBase
     public async Task Dashboard_SummarisesTheDay_AndWaitersSeeTheirOwnFigures()
     {
         var s = await SetupAsync();
-        await SettledBillAsync(s, s.Tables[0], Line(s.Biryani, 1));
+        // The first order's food is cooked before it is paid: payment no longer closes uncooked tickets (BIL-001).
+        var first = await SendAsync(s, s.Tables[0], Line(s.Biryani, 1));
+        CurrentUser.SignIn(s.Cook, "cook", Roles.Kitchen);
+        foreach (var ticket in first.Tickets)
+        {
+            await SendAsync(new StartKitchenTicketCommand(ticket.Id));
+            await SendAsync(new MarkKitchenTicketReadyCommand(ticket.Id));
+        }
+
+        await SettleAsync(s, first.Id);
+        // The paid party leaves (BD-01: paying is not leaving), so its table is no longer busy.
+        (await SendAsAdminAsync(new MarkGroupDepartedCommand(first.Id))).IsSuccess.Should().BeTrue();
         var open = await SendAsync(s, s.Tables[1], Line(s.Naan, 1));
         var bill = await SendAsync(new RequestBillCommand(open.Id));
         bill.IsSuccess.Should().BeTrue();

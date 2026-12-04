@@ -1,0 +1,24 @@
+Phase 6 (orders, drafts, supplemental ordering) - gate summary, 2026-12-02
+Branch feature/enterprise-restaurant-pos-final.
+
+Phase 6 gate = build + affected tests; full five-project suite NOT run by owner decision.
+
+Build (merged tree, Debug): dotnet build HotelPOS.sln -> 0 errors, 2 warnings (evidence/p06-build.log).
+
+Counts actually seen:
+| Project     | Passed | Failed | Skipped | Where seen |
+| Domain      |    693 |      0 |       0 | Track A branch, p06a-test-Domain.log (not re-run on the merged tree; no Domain code changed after) |
+| Application |    523 |      0 |       0 | Track A branch, p06a-test-Application.log (before the merge; Track B added 2 OccupancyStampTests) |
+| Application |     44 |      0 |       0 | merged tree, filtered sanity (p06-test-Application-filtered.log) |
+| Api         |    279 |      0 |       0 | Track A branch, p06a-test-Api.log (not re-run on the merged tree; the client wiring changed no server code) |
+| Client      |    376 |      0 |       0 | merged tree, full run, p06-test-Client.log (Phase 5 gate 327, +49) |
+| Desktop     |    617 |      0 |       2 | merged tree, full run, p06-test-Desktop.log (Phase 5 gate 570 + 2 skipped, +47); no hang |
+
+The first Client run of the merged tree had 2 failures (p06-test-Client-first-run-2-failed.log: 374 passed, 2 failed). Both were real defects of the
+merge-step client code (a hex literal in OrderBuilderPage.razor; "Add items (new bill)" offered on a paid order whose table is already free). Fixed in
+38fa9c6 (production code; assertions untouched), then the full Client run above is green.
+
+Not verified: Domain/Application/Api on the final merged tree in one run; Android device or any screenshot of the new screens (draft list, refusal banner,
+withdraw / supplemental actions, "Already ordered" panel); WPF screens beyond the render test; real-data migration (Phase42 adds one nullable column, ran on
+empty test databases); real old drafts (phone local storage, terminal table-<n>.json) migrated only in tests.
+Never seen red (written after the code or pinning existing behaviour): see 33, Phase 6 section.

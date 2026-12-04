@@ -72,6 +72,23 @@ public sealed class KitchenDisplayViewModelTests : IDisposable
         card.Lines.Select(l => l.Text).Should().Equal("2 × Chicken Biryani (Half)", "1 × Chicken Biryani (Half) (Parcel)", "3 × Butter Naan");
     }
 
+    // Phase 5 (MT5): one ticket for a party on joined tables; each line says which table the dish is served at.
+    [Fact]
+    public void ATicketLine_OfJoinedTables_NamesTheTableTheDishIsServedAt()
+    {
+        var ticket = Ticket(9, KitchenOrderStatus.New) with
+        {
+            Items = new[]
+            {
+                new KitchenTicketItemDto { OrderItemId = 1, Name = "Dosa", Quantity = 4, ServingTableCode = "T01" },
+                new KitchenTicketItemDto { OrderItemId = 2, Name = "Idli", Quantity = 6, ServingTableCode = "T02" },
+                new KitchenTicketItemDto { OrderItemId = 3, Name = "Tea", Quantity = 1 },
+            },
+        };
+
+        new TicketCardViewModel(ticket).Lines.Select(l => l.Text).Should().Equal("T01 · 4 × Dosa", "T02 · 6 × Idli", "1 × Tea");
+    }
+
     [Fact]
     public void TimerColour_FollowsTheWarnAndLateThresholds()
     {

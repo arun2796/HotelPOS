@@ -29,6 +29,25 @@ public sealed class Device : IAuditable
     public DateTime RegisteredAt { get; private set; }
     public DateTime? DeactivatedAt { get; private set; }
 
+    // Phase 12 (SEC-001): SHA-256 (hex) of the server-issued device secret. Null until the terminal is enrolled (a pre-Phase-12 row, or
+    // one an administrator reset); the secret itself is shown to the terminal once and never stored.
+    public string? SecretHash { get; private set; }
+    public DateTime? SecretIssuedAt { get; private set; }
+
+    public bool HasSecret => !string.IsNullOrEmpty(SecretHash);
+
+    public void SetSecretHash(string hash, DateTime nowUtc)
+    {
+        SecretHash = hash;
+        SecretIssuedAt = nowUtc;
+    }
+
+    public void ClearSecret()
+    {
+        SecretHash = null;
+        SecretIssuedAt = null;
+    }
+
     public DateTime CreatedAt { get; set; }
     public int? CreatedBy { get; set; }
     public DateTime? UpdatedAt { get; set; }

@@ -46,7 +46,7 @@ public sealed partial class DevicesViewModel : ViewModelBase, INavigationAware, 
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasSelection), nameof(ToggleActiveText))]
-    [NotifyCanExecuteChangedFor(nameof(RenameCommand), nameof(ToggleActiveCommand), nameof(AssignStationCommand))]
+    [NotifyCanExecuteChangedFor(nameof(RenameCommand), nameof(ToggleActiveCommand), nameof(AssignStationCommand), nameof(ResetSecretCommand))]
     private DeviceDto? _selectedDevice;
 
     [ObservableProperty]
@@ -173,6 +173,39 @@ public sealed partial class DevicesViewModel : ViewModelBase, INavigationAware, 
             _notifications.Error(result.Message, result.CorrelationId);
         }
     });
+
+    // Phase 12 (SEC-001): a terminal whose secret is lost or whose PC was replaced is cleared here; it enrols again at its next sign-in.
+    [RelayCommand(CanExecute = nameof(HasSelection))]
+    private async Task ResetSecretAsync()
+    {
+        if (SelectedDevice is not { } device)
+        {
+            return;
+        }
+
+        if (!await _dialogs.ConfirmAsync(
+            "Reset terminal secret",
+            $"Reset the secret of '{device.Name}'?\n\nIts sign-ins end now and it gets a new secret the next time someone signs in from it. Do this when the PC was replaced or the secret may have leaked.",
+            "Reset secret",
+            destructive: true))
+        {
+            return;
+        }
+
+        await ExecuteAsync(async () =>
+        {
+            var result = await _devicesApi.ResetSecretAsync(device.Id);
+            if (result.Success)
+            {
+                _notifications.Success($"Secret of '{device.Name}' reset. It enrols again at its next sign-in.");
+                await LoadAsync();
+            }
+            else
+            {
+                _notifications.Error(result.Message, result.CorrelationId);
+            }
+        });
+    }
 
     [RelayCommand(CanExecute = nameof(HasSelection))]
     private async Task ToggleActiveAsync()

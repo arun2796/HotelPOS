@@ -20,6 +20,8 @@ public static class AuditActions
     public const string RolePermissionsUpdated = "Role.PermissionsUpdated";
 
     public const string DeviceRegistered = "Device.Registered";
+    public const string DeviceEnrolled = "Device.Enrolled";            // Phase 12 (SEC-001): a server-issued device secret was created
+    public const string DeviceSecretReset = "Device.SecretReset";      // an administrator cleared it; the terminal re-enrols at its next sign-in
     public const string DeviceUpdated = "Device.Updated";
     public const string DeviceActivated = "Device.Activated";
     public const string DeviceDeactivated = "Device.Deactivated";
@@ -54,6 +56,14 @@ public static class AuditActions
     public const string OrderSplit = "Order.Split";
     public const string OrderMerged = "Order.Merged";
     public const string OrderMoved = "Order.Moved";
+    public const string OrderGroupDeparted = "Order.GroupDeparted";
+    public const string OrderBillWithdrawn = "Order.BillWithdrawn";
+    public const string OrderSupplementalCreated = "Order.SupplementalCreated";
+    public const string OrderLockOverridden = "Order.LockOverridden";
+    public const string OrderDraftHoldExpired = "Order.DraftHoldExpired";
+    public const string OrderChairsChanged = "Order.ChairsChanged";
+    public const string ChairsCleaned = "Table.ChairsCleaned";
+    public const string PartySeated = "Table.PartySeated";
     public const string MenuItemStockChanged = "MenuItem.StockChanged";
     public const string MenuItemStockAdjusted = "MenuItem.StockAdjusted";
 
@@ -99,6 +109,9 @@ public static class AuditActions
     public const string KitchenTicketReady = "KitchenTicket.Ready";
     public const string KitchenTicketCompleted = "KitchenTicket.Completed";
     public const string KitchenTicketRecalled = "KitchenTicket.Recalled";
+    public const string KitchenTicketHandedOver = "KitchenTicket.HandedOver";
+    public const string KitchenTicketUncollected = "KitchenTicket.Uncollected";
+    public const string OrderItemAmended = "Order.ItemAmended";
 
     public const string BillRequested = "Bill.Requested";
     public const string BillClaimed = "Bill.Claimed";
@@ -114,9 +127,13 @@ public static class AuditActions
     public const string BillVoided = "Bill.Voided";
     public const string PaymentReceived = "Payment.Received";
     public const string PaymentRefunded = "Payment.Refunded";
+    public const string PaymentReversed = "Payment.Reversed";
+    public const string PaymentVerified = "Payment.Verified";
+    public const string BillItemDiscounted = "Bill.ItemDiscounted";
     public const string ApprovalRejected = "Approval.Rejected";
 
     public const string PrintReprint = "Print.Reprint";
+    public const string CashDrawerOpened = "Cash.DrawerOpened";
     public const string PrintedCopy = "Print.Copy";
     public const string PrintCopyCompleted = "Print.CopyCompleted";
 

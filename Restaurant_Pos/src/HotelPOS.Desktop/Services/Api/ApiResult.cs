@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 using HotelPOS.Contracts.Common;
 
 namespace HotelPOS.Desktop.Services.Api;
@@ -17,6 +18,27 @@ public sealed class ApiResult<T>
     public string? ErrorCode => Errors.FirstOrDefault()?.Code;
 
     public bool HasError(string code) => Errors.Any(e => e.Code == code);
+
+    /// <summary>The data the server sent with a refusal (for example the AppendConflictDto of an append 409), as raw JSON; null when there was none.</summary>
+    public JsonElement? ErrorData { get; init; }
+
+    /// <summary>The refusal's data read as <typeparamref name="TData"/>; default when there is none or it has another shape.</summary>
+    public TData? ErrorDataAs<TData>()
+    {
+        if (ErrorData is not { ValueKind: JsonValueKind.Object or JsonValueKind.Array } data)
+        {
+            return default;
+        }
+
+        try
+        {
+            return data.Deserialize<TData>(PosJson.Options);
+        }
+        catch (JsonException)
+        {
+            return default;
+        }
+    }
 
     public static ApiResult<T> Ok(T? data, string? message = null) => new()
     {

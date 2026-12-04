@@ -15,6 +15,8 @@ namespace HotelPOS.Application.Tests.Gst;
 // A Tamil Nadu restaurant (GSTIN state 33) trading on 7 October 2026, with a 5 % biryani at Rs 250.
 public abstract class GstTestBase : CashTestBase
 {
+    protected override bool OpensCounterShifts => true;
+
     protected static readonly string RestaurantGstin = Gstin.Normalize(WithCheck("33AAPFU0939F1Z"));
     protected static readonly string BuyerGstin = Gstin.Normalize(WithCheck("33AABCT1332L1Z"));
     protected static readonly string FarBuyerGstin = Gstin.Normalize(WithCheck("27AAPFU0939F1Z"));
@@ -36,7 +38,7 @@ public abstract class GstTestBase : CashTestBase
         return v;
     }
 
-    // Bills the table, optionally sets the customer, and pays the whole bill by card (cards need no cash shift).
+    // Bills the table, optionally sets the customer, and pays the whole bill by card (Phase 10: every method needs the shift of a cashier on the terminal).
     protected async Task<BillDetailDto> SettleAsync(Venue v, int table, int quantity = 2, UpdateCustomerRequest? customer = null)
     {
         var bill = await BillAsync(v, table, quantity);
@@ -49,8 +51,12 @@ public abstract class GstTestBase : CashTestBase
             bill = set.Value;
         }
 
+        // Phase 10 (BD-06): the payment belongs to a cashier's open shift on the terminal; the scenario goes on as the manager.
+        AsCashierA(v); // opens the cashier's shift on counter A ...
+        AsManager(v, CounterA); // ... and the manager (who holds the claim on the bill) takes the payment on that terminal
         var paid = await SendAsync(new AddPaymentCommand(bill.Id, Card(bill, bill.GrandTotal), Guid.NewGuid()));
         paid.IsSuccess.Should().BeTrue(paid.Error?.Message);
+        AsManager(v);
         return paid.Value;
     }
 

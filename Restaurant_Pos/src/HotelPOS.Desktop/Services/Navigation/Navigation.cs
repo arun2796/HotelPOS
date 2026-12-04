@@ -15,6 +15,13 @@ public interface IRefreshable
     Task RefreshAsync();
 }
 
+// Phase 17 (RC2, SignalR down / HTTP up): a read-only live board. While it is on screen the shell reloads it every 15 s
+// when the hub is not connected and every 60 s when it is, to repair what a lost event left behind. Editing pages
+// (settings, users...) are deliberately not marked: a timed reload would overwrite what the user is typing.
+public interface ISafetyPolled : IRefreshable
+{
+}
+
 public interface IAppNavigator
 {
     Task ShowConfigurationAsync(bool isFirstRun);
@@ -70,11 +77,11 @@ public sealed class NavigationService : INavigationService
     }
 
     public Task NavigateToAsync(string moduleKey, object? parameter = null) =>
-        _host?.NavigateToAsync(moduleKey, parameter) ?? Task.CompletedTask;
+        HotelPOS.Desktop.Services.Diagnostics.PerfTrace.MeasureAsync("navigate " + moduleKey, () => _host?.NavigateToAsync(moduleKey, parameter) ?? Task.CompletedTask);
 
     public Task NavigateToPageAsync<TViewModel>(object? parameter = null)
         where TViewModel : class =>
-        _host?.ShowPageAsync(ActivatorUtilities.CreateInstance<TViewModel>(_services), parameter) ?? Task.CompletedTask;
+        HotelPOS.Desktop.Services.Diagnostics.PerfTrace.MeasureAsync("navigate page " + typeof(TViewModel).Name, () => _host?.ShowPageAsync(ActivatorUtilities.CreateInstance<TViewModel>(_services), parameter) ?? Task.CompletedTask);
 
     public Task GoHomeAsync() => _host?.GoHomeAsync() ?? Task.CompletedTask;
 }

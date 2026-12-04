@@ -87,7 +87,7 @@ internal sealed class GstDataLoader
         int Id,
         string? InvoiceNumber,
         int BillNumber,
-        DateTime? SettledAt,
+        DateTime? InvoiceAt,
         decimal GrandTotal,
         decimal TaxAmount,
         string? CustomerGstin,
@@ -95,7 +95,8 @@ internal sealed class GstDataLoader
         string? CustomerLegalName,
         string? CustomerStateCode,
         string? PlaceOfSupply,
-        GstSupplyType? SupplyType);
+        GstSupplyType? SupplyType,
+        string? SellerSnapshotJson);
 
     private sealed record ItemRow(int BillId, decimal Rate, decimal LineSubtotal, decimal DiscountShare, decimal TaxAmount, int Quantity, string? Hsn);
 
@@ -115,14 +116,16 @@ internal sealed class GstDataLoader
             issues.Add(Issue(GstIssueSeverity.Error, GstIssueCodes.RestaurantGstinInvalid, settings.Gstin, Contracts.Gst.Gstin.Validate(settings.Gstin) ?? "The restaurant GSTIN is invalid."));
         }
 
-        var bills = _db.Bills.AsNoTracking().Where(b => b.Status == BillStatus.Settled && b.SettledAt >= window.FromUtc && b.SettledAt < window.ToUtc);
+        // RPT-003 / BD-09: an invoice belongs to the period it was issued (finalized) in, paid or not; a bill settled later does not move.
+        var bills = _db.Bills.AsNoTracking().Where(b => (b.Status == BillStatus.Settled || b.Status == BillStatus.Finalized)
+            && (b.FinalizedAt ?? b.SettledAt) >= window.FromUtc && (b.FinalizedAt ?? b.SettledAt) < window.ToUtc);
         var billRows = await ReadBillsAsync(bills, cancellationToken);
         var items = await ReadItemsAsync(bills, cancellationToken);
         var itemsByBill = items.ToLookup(i => i.BillId);
 
         var invoices = new List<GstInvoice>();
         var hsn = new List<GstHsnLine>();
-        foreach (var bill in billRows.OrderBy(b => b.SettledAt).ThenBy(b => b.BillNumber))
+        foreach (var bill in billRows.OrderBy(b => b.InvoiceAt).ThenBy(b => b.BillNumber))
         {
             var invoice = Build(bill, itemsByBill[bill.Id].ToList(), settings, calendar, issues);
             invoices.Add(invoice);
@@ -133,12 +136,12 @@ internal sealed class GstDataLoader
         var documents = await DocumentsAsync(window, invoices, notes, cancellationToken);
 
         var pending = await _db.Bills.AsNoTracking()
-            .Where(b => (b.Status == BillStatus.Open || b.Status == BillStatus.Finalized) && b.CreatedAt < window.ToUtc)
+            .Where(b => b.Status == BillStatus.Open && b.CreatedAt < window.ToUtc)
             .OrderBy(b => b.BillNumber).Select(b => b.BillNumber).Take(20).ToListAsync(cancellationToken);
         if (pending.Count > 0)
         {
             issues.Add(Issue(GstIssueSeverity.Warning, GstIssueCodes.PendingBills, string.Join(", ", pending.Select(n => "Bill " + n)),
-                "These bills are not settled yet, so they are not in this return. Settle or void them before closing the period."));
+                "These bills have no invoice yet, so they are not in this return. Finalize and settle them, or void them, before closing the period."));
         }
 
         var sales = await _reports.DailySalesAsync(window, cancellationToken);
@@ -160,15 +163,15 @@ internal sealed class GstDataLoader
     }
 
     private async Task<List<BillRow>> ReadBillsAsync(IQueryable<Domain.Billing.Bill> bills, CancellationToken cancellationToken) =>
-        await bills.Select(b => new BillRow(b.Id, b.InvoiceNumber, b.BillNumber, b.SettledAt, b.GrandTotal, b.TaxAmount, b.CustomerGstin,
-            b.CustomerName, b.CustomerLegalName, b.CustomerStateCode, b.PlaceOfSupply, b.SupplyType)).ToListAsync(cancellationToken);
+        await bills.Select(b => new BillRow(b.Id, b.InvoiceNumber, b.BillNumber, b.FinalizedAt ?? b.SettledAt, b.GrandTotal, b.TaxAmount, b.CustomerGstin,
+            b.CustomerName, b.CustomerLegalName, b.CustomerStateCode, b.PlaceOfSupply, b.SupplyType, b.SellerSnapshotJson)).ToListAsync(cancellationToken);
 
     private async Task<List<ItemRow>> ReadItemsAsync(IQueryable<Domain.Billing.Bill> bills, CancellationToken cancellationToken) =>
         await (from b in bills
                join bi in _db.BillItems.AsNoTracking() on b.Id equals bi.BillId
                join oi in _db.OrderItems.AsNoTracking() on bi.OrderItemId equals oi.Id
                join mi in _db.MenuItems.AsNoTracking() on oi.MenuItemId equals mi.Id
-               select new ItemRow(b.Id, bi.TaxRatePercent, bi.LineSubtotal, bi.DiscountShare, bi.TaxAmount, bi.Quantity, mi.HsnSac))
+               select new ItemRow(b.Id, bi.TaxRatePercent, bi.LineSubtotal, bi.DiscountShare, bi.TaxAmount, bi.Quantity, bi.HsnSac ?? mi.HsnSac))
             .ToListAsync(cancellationToken);
 
     private static GstInvoice Build(BillRow bill, List<ItemRow> items, GstSettings settings, BusinessDayCalculator calendar, List<GstValidationRowDto> issues)
@@ -192,12 +195,21 @@ internal sealed class GstDataLoader
                 $"The customer state {GstStates.Label(bill.CustomerStateCode)} does not match the GSTIN state {GstStates.Label(ctin[..2])}."));
         }
 
-        var pos = bill.PlaceOfSupply ?? settings.StateCode ?? string.Empty;
-        var inter = GstSupply.IsInterState(settings.StateCode, pos);
+        // Phase 49 (BIL-007): the seller block frozen at Finalize decides intra/inter-state; the live setting is only for older bills.
+        var seller = Features.Billing.SellerSnapshots.Read(bill.SellerSnapshotJson);
+        var sellerState = string.IsNullOrEmpty(seller?.StateCode) ? settings.StateCode : seller.StateCode;
+        if (!string.IsNullOrEmpty(seller?.Gstin) && settings.Gstin.Length > 0 && !string.Equals(seller.Gstin, settings.Gstin, StringComparison.OrdinalIgnoreCase))
+        {
+            issues.Add(Issue(GstIssueSeverity.Warning, GstIssueCodes.SellerGstinChanged, number,
+                $"The invoice was issued under GSTIN {seller.Gstin} but the return is filed under {settings.Gstin}."));
+        }
+
+        var pos = bill.PlaceOfSupply ?? sellerState ?? string.Empty;
+        var inter = GstSupply.IsInterState(sellerState, pos);
         var type = bill.SupplyType is { } stored && (stored != GstSupplyType.B2B || ctin is not null)
             ? stored
             : GstSupply.Classify(ctin is not null, inter, bill.GrandTotal, settings.B2clThreshold);
-        var date = calendar.DayOf(bill.SettledAt!.Value);
+        var date = calendar.DayOf(bill.InvoiceAt!.Value);
         var name = bill.CustomerLegalName ?? bill.CustomerName ?? string.Empty;
         return new GstInvoice(bill.Id, number, date, bill.GrandTotal, type, ctin, name, bill.CustomerStateCode, pos, inter, RateLines(items, inter));
     }
@@ -216,7 +228,7 @@ internal sealed class GstDataLoader
     private async Task<List<GstNote>> BuildNotesAsync(ReportWindow window, GstSettings settings, BusinessDayCalculator calendar, CancellationToken cancellationToken)
     {
         var refunds = await _db.Payments.AsNoTracking()
-            .Where(p => p.RefundOfPaymentId != null && p.PaidAt >= window.FromUtc && p.PaidAt < window.ToUtc)
+            .Where(p => p.RefundOfPaymentId != null && !p.IsReversal && p.PaidAt >= window.FromUtc && p.PaidAt < window.ToUtc)
             .OrderBy(p => p.PaidAt).ThenBy(p => p.Id)
             .Select(p => new { p.Id, p.BillId, p.Amount, p.PaidAt })
             .ToListAsync(cancellationToken);
@@ -225,7 +237,7 @@ internal sealed class GstDataLoader
             return new List<GstNote>();
         }
 
-        var allRefundIds = await _db.Payments.AsNoTracking().Where(p => p.RefundOfPaymentId != null).OrderBy(p => p.Id).Select(p => p.Id).ToListAsync(cancellationToken);
+        var allRefundIds = await _db.Payments.AsNoTracking().Where(p => p.RefundOfPaymentId != null && !p.IsReversal).OrderBy(p => p.Id).Select(p => p.Id).ToListAsync(cancellationToken);
         var noteNumber = allRefundIds.Select((id, index) => (id, number: index + 1)).ToDictionary(x => x.id, x => x.number);
         var billIds = refunds.Select(r => r.BillId).Distinct().ToList();
         var bills = _db.Bills.AsNoTracking().Where(b => billIds.Contains(b.Id));
@@ -257,7 +269,7 @@ internal sealed class GstDataLoader
     private async Task<List<GstDocumentRange>> DocumentsAsync(ReportWindow window, List<GstInvoice> invoices, List<GstNote> notes, CancellationToken cancellationToken)
     {
         var voided = await _db.Bills.AsNoTracking()
-            .Where(b => b.Status == BillStatus.Voided && b.InvoiceNumber != null && b.VoidedAt >= window.FromUtc && b.VoidedAt < window.ToUtc)
+            .Where(b => b.Status == BillStatus.Voided && b.InvoiceNumber != null && (b.FinalizedAt ?? b.VoidedAt) >= window.FromUtc && (b.FinalizedAt ?? b.VoidedAt) < window.ToUtc)
             .Select(b => b.InvoiceNumber!).ToListAsync(cancellationToken);
         var issued = invoices.Select(i => (Number: i.Number, Cancelled: false)).Concat(voided.Select(v => (Number: v, Cancelled: true)))
             .Where(i => i.Number.Length > 0).ToList();

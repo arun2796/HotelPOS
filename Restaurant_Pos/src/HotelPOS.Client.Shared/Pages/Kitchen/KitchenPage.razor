@@ -74,7 +74,7 @@ else
                     @foreach (var ticket in tickets)
                     {
                         <TicketCard @key="ticket.Id" Ticket="ticket" Now="Now" Warn="_warn" Late="_late" ShowStation="_stationId is null" ShowPictures="_showPictures"
-                                    ReadOnly="IsReadOnly" Busy="_busyTicket == ticket.Id" Selected="_selectedId == ticket.Id" OnOpen="t => _selectedId = t.Id" OnAct="ActAsync" />
+                                    ReadOnly="IsReadOnly" CanRecall="CanRecall" CanHandover="CanHandover" Uncollected="IsUncollected(ticket)" Flash="IsFlashing(ticket)" Busy="_busyTicket == ticket.Id" Selected="_selectedId == ticket.Id" OnOpen="t => _selectedId = t.Id" OnAct="ActAsync" />
                     }
                 </section>
             }
@@ -100,11 +100,37 @@ else
                                 </div>
                                 <StatusBadge Display="StatusPresentation.For(picked.Status)" />
                             </div>
-                            <div class="ticket-meta muted">@picked.TicketNumber · #@picked.OrderNumber · @picked.WaiterName</div>
+                            <div class="ticket-meta muted">@picked.TicketNumber · #@picked.OrderNumber · @picked.WaiterName@(picked.PickupKind is { } kind ? " · " + KitchenRules.PickupText(kind) : null)</div>
                         </article>
                     }
                 </div>
             </section>
+        }
+        @if (_recallTicket is { } recalling)
+        {
+            <BottomSheet Open="true" Title="@($"Recall {recalling.TicketNumber} to the stove?")" OnClose="() => _recallTicket = null">
+                <p class="muted small">The waiter for table @recalling.TableCode is told why. Use it only for a ticket marked ready by mistake.</p>
+                <label class="field"><span>Reason (required)</span>
+                    <textarea class="input" data-testid="recall-reason" @bind="_reason" maxlength="500" placeholder="e.g. marked ready by mistake"></textarea></label>
+                <div class="actions">
+                    <button class="btn" @onclick="() => _recallTicket = null">Keep ready</button>
+                    <button class="btn warning" data-testid="confirm-recall" @onclick="ConfirmRecallAsync" disabled="@(_busyTicket is not null || string.IsNullOrWhiteSpace(_reason))">Recall</button>
+                </div>
+            </BottomSheet>
+        }
+        <ManagerApprovalSheet Open="_approval is not null" ActionText="@($"recalling {_approval?.Ticket.TicketNumber} to the stove")" Busy="_approvalBusy" Error="@_approvalError"
+                              OnClose="@(() => { _approval = null; _approvalError = null; })" OnSubmit="SubmitApprovalAsync" />
+        @if (_handoverTicket is { } handing)
+        {
+            <BottomSheet Open="true" Title="@($"Hand over {handing.TicketNumber}?")" OnClose="() => _handoverTicket = null">
+                <p class="muted small">@(handing.OrderType == OrderType.Delivery ? "Delivery" : "Counter") order #@handing.OrderNumber. This is recorded as a counter handover.</p>
+                <label class="field"><span>Collected by (optional)</span>
+                    <input class="input" data-testid="handover-by" @bind="_reason" maxlength="100" placeholder="customer or rider name" /></label>
+                <div class="actions">
+                    <button class="btn" @onclick="() => _handoverTicket = null">Not yet</button>
+                    <button class="btn primary" data-testid="confirm-handover" @onclick="ConfirmHandoverAsync" disabled="@(_busyTicket is not null)">Hand over</button>
+                </div>
+            </BottomSheet>
         }
         @if (SelectedTicket is { } selected)
         {
@@ -129,7 +155,8 @@ else
     private int? _busyTicket;
     private TimeSpan _clockOffset;
     private readonly List<IDisposable> _subscriptions = new();
-    private CancellationTokenSource? _debounce;
+    private readonly Dictionary<int, DateTime> _uncollected = new();
+    private System.Threading.Timer? _flashEnd;
     private System.Threading.Timer? _clock;
     private string? _search;
     private bool _delayedOnly;
@@ -141,9 +168,18 @@ else
 
     private bool IsReadOnly => !Auth.Has(Permissions.KitchenOperate);
 
+    // Phase 8 (SEC-005, KIT-005, KIT-004): the buttons follow the same permissions the server checks.
+    private bool CanRecall => Auth.Has(Permissions.KitchenRecall);
+    private bool CanHandover => Auth.Has(Permissions.KitchenHandover);
+
+    private KitchenTicketDto? _recallTicket;
+    private KitchenTicketDto? _handoverTicket;
+    private string _reason = string.Empty;
+    private int _quietSeconds;
+
     private int? _completedToday;
 
-    private bool IsLate(KitchenTicketDto t) => KitchenRules.Timing(t.CreatedAtUtc, Now, _warn, _late) == TicketTiming.Late;
+    private bool IsLate(KitchenTicketDto t) => t.IsDelayed || KitchenRules.Timing(t.CreatedAtUtc, Now, _warn, _late) == TicketTiming.Late;
 
     private int DelayedCount => _tickets?.Count(t => KitchenRules.ColumnOf(t.Status) is not null && IsLate(t)) ?? 0;
 
@@ -176,9 +212,18 @@ else
     {
         Shell.Set("Kitchen Display", "New, preparing and ready tickets");
         await Realtime.StartAsync();
+        // KIT-008: an uncollected-food reminder makes that card flash for a few seconds and keeps it outlined while it waits.
+        _subscriptions.Add(Realtime.Subscribe<KitchenTicketUncollectedEvent>(HubEvents.KitchenTicketUncollected, e => OnUncollected(e.TicketId)));
         _subscriptions.Add(Realtime.Subscribe<KitchenTicketCreatedEvent>(HubEvents.KitchenTicketCreated, _ => ScheduleRefresh()));
         _subscriptions.Add(Realtime.Subscribe<KitchenTicketUpdatedEvent>(HubEvents.KitchenTicketUpdated, _ => ScheduleRefresh()));
-        _subscriptions.Add(Realtime.Subscribe<MenuChangedEvent>(HubEvents.MenuChanged, _ => ScheduleRefresh()));
+        // Phase 8: recall, amendment (CANCEL / AMEND slip), counter handover and uncollected reminders all change the board.
+        foreach (var name in new[] { HubEvents.KitchenTicketRecalled, HubEvents.KitchenTicketAmended, HubEvents.KitchenTicketHandedOver })
+        {
+            _subscriptions.Add(Realtime.Subscribe<System.Text.Json.JsonElement>(name, _ => ScheduleRefresh()));
+        }
+
+        _subscriptions.Add(Realtime.Subscribe<MenuChangedEvent>
+(HubEvents.MenuChanged, _ => ScheduleRefresh()));
         Realtime.Reconnected += RefreshAsync;
 
         _stationId = await Api.GetStationPreferenceAsync();
@@ -194,8 +239,20 @@ else
         var settings = await Api.GetPublicSettingsAsync();
         (_warn, _late) = KitchenRules.ReadTiming(settings.Data);
 
-        // Re-colour the tickets every 30 s even when nothing changes on the server.
-        _clock = new System.Threading.Timer(_ => _ = InvokeAsync(() => { AnnounceNewlyLate(); StateHasChanged(); }), null, TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30));
+        // Re-colour the tickets every 30 s even when nothing changes on the server. RT-005: a dropped hub event must not leave the
+        // board stale, so every second tick (60 s) reloads it, and every tick (15 s here, 30 s timer) while the hub is not connected.
+        _clock = new System.Threading.Timer(_ => _ = InvokeAsync(async () =>
+        {
+            AnnounceNewlyLate();
+            _quietSeconds += 30;
+            if (_quietSeconds >= 60 || Realtime.Status != WebConnectionStatus.Connected)
+            {
+                _quietSeconds = 0;
+                await RefreshAsync();
+            }
+
+            StateHasChanged();
+        }), null, TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30));
         await RefreshAsync();
     }
 
@@ -269,11 +326,51 @@ else
         _lateBaselined = true;
     }
 
+    // Phase 17 (RT-004): single-flight reload with a trailing run, 250 ms coalescing (RefreshCoordinator).
+    private RefreshCoordinator? _liveRefresh;
+
     private void ScheduleRefresh()
     {
-        _debounce?.Cancel();
-        var cts = _debounce = new CancellationTokenSource();
-        _ = Task.Delay(250, cts.Token).ContinueWith(t => { if (!t.IsCanceled) { _ = InvokeAsync(RefreshAsync); } }, TaskScheduler.Default);
+        _liveRefresh ??= new RefreshCoordinator(() => InvokeAsync(RefreshAsync));
+        _ = _liveRefresh.Request();
+    }
+
+    private static readonly TimeSpan FlashFor = TimeSpan.FromSeconds(8);
+
+    private void OnUncollected(int ticketId)
+    {
+        lock (_uncollected)
+        {
+            _uncollected[ticketId] = DateTime.UtcNow;
+        }
+
+        // Re-render once the flash is over so the card settles into its static outline.
+        _flashEnd?.Dispose();
+        _flashEnd = new System.Threading.Timer(_ => _ = InvokeAsync(StateHasChanged), null, FlashFor + TimeSpan.FromMilliseconds(250), System.Threading.Timeout.InfiniteTimeSpan);
+        ScheduleRefresh();
+    }
+
+    // Outlined while the food still waits in Ready; the entry is forgotten once the ticket has left the column.
+    private bool IsUncollected(KitchenTicketDto ticket)
+    {
+        lock (_uncollected)
+        {
+            if (ticket.Status != KitchenOrderStatus.Ready)
+            {
+                _uncollected.Remove(ticket.Id);
+                return false;
+            }
+
+            return _uncollected.ContainsKey(ticket.Id);
+        }
+    }
+
+    private bool IsFlashing(KitchenTicketDto ticket)
+    {
+        lock (_uncollected)
+        {
+            return _uncollected.TryGetValue(ticket.Id, out var at) && DateTime.UtcNow - at < FlashFor;
+        }
     }
 
     private async Task ActAsync((KitchenTicketDto Ticket, string Action) request)
@@ -281,6 +378,21 @@ else
         // One action at a time: a second tap while the first is in flight is ignored (the button is disabled as well).
         if (IsReadOnly || _busyTicket is not null)
         {
+            return;
+        }
+
+        // Recall asks for a reason first (KIT-005); hand over asks who collected (KIT-004).
+        if (request.Action == KitchenRules.Recall)
+        {
+            _reason = string.Empty;
+            _recallTicket = request.Ticket;
+            return;
+        }
+
+        if (request.Action == KitchenRules.Handover)
+        {
+            _reason = string.Empty;
+            _handoverTicket = request.Ticket;
             return;
         }
 
@@ -301,11 +413,139 @@ else
         }
     }
 
+    // KIT-005: a recall may need a manager (setting Kitchen.RecallNeedsApproval). The first try carries no token; when the server asks for
+    // one, the approval sheet opens and the same recall is repeated with the manager's single-use token (BD-17: kitchen action only).
+    private (KitchenTicketDto Ticket, string Reason)? _approval;
+    private string? _approvalError;
+    private bool _approvalBusy;
+
+    private static bool NeedsApproval(ApiResult<KitchenTicketDto> result) =>
+        !result.Success && result.ErrorCode is ErrorCodes.ApprovalRequired or ErrorCodes.ApprovalInvalid;
+
+    private async Task ConfirmRecallAsync()
+    {
+        if (_recallTicket is not { } ticket || string.IsNullOrWhiteSpace(_reason) || _busyTicket is not null)
+        {
+            return;
+        }
+
+        _recallTicket = null;
+        var reason = _reason;
+        _busyTicket = ticket.Id;
+        try
+        {
+            var result = await Api.RecallAsync(ticket.Id, reason);
+            if (NeedsApproval(result))
+            {
+                _approval = (ticket, reason);
+                _approvalError = null;
+                return;
+            }
+
+            if (!result.Success)
+            {
+                Toasts.Error(result.Message);
+            }
+
+            await RefreshAsync();
+        }
+        finally
+        {
+            _busyTicket = null;
+        }
+    }
+
+    private async Task SubmitApprovalAsync(ManagerApprovalSheet.Credentials credentials)
+    {
+        if (_approval is not { } pending)
+        {
+            return;
+        }
+
+        _approvalBusy = true;
+        _approvalError = null;
+        try
+        {
+            var token = await Api.RequestApprovalTokenAsync(new HotelPOS.Contracts.Auth.ApprovalTokenRequest
+            {
+                ApproverUsername = credentials.Username.Trim(),
+                ApproverPassword = credentials.Password,
+                ActionType = HotelPOS.Contracts.Billing.ApprovalActions.Void,
+            });
+            if (!token.Success || token.Data is null)
+            {
+                _approvalError = token.ErrorCode switch
+                {
+                    ErrorCodes.AccountLocked => "That manager account is locked after too many wrong passwords. Ask another manager.",
+                    ErrorCodes.RateLimited => "Too many attempts. Wait a minute and try again.",
+                    ErrorCodes.ConnectionUnavailable => token.Message,
+                    _ => "That approval was not accepted. Check the manager's username and password.",
+                };
+                return;
+            }
+
+            var result = await Api.RecallAsync(pending.Ticket.Id, pending.Reason, new HotelPOS.Contracts.Billing.ManagerApprovalDto { ApprovalToken = token.Data.Token });
+            if (NeedsApproval(result))
+            {
+                _approvalError = "That approval was not accepted for this action. Ask a manager who may approve it.";
+                return;
+            }
+
+            _approval = null;
+            if (!result.Success)
+            {
+                Toasts.Error(result.Message);
+            }
+
+            await RefreshAsync();
+        }
+        finally
+        {
+            _approvalBusy = false;
+        }
+    }
+
+    private async Task ConfirmHandoverAsync()
+    {
+        if (_handoverTicket is not { } ticket)
+        {
+            return;
+        }
+
+        _handoverTicket = null;
+        await RunTicketAsync(ticket.Id, () => Api.HandoverAsync(ticket.Id, _reason));
+    }
+
+    private async Task RunTicketAsync(int ticketId, Func<Task<ApiResult<KitchenTicketDto>>> call)
+    {
+        if (_busyTicket is not null)
+        {
+            return;
+        }
+
+        _busyTicket = ticketId;
+        try
+        {
+            var result = await call();
+            if (!result.Success)
+            {
+                Toasts.Error(result.Message);
+            }
+
+            await RefreshAsync();
+        }
+        finally
+        {
+            _busyTicket = null;
+        }
+    }
+
     public void Dispose()
     {
         Realtime.Reconnected -= RefreshAsync;
-        _debounce?.Cancel();
+        _liveRefresh?.Dispose();
         _clock?.Dispose();
+        _flashEnd?.Dispose();
         foreach (var subscription in _subscriptions)
         {
             subscription.Dispose();

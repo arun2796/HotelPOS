@@ -70,7 +70,7 @@ internal sealed class AdjustMenuItemStockHandler : ICommandHandler<AdjustMenuIte
         var rows = await _db.MenuItems
             .Where(m => m.Id == id && m.StockMode != StockTrackingMode.None && m.StockRemaining != null && m.StockRemaining + delta >= 0)
             .ExecuteUpdateAsync(s => s
-                .SetProperty(m => m.IsAvailable, m => m.StockRemaining + delta > 0)
+                .SetProperty(m => m.IsAvailable, m => !m.ManuallyUnavailable && m.StockRemaining + delta > 0)
                 .SetProperty(m => m.StockRemaining, m => m.StockRemaining + delta), cancellationToken);
         var after = await _db.MenuItems.AsNoTracking().Where(m => m.Id == id).Select(m => m.StockRemaining ?? 0).FirstAsync(cancellationToken);
         if (rows == 0)
@@ -81,7 +81,7 @@ internal sealed class AdjustMenuItemStockHandler : ICommandHandler<AdjustMenuIte
         _db.StockMovements.Add(new StockMovement(id, request.Kind, after - delta, delta, after, null, request.Reason));
         _audit.Add(AuditActions.MenuItemStockAdjusted, nameof(MenuItem), id.ToString(CultureInfo.InvariantCulture),
             new { Remaining = after - delta }, new { Remaining = after, request.Kind, request.Reason });
-        await _changes.SaveAsync(cancellationToken);
+        await _changes.SaveAsync(cancellationToken, new[] { id });
         return await _items.GetAsync(id, cancellationToken);
     }
 }

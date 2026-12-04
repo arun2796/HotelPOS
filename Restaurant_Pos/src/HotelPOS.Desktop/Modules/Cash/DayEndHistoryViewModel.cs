@@ -65,7 +65,8 @@ public sealed partial class DayEndHistoryViewModel : ViewModelBase, INavigationA
             new ReportLine("Cash variance", Money.Format(c.Summary.CashVariance)),
             new ReportLine("Backup", c.BackupFile ?? "—"),
             new ReportLine("Report pack", c.PackFolder ?? "not written"),
-        }.Concat(c.ReopenReason is null
+        }.Concat(DayEndViewModel.BridgeLines(c.Summary))
+            .Concat(c.ReopenReason is null
             ? Array.Empty<ReportLine>()
             : new[] { new ReportLine($"Reopened by {c.ReopenedByName}", c.ReopenReason) }).ToList()
         : Array.Empty<ReportLine>();

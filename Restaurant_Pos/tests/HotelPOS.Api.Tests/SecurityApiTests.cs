@@ -192,7 +192,8 @@ public class SecurityApiTests : IClassFixture<ApiFactory>
     [Fact]
     public async Task ApprovalToken_WithMissingOrUnknownActionType_Returns400()
     {
-        using var client = _factory.CreateClient();
+        // Phase 12 (SEC-006): the endpoint needs a signed-in requester; the validation of the body is unchanged.
+        var client = await _factory.CreateAuthenticatedClientAsync("cashier1", ApiFactory.DemoPassword);
 
         var missing = await client.PostAsync("/api/auth/approval", new StringContent(
             """{"approverUsername":"manager1","approverPassword":"x","actionType":null}""", Encoding.UTF8, "application/json"));
@@ -210,7 +211,8 @@ public class SecurityApiTests : IClassFixture<ApiFactory>
     [Fact]
     public async Task ApprovalToken_Workflow_Issue_SingleUse_AndRoleEnforced()
     {
-        using var client = _factory.CreateClient();
+        // Phase 12 (SEC-006): the cashier who will spend the token requests it (the token is bound to the requester and terminal).
+        var client = await _factory.CreateAuthenticatedClientAsync("cashier1", ApiFactory.DemoPassword);
 
         // 1. Waiter credentials cannot request approval token
         var waiterReq = await client.PostAsJsonAsync("/api/auth/approval", new ApprovalTokenRequest
@@ -577,12 +579,13 @@ public class SecurityApiTests : IClassFixture<ApiFactory>
             Reason = "Guest asked for a copy",
         });
 
-        using var anonymous = _factory.CreateClient();
-        var token = await SendAsync<ApprovalTokenResponse>(anonymous, HttpMethod.Post, "/api/auth/approval", new ApprovalTokenRequest
+        // Phase 12 (SEC-006): the token is requested by a signed-in user (the cashier on this terminal) and bound to them and to the bill.
+        var token = await SendAsync<ApprovalTokenResponse>(cashier, HttpMethod.Post, "/api/auth/approval", new ApprovalTokenRequest
         {
             ApproverUsername = "manager1",
             ApproverPassword = ApiFactory.DemoPassword,
             ActionType = ApprovalActions.Refund,
+            EntityId = bill.Id,
         });
         await SendAsync<BillDetailDto>(cashier, HttpMethod.Post, $"/api/billing/{bill.Id}/refunds", new RefundRequest
         {

@@ -59,6 +59,7 @@ internal sealed class BillConfiguration : IEntityTypeConfiguration<Bill>
         builder.HasIndex(b => b.RequestKey).IsUnique().HasFilter("\"RequestKey\" IS NOT NULL AND \"SplitIndex\" = 0").HasDatabaseName("IX_Bills_RequestKey");
         builder.HasIndex(b => new { b.Status, b.CreatedAt });
         builder.HasIndex(b => b.SettledAt);
+        builder.HasIndex(b => b.FinalizedAt);
 
         builder.Property(b => b.TableCode).HasMaxLength(20).IsRequired();
         builder.Property(b => b.BillLetter).HasMaxLength(2);
@@ -74,6 +75,8 @@ internal sealed class BillConfiguration : IEntityTypeConfiguration<Bill>
         builder.Property(b => b.CustomerStateCode).HasMaxLength(GstLimits.StateCodeLength).IsFixedLength();
         builder.Property(b => b.PlaceOfSupply).HasMaxLength(GstLimits.StateCodeLength).IsFixedLength();
         builder.Property(b => b.RowVersion).IsRowVersion();
+        builder.Property(b => b.SellerSnapshotJson).HasColumnType("jsonb");
+        builder.Ignore(b => b.ItemDiscountAmount);
 
         builder.HasOne<Order>().WithMany().HasForeignKey(b => b.OrderId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<User>().WithMany().HasForeignKey(b => b.WaiterId).OnDelete(DeleteBehavior.Restrict);
@@ -99,7 +102,10 @@ internal sealed class BillItemConfiguration : IEntityTypeConfiguration<BillItem>
         builder.Property(i => i.PortionQuantity).HasPrecision(18, 3);
         builder.Property(i => i.PackagingCharge).HasPrecision(18, 2);
         builder.Property(i => i.ModifiersSummary).HasMaxLength(500);
+        builder.Property(i => i.HsnSac).HasMaxLength(10);
+        builder.Property(i => i.ItemDiscountReason).HasMaxLength(BillingLimits.ReasonMaxLength);
         builder.Ignore(i => i.DisplayName);
+        builder.Ignore(i => i.LineGross);
         builder.Property(i => i.SeatCode).HasMaxLength(16);
         builder.HasIndex(i => i.BillId);
         builder.HasOne<OrderItem>().WithMany().HasForeignKey(i => i.OrderItemId).OnDelete(DeleteBehavior.Restrict);
@@ -118,6 +124,8 @@ internal sealed class PaymentConfiguration : IEntityTypeConfiguration<Payment>
         });
         builder.Property(p => p.Reference).HasMaxLength(BillingLimits.ReferenceMaxLength);
         builder.Property(p => p.RefundReason).HasMaxLength(BillingLimits.ReasonMaxLength);
+        builder.Property(p => p.ExternalTxnId).HasMaxLength(100);
+        builder.Property(p => p.ReceiptPrintStatus).HasDefaultValue(ReceiptPrintStatus.NotRequested);
         builder.HasIndex(p => p.BillId);
         builder.HasIndex(p => p.PaidAt);
         builder.HasIndex(p => p.IdempotencyKey).IsUnique();

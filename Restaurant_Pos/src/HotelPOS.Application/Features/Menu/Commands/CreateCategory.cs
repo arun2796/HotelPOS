@@ -47,7 +47,17 @@ internal sealed class CreateCategoryHandler : ICommandHandler<CreateCategoryComm
             return AppErrors.Duplicate($"A category named '{request.Name.Trim()}' already exists.");
         }
 
+        if (request.ParentId is { } parentId && parentId > 0 && await _categories.CheckParentAsync(null, parentId, cancellationToken) is { } parentError)
+        {
+            return parentError;
+        }
+
         var category = new Category(request.Name, request.SortOrder);
+        if (request.ParentId is { } parent && parent > 0)
+        {
+            category.SetParent(parent);
+        }
+
         _db.Categories.Add(category);
         await _db.SaveChangesAsync(cancellationToken);
         _audit.Add(AuditActions.CategoryCreated, nameof(Category), category.Id.ToString(),

@@ -11,6 +11,7 @@ using HotelPOS.Client.Tests.Support;
 using HotelPOS.Contracts.Admin;
 using HotelPOS.Contracts.Auth;
 using HotelPOS.Contracts.Common;
+using HotelPOS.Contracts.Drafts;
 using HotelPOS.Contracts.Enums;
 using HotelPOS.Contracts.Floor;
 using HotelPOS.Contracts.Kitchen;
@@ -49,14 +50,26 @@ public sealed partial class WaiterScreensTests : TestContext
 
         public Func<HttpRequestMessage, Task<object?>>? RespondAsync { get; set; }
 
+        // A hand-made response (any status); returns null to fall through to Respond.
+        public Func<HttpRequestMessage, HttpResponseMessage?>? Raw { get; set; }
+
         public List<string> Calls { get; } = new();
 
         public List<string> Bodies { get; } = new();
+
+        // The Idempotency-Key header of each call, in step with Calls (empty when the call carried none).
+        public List<string> Keys { get; } = new();
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             Calls.Add($"{request.Method} {request.RequestUri!.PathAndQuery}");
             Bodies.Add(request.Content is null ? string.Empty : await request.Content.ReadAsStringAsync(cancellationToken));
+            Keys.Add(request.Headers.TryGetValues(PosHeaders.IdempotencyKey, out var keyValues) ? keyValues.First() : string.Empty);
+            if (Raw?.Invoke(request) is { } raw)
+            {
+                return raw;
+            }
+
             var payload = RespondAsync is not null ? await RespondAsync(request) : Respond(request);
             return payload is null
                 ? new HttpResponseMessage(HttpStatusCode.NotFound)
@@ -79,7 +92,7 @@ public sealed partial class WaiterScreensTests : TestContext
     }
 
     private async Task<WebAuthState> WaiterAsync(params string[] permissions) =>
-        await SignInAsync(new[] { Roles.Waiter }, permissions.Length == 0 ? new[] { Permissions.TablesView, Permissions.OrdersCreate, Permissions.TablesOperate } : permissions);
+        await SignInAsync(new[] { Roles.Waiter }, permissions.Length == 0 ? new[] { Permissions.TablesView, Permissions.OrdersCreate, Permissions.TablesOperate, Permissions.KitchenPickup } : permissions); // Phase 12: confirming pickup is kitchen.pickup, held by the default Waiter role
 
     private void AddPageServices(WebAuthState auth, RouteHandler handler)
     {
@@ -99,6 +112,8 @@ public sealed partial class WaiterScreensTests : TestContext
         Services.AddSingleton<ShellState>();
         Services.AddSingleton<ToastService>();
     }
+
+    private string StoredDraftJson(HotelPOS.Contracts.Drafts.DraftKey key) => _storage.Items["hotelpos.draft2." + key.StorageId];
 
     private Task StopRealtimeAsync() => Services.GetRequiredService<WebRealtimeClient>().StopAsync();
 
@@ -363,7 +378,7 @@ public sealed partial class WaiterScreensTests : TestContext
         nodes.Should().HaveCount(6);
         nodes[0].TextContent.Should().Contain("Occupied").And.Contain("#33").And.Contain("Asha");
         nodes[1].GetAttribute("data-locked").Should().Be("true");
-        nodes[4].TextContent.Should().Contain("Awaiting Bill");
+        nodes[4].TextContent.Should().Contain("Awaiting bill"); // Phase 13: the chair shows the StatusChip wording (sentence case)
         nodes[5].TextContent.Should().Contain("Reserved").And.Contain("Meera");
 
         // Tapping own order chair 1 targets that chair for the next dish
@@ -538,7 +553,7 @@ public sealed partial class WaiterScreensTests : TestContext
         request.GuestCount.Should().Be(3);
         request.Submit.Should().BeTrue();
         request.Items.Should().ContainSingle().Which.MenuItemId.Should().Be(20);
-        _storage.Items.Keys.Should().NotContain(k => k.StartsWith("hotelpos.draft.", StringComparison.Ordinal), "a confirmed send removes the draft");
+        _storage.Items.Keys.Should().NotContain(k => k.StartsWith("hotelpos.draft", StringComparison.Ordinal), "a confirmed send removes the draft");
         await StopRealtimeAsync();
     }
 
@@ -556,7 +571,7 @@ public sealed partial class WaiterScreensTests : TestContext
         page.Find("[data-testid=cart-review]").Click();
         page.Find("[data-testid=order-notes]").Change("Birthday table");
 
-        var draft = JsonSerializer.Deserialize<WebDraft>(_storage.Items["hotelpos.draft.5"], PosJson.Options)!;
+        var draft = JsonSerializer.Deserialize<WebDraft>(StoredDraftJson(DraftKey.DineInNew(Me, 5)), PosJson.Options)!;
         draft.Notes.Should().Be("Birthday table");
         draft.Lines.Should().ContainSingle();
 
@@ -673,7 +688,7 @@ public sealed partial class WaiterScreensTests : TestContext
         resumeBtn.Should().NotBeNull();
         await page.InvokeAsync(() => resumeBtn.Click());
 
-        Services.GetRequiredService<NavigationManager>().Uri.Should().EndWith("tables/8");
+        Services.GetRequiredService<NavigationManager>().Uri.Should().EndWith("tables/8/order/8/add", "Phase 6: a held order opens in the builder that sends it with Submit (ORD-003), not on the table page");
         await StopRealtimeAsync();
     }
 
@@ -711,8 +726,8 @@ public sealed partial class WaiterScreensTests : TestContext
     [InlineData(OrderStatus.Preparing, true, KitchenOrderStatus.Preparing, false, "add-items|merge|cancel")]
     [InlineData(OrderStatus.Ready, true, KitchenOrderStatus.Ready, false, "add-items|serve|request-bill|merge|cancel")]
     [InlineData(OrderStatus.Served, false, KitchenOrderStatus.Completed, false, "request-bill|merge")]
-    [InlineData(OrderStatus.BillRequested, false, KitchenOrderStatus.Completed, true, "")]
-    [InlineData(OrderStatus.Paid, false, KitchenOrderStatus.Completed, true, "")]
+    [InlineData(OrderStatus.BillRequested, false, KitchenOrderStatus.Completed, true, "withdraw-bill")]
+    [InlineData(OrderStatus.Paid, false, KitchenOrderStatus.Completed, true, "add-supplemental")]
     public async Task Details_ActionList_OffersOnlyTheActionsValidForTheStatus_DestructiveLast(OrderStatus status, bool canModify, KitchenOrderStatus ticket, bool bill, string expected)
     {
         var handler = new RouteHandler
@@ -739,6 +754,33 @@ public sealed partial class WaiterScreensTests : TestContext
         await StopRealtimeAsync();
     }
 
+    // KIT-009: the server only lets a waiter or a manager confirm pickup, so no other role is shown the button.
+    [Theory]
+    [InlineData(Roles.Waiter, true)]
+    [InlineData(Roles.Manager, true)]
+    [InlineData(Roles.Cashier, false)]
+    public async Task Details_ConfirmPickup_IsOfferedOnlyToWaitersAndManagers(string role, bool offered)
+    {
+        var handler = new RouteHandler
+        {
+            Respond = r => r.RequestUri!.AbsolutePath switch
+            {
+                "/api/tables/5" => Table5(TableStatus.Ready, 1),
+                "/api/orders/1" => Detail(OrderStatus.Ready, true, KitchenOrderStatus.Ready),
+                _ => null,
+            },
+        };
+        // Phase 12: the button follows kitchen.pickup (default Waiter and Manager hold it, the Cashier does not).
+        var pickup = offered ? new[] { Permissions.KitchenPickup } : Array.Empty<string>();
+        AddPageServices(await SignInAsync(new[] { role }, new[] { Permissions.TablesView, Permissions.OrdersCreate, Permissions.TablesOperate }.Concat(pickup).ToArray()), handler);
+        var page = RenderComponent<TableDetailsPage>(p => p.Add(x => x.Id, 5));
+        page.WaitForAssertion(() => page.FindAll(".detail-card").Should().ContainSingle());
+        await Task.Delay(300);
+
+        page.FindAll("[data-testid=confirm-pickup]").Should().HaveCount(offered ? 1 : 0);
+        await StopRealtimeAsync();
+    }
+
     [Fact]
     public async Task Details_TableWithoutOrder_OffersNewOrder_AndReleaseOnlyWhenOccupiedAndAllowed()
     {
@@ -751,6 +793,50 @@ public sealed partial class WaiterScreensTests : TestContext
         page.Find("[data-testid=confirm-release]").Should().NotBeNull("releasing a table asks first");
         await page.InvokeAsync(() => page.Find("[data-action=new-order]").Click());
         Services.GetRequiredService<NavigationManager>().Uri.Should().EndWith("tables/5/order");
+        await StopRealtimeAsync();
+    }
+
+    // FLR-001: a table with several customer groups must not open group A's order as "the table's order".
+    [Fact]
+    public async Task Details_TableWithTwoGroups_OpensNoOrderByDefault_AndLeavesTheChoiceToTheChairPicker()
+    {
+        var table = Table5(TableStatus.Preparing, 1);
+        table = table with
+        {
+            Table = table.Table with
+            {
+                Chairs = new[]
+                {
+                    new ChairDto { Id = 51, TableId = 5, Number = 1, Status = ChairStatus.Occupied, BillLetter = "A", ActiveOrderId = 1 },
+                    new ChairDto { Id = 52, TableId = 5, Number = 2, Status = ChairStatus.Occupied, BillLetter = "B" },
+                    new ChairDto { Id = 53, TableId = 5, Number = 3, Status = ChairStatus.Free },
+                    new ChairDto { Id = 54, TableId = 5, Number = 4, Status = ChairStatus.Free },
+                },
+                BillLetters = new[]
+                {
+                    new BillLetterDto { Letter = "A", State = BillLetterState.Mine, OrderId = 1, OrderNumber = 1005, ChairNumbers = new[] { 1 } },
+                    new BillLetterDto { Letter = "B", State = BillLetterState.Locked, ChairNumbers = new[] { 2 } },
+                    new BillLetterDto { Letter = "C", State = BillLetterState.Free },
+                    new BillLetterDto { Letter = "D", State = BillLetterState.Free },
+                },
+            },
+        };
+        var handler = new RouteHandler
+        {
+            Respond = r => r.RequestUri!.AbsolutePath switch
+            {
+                "/api/tables/5" => table,
+                "/api/orders/1" => Detail(OrderStatus.Preparing, true),
+                _ => null,
+            },
+        };
+        var page = await RenderDetailsAsync(handler);
+
+        handler.Calls.Should().NotContain(c => c.Contains("/api/orders/1", StringComparison.Ordinal), "no group's order is opened until someone chooses it");
+        page.FindAll("[data-testid=order-status]").Should().BeEmpty();
+        page.FindAll("[data-action=request-bill]").Should().BeEmpty();
+        page.FindAll("[data-action=cancel]").Should().BeEmpty();
+        page.Find("[data-testid=table-chair-section]").Should().NotBeNull("the chairs show who sits where");
         await StopRealtimeAsync();
     }
 
@@ -847,7 +933,182 @@ public sealed partial class WaiterScreensTests : TestContext
         var idx = handler.Calls.FindIndex(c => c == "POST /api/orders/1/items");
         var sent = JsonSerializer.Deserialize<AppendOrderItemsRequest>(handler.Bodies[idx], PosJson.Options)!;
         sent.Items.Select(i => (i.MenuItemId, i.OrderType)).Should().Equal((20, "dine_in"), (10, "parcel"));
-        Services.GetRequiredService<NavigationManager>().Uri.Should().EndWith("tables/5");
+        // The click handler is still finishing after the gate opens; wait for the navigation instead of racing it (flaky when run alone).
+        page.WaitForAssertion(() => Services.GetRequiredService<NavigationManager>().Uri.Should().EndWith("tables/5"));
+        await StopRealtimeAsync();
+    }
+
+    // ---- RT-001 / ORD-002 / DRF-002: an unconfirmed send is never rebuilt, never lost and never doubled ----------
+
+    private static string PendingDraftJson(Guid key, CreateOrderRequest request) => JsonSerializer.Serialize(new WebDraft
+    {
+        TableId = 5,
+        Guests = 2,
+        PendingKey = key,
+        PendingRequest = JsonSerializer.Serialize(request, PosJson.Options),
+        Lines = new[] { new WebDraftLine { MenuItemId = 20, Name = "Butter Naan", UnitPrice = 50m, Quantity = 2 } },
+    }, PosJson.Options);
+
+    private static HttpResponseMessage ConflictResponse(string code) => new(HttpStatusCode.Conflict)
+    {
+        Content = new StringContent($"{{\"success\":false,\"message\":\"changed\",\"errors\":[{{\"code\":\"{code}\",\"message\":\"changed\"}}]}}", System.Text.Encoding.UTF8, "application/json"),
+    };
+
+    [Fact]
+    public async Task Builder_RestoredAfterALostReply_ResendsTheStoredRequestWithTheSameKey_EvenThoughTheTableHasChanged()
+    {
+        var key = Guid.NewGuid();
+        var stored = new CreateOrderRequest
+        {
+            TableId = 5,
+            BillLetter = "A",
+            ChairNumbers = new[] { 1, 2 },
+            GuestCount = 2,
+            Items = new[] { new OrderItemInput { MenuItemId = 20, Quantity = 2 } },
+            Submit = true,
+        };
+        _storage.Items["hotelpos.draft.5"] = PendingDraftJson(key, stored);
+        var handler = new RouteHandler
+        {
+            Respond = r => (r.Method.Method, r.RequestUri!.AbsolutePath) switch
+            {
+                // Bill A and chairs 1-2 are taken now (by the very order whose reply was lost): a rebuilt request would differ.
+                ("GET", "/api/tables/5") => new TableDetailDto
+                {
+                    Table = new TableDto
+                    {
+                        Id = 5, Code = "T05", Status = TableStatus.Occupied, GuestCount = 2,
+                        BillLetters = new[] { new BillLetterDto { Letter = "A", State = BillLetterState.Mine, OrderId = 1, ChairNumbers = new[] { 1, 2 } } },
+                    },
+                },
+                ("GET", "/api/menu") => Menu,
+                ("POST", "/api/orders") => new OrderDetailDto { Id = 1, OrderNumber = 1005, TableId = 5, Status = OrderStatus.Submitted },
+                _ => null,
+            },
+        };
+        var page = await RenderBuilderAsync(handler);
+
+        await page.InvokeAsync(() => page.Find("[data-testid=cart-review]").Click());
+        await page.InvokeAsync(() => page.Find("[data-testid=send]").Click());
+
+        var index = handler.Calls.FindIndex(c => c == "POST /api/orders");
+        index.Should().BeGreaterOrEqualTo(0);
+        handler.Keys[index].Should().Be(key.ToString(), "the retry reuses the pending key");
+        var sent = JsonSerializer.Deserialize<CreateOrderRequest>(handler.Bodies[index], PosJson.Options)!;
+        sent.BillLetter.Should().Be("A", "the stored request is replayed, not rebuilt from the changed table");
+        sent.ChairNumbers.Should().Equal(1, 2);
+        _storage.Items.Keys.Should().NotContain(k => k.StartsWith("hotelpos.draft", StringComparison.Ordinal), "the confirmed send frees the slot");
+        await StopRealtimeAsync();
+    }
+
+    [Fact]
+    public async Task Builder_AConflictOnSend_SpendsTheKey_SoTheNextSendIsANewOperation()
+    {
+        var posts = 0;
+        var handler = new RouteHandler
+        {
+            Raw = r => r.Method.Method == "POST" && r.RequestUri!.AbsolutePath == "/api/orders/1/items" && ++posts == 1
+                ? ConflictResponse(ErrorCodes.ConcurrencyConflict)
+                : null,
+            Respond = r => (r.Method.Method, r.RequestUri!.AbsolutePath) switch
+            {
+                ("GET", "/api/menu") => Menu,
+                ("GET", "/api/tables/5") => Table5(TableStatus.Preparing, 1),
+                ("GET", "/api/orders/1") => Detail(OrderStatus.Preparing, true),
+                ("POST", "/api/orders/1/items") => Detail(OrderStatus.Preparing, true),
+                _ => null,
+            },
+        };
+        var page = await RenderBuilderAsync(handler, orderId: 1);
+        await page.InvokeAsync(() => page.FindAll("button.chip-btn").Single(c => c.TextContent == "Breads").Click());
+        await page.InvokeAsync(() => page.Find("button.item-card").Click());
+        await page.InvokeAsync(() => page.Find("[data-testid=options-confirm]").Click());
+        await page.InvokeAsync(() => page.Find("[data-testid=cart-review]").Click());
+
+        await page.InvokeAsync(() => page.Find("[data-testid=send]").Click());
+        JsonSerializer.Deserialize<WebDraft>(StoredDraftJson(DraftKey.DineInAppend(Me, 5, 1)), PosJson.Options)!.PendingKey
+            .Should().BeNull("a rolled-back send spent its key; keeping it would make a changed retry look like a reused key");
+        await page.InvokeAsync(() => page.Find("[data-testid=send]").Click());
+
+        var sends = handler.Calls.Select((c, i) => (c, i)).Where(x => x.c == "POST /api/orders/1/items").Select(x => handler.Keys[x.i]).ToList();
+        sends.Should().HaveCount(2);
+        sends[1].Should().NotBe(sends[0], "the second attempt is a new operation");
+        await StopRealtimeAsync();
+    }
+
+    // Phase 4 Task 3 (FLR-022): the loser of a chair race keeps the cart, learns which chair went, and can pick another.
+    [Fact]
+    public async Task ChairConflict_KeepsTheCart_AndNamesTheChair()
+    {
+        var posts = 0;
+        var handler = new RouteHandler
+        {
+            Raw = r => r.Method.Method == "POST" && r.RequestUri!.AbsolutePath == "/api/orders/1/items" && ++posts == 1
+                ? new HttpResponseMessage(HttpStatusCode.Conflict)
+                {
+                    Content = new StringContent(
+                        "{\"success\":false,\"message\":\"Chair T05-C3 was just taken. Pick another.\",\"errors\":[{\"code\":\"CHAIR_CONFLICT\",\"message\":\"Chair T05-C3 was just taken. Pick another.\"}]}",
+                        System.Text.Encoding.UTF8,
+                        "application/json"),
+                }
+                : null,
+            Respond = r => (r.Method.Method, r.RequestUri!.AbsolutePath) switch
+            {
+                ("GET", "/api/menu") => Menu,
+                ("GET", "/api/tables/5") => Table5(TableStatus.Preparing, 1),
+                ("GET", "/api/orders/1") => Detail(OrderStatus.Preparing, true),
+                ("POST", "/api/orders/1/items") => Detail(OrderStatus.Preparing, true),
+                _ => null,
+            },
+        };
+        var page = await RenderBuilderAsync(handler, orderId: 1);
+        await page.InvokeAsync(() => page.FindAll("button.chip-btn").Single(c => c.TextContent == "Breads").Click());
+        await page.InvokeAsync(() => page.Find("button.item-card").Click());
+        await page.InvokeAsync(() => page.Find("[data-testid=options-confirm]").Click());
+        await page.InvokeAsync(() => page.Find("[data-testid=cart-review]").Click());
+
+        await page.InvokeAsync(() => page.Find("[data-testid=send]").Click());
+
+        Services.GetRequiredService<ToastService>().Items.Should().Contain(t => t.Text.Contains("T05-C3") && t.Text.Contains("just taken"));
+        JsonSerializer.Deserialize<WebDraft>(StoredDraftJson(DraftKey.DineInAppend(Me, 5, 1)), PosJson.Options)!.Lines.Should().NotBeEmpty("the cart is kept");
+        await StopRealtimeAsync();
+    }
+
+    [Fact]
+    public async Task Builder_OnASlotHoldingAnotherUnconfirmedSend_NeverOverwritesIt()
+    {
+        var key = Guid.NewGuid();
+        var stored = new CreateOrderRequest
+        {
+            TableId = 5,
+            BillLetter = "A",
+            GuestCount = 2,
+            Items = new[] { new OrderItemInput { MenuItemId = 20, Quantity = 2 } },
+            Submit = true,
+        };
+        var seeded = PendingDraftJson(key, stored);
+        _storage.Items["hotelpos.draft.5"] = seeded;
+        var handler = new RouteHandler
+        {
+            Respond = r => (r.Method.Method, r.RequestUri!.AbsolutePath) switch
+            {
+                ("GET", "/api/menu") => Menu,
+                ("GET", "/api/tables/5") => Table5(TableStatus.Preparing, 1),
+                ("GET", "/api/orders/1") => Detail(OrderStatus.Preparing, true),
+                _ => null,
+            },
+        };
+
+        // A different scope on the same slot: adding items to order #1 while the table's own send is still unconfirmed.
+        var page = await RenderBuilderAsync(handler, orderId: 1);
+        await page.InvokeAsync(() => page.FindAll("button.chip-btn").Single(c => c.TextContent == "Breads").Click());
+        await page.InvokeAsync(() => page.Find("button.item-card").Click());
+        await page.InvokeAsync(() => page.Find("[data-testid=options-confirm]").Click());
+
+        var kept = JsonSerializer.Deserialize<WebDraft>(StoredDraftJson(DraftKey.DineInNew(Me, 5)), PosJson.Options)!;
+        kept.PendingKey.Should().Be(key, "the unconfirmed send keeps its draft and its key");
+        kept.PendingRequest.Should().Be(JsonSerializer.Serialize(stored, PosJson.Options));
+        kept.Lines.Should().ContainSingle().Which.MenuItemId.Should().Be(20);
         await StopRealtimeAsync();
     }
 

@@ -154,6 +154,9 @@
       </Grid>
       <Grid Grid.Row="2" Margin="0,6,0,0">
         <TextBlock Text="{Binding DueText}" FontSize="{DynamicResource Font.Size.Amount}" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" />
+        <!-- BIL-012: tick two or more waiting bills to combine them into one. -->
+        <CheckBox Content="Combine" IsChecked="{Binding IsMarked, Mode=TwoWay}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                  Visibility="{Binding CanMark, Converter={StaticResource BoolToVisibility}}" AutomationProperties.Name="Tick to combine this bill" />
         <Border Style="{StaticResource Chip.Warning}" HorizontalAlignment="Right" VerticalAlignment="Center"
                 Visibility="{Binding IsClaimedByOther, Converter={StaticResource BoolToVisibility}}">
           <StackPanel Orientation="Horizontal">
@@ -168,10 +171,24 @@
   <!-- ============================ Shared rows ============================ -->
   <DataTemplate x:Key="Cashier.AmountRow" DataType="{x:Type billing:AmountRow}">
     <Grid Margin="0,3,0,0">
-      <TextBlock Text="{Binding Label}" Style="{StaticResource Text.Body}" Foreground="{DynamicResource Brush.TextSecondary}"
-                 TextTrimming="CharacterEllipsis" Margin="0,0,100,0" />
-      <TextBlock Text="{Binding Amount}" Style="{StaticResource Text.Numeric}" />
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <TextBlock x:Name="Label" Text="{Binding Label}" Style="{StaticResource Text.Body}" Foreground="{DynamicResource Brush.TextSecondary}"
+                 TextTrimming="CharacterEllipsis" ToolTip="{Binding Label}" />
+      <Button Grid.Column="1" Content="Reverse" Style="{StaticResource Button.Link}" Margin="8,0" VerticalAlignment="Center"
+              Command="{Binding ReverseCommand}"
+              CommandParameter="{Binding}" Visibility="{Binding CanReverse, Converter={StaticResource BoolToVisibility}}" />
+      <TextBlock x:Name="Amount" Grid.Column="2" Text="{Binding Amount}" Style="{StaticResource Text.Numeric}" />
     </Grid>
+    <DataTemplate.Triggers>
+      <DataTrigger Binding="{Binding IsReversal}" Value="True">
+        <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource Brush.Warning}" />
+        <Setter TargetName="Label" Property="FontStyle" Value="Italic" />
+      </DataTrigger>
+    </DataTemplate.Triggers>
   </DataTemplate>
 
   <!-- ============================ Centre: the bill ============================ -->
@@ -193,10 +210,10 @@
             <ColumnDefinition Width="Auto" />
           </Grid.ColumnDefinitions>
           <StackPanel>
-            <StackPanel Orientation="Horizontal">
+            <WrapPanel>
               <TextBlock Text="{Binding Title}" Style="{StaticResource Text.Title}" VerticalAlignment="Center" />
-              <controls:StatusBadge Display="{Binding Display}" Margin="12,0,0,0" VerticalAlignment="Center" />
-            </StackPanel>
+              <controls:StatusBadge Display="{Binding Display}" Margin="12,0,0,4" VerticalAlignment="Center" />
+            </WrapPanel>
             <WrapPanel Margin="0,8,0,0">
               <Border Style="{StaticResource Chip.Neutral}" Margin="0,0,6,4">
                 <TextBlock Text="{Binding InvoiceTitle}" />
@@ -247,8 +264,16 @@
               <ItemsControl.ItemTemplate>
                 <DataTemplate DataType="{x:Type billing:BillLineRow}">
                   <Border BorderBrush="{DynamicResource Brush.BorderSubtle}" BorderThickness="0,0,0,1">
-                    <controls:OrderLine Quantity="{Binding QuantityValue}" ItemName="{Binding Name}" Modifiers="{Binding Modifiers}" Note="{Binding Note}"
+                    <StackPanel>
+                      <controls:OrderLine Quantity="{Binding QuantityValue}" ItemName="{Binding Name}" Modifiers="{Binding Modifiers}" Note="{Binding Note}"
                                         PriceText="{Binding Total}" Image="{Binding ImageFile, Converter={StaticResource ImageFile}}" ImageSize="48" />
+                    <DockPanel Margin="60,0,0,6">
+                      <Button DockPanel.Dock="Right" Content="Line discount" Style="{StaticResource Button.Link}" Command="{Binding DiscountCommand}" CommandParameter="{Binding}"
+                              Visibility="{Binding CanDiscount, Converter={StaticResource BoolToVisibility}}" />
+                      <TextBlock Text="{Binding DiscountText}" Style="{StaticResource Text.Caption}" VerticalAlignment="Center"
+                                 Visibility="{Binding HasDiscountText, Converter={StaticResource BoolToVisibility}}" />
+                    </DockPanel>
+                    </StackPanel>
                   </Border>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
@@ -329,8 +354,15 @@
               </Grid.ColumnDefinitions>
               <Button Content="{Binding FinalizeText}" Command="{Binding FinalizeCommand}" Style="{StaticResource Button.PrimaryOutline}" MinHeight="44"
                       IsEnabled="{Binding CanFinalize}" />
+              <!-- Phase 20: the caption wraps to two lines in a narrow bill pane instead of being cut ("Reopen for wai"). -->
               <Button Grid.Column="2" Content="Reopen for waiter" Command="{Binding ReopenCommand}" Style="{StaticResource Button.Secondary}" MinHeight="44"
-                      IsEnabled="{Binding CanReopen}" />
+                      IsEnabled="{Binding CanReopen}" Padding="6,4">
+                <Button.ContentTemplate>
+                  <DataTemplate>
+                    <TextBlock Text="{Binding}" TextWrapping="Wrap" TextAlignment="Center" />
+                  </DataTemplate>
+                </Button.ContentTemplate>
+              </Button>
               <Button Grid.Column="4" Content="Void" Command="{Binding VoidCommand}" Style="{StaticResource Button.Secondary}" MinHeight="44"
                       Foreground="{DynamicResource Brush.DangerText}" BorderBrush="{DynamicResource Brush.Danger}"
                       IsEnabled="{Binding CanVoid}" />
@@ -395,6 +427,15 @@
               <ItemsControl ItemsSource="{Binding PaymentRows}" ItemTemplate="{StaticResource Cashier.AmountRow}" Focusable="False" Margin="0,10,0,0" />
             </StackPanel>
 
+            <!-- PAY-004: the payment is recorded; only the paper failed. Reprint prints the receipt again and creates nothing. -->
+            <Border Style="{StaticResource Banner.Warning}" Margin="0,8,0,0" Visibility="{Binding ReceiptNotPrinted, Converter={StaticResource BoolToVisibility}}">
+              <StackPanel>
+                <TextBlock Text="Payment successful — receipt not printed" Style="{StaticResource Text.Body}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <Button Content="Reprint receipt" Command="{Binding ReprintFailedReceiptCommand}" Style="{StaticResource Button.Secondary}" MinHeight="44" Margin="0,8,0,0"
+                        AutomationProperties.Name="Reprint receipt" />
+              </StackPanel>
+            </Border>
+
             <!-- Form -->
             <StackPanel Visibility="{Binding CanPay, Converter={StaticResource BoolToVisibility}}" Margin="0,4,0,0">
               <Border Style="{StaticResource Banner.Warning}" Visibility="{Binding HasMethods, Converter={StaticResource InverseBoolToVisibility}}">
@@ -454,9 +495,15 @@
                           </ItemsControl.ItemsPanel>
                           <ItemsControl.ItemTemplate>
                             <DataTemplate DataType="{x:Type billing:QuickTenderOption}">
-                              <Button Content="{Binding Label}" Style="{StaticResource PaymentPanel.QuickAmount}" MinHeight="44" Margin="0,0,8,4" Padding="4,0" FontSize="14"
+                              <!-- Phase 20: a narrow pane (340 DIP, five buttons) shrinks the amount to fit instead of cutting it ("1,150.0"). -->
+                              <Button Style="{StaticResource PaymentPanel.QuickAmount}" MinHeight="44" Margin="0,0,8,4" Padding="4,0" FontSize="14"
+                                      AutomationProperties.Name="{Binding Label}"
                                       Command="{Binding DataContext.QuickTenderCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                      CommandParameter="{Binding}" />
+                                      CommandParameter="{Binding}">
+                                <Viewbox StretchDirection="DownOnly" Stretch="Uniform">
+                                  <TextBlock Text="{Binding Label}" />
+                                </Viewbox>
+                              </Button>
                             </DataTemplate>
                           </ItemsControl.ItemTemplate>
                         </ItemsControl>

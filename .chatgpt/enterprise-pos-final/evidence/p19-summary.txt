@@ -1,0 +1,16 @@
+Phase 19 gate - 2026-12-03/04 - branch feature/enterprise-restaurant-pos-final (merge c9d8271 + the reservation deadlock fix)
+Build: 0 errors. Full five-project run, each project alone, --no-build, logs p19-gate-<Project>.log:
+  Domain      812 passed, 0 failed            (Phase 5 gate 680)
+  Application 561 passed, 1 failed of 562     (Phase 5 gate 500)   <- ReservationIntegrityTests.ConcurrentBookingsSameChair_OneWins: Postgres 40P01 deadlock escaped CreateReservation
+  Api         316 passed, 0 failed            (Phase 5 gate 275)
+  Client      480 passed, 0 failed            (Phase 5 gate 327)   <- the flaky RequestBill test the wave left unconfirmed passed in the full run
+  Desktop     709 passed, 0 failed, 2 skipped (Phase 5 gate 570)
+  Total       2878 passed, 1 failed of 2879 (Phase 5 gate 2352)
+The failing test is a REAL intermittent bug (two reservations racing for one chair can lose as a deadlock, not as the expected exclusion violation; the exception was
+wrapped as InvalidOperationException because retries are not enabled). Fixed: ReservationChairRows.IsDeadlock + catch in CreateReservation and UpdateReservation answer
+the lost race with the usual "already booked" Duplicate error. The test passed 3/3 alone before the fix and 12/12 after it; the deadlock itself could not be forced on demand,
+so the fix is verified only as far as the class of error goes. The full Application project was NOT re-run after the fix (13 min); re-run it at the Phase 20 gate.
+Production bugs found by the test phase: 6 (line discount 0, ReservationStatus.AutoReleased mapping, amend waste ledger rows, ProgressBar reduced-motion binding,
+pickup refusal message wiped by refresh, reservation deadlock). Findings needing an owner decision are in p19-app-notes.md "Suspicious things".
+Not covered yet (Phase 20): device/emulator/screenshot checks, ScreenRenderingTests at the Phase 14 sizes only via the existing harness, performance re-measure (p16-notes),
+Day End screen does not read DayEndSummaryDto.Exceptions, migrations on a copy of a REAL database (Phase 21).

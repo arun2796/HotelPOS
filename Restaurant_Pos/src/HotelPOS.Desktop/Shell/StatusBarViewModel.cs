@@ -12,15 +12,21 @@ public sealed partial class StatusBarViewModel : ObservableObject, IDisposable
     private readonly IRealtimeClient _realtime;
     private readonly IClientSettingsService _settings;
     private readonly IPrintQueue _printQueue;
+    private readonly IPrintFailureTracker? _failures;
 
-    public StatusBarViewModel(IRealtimeClient realtime, IClientSettingsService settings, IPrintQueue printQueue)
+    public StatusBarViewModel(IRealtimeClient realtime, IClientSettingsService settings, IPrintQueue printQueue, IPrintFailureTracker? failures = null)
     {
         _realtime = realtime;
         _settings = settings;
         _printQueue = printQueue;
+        _failures = failures;
         _status = realtime.Status;
         _realtime.StatusChanged += OnStatusChanged;
         _printQueue.Changed += OnPrintQueueChanged;
+        if (_failures is not null)
+        {
+            _failures.Changed += OnPrintQueueChanged;
+        }
     }
 
     [ObservableProperty]
@@ -55,7 +61,15 @@ public sealed partial class StatusBarViewModel : ObservableObject, IDisposable
 
     public string Version => "v" + AppInfo.Version;
 
-    public int FailedPrintCount => _printQueue.FailedCount;
+    // PRN-007: the queue's failed jobs plus the server-logged failures this session no longer holds (after a restart).
+    public int FailedPrintCount => _printQueue.FailedCount + (_failures?.ServerOnlyCount ?? 0);
+
+    // PRN-003: printers that failed several jobs in a row and are being skipped for a moment.
+    public int OfflinePrinterCount => _printQueue.Printers?.Count(p => p.IsOffline) ?? 0;
+
+    public bool HasOfflinePrinters => OfflinePrinterCount > 0;
+
+    public string OfflinePrinterText => OfflinePrinterCount == 1 ? "1 printer offline" : $"{OfflinePrinterCount} printers offline";
 
     public bool HasFailedPrints => FailedPrintCount > 0;
 
@@ -65,10 +79,21 @@ public sealed partial class StatusBarViewModel : ObservableObject, IDisposable
     {
         _realtime.StatusChanged -= OnStatusChanged;
         _printQueue.Changed -= OnPrintQueueChanged;
+        if (_failures is not null)
+        {
+            _failures.Changed -= OnPrintQueueChanged;
+        }
     }
 
     [RelayCommand]
-    private void RetryPrints() => _printQueue.RetryAll();
+    private void RetryPrints()
+    {
+        _printQueue.RetryAll();
+        if (_failures is not null)
+        {
+            _ = _failures.RetryServerOnlyAsync();
+        }
+    }
 
     [RelayCommand]
     private void DiscardPrints() => _printQueue.DiscardAll();
@@ -87,5 +112,8 @@ public sealed partial class StatusBarViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(FailedPrintCount));
         OnPropertyChanged(nameof(HasFailedPrints));
         OnPropertyChanged(nameof(FailedPrintText));
+        OnPropertyChanged(nameof(OfflinePrinterCount));
+        OnPropertyChanged(nameof(HasOfflinePrinters));
+        OnPropertyChanged(nameof(OfflinePrinterText));
     }
 }

@@ -45,6 +45,43 @@ public class KitchenTests : DatabaseTestBase
             .Tickets.Should().OnlyContain(t => t.StationCode == "BAR");
     }
 
+    // KT1: one tap from New to Preparing; the table and the order follow at once.
+    [Fact]
+    public async Task Accept_StartsPreparingAtOnce_ForTheTicketTheOrderAndTheTable()
+    {
+        var s = await SetupAsync();
+        var order = await SendAsync(s, Line(s.Biryani, 1));
+        var ticketId = await TicketIdAsync(order.Id, "MAIN");
+        AsKitchen(s);
+        Clock.Advance(TimeSpan.FromMinutes(1));
+
+        var accepted = await SendAsync(new AcceptKitchenTicketCommand(ticketId));
+
+        accepted.Value.Status.Should().Be(KitchenOrderStatus.Preparing);
+        accepted.Value.StartedAtUtc.Should().Be(TestClock.Start.AddMinutes(1));
+        (await OrderStatusAsync(order.Id)).Should().Be(OrderStatus.Preparing);
+        (await TableStatusAsync(s.TableId)).Should().Be(TableStatus.Preparing);
+        var again = await SendAsync(new AcceptKitchenTicketCommand(ticketId));
+        again.IsSuccess.Should().BeTrue("a double tap answers the ticket as it is");
+    }
+
+    // A row persisted as Accepted before KT1 stays workable: Ready is allowed from it and the order band still follows.
+    [Fact]
+    public async Task LegacyAcceptedTicket_CanBeMarkedReady_AndStillDrivesTheOrder()
+    {
+        var s = await SetupAsync();
+        var order = await SendAsync(s, Line(s.Biryani, 1));
+        var ticketId = await TicketIdAsync(order.Id, "MAIN");
+        await QueryAsync(db => db.Database.ExecuteSqlInterpolatedAsync($"""UPDATE "KitchenOrders" SET "Status" = 2 WHERE "Id" = {ticketId}"""));
+        AsKitchen(s);
+
+        var ready = await SendAsync(new MarkKitchenTicketReadyCommand(ticketId));
+
+        ready.IsSuccess.Should().BeTrue(ready.Error?.Message);
+        ready.Value.Status.Should().Be(KitchenOrderStatus.Ready);
+        (await OrderStatusAsync(order.Id)).Should().Be(OrderStatus.Ready);
+    }
+
     [Fact]
     public async Task Workflow_RecordsTimestamps_AndDrivesOrderAndTableStatus()
     {
@@ -61,7 +98,7 @@ public class KitchenTests : DatabaseTestBase
         var ready = await SendAsync(new MarkKitchenTicketReadyCommand(ticketId));
 
         ready.Value.AcceptedAtUtc.Should().Be(TestClock.Start);
-        ready.Value.StartedAtUtc.Should().Be(TestClock.Start.AddMinutes(2));
+        ready.Value.StartedAtUtc.Should().Be(TestClock.Start, "Accept starts the cook; the later Start of an old client changes nothing");
         ready.Value.ReadyAtUtc.Should().Be(TestClock.Start.AddMinutes(12));
         (await OrderStatusAsync(order.Id)).Should().Be(OrderStatus.Ready);
         (await TableStatusAsync(s.TableId)).Should().Be(TableStatus.Ready);
@@ -98,7 +135,10 @@ public class KitchenTests : DatabaseTestBase
         AsKitchen(s);
         await SendAsync(new StartKitchenTicketCommand(main));
         await SendAsync(new MarkKitchenTicketReadyCommand(main));
+        // Phase 8 (KIT-003, SEC-005): only the order's own waiter (or a manager) serves it.
         AsWaiter(s.WaiterB);
+        (await SendAsync(new ServeOrderCommand(order.Id))).Error!.Code.Should().Be(ErrorCodes.Forbidden);
+        AsWaiter(s.WaiterA);
         var served = await SendAsync(new ServeOrderCommand(order.Id));
 
         served.Value.Status.Should().Be(OrderStatus.Served);

@@ -33,4 +33,9 @@ public sealed class AdminDevicesController : ApiControllerBase
     [HttpPost("{id:guid}/activate")]
     public async Task<IActionResult> Activate(Guid id, CancellationToken cancellationToken) =>
         FromResult(await Sender.Send(new ActivateDeviceCommand(id), cancellationToken), "Device activated.");
+
+    // Phase 12 (SEC-001): clear the terminal's device secret; it re-enrols (and gets a new secret) at its next sign-in.
+    [HttpPost("{id:guid}/reset-secret")]
+    public async Task<IActionResult> ResetSecret(Guid id, CancellationToken cancellationToken) =>
+        FromResult(await Sender.Send(new ResetDeviceSecretCommand(id), cancellationToken), "Device secret reset. The terminal enrols again at its next sign-in.");
 }

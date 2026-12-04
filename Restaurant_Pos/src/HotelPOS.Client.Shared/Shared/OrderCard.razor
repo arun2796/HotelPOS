@@ -5,7 +5,7 @@
 @using HotelPOS.Contracts.Orders
 @using HotelPOS.Contracts.Presentation
 
-<button type="button" class="card order-card @(Order.Status == OrderStatus.Ready ? "ready" : null)" data-testid="order-card" data-status="@Order.Status" @onclick="OnClick">
+<button type="button" class="card order-card @(Order.Status == OrderStatus.Ready ? "ready" : null) @(Selected ? "selected" : null)" aria-current="@(Selected ? "true" : null)" data-testid="order-card" data-status="@Order.Status" @onclick="OnClick">
     <div class="order-card-head">
         <b class="order-card-title">#@Order.OrderNumber · @(Order.SeatingLabel ?? Order.TableCode)</b>
         @if (Order.OrderType is OrderType.Takeaway or OrderType.Delivery)
@@ -35,6 +35,9 @@
     [Parameter] public bool ShowProgress { get; set; } = true;
 
     [Parameter] public bool ShowWaiter { get; set; }
+
+    /// <summary>The order shown in the master-detail pane beside the list (tablet).</summary>
+    [Parameter] public bool Selected { get; set; }
 
     [Parameter] public EventCallback OnClick { get; set; }
 }

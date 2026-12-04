@@ -12,7 +12,7 @@ namespace HotelPOS.Desktop.Controls;
 // white text). Give it a <see cref="StatusDisplay"/> from StatusPresentation, or set Tone / Label / Icon / Fill by hand.
 // Colours are resource references, so a badge follows a live light/dark switch. Status is never colour alone: the
 // label is always shown and the icon unless ShowIcon is false.
-public sealed class StatusBadge : Control
+public class StatusBadge : Control
 {
     public static readonly DependencyProperty DisplayProperty =
         DependencyProperty.Register(nameof(Display), typeof(StatusDisplay), typeof(StatusBadge),
@@ -113,7 +113,7 @@ public sealed class StatusBadge : Control
         set => SetValue(BadgeBackgroundProperty, value);
     }
 
-    private void OnDisplayChanged(StatusDisplay display)
+    protected virtual void OnDisplayChanged(StatusDisplay display)
     {
         Tone = display.Tone;
         Label = display.Label ?? string.Empty;
@@ -122,7 +122,7 @@ public sealed class StatusBadge : Control
         Refresh();
     }
 
-    private void Refresh()
+    protected virtual void Refresh()
     {
         var accent = StatusLabels.SolidBrushKey(Tone);
         SetResourceReference(BadgeAccentProperty, accent);

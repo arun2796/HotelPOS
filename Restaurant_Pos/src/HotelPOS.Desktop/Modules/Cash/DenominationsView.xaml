@@ -4,6 +4,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:cash="clr-namespace:HotelPOS.Desktop.Modules.Cash"
+             xmlns:controls="clr-namespace:HotelPOS.Desktop.Controls"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance cash:DenominationsViewModel}"
              d:DesignWidth="1100" d:DesignHeight="600">
@@ -21,18 +22,20 @@
         <Button Content="Save" Command="{Binding SaveCommand}" Style="{StaticResource Button.Primary}" MinWidth="110" />
       </StackPanel>
     </Grid>
-    <Border DockPanel.Dock="Top" Style="{StaticResource Banner.Error}" Margin="0,0,0,12"
-            Visibility="{Binding ErrorMessage, Converter={StaticResource StringToVisibility}}">
-      <TextBlock Text="{Binding ErrorMessage}" Style="{StaticResource Text.Error}" />
-    </Border>
-    <DataGrid ItemsSource="{Binding Rows}" IsReadOnly="{Binding IsReadOnly}" CanUserAddRows="False" HorizontalScrollBarVisibility="Disabled">
+    <!-- Phase 14 UIX-010: loading, empty and error come from the one DataPage. -->
+    <controls:DataPage ItemCount="{Binding Rows.Count}" IsBusy="{Binding IsBusy}" ErrorMessage="{Binding ErrorMessage}"
+                       BusyMessage="Loading notes and coins…" EmptyIcon="search" EmptyTitle="No notes or coins"
+                       EmptyMessage="Add the notes and coins counted in the drawer, then Save.">
+    <DataGrid ItemsSource="{Binding Rows}" IsReadOnly="{Binding IsReadOnly}" CanUserAddRows="False" HorizontalScrollBarVisibility="Auto">
       <DataGrid.Columns>
         <DataGridTextColumn Header="LABEL" Binding="{Binding Label, UpdateSourceTrigger=PropertyChanged}" Width="1.5*" MinWidth="120" />
-        <DataGridTextColumn Header="VALUE" Binding="{Binding ValueText, UpdateSourceTrigger=PropertyChanged}" Width="1*" MinWidth="90" />
+        <DataGridTextColumn Header="VALUE" Binding="{Binding ValueText, UpdateSourceTrigger=PropertyChanged}" Width="1*" MinWidth="90"
+                            SortMemberPath="ValueNumber" HeaderStyle="{StaticResource DataGrid.NumberHeader}" ElementStyle="{StaticResource Text.GridNumber}" />
         <DataGridCheckBoxColumn Header="COIN" Binding="{Binding IsCoin, UpdateSourceTrigger=PropertyChanged}" Width="0.6*" MinWidth="70" />
-        <DataGridTextColumn Header="ORDER" Binding="{Binding SortOrder, UpdateSourceTrigger=PropertyChanged}" Width="0.6*" MinWidth="70" />
+        <DataGridTextColumn Header="ORDER" Binding="{Binding SortOrder, UpdateSourceTrigger=PropertyChanged}" Width="0.6*" MinWidth="70" HeaderStyle="{StaticResource DataGrid.NumberHeader}" ElementStyle="{StaticResource Text.GridNumber}" />
         <DataGridCheckBoxColumn Header="ACTIVE" Binding="{Binding IsActive, UpdateSourceTrigger=PropertyChanged}" Width="0.6*" MinWidth="70" />
       </DataGrid.Columns>
     </DataGrid>
+    </controls:DataPage>
   </DockPanel>
 </UserControl>

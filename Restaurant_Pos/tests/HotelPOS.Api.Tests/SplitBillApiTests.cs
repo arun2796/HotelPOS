@@ -70,6 +70,8 @@ public class SplitBillApiTests : IClassFixture<ApiFactory>
         invoices.Add(last.InvoiceNumber!);
 
         invoices.Distinct().Should().HaveCount(3, "every part is its own invoice");
+        // Paying is not leaving (BD-01): the party departs, then its table is free.
+        (await (await _factory.CreateAuthenticatedClientAsync("manager1", ApiFactory.DemoPassword)).PostAsync($"/api/orders/{order.Id}/departed", null)).EnsureSuccessStatusCode();
         (await TableAsync(cashier, "T01")).Status.Should().Be(TableStatus.Available);
         (await GetOrderAsync(cashier, order.Id)).Status.Should().BeOneOf(OrderStatus.Paid, OrderStatus.Completed);
     }

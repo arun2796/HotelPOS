@@ -143,6 +143,14 @@ public class ImportAndUpdatesApiTests : IClassFixture<ApiFactory>
         var waiter = await _factory.CreateAuthenticatedClientAsync("waiter1", ApiFactory.DemoPassword);
         const string csv = "Category,Item,Price\nImported,Imp One,10\nImported,Imp Two,20\nImported,Bad,x\n";
 
+        // Phase 11 (BD-22): a new dish without a Tax column needs the default tax setting, or its row is an error.
+        var admin = await _factory.CreateAuthenticatedClientAsync("admin", ApiFactory.AdminPassword);
+        var taxes = (await (await admin.GetAsync("/api/taxes")).ReadEnvelopeAsync<List<TaxDto>>()).Data!;
+        (await admin.PutAsJsonAsync("/api/admin/settings", new UpdateSettingsRequest
+        {
+            Items = new[] { new SettingValue { Key = SettingKeys.DefaultTaxId, Value = taxes.First(t => t.IsActive).Id.ToString() } },
+        }, PosJson.Options)).StatusCode.Should().Be(HttpStatusCode.OK);
+
         (await waiter.PostAsync("/api/import/preview", Form(csv))).StatusCode.Should().Be(HttpStatusCode.Forbidden);
 
         var preview = (await (await manager.PostAsync("/api/import/preview", Form(csv))).ReadEnvelopeAsync<ImportPreviewDto>()).Data!;

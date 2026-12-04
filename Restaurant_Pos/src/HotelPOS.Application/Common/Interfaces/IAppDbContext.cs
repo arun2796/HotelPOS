@@ -34,8 +34,11 @@ public interface IAppDbContext
     DbSet<Table> Tables { get; }
     DbSet<Chair> Chairs { get; }
     DbSet<TableJoin> TableJoins { get; }
+    DbSet<TableGroup> TableGroups { get; }
+    DbSet<TableGroupMember> TableGroupMembers { get; }
     DbSet<WaitlistEntry> WaitlistEntries { get; }
     DbSet<Reservation> Reservations { get; }
+    DbSet<ReservationChair> ReservationChairs { get; }
     DbSet<Category> Categories { get; }
     DbSet<Tax> Taxes { get; }
     DbSet<ModifierGroup> ModifierGroups { get; }
@@ -47,7 +50,11 @@ public interface IAppDbContext
     DbSet<Order> Orders { get; }
     DbSet<OrderItem> OrderItems { get; }
     DbSet<OrderChair> OrderChairs { get; }
+    DbSet<OrderBatchKey> OrderBatchKeys { get; }
+    DbSet<OrderConsolidation> OrderConsolidations { get; }
     DbSet<KitchenOrder> KitchenOrders { get; }
+    DbSet<KitchenVoidTicket> KitchenVoidTickets { get; }
+    DbSet<KitchenOrderAmendment> KitchenOrderAmendments { get; }
     DbSet<KitchenOrderItem> KitchenOrderItems { get; }
     DbSet<Discount> Discounts { get; }
     DbSet<Bill> Bills { get; }
@@ -60,6 +67,9 @@ public interface IAppDbContext
     DbSet<CashShift> CashShifts { get; }
     DbSet<CashShiftCount> CashShiftCounts { get; }
     DbSet<CashMovement> CashMovements { get; }
+    DbSet<CashShiftRevision> CashShiftRevisions { get; }
+    DbSet<CashAdjustment> CashAdjustments { get; }
+    DbSet<CashShiftMethodCount> CashShiftMethodCounts { get; }
     DbSet<NonTillCollection> NonTillCollections { get; }
     DbSet<BusinessDayClose> BusinessDayCloses { get; }
     DbSet<PeriodClose> PeriodCloses { get; }
@@ -78,4 +88,14 @@ public interface IAppDbContext
         where TEntity : class;
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
+
+    // SELECT ... FOR UPDATE on the table row, held until the command's transaction ends. Seating commands call it first.
+    Task LockTableAsync(int tableId, CancellationToken cancellationToken = default);
+
+    // STK-009: reserves portions of a counted dish with ONE statement (lock the row, check, update, RETURNING the count before and
+    // after). Exact items need enough left, Approximate ones stop at zero. Null when the dish is off, not counted or short.
+    Task<StockTake?> TakeStockAsync(int menuItemId, int quantity, CancellationToken cancellationToken = default);
 }
+
+// The count of a dish before and after a reservation (see IAppDbContext.TakeStockAsync).
+public sealed record StockTake(int Previous, int Remaining);

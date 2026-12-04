@@ -43,6 +43,7 @@ public static class DependencyInjection
             cfg.AddOpenBehavior(typeof(LoggingBehavior<,>));
             cfg.AddOpenBehavior(typeof(AuthorizationBehavior<,>));
             cfg.AddOpenBehavior(typeof(ValidationBehavior<,>));
+            cfg.AddOpenBehavior(typeof(ConflictRetryBehavior<,>));
             cfg.AddOpenBehavior(typeof(TransactionBehavior<,>));
             cfg.AddOpenBehavior(typeof(BusinessDayLockBehavior<,>));
             cfg.AddOpenBehavior(typeof(AuditBehavior<,>));
@@ -58,12 +59,16 @@ public static class DependencyInjection
         services.AddScoped<RolePermissions>();
         services.AddScoped<IPasswordPolicySource, PasswordPolicySource>();
         services.AddScoped<ApprovalTokens>();
+        services.AddSingleton<ApprovalFailureCounter>();
         services.AddScoped<DeviceRegistry>();
+        services.AddScoped<DeviceLoginGate>();
         services.AddScoped<FloorSections>();
         services.AddScoped<FloorTables>();
         services.AddScoped<ChairLifecycle>();
         services.AddScoped<TableEvents>();
+        services.AddScoped<TableOccupancyService>();
         services.AddScoped<TableMerges>();
+        services.AddScoped<TableGroups>();
         services.AddScoped<OrderStock>();
         services.AddScoped<ReservationEvents>();
         services.AddScoped<ChairReservationSync>();
@@ -79,6 +84,7 @@ public static class DependencyInjection
         services.AddScoped<TicketFactory>();
         services.AddScoped<KitchenSync>();
         services.AddScoped<KitchenTickets>();
+        services.AddScoped<KitchenAmendmentSlips>();
         services.AddScoped<ManagerApprovals>();
         services.AddScoped<BillSteps>();
         services.AddScoped<BillEvents>();
@@ -109,6 +115,9 @@ public static class DependencyInjection
         // Read by the access middleware on every request.
         services.AddSingleton<IDeviceAccessCache, DeviceAccessCache>();
         services.AddSingleton<IUserAccessCache, UserAccessCache>();
+        services.AddScoped<IUserAccessResolver, UserAccessResolver>();
+        // Replaced by the API host with the hub-aware one (moves open connections between groups, SEC-002).
+        services.AddScoped<IAccessChangeNotifier, CacheOnlyAccessChangeNotifier>();
 
         return services;
     }

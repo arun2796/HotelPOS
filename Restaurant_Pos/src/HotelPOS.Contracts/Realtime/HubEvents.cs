@@ -3,17 +3,30 @@ namespace HotelPOS.Contracts.Realtime;
 public static class HubRoutes
 {
     public const string Restaurant = "/hubs/restaurant";
+
+    // Phase 17 (RT-008): a station-bound kitchen screen connects with ?stationId=N so the hub joins only that station.
+    public const string StationQuery = "stationId";
+
+    // The same station as a request header; clients keep it current so a transport reconnect re-joins the right station.
+    public const string StationHeader = "X-Station-Id";
 }
 
 public static class HubEvents
 {
     public const string TableStatusChanged = "TableStatusChanged";
     public const string MenuChanged = "MenuChanged";
+
+    // Phase 11: the live stock of the dishes whose count or switch just changed (sent just before MenuChanged for the same menu version).
+    public const string StockChanged = "StockChanged";
     public const string OrderCreated = "OrderCreated";
     public const string OrderUpdated = "OrderUpdated";
     public const string OrderCancelled = "OrderCancelled";
     public const string KitchenTicketCreated = "KitchenTicketCreated";
     public const string KitchenTicketUpdated = "KitchenTicketUpdated";
+    public const string KitchenTicketRecalled = "KitchenTicketRecalled";
+    public const string KitchenTicketAmended = "KitchenTicketAmended";
+    public const string KitchenTicketHandedOver = "KitchenTicketHandedOver";
+    public const string KitchenTicketUncollected = "KitchenTicketUncollected";
     public const string OrderAccepted = "OrderAccepted";
     public const string OrderPreparing = "OrderPreparing";
     public const string OrderReady = "OrderReady";
@@ -37,6 +50,11 @@ public static class HubEvents
     public const string FloorLayoutChanged = "FloorLayoutChanged";
     public const string ChairStatusChanged = "ChairStatusChanged";
     public const string TableJoined = "TableJoined";
+    public const string TableGroupChanged = "TableGroupChanged";
+    public const string GroupDeparted = "GroupDeparted";
+
+    // Phase 17 (RT-006): broadcast to every connection after each event; see SyncMarkEvent.
+    public const string SyncMark = "SyncMark";
 }
 
 public static class HubMethods
@@ -44,6 +62,9 @@ public static class HubMethods
     public const string Ping = "Ping";
     public const string JoinStation = "JoinStation";
     public const string LeaveStation = "LeaveStation";
+
+    // Phase 17: returns the current SyncState (epoch + last sequence).
+    public const string GetSyncState = "GetSyncState";
 }
 
 public abstract record RealtimeEvent
@@ -52,6 +73,11 @@ public abstract record RealtimeEvent
     public DateTime OccurredAtUtc { get; init; }
     public int EntityId { get; init; }
     public string? EntityVersion { get; init; }
+
+    // Phase 17 (RT-006): stamped by the server on send; optional so older clients and tests ignore it.
+    public long? Sequence { get; init; }
+
+    public string? Epoch { get; init; }
 }
 
 // A reserved print copy was reported failed. Sent to the reporting terminal and to managers.

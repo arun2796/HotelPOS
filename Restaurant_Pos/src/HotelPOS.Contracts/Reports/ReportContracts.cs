@@ -24,6 +24,7 @@ public static class ReportKeys
     public const string Waiters = "staff/waiters";
     public const string Kitchen = "kitchen";
     public const string FloorPerformance = "floor-performance";
+    public const string Outstanding = "outstanding";
 }
 
 public sealed record ReportQuery
@@ -199,6 +200,11 @@ public sealed record PaymentSummaryRowDto
     public int Refunds { get; init; }
     public decimal RefundAmount { get; init; }
     public decimal Net { get; init; }
+
+    // Phase 18: payments taken back before the invoice was settled (Payments.IsReversal). They are not refunds of a sale, so they have their
+    // own columns; Net still counts every non-voided row, so Net = Amount - RefundAmount - ReversalAmount.
+    public int Reversals { get; init; }
+    public decimal ReversalAmount { get; init; }
 }
 
 public sealed record CancelledOrderRowDto
@@ -213,6 +219,27 @@ public sealed record CancelledOrderRowDto
     public string? CancelReason { get; init; }
     public int Items { get; init; }
     public decimal ApproxAmount { get; init; }
+}
+
+// RPT-007: an open bill or an issued invoice that is not fully paid. The balance is live (as of now); the report window only
+// limits which bills are listed (created before the window ends). Status is "Open" (no invoice yet) or "Invoice issued".
+public sealed record OutstandingBillRowDto
+{
+    [NoTotal]
+    public int BillNumber { get; init; }
+
+    public string? InvoiceNumber { get; init; }
+    public string TableCode { get; init; } = string.Empty;
+    public string Status { get; init; } = string.Empty;
+    public string WaiterName { get; init; } = string.Empty;
+    public DateTime RequestedAtUtc { get; init; }
+    public DateTime? FinalizedAtUtc { get; init; }
+    public decimal GrandTotal { get; init; }
+    public decimal Paid { get; init; }
+    public decimal Balance { get; init; }
+
+    [NoTotal]
+    public decimal AgeHours { get; init; }
 }
 
 public sealed record DiscountRowDto

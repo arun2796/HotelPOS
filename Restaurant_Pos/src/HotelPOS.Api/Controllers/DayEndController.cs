@@ -1,3 +1,4 @@
+using HotelPOS.Api.Common;
 using HotelPOS.Application.Features.DayEnd.Commands;
 using HotelPOS.Application.Features.DayEnd.Queries;
 using HotelPOS.Contracts.Cash;
@@ -34,6 +35,7 @@ public sealed class DayEndController : ApiControllerBase
         FromResult(await Sender.Send(new GetDayEndHistoryQuery(), cancellationToken));
 
     [HttpPost("{day}/collections")]
+    [Idempotent(KeyOptional = true)]
     [ProducesResponseType<ApiResponse<NonTillCollectionDto>>(StatusCodes.Status201Created)]
     public async Task<IActionResult> AddCollection(DateOnly day, AddNonTillCollectionRequest request, CancellationToken cancellationToken) =>
         FromResult(await Sender.Send(new AddNonTillCollectionCommand(day, request), cancellationToken), StatusCodes.Status201Created, "Collection recorded.");

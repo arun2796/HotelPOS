@@ -1,0 +1,15 @@
+Phase 5 Task 3 (2026-12-02). Commands run from Restaurant_Pos with HOTELPOS_TEST_POSTGRES set.
+Application JoinedTableOrderTests (11), Api TableGroupApiTests.JoinedTables_PrimaryOrder_..., Client WaiterScreensTests.JoinedTables (3): written before the code;
+  they did not compile before (ChairRef, ChairRefs, ChairLabels, Companions, MergedTableIds missing). For the Application and Api files no separate RED run was taken
+  (honest note); for the Client file the RED was seen: "error CS1061: 'ChairPicker' does not contain a definition for 'Companions'".
+Desktop JoinedTableChairsTests: RED seen at run time: Expected vm.ChairChips labels {"T01-C1",...} but {"C1","C2"} contains 3 item(s) less.
+dotnet test tests/HotelPOS.Application.Tests --filter "FullyQualifiedName~JoinedTableOrderTests"
+  Passed!  - Failed: 0, Passed: 11, Total: 11
+dotnet test tests/HotelPOS.Api.Tests   (whole project)
+  first run: Failed 1 of 273: SeatGroupProductionApiTests.Unmerge_KeepsTheOrderAndItsHistory_ButNotWhenGuestsWouldNotFit
+    (a party of six on MG+MH now holds chairs on both tables, so the companion cannot be unmerged until those guests got up (MT8); test changed minimally, see 33)
+  re-run of that class + TableGroupApiTests: Passed 11/11
+dotnet test tests/HotelPOS.Client.Tests --filter "FullyQualifiedName~WaiterScreensTests"
+  Passed!  - Failed: 0, Passed: 70, Total: 70
+dotnet test tests/HotelPOS.Desktop.Tests --filter "FullyQualifiedName~Tables"
+  Passed!  - Failed: 0, Passed: 49, Total: 49

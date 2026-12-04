@@ -84,7 +84,13 @@ internal sealed class ReopenBillHandler : ICommandHandler<ReopenBillCommand, Bil
                     return null;
                 }
 
-                var approval = await _approvals.ApproveAsync(request.Approval, ApprovalActions.Reopen, "reopening an invoiced bill", cancellationToken);
+                // An issued invoice is cancelled by this: the reason is part of the record, never a default text (BIL-003).
+                if (string.IsNullOrWhiteSpace(request.Reason))
+                {
+                    return AppErrors.Validation("reason", "Enter the reason for cancelling invoice " + scope.Bill.InvoiceNumber + ".");
+                }
+
+                var approval = await _approvals.ApproveAsync(request.Approval, ApprovalActions.Reopen, "reopening an invoiced bill", cancellationToken, entityId: scope.Bill.Id);
                 approvedBy = approval.IsSuccess ? approval.Value : null;
                 return approval.Error;
             },
@@ -114,7 +120,7 @@ internal sealed class ReopenBillHandler : ICommandHandler<ReopenBillCommand, Bil
                 order.ReopenFromBill();
                 await _chairs.MarkOccupiedOnReopenAsync(order, table, cancellationToken);
                 var tickets = await _kitchen.LoadTicketsAsync(order.Id, cancellationToken);
-                _kitchen.Recompute(order, tickets, table);
+                await _kitchen.RecomputeAsync(order, tickets, table, cancellationToken);
                 _audit.Add(AuditActions.BillReopened, nameof(Bill), bill.Id.ToString(CultureInfo.InvariantCulture), newValues: new
                 {
                     bill.BillNumber,

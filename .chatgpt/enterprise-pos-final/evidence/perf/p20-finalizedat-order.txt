@@ -1,0 +1,3 @@
+p20_stress_m1000_before inversions(number order vs FinalizedAt): 1765 of 5274
+p20_stress_m1000_fix inversions(number order vs FinalizedAt): 1625 of 5012
+p20_small_m200 inversions(number order vs FinalizedAt): 111 of 3919

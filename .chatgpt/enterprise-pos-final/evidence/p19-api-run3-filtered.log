@@ -1,0 +1,48 @@
+Test run for C:\a-personal\Project\HotelPOS-t-api\Restaurant_Pos\tests\HotelPOS.Api.Tests\bin\Debug\net10.0\HotelPOS.Api.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:13.42]     HotelPOS.Api.Tests.ApprovalBindingAndClaimsApiTests.ATokenWithoutAnEntity_StillFollowsTheRequester_AndAnotherUserCannotSpendIt [FAIL]
+[xUnit.net 00:00:13.58]     HotelPOS.Api.Tests.ApprovalBindingAndClaimsApiTests.ATokenIssuedOnOneTerminal_IsRefusedFromAnotherTerminalOfTheSameUser [FAIL]
+  Failed HotelPOS.Api.Tests.ApprovalBindingAndClaimsApiTests.ATokenWithoutAnEntity_StillFollowsTheRequester_AndAnotherUserCannotSpendIt [201 ms]
+  Error Message:
+   Expected opened.Success to be True because You already hold an open shift on APPR-ENTITY. Close or hand it over first., but found False.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Primitives.BooleanAssertions`1.BeTrue(String because, Object[] becauseArgs)
+   at HotelPOS.Api.Tests.Support.ApiFactory.CreateTerminalClientAsync(String username, String password, String deviceName) in C:\a-personal\Project\HotelPOS-t-api\Restaurant_Pos\tests\HotelPOS.Api.Tests\Support\ApiFactory.cs:line 162
+   at HotelPOS.Api.Tests.ApprovalBindingAndClaimsApiTests.ATokenWithoutAnEntity_StillFollowsTheRequester_AndAnotherUserCannotSpendIt() in C:\a-personal\Project\HotelPOS-t-api\Restaurant_Pos\tests\HotelPOS.Api.Tests\ApprovalBindingAndClaimsApiTests.cs:line 88
+--- End of stack trace from previous location ---
+  Failed HotelPOS.Api.Tests.ApprovalBindingAndClaimsApiTests.ATokenIssuedOnOneTerminal_IsRefusedFromAnotherTerminalOfTheSameUser [157 ms]
+  Error Message:
+   Expected opened.Success to be True because You already hold an open shift on APPR-ENTITY. Close or hand it over first., but found False.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Primitives.BooleanAssertions`1.BeTrue(String because, Object[] becauseArgs)
+   at HotelPOS.Api.Tests.Support.ApiFactory.CreateTerminalClientAsync(String username, String password, String deviceName) in C:\a-personal\Project\HotelPOS-t-api\Restaurant_Pos\tests\HotelPOS.Api.Tests\Support\ApiFactory.cs:line 162
+   at HotelPOS.Api.Tests.ApprovalBindingAndClaimsApiTests.ATokenIssuedOnOneTerminal_IsRefusedFromAnotherTerminalOfTheSameUser() in C:\a-personal\Project\HotelPOS-t-api\Restaurant_Pos\tests\HotelPOS.Api.Tests\ApprovalBindingAndClaimsApiTests.cs:line 104
+--- End of stack trace from previous location ---
+[xUnit.net 00:00:14.54]     HotelPOS.Api.Tests.ApprovalBindingAndClaimsApiTests.AUsersRoleChange_AppliesToTheNextCall_AndRevokesWhatTheOldRoleAllowed [FAIL]
+  Failed HotelPOS.Api.Tests.ApprovalBindingAndClaimsApiTests.AUsersRoleChange_AppliesToTheNextCall_AndRevokesWhatTheOldRoleAllowed [268 ms]
+  Error Message:
+   Expected update.StatusCode to be HttpStatusCode.OK {value: 200}, but found HttpStatusCode.Conflict {value: 409}.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Primitives.EnumAssertions`2.Be(TEnum expected, String because, Object[] becauseArgs)
+   at HotelPOS.Api.Tests.ApprovalBindingAndClaimsApiTests.AUsersRoleChange_AppliesToTheNextCall_AndRevokesWhatTheOldRoleAllowed() in C:\a-personal\Project\HotelPOS-t-api\Restaurant_Pos\tests\HotelPOS.Api.Tests\ApprovalBindingAndClaimsApiTests.cs:line 218
+--- End of stack trace from previous location ---
+
+Failed!  - Failed:     3, Passed:    18, Skipped:     0, Total:    21, Duration: 8 s - HotelPOS.Api.Tests.dll (net10.0)

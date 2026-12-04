@@ -29,15 +29,21 @@
     </Grid.ColumnDefinitions>
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
-    <Border Grid.ColumnSpan="2" Style="{StaticResource Banner.Error}" Margin="0,0,0,12"
+    <controls:PageHeader Grid.ColumnSpan="2" ShowTitle="False" Margin="0,0,0,16"
+                         Description="Each Day End run with its backup and report pack; reopen a closed day when it needs correcting." />
+
+    <Border Grid.Row="1" Grid.ColumnSpan="2" Style="{StaticResource Banner.Error}" Margin="0,0,0,12"
             Visibility="{Binding ErrorMessage, Converter={StaticResource StringToVisibility}}">
       <TextBlock Text="{Binding ErrorMessage}" Style="{StaticResource Text.Error}" />
     </Border>
 
-    <DataGrid Grid.Row="1" ItemsSource="{Binding Days}" SelectedItem="{Binding SelectedDay}" HorizontalScrollBarVisibility="Disabled">
+    <controls:DataPage Grid.Row="2" ItemCount="{Binding Days.Count}" IsBusy="{Binding IsBusy}"
+                       EmptyTitle="No Day End yet" EmptyMessage="Each Day End run is listed here with its backup and report pack." EmptyIcon="calendar">
+    <DataGrid ItemsSource="{Binding Days}" SelectedItem="{Binding SelectedDay}" HorizontalScrollBarVisibility="Auto">
       <DataGrid.Columns>
         <DataGridTextColumn Header="BUSINESS DAY" Binding="{Binding DayText}" Width="1.2*" MinWidth="130" />
         <DataGridTextColumn Header="STATUS" Binding="{Binding StatusText}" Width="0.7*" MinWidth="90" />
@@ -47,10 +53,9 @@
         <DataGridTextColumn Header="VARIANCE" Binding="{Binding VarianceText}" Width="0.8*" MinWidth="90" HeaderStyle="{StaticResource DataGrid.NumberHeader}" ElementStyle="{StaticResource Text.GridNumber}" />
       </DataGrid.Columns>
     </DataGrid>
-    <controls:EmptyState Grid.Row="1" Glyph="&#xE81C;" Title="No Day End yet" Message="Each Day End run is listed here with its backup and report pack."
-                         Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}" />
+    </controls:DataPage>
 
-    <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource Card}" Margin="20,0,0,0" Padding="20"
+    <Border Grid.Row="2" Grid.Column="1" Style="{StaticResource Card}" Margin="20,0,0,0" Padding="20"
             Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}">
       <DockPanel>
         <Button DockPanel.Dock="Bottom" Content="Reopen day…" Command="{Binding ReopenCommand}" IsEnabled="{Binding CanReopen}"

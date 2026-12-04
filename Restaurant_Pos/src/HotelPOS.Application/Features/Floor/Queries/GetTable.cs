@@ -41,8 +41,22 @@ internal sealed class GetTableHandler : IQueryHandler<GetTableQuery, TableDetail
             return AppErrors.NotFound("Table", request.Id);
         }
 
+        // A joined table is billed on the order of its primary table (MT2): opening it leads to that order, with the same masking.
+        var isMember = table.MergedIntoTableId is not null;
+        var ordersTableId = table.MergedIntoTableId ?? table.Id;
+        var currentOrderId = table.CurrentOrderId;
+        if (isMember)
+        {
+            currentOrderId = await _db.TableGroupMembers.AsNoTracking()
+                .Where(m => m.TableId == table.Id && m.LeftAtUtc == null)
+                .Select(m => m.Group!.PrimaryOrderId)
+                .FirstOrDefaultAsync(cancellationToken)
+                ?? table.MergedInto?.CurrentOrderId
+                ?? await _db.Tables.AsNoTracking().Where(t => t.Id == ordersTableId).Select(t => t.CurrentOrderId).FirstOrDefaultAsync(cancellationToken);
+        }
+
         TableOrderSummaryDto? currentOrder = null;
-        if (table.CurrentOrderId is { } orderId)
+        if (currentOrderId is { } orderId)
         {
             currentOrder = await _db.Orders.AsNoTracking()
                 .Where(o => o.Id == orderId)
@@ -68,7 +82,7 @@ internal sealed class GetTableHandler : IQueryHandler<GetTableQuery, TableDetail
         var upcomingDto = upcoming is null ? null : HotelPOS.Application.Features.Reservations.ReservationMapping.ToSummaryDto(upcoming, table.Code);
 
         decimal? orderTotal = null;
-        if (table.CurrentOrderId is { } totalOrderId)
+        if (currentOrderId is { } totalOrderId)
         {
             orderTotal = await _db.OrderItems.AsNoTracking()
                 .Where(i => i.OrderId == totalOrderId && i.Status != OrderItemStatus.Cancelled)
@@ -79,7 +93,7 @@ internal sealed class GetTableHandler : IQueryHandler<GetTableQuery, TableDetail
         var isPrivileged = BillLetterHelper.IsPrivilegedViewer(_currentUser);
 
         var activeTableOrders = await _db.Orders.AsNoTracking()
-            .Where(o => o.TableId == table.Id
+            .Where(o => o.TableId == ordersTableId
                 && o.Status != OrderStatus.Paid
                 && o.Status != OrderStatus.Completed
                 && o.Status != OrderStatus.Cancelled)
@@ -120,15 +134,18 @@ internal sealed class GetTableHandler : IQueryHandler<GetTableQuery, TableDetail
             .GroupBy(x => x.OrderId)
             .ToDictionary(g => g.Key, g => g.Select(x => x.ChairNumber).OrderBy(n => n).ToList());
 
-        var billLetters = BillLetterHelper.BuildBillLetters(table.Capacity, activeOrderInfos, chairNumbersByOrderId, viewerId, isPrivileged);
+        var billLetters = isMember
+            ? BillLetterHelper.LettersForCapacity(table.Capacity).Select(l => new BillLetterDto { Letter = l, State = BillLetterState.Free }).ToList()
+            : BillLetterHelper.BuildBillLetters(table.Capacity, activeOrderInfos, chairNumbersByOrderId, viewerId, isPrivileged);
 
-        var chairDtos = table.Chairs.OrderBy(c => c.Number).Select(c =>
+        var chairDtos = table.Chairs.Where(c => c.IsActive).OrderBy(c => c.Number).Select(c =>
         {
             var hasOrder = chairByChairId.TryGetValue(c.Id, out var holder);
             var dto = new ChairDto
             {
                 Id = c.Id,
                 TableId = c.TableId,
+                TableCode = table.Code,
                 Number = c.Number,
                 Status = c.Status,
                 BillLetter = hasOrder ? holder!.BillLetter : null,
@@ -153,9 +170,28 @@ internal sealed class GetTableHandler : IQueryHandler<GetTableQuery, TableDetail
             orderTotal = null;
         }
 
+        var tableDto = TableMapping.ToDto(table, table.Section?.Name ?? string.Empty, upcomingDto, isMember ? null : orderTotal, chairDtos, visibleRunningTotal ?? orderTotal, billLetters);
+        if (isMember)
+        {
+            // The amount belongs to the primary table; the joined table never shows it again (no double counting).
+            tableDto = tableDto with { CurrentOrderId = currentOrder?.OrderId, CurrentOrderNumber = currentOrder?.OrderNumber, RunningBillTotal = null, GuestCount = tableDto.OccupiedChairCount > 0 ? tableDto.OccupiedChairCount : tableDto.GuestCount };
+        }
+
+        var groupViews = await TableGroupViews.LoadAsync(_db, cancellationToken);
+        if (groupViews.TryGetValue(table.Id, out var groupView))
+        {
+            int? groupOrderNumber = null;
+            if (groupView.PrimaryOrderId is { } groupOrderId && activeOrderInfos.FirstOrDefault(o => o.Id == groupOrderId) is { } groupOrder && (isPrivileged || groupOrder.WaiterId == viewerId))
+            {
+                groupOrderNumber = groupOrder.OrderNumber;
+            }
+
+            tableDto = tableDto with { TableGroupId = groupView.GroupId, GroupTableCodes = groupView.Codes, IsGroupPrimary = groupView.PrimaryTableId == table.Id, GroupOrderNumber = groupOrderNumber };
+        }
+
         return new TableDetailDto
         {
-            Table = TableMapping.ToDto(table, table.Section?.Name ?? string.Empty, upcomingDto, orderTotal, chairDtos, visibleRunningTotal ?? orderTotal, billLetters),
+            Table = tableDto,
             CurrentOrder = currentOrder,
             ServerTimeUtc = serverTime,
         };

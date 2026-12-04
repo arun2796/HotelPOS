@@ -274,13 +274,15 @@ public sealed class OrderComposer
             PortionId = l.PortionId,
         }).ToList();
 
-    public WebDraft ToDraft(int tableId, int? orderId, Guid? pendingKey) => new()
+    public WebDraft ToDraft(int tableId, int? orderId, Guid? pendingKey, string? pendingRequest = null, bool pendingIsAppend = false) => new()
     {
         TableId = tableId,
         OrderId = orderId,
         Guests = Guests,
         Notes = Notes,
         PendingKey = pendingKey,
+        PendingRequest = pendingRequest,
+        PendingIsAppend = pendingIsAppend,
         Lines = _lines.Select(l => new WebDraftLine
         {
             MenuItemId = l.MenuItemId,

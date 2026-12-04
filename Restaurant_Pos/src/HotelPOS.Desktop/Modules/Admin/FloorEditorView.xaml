@@ -41,7 +41,7 @@
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
-    <controls:PageHeader Title="Floor plan" Description="{Binding DirtyText}" Margin="0,0,0,12">
+    <controls:PageHeader Title="Floor plan" ShowTitle="False" Description="{Binding DirtyText}" Margin="0,0,0,12">
       <Button Content="Save layout" Command="{Binding SaveCommand}" Style="{StaticResource Button.Primary}" />
     </controls:PageHeader>
 

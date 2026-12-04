@@ -287,6 +287,12 @@ public sealed class FloorEditorViewModelTests : IDisposable
         preferences.TableMapMode.Should().Be("List");
 
         _realtime.Publish(HubEvents.FloorLayoutChanged, new FloorLayoutChangedEvent { SectionId = 1 });
+        // Phase 17 (RT-003): the event reload is coalesced (250 ms), so wait for it.
+        for (var i = 0; i < 100 && api.ReceivedCalls().Count(c => c.GetMethodInfo().Name == nameof(IFloorApi.GetMapAsync)) < 2; i++)
+        {
+            await Task.Delay(20);
+        }
+
         await api.Received(2).GetMapAsync(Arg.Any<bool>(), Arg.Any<CancellationToken>());
     }
 }

@@ -45,7 +45,8 @@ public class SeatingLabelDocumentsTests : IClassFixture<ApiFactory>
     public async Task AllDocuments_ShowConsistentSeatingLabel_ForTable01AndTable02_ReprintsKeepOriginalLabel_And_TakeawayOmitsIt()
     {
         var waiter = await _factory.CreateAuthenticatedClientAsync("waiter1", ApiFactory.DemoPassword);
-        var cashier = await _factory.CreateAuthenticatedClientAsync("cashier1", ApiFactory.DemoPassword);
+        // Phase 10: a UPI payment needs the cashier's open shift on a terminal (SHIFT_REQUIRED, BD-29); the helper opens one.
+        var cashier = await _factory.CreateTerminalClientAsync("cashier1", ApiFactory.DemoPassword, "BILLING-01");
         var kitchen = await _factory.CreateAuthenticatedClientAsync("kitchen1", ApiFactory.DemoPassword);
         var manager = await _factory.CreateAuthenticatedClientAsync("manager1", ApiFactory.DemoPassword);
 
@@ -170,6 +171,7 @@ public class SeatingLabelDocumentsTests : IClassFixture<ApiFactory>
         {
             TargetTableId = t01.Id,
             TargetChairNumbers = new[] { 5, 6 },
+            RowVersion = order2.RowVersion,
         }, Guid.NewGuid());
         moveResp.StatusCode.Should().Be(HttpStatusCode.OK);
         var movedOrder2 = (await moveResp.ReadEnvelopeAsync<OrderDetailDto>()).Data!;

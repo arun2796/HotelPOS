@@ -90,9 +90,18 @@ else
     {
         Shell.Set("Completed Orders", "Tickets completed today with preparation times");
         await Realtime.StartAsync();
-        _subscription = Realtime.Subscribe<KitchenTicketUpdatedEvent>(HubEvents.KitchenTicketUpdated, updated => _ = InvokeAsync(RefreshAsync));
-        Realtime.Reconnected += RefreshAsync;
+        _subscription = Realtime.Subscribe<KitchenTicketUpdatedEvent>(HubEvents.KitchenTicketUpdated, updated => _ = RequestRefresh());
+        Realtime.Reconnected += RequestRefresh;
         await RefreshAsync();
+    }
+
+    // Phase 17 (RT-004): a burst of ticket updates is one coalesced, single-flight reload.
+    private RefreshCoordinator? _liveRefresh;
+
+    private Task RequestRefresh()
+    {
+        _liveRefresh ??= new RefreshCoordinator(() => InvokeAsync(RefreshAsync));
+        return _liveRefresh.Request();
     }
 
     private async Task RefreshAsync()
@@ -116,7 +125,8 @@ else
 
     public void Dispose()
     {
-        Realtime.Reconnected -= RefreshAsync;
+        Realtime.Reconnected -= RequestRefresh;
+        _liveRefresh?.Dispose();
         _subscription?.Dispose();
     }
 }

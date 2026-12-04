@@ -33,8 +33,9 @@ public sealed class StockRowViewModel
     public int Refilled => Row.Refilled;
     public int Wasted => Row.Wasted;
     public int Available => Row.Available;
+    public int LowAt => Row.ReorderLevel ?? StockStatusRules.DefaultLowLevel;
     public string LowAtText => (Row.ReorderLevel ?? StockStatusRules.DefaultLowLevel).ToString(CultureInfo.CurrentCulture);
-    public string StatusText => StockStatusRules.Text(Row.Status) + (Row.Mode == StockTrackingMode.Approximate ? " (approx.)" : string.Empty);
+    public string StatusText => (Row.ManuallyUnavailable ? "Switched off" : StockStatusRules.Text(Row.Status)) + (Row.Mode == StockTrackingMode.Approximate ? " (approx.)" : string.Empty);
     public bool IsLow => Row.Status == StockStatus.Low;
     public bool IsOut => Row.Status is StockStatus.Out or StockStatus.Unavailable;
 
@@ -48,7 +49,7 @@ public sealed class StockRowViewModel
 /// what is left and its status, and (with the reports permission) the day's stock movements by type. It follows the live
 /// MenuChanged event and reloads everything after a reconnect, so every screen shows the same numbers.
 /// </summary>
-public sealed partial class KitchenStockViewModel : ViewModelBase, INavigationAware, IRefreshable, IDisposable
+public sealed partial class KitchenStockViewModel : ViewModelBase, INavigationAware, HotelPOS.Desktop.Services.Navigation.ISafetyPolled, IDisposable
 {
     public const string AllFilter = "All";
     public const string LowFilter = "Low stock";
@@ -58,6 +59,7 @@ public sealed partial class KitchenStockViewModel : ViewModelBase, INavigationAw
     {
         ("All movements", null), ("Waste", StockMovementType.Waste), ("Corrections", StockMovementType.Adjustment),
         ("Refills", StockMovementType.Refill), ("Orders", StockMovementType.OrderReservation), ("Returned", StockMovementType.OrderRelease),
+        ("Cancelled after cooking", StockMovementType.PreparedCancelled),
     };
 
     private readonly IMenuApi _menuApi;
@@ -95,11 +97,22 @@ public sealed partial class KitchenStockViewModel : ViewModelBase, INavigationAw
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowStock))]
+    [NotifyPropertyChangedFor(nameof(ListCount))]
+    [NotifyPropertyChangedFor(nameof(EmptyTitle))]
+    [NotifyPropertyChangedFor(nameof(EmptyText))]
     private bool _showMovements;
 
     public bool ShowStock => !ShowMovements;
 
+    /// <summary>Row count of whichever list is showing (stock or today's movements); feeds the DataPage empty state.</summary>
+    public int ListCount => ShowMovements ? Movements.Count : Rows.Count;
+
+    public string EmptyTitle => ShowMovements ? "No movements" : "No counted items";
+
+    public string EmptyText => ShowMovements ? "Nothing moved in the stock today for this filter." : SummaryText;
+
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(EmptyText))]
     private string _summaryText = string.Empty;
 
     [ObservableProperty]
@@ -214,6 +227,7 @@ public sealed partial class KitchenStockViewModel : ViewModelBase, INavigationAw
             ? "No item has a stock count yet. Set one on the Kitchen Display (Item availability)."
             : $"{_all.Count} counted items · {low} low · {outOf} out or unavailable";
         OnPropertyChanged(nameof(IsEmpty));
+        OnPropertyChanged(nameof(ListCount));
     }
 
     private async Task LoadMovementsAsync()
@@ -236,5 +250,6 @@ public sealed partial class KitchenStockViewModel : ViewModelBase, INavigationAw
         {
             Movements.Add(new StockHistoryRow(movement));
         }
+        OnPropertyChanged(nameof(ListCount));
     }
 }

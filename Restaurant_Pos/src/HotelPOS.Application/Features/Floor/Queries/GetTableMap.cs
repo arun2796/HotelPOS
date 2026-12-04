@@ -28,7 +28,7 @@ internal sealed class GetTableMapHandler : IQueryHandler<GetTableMapQuery, Table
     public async Task<Result<TableMapDto>> Handle(GetTableMapQuery request, CancellationToken cancellationToken)
     {
         var includeInactive = request.IncludeInactive;
-        if (includeInactive && !(_currentUser.IsInRole(Roles.Admin) || _currentUser.IsInRole(Roles.Manager)))
+        if (includeInactive && !_currentUser.HasPermission(Permissions.TablesManage))
         {
             return AppErrors.Forbidden("Only managers can list inactive tables.");
         }
@@ -41,10 +41,17 @@ internal sealed class GetTableMapHandler : IQueryHandler<GetTableMapQuery, Table
             .OrderBy(s => s.SortOrder)
             .ThenBy(s => s.Name)
             .ToListAsync(cancellationToken);
-        var tables = await _db.Tables.AsNoTracking()
-            .Include(t => t.CurrentOrder).Include(t => t.MergedInto).Include(t => t.MergedTables).Include(t => t.Chairs)
+        // PERF (Phase 16): one joined include of MergedTables x Chairs repeated a table per merged table x chair. MergedTables is loaded by
+        // a second query instead and EF fixes it up (so these two queries are tracked: the context is request-scoped and this handler never saves).
+        var tables = await _db.Tables
+            .Include(t => t.CurrentOrder).Include(t => t.MergedInto).Include(t => t.Chairs)
             .Where(t => includeInactive || t.IsActive)
             .ToListAsync(cancellationToken);
+        var primaryIds = tables.Select(t => t.Id).ToList();
+        if (primaryIds.Count > 0)
+        {
+            await _db.Tables.Where(t => t.MergedIntoTableId != null && primaryIds.Contains(t.MergedIntoTableId.Value)).LoadAsync(cancellationToken);
+        }
 
         var viewerId = _currentUser.UserId;
         var isPrivileged = BillLetterHelper.IsPrivilegedViewer(_currentUser);
@@ -93,6 +100,14 @@ internal sealed class GetTableMapHandler : IQueryHandler<GetTableMapQuery, Table
             .GroupBy(x => x.OrderId)
             .ToDictionary(g => g.Key, g => g.Select(x => x.ChairNumber).OrderBy(n => n).ToList());
 
+        var groupViews = await TableGroupViews.LoadAsync(_db, cancellationToken);
+        // The shared order of every open group, by the primary table that carries it.
+        var partyOrderByPrimary = (await _db.TableGroups.AsNoTracking()
+                .Where(g => g.Status == HotelPOS.Contracts.Enums.TableGroupStatus.Active && g.PrimaryOrderId != null)
+                .Select(g => new { g.PrimaryTableId, g.PrimaryOrderId })
+                .ToListAsync(cancellationToken))
+            .ToDictionary(g => g.PrimaryTableId, g => g.PrimaryOrderId);
+
         var ordersByTable = activeOrders.GroupBy(x => x.TableId).ToDictionary(g => g.Key, g => (IReadOnlyCollection<ActiveTableOrderInfo>)g.ToList());
 
         var windowEnd = serverTime.AddMinutes(HotelPOS.Contracts.Reservations.ReservationLimits.ReservedSoonWindowMinutes);
@@ -127,13 +142,14 @@ internal sealed class GetTableMapHandler : IQueryHandler<GetTableMapQuery, Table
                         var upcoming = upcomingByTable.GetValueOrDefault(t.Id);
                         var tableOrders = ordersByTable.GetValueOrDefault(t.Id, Array.Empty<ActiveTableOrderInfo>());
                         var billLetters = BillLetterHelper.BuildBillLetters(t.Capacity, tableOrders, chairNumbersByOrderId, viewerId, isPrivileged);
-                        var chairDtos = t.Chairs.OrderBy(c => c.Number).Select(c =>
+                        var chairDtos = t.Chairs.Where(c => c.IsActive).OrderBy(c => c.Number).Select(c =>
                         {
                             var hasOrder = activeChairLinks.TryGetValue(c.Id, out var holder);
                             var dto = new ChairDto
                             {
                                 Id = c.Id,
                                 TableId = c.TableId,
+                                TableCode = t.Code,
                                 Number = c.Number,
                                 Status = c.Status,
                                 BillLetter = hasOrder ? holder!.BillLetter : null,
@@ -162,6 +178,35 @@ internal sealed class GetTableMapHandler : IQueryHandler<GetTableMapQuery, Table
                         {
                             dto = dto with { CurrentOrderId = null, CurrentOrderNumber = null };
                         }
+
+                        // A joined table leads to the order of its party (MT2) under the same masking; the amount stays on the primary (no double counting).
+                        if (t.MergedIntoTableId is { } primaryId)
+                        {
+                            var partyOrderId = partyOrderByPrimary.GetValueOrDefault(primaryId) ?? tables.FirstOrDefault(p => p.Id == primaryId)?.CurrentOrderId;
+                            ActiveTableOrderInfo? party = null;
+                            var visible = partyOrderId is { } pid && orderInfoById.TryGetValue(pid, out party) && (isPrivileged || party!.WaiterId == viewerId);
+                            dto = dto with { CurrentOrderId = visible ? party!.Id : null, CurrentOrderNumber = visible ? party!.OrderNumber : null, RunningBillTotal = null };
+                        }
+
+                        if (groupViews.TryGetValue(t.Id, out var groupView))
+                        {
+                            int? groupOrderNumber = null;
+                            if (groupView.PrimaryOrderId is { } groupOrderId && orderInfoById.TryGetValue(groupOrderId, out var groupOrder) && (isPrivileged || groupOrder.WaiterId == viewerId))
+                            {
+                                groupOrderNumber = groupOrder.OrderNumber;
+                            }
+
+                            dto = dto with
+                            {
+                                TableGroupId = groupView.GroupId,
+                                GroupTableCodes = groupView.Codes,
+                                IsGroupPrimary = groupView.PrimaryTableId == t.Id,
+                                GroupOrderNumber = groupOrderNumber,
+                                // The tile counts the guests sitting at its own chairs; the whole party is on the primary details.
+                                GuestCount = dto.OccupiedChairCount > 0 ? dto.OccupiedChairCount : dto.GuestCount,
+                            };
+                        }
+
                         return dto;
                     })
                     .ToList(),

@@ -4,6 +4,9 @@
 @page "/orders/{OrderId:int}/add"
 @attribute [Authorize]
 @implements IDisposable
+@using System.Text.Json
+@using HotelPOS.Contracts.Common
+@using HotelPOS.Contracts.Drafts
 @using HotelPOS.Contracts.Enums
 @using HotelPOS.Contracts.Floor
 @using HotelPOS.Contracts.Menu
@@ -20,6 +23,9 @@
 @inject ToastService Toasts
 @inject NavigationManager Navigation
 @inject IClientHost Host
+@inject IServiceProvider Services
+@inject Microsoft.JSInterop.IJSRuntime Js
+@using Microsoft.AspNetCore.Components.Web.Virtualization
 
 <PageTitle>Order · HotelPOS</PageTitle>
 
@@ -40,14 +46,53 @@ else if (_menu is null)
 }
 else
 {
+    @* From 1024 px the screen is two panes: the menu on the left, the order (review step) in place on the right (AND-002). *@
+    <div class="@(TwoPane ? "builder-split" : null)">
+    <div class="@(TwoPane ? "builder-menu" : null)">
     <OfflineBanner>Offline — your items are kept on this phone until you send them.</OfflineBanner>
     @if (!string.IsNullOrWhiteSpace(_lockedByOtherWaiter))
     {
         <div class="banner warning" data-testid="order-lock-banner" role="alert">Order in use by @_lockedByOtherWaiter (read-only).</div>
     }
-    @if (_restoredDraft)
+    @if (_staleDraft is not null)
     {
-        <div class="banner info">Unsent items from earlier were restored.</div>
+        <div class="banner warning" data-testid="stale-draft" role="alert">
+            <div>This draft was for a previous party at this table (@TextFormat.Count(_staleDraft.Lines.Sum(l => l.Quantity), "item")).</div>
+            <div style="display: flex; gap: 8px; margin-top: 8px;">
+                <button type="button" class="btn small outline" data-testid="stale-discard" @onclick="DiscardStaleDraftAsync">Discard</button>
+                <button type="button" class="btn small" data-testid="stale-keep" @onclick="KeepStaleDraftAsync">Start new with these items</button>
+            </div>
+        </div>
+    }
+    @if (_pendingKey is not null)
+    {
+        <div class="banner warning" data-testid="draft-waiting" role="status">
+            <div><b>@DraftTerms.WaitingForConfirmation.</b> Your last @(_pendingKind == PendingSendKind.Hold ? "hold" : "send") may already be with the server. Place order sends it again exactly as before.</div>
+            <button type="button" class="btn small outline" data-testid="check-status" style="margin-top: 8px;" disabled="@_sending" @onclick="CheckStatusAsync">Check status</button>
+        </div>
+    }
+    else if (_refusalCode is not null)
+    {
+        @if (!_review && !TwoPane)
+        {
+            @RefusalBanner
+        }
+    }
+    else if (_lastError is not null)
+    {
+        <div class="banner warning" data-testid="draft-failed" role="status">@DraftTerms.Failed: @_lastError Your items are kept.</div>
+    }
+
+    @if (_restoredDraft && _pendingKey is null)
+    {
+        @if (_needsReview)
+        {
+            <div class="banner warning" data-testid="draft-needs-review" role="status">@DraftTerms.NeedsReview</div>
+        }
+        else
+        {
+            <div class="banner info">Unsent items from earlier were restored.</div>
+        }
     }
 
     @if (!IsAppend)
@@ -79,6 +124,10 @@ else
         {
             <button id="chip-favourites" class="chip-btn @(ChipOn(FavouritesStore.CategoryId) ? "on" : null)" aria-pressed="@(ChipOn(FavouritesStore.CategoryId) ? "true" : "false")" @onclick="() => SelectCategory(FavouritesStore.CategoryId)">@FavouritesStore.CategoryName</button>
         }
+        @if (FavouritesStore.Frequent(_menu, _frequentIds).Count > 0)
+        {
+            <button id="chip-frequent" class="chip-btn @(ChipOn(FavouritesStore.FrequentCategoryId) ? "on" : null)" aria-pressed="@(ChipOn(FavouritesStore.FrequentCategoryId) ? "true" : "false")" @onclick="() => SelectCategory(FavouritesStore.FrequentCategoryId)">@FavouritesStore.FrequentCategoryName</button>
+        }
         @foreach (var category in _menu.Categories.OrderBy(c => c.SortOrder))
         {
             var c = category;
@@ -93,7 +142,7 @@ else
             @if (ShowChairPicker && _table is not null)
             {
                 <div class="chair-picker-panel" data-testid="chair-picker-panel">
-                    <ChairPicker Table="_table"
+                    <ChairPicker Table="_table" Companions="_companions"
                                  SelectedChairIds="_selectedChairIds"
                                  SelectedChairIdsChanged="OnSelectedChairsChanged"
                                  @bind-SelectedBillLetter="_selectedBillLetter"
@@ -137,71 +186,44 @@ else
         </div>
     }
 
-    <div class="items">
-        @foreach (var item in VisibleItems())
-        {
-            var i = item;
-            <MenuItemCard Item="i" ImageUrl="@Host.ImageUrl(i.ImageUrl)" Pinned="@Favourites.IsPinned(i.Id)" OnPick="() => Pick(i)" OnPickPortion="p => Pick(i, p)" OnTogglePin="() => TogglePinAsync(i)" />
-        }
+    @* Windowed menu: fixed-height rows of --menu-cols cards; Virtualize builds only the rows near the viewport. *@
+    <div class="items items-virtual" @ref="_gridEl" data-testid="menu-grid" style="--menu-row-h:@(MenuRowHeight)px; --menu-cols:@_menuCols">
+        <Virtualize @key="@GridKey" @ref="_rowsVirtualize" ItemsProvider="LoadMenuRows" ItemSize="MenuRowStride" OverscanCount="3" Context="row">
+            <div class="items-row" @key="row.Key">
+                @foreach (var item in row.Cards)
+                {
+                    var i = item;
+                    <MenuItemCard @key="i.Id" Item="i" ImageUrl="@Host.ImageUrl(i.ImageUrl)" Pinned="@Favourites.IsPinned(i.Id)" OnPick="() => Pick(i)" OnPickPortion="p => Pick(i, p)" OnTogglePin="() => TogglePinAsync(i)" />
+                }
+            </div>
+        </Virtualize>
     </div>
-    @if (!VisibleItems().Any())
+    @if (Visible.Count == 0)
     {
         <EmptyState Small="true" Icon="search" Text="@(IsSearching ? "No dish matches that." : "Nothing in this category.")" />
     }
 
-    <CartBar Cart="_cart" Busy="_sending"
-             ReviewLabel="@(IsAppend ? "Review added items" : "Review order")" OnReview="() => _review = true" />
+    @if (!TwoPane)
+    {
+        <CartBar Cart="_cart" Busy="_sending"
+                 ReviewLabel="@(IsAppend ? "Review added items" : "Review order")" OnReview="() => _review = true" />
+    }
+    </div>
+    @if (TwoPane)
+    {
+        <aside class="builder-cart" data-testid="builder-cart" aria-label="@ReviewTitle">
+            <div class="builder-cart-head"><h2>@ReviewTitle</h2></div>
+            @ReviewBody
+        </aside>
+    }
+    </div>
 }
 
 @* Review = the confirm-before-send step: every line with its controls, order notes, then one Send / Place order button. *@
-@if (_review && _menu is not null)
+@if (_review && _menu is not null && !TwoPane)
 {
-    <BottomSheet Open="true" Title="@(IsAppend ? (_activeOrderNumber is { } ord ? $"Continue order #{ord}" : "Continue order") : _tableCode is null ? "Review order" : $"Order · {_tableCode}")" OnClose="() => _review = false">
-        @if (_cart.IsEmpty)
-        {
-            <EmptyState Small="true" Text="Nothing in the order yet." />
-        }
-        else
-        {
-            <div class="cart-lines review-lines" id="cart-lines">
-                @foreach (var line in _cart.Lines)
-                {
-                    var l = line;
-                    <CartLineRow Line="l" ImageUrl="@LineImage(l)" ShowChannelBadge="IsAppend" OnIncrease="() => Change(() => _cart.Increase(l))" OnDecrease="() => Change(() => _cart.Decrease(l))"
-                                 OnEdit="() => EditLine(l)" OnDelete="() => Change(() => _cart.Remove(l))" OnToggleParcel="() => ToggleParcel(l)" />
-                }
-            </div>
-        }
-        <button type="button" class="btn block review-add" @onclick="() => _review = false"><Icon Name="plus" /> Add more items</button>
-
-        @if (!IsAppend)
-        {
-            <div class="review-row">
-                <span>Guests</span>
-                <Stepper Value="_cart.Guests" ValueChanged="g => Guests = g" Min="FloorLimits.MinGuests" Max="FloorLimits.MaxGuests" Label="Guests" Unit="guest" />
-            </div>
-            <label class="field review-notes">
-                <span>Order notes <span class="muted">(for the kitchen)</span></span>
-                <textarea class="input" data-testid="order-notes" value="@_cart.Notes" @onchange="e => Change(() => _cart.Notes = e.Value?.ToString())"
-                          maxlength="@OrderLimits.NotesMaxLength" placeholder="e.g. no onion for the whole order"></textarea>
-            </label>
-        }
-
-        <div class="review-foot">
-            <div class="cart-total-wrap">
-                <span class="muted small">@(IsAppend ? "New items total" : "Total")</span>
-                <b class="cart-total num-tab">@_cart.ApproxTotal.ToString("N2")</b>
-            </div>
-            <div class="row">
-                @if (!IsAppend)
-                {
-                    <button type="button" class="btn" data-testid="save-draft" @onclick="SaveDraftAndBackAsync" disabled="@(_sending || IsWriteBlocked)">Save draft</button>
-                }
-                <button type="button" class="btn primary lg" data-testid="send" @onclick="SendAsync" disabled="@(_sending || _cart.IsEmpty || IsWriteBlocked)">
-                    <Icon Name="send" /> @(_sending ? (IsAppend ? "Placing…" : "Sending…") : IsAppend ? "Place order" : "Send to kitchen")
-                </button>
-            </div>
-        </div>
+    <BottomSheet Open="true" Title="@ReviewTitle" OnClose="() => _review = false">
+        @ReviewBody
     </BottomSheet>
 }
 
@@ -245,6 +267,11 @@ else
     [SupplyParameterFromQuery] public string? Type { get; set; }
     [SupplyParameterFromQuery] public string? Chairs { get; set; }
 
+    // Which unsent draft this screen is for (Phase 6): a takeaway or delivery draft is found again by its id, a dine-in one by its
+    // bill letter. Without them the screen starts a fresh draft, so two customers never share one.
+    [SupplyParameterFromQuery] public Guid? Draft { get; set; }
+    [SupplyParameterFromQuery] public string? Bill { get; set; }
+
     private OrderType _orderType = OrderType.DineIn;
     private string? _customerName;
     private string? _customerPhone;
@@ -261,6 +288,12 @@ else
     {
         if (_orderType == type)
         {
+            return;
+        }
+
+        if (_pendingRequest is not null)
+        {
+            Toasts.Info("Your last send is not confirmed yet. Finish it before changing the order type.");
             return;
         }
 
@@ -302,24 +335,45 @@ else
     private IReadOnlyList<int> _activeOrderChairNumbers = Array.Empty<int>();
     private bool _parcel;
 
+    // Phase 15 (Phase 5 gap): tables joined to this one (MT3/MT4). Their chairs are offered, named by table, and an order may sit on
+    // chairs of several joined tables; the server already accepts chair ids from the whole group.
+    private IReadOnlyList<TableDto> _companions = Array.Empty<TableDto>();
+
+    private IEnumerable<ChairDto> GroupChairs => _table is null ? Array.Empty<ChairDto>() : _table.Chairs.Concat(_companions.SelectMany(t => t.Chairs));
+
+    private async Task<IReadOnlyList<TableDto>> LoadCompanionsAsync(TableDto table)
+    {
+        var list = new List<TableDto>();
+        foreach (var id in table.MergedTableIds)
+        {
+            var companion = await Api.GetTableAsync(id);
+            if (companion.Success && companion.Data is { } companionDetail)
+            {
+                list.Add(companionDetail.Table);
+            }
+        }
+
+        return list;
+    }
+
     private bool ShowChairPicker => _orderType == OrderType.DineIn && _table is { Chairs.Count: > 0 };
 
     private IReadOnlyList<ChairDto> _freeChairs =>
         _table is null
             ? Array.Empty<ChairDto>()
-            : _table.Chairs.Where(c => c.Status == ChairStatus.Free).OrderBy(c => c.Number).ToList();
+            : GroupChairs.Where(c => c.Status == ChairStatus.Free).OrderBy(c => c.Number).ToList();
 
     private IReadOnlyList<int> ActiveOrderChairNumbers =>
         _activeOrderChairNumbers.Count > 0
             ? _activeOrderChairNumbers
             : EffectiveOrderId is { } oid && _table is not null
-                ? _table.Chairs.Where(c => c.ActiveOrderId == oid).Select(c => c.Number).OrderBy(n => n).ToList()
+                ? GroupChairs.Where(c => c.ActiveOrderId == oid).Select(c => c.Number).OrderBy(n => n).ToList()
                 : Array.Empty<int>();
 
     private IReadOnlyList<int> SelectedChairNumbers =>
         _table is null
             ? Array.Empty<int>()
-            : _table.Chairs.Where(c => _selectedChairIds.Contains(c.Id)).Select(c => c.Number).OrderBy(n => n).ToList();
+            : GroupChairs.Where(c => _selectedChairIds.Contains(c.Id)).Select(c => c.Number).OrderBy(n => n).ToList();
 
     private Task OnSelectedChairsChanged(IReadOnlyList<int> ids)
     {
@@ -361,12 +415,31 @@ else
     private string? _tableCode;
     private int _categoryId;
     private bool _restoredDraft;
+    private bool _needsReview;
+    // A held order is a server draft: it is edited with ReplaceItems (row version) and sent with Submit, never appended to (ORD-003).
+    private bool _editsHeldOrder;
+    private OrderDetailDto? _heldOrder;
+    private string? _orderRowVersion;
+    private bool _itemsReplaced;
+    private bool _metadataLoaded;
+    private PendingSendKind _pendingKind;
+    private string? _lastError;
+    private WebDraft? _staleDraft;
+    private string? _draftStamp;
     private bool _sending;
     private bool _review;
+    // Set once an order has been sent and the page is about to navigate away: the realtime refresh that follows must not toast "Chair N is no longer free" about the chairs this very order took.
+    private bool _leaving;
     private Guid? _pendingKey;
+    // The exact body of the unconfirmed send, kept with its key so a retry sends the identical request (RT-001).
+    private string? _pendingRequest;
+    private bool _pendingIsAppend;
+    private bool _slotBusyWarned;
     private OptionsRequest? _options;
     private readonly List<IDisposable> _subscriptions = new();
 
+    // Server list of the floor's most ordered dishes (last 7 days); empty when the call fails.
+    private IReadOnlyList<int> _frequentIds = Array.Empty<int>();
     private string SearchText { get; set; } = string.Empty;
 
     private int? _resolvedOrderId;
@@ -388,15 +461,113 @@ else
     private IEnumerable<MenuEntryDto> VisibleItems() =>
         IsSearching
             ? FavouritesStore.Search(_menu!, SearchText)
+            : _categoryId == FavouritesStore.FrequentCategoryId
+                ? FavouritesStore.Frequent(_menu!, _frequentIds)
             : _categoryId == FavouritesStore.CategoryId
                 ? Favourites.Items(_menu!)
                 : _menu!.Items.Where(i => i.CategoryId == _categoryId).OrderBy(i => i.SortOrder);
+
+    // PF5: the dishes on show are worked out once per change of menu, chip, search text, favourites or frequent list, not on every
+    // render (a cart tap re-renders the whole page). The cards themselves are windowed: the dishes are chunked into fixed-height
+    // rows (MenuRowHeight) of as many cards as fit (MenuGridWatcher measures it) and Virtualize builds only the rows near the viewport.
+    private const int MenuRowHeight = 176;
+    private const int MenuGap = 10; // = --menu-gap in app.css
+    private const float MenuRowStride = MenuRowHeight + MenuGap;
+    private List<MenuEntryDto> _visible = new();
+    private MenuDto? _visibleMenu;
+    private int _visibleCategory = -1;
+    private string? _visibleSearch;
+    private IReadOnlyList<int>? _visibleFrequent;
+    private int _pinStamp;
+    private int _visiblePinStamp = -1;
+
+    private sealed record MenuRow(int Key, MenuEntryDto[] Cards);
+
+    private ElementReference _gridEl;
+    private string? _watchedGridId;
+    private MenuGridWatcher? _gridWatcher;
+    private Virtualize<MenuRow>? _rowsVirtualize;
+    private int _menuCols = MenuGridWatcher.DefaultColumns;
+    private List<MenuRow> _rows = new();
+    private List<MenuEntryDto>? _rowsSource;
+    private int _rowsCols = -1;
+    private bool _refreshRows;
+
+    // A new chip, search text or column count starts a fresh window (and scroll position); other changes (a pin, a sold-out flag) refresh in place.
+    private string GridKey => $"{_categoryId}|{SearchText}|{_menuCols}";
+
+    private List<MenuRow> Rows
+    {
+        get
+        {
+            var visible = Visible;
+            if (!ReferenceEquals(visible, _rowsSource) || _rowsCols != _menuCols)
+            {
+                var cols = Math.Max(1, _menuCols);
+                _rows = visible.Chunk(cols).Select(c => new MenuRow(c[0].Id, c)).ToList();
+                (_rowsSource, _rowsCols) = (visible, _menuCols);
+                _refreshRows = true;
+            }
+
+            return _rows;
+        }
+    }
+
+    private ValueTask<ItemsProviderResult<MenuRow>> LoadMenuRows(ItemsProviderRequest request)
+    {
+        var rows = Rows;
+        var start = Math.Min(request.StartIndex, rows.Count);
+        var count = Math.Min(request.Count, rows.Count - start);
+        return ValueTask.FromResult(new ItemsProviderResult<MenuRow>(rows.GetRange(start, count), rows.Count));
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_menu is not null && _gridEl.Context is not null && _gridEl.Id != _watchedGridId && !_disposed)
+        {
+            _watchedGridId = _gridEl.Id;
+            _gridWatcher?.Dispose();
+            _gridWatcher = new MenuGridWatcher(Js, cols => _ = InvokeAsync(() => SetMenuColumns(cols)));
+            SetMenuColumns(await _gridWatcher.StartAsync(_gridEl));
+        }
+
+        if (_refreshRows && _rowsVirtualize is { } virtualize)
+        {
+            _refreshRows = false;
+            await virtualize.RefreshDataAsync();
+        }
+    }
+
+    private void SetMenuColumns(int cols)
+    {
+        if (!_disposed && cols != _menuCols)
+        {
+            _menuCols = cols;
+            StateHasChanged();
+        }
+    }
+
+    private List<MenuEntryDto> Visible
+    {
+        get
+        {
+            if (!ReferenceEquals(_visibleMenu, _menu) || _visibleCategory != _categoryId || _visibleSearch != SearchText
+                || !ReferenceEquals(_visibleFrequent, _frequentIds) || _visiblePinStamp != _pinStamp)
+            {
+                _visible = VisibleItems().ToList();
+                (_visibleMenu, _visibleCategory, _visibleSearch, _visibleFrequent, _visiblePinStamp) = (_menu, _categoryId, SearchText, _frequentIds, _pinStamp);
+            }
+
+            return _visible;
+        }
+    }
 
     private string? LineImage(CartLine line) => Host.ImageUrl(_menu?.Items.FirstOrDefault(i => i.Id == line.MenuItemId)?.ImageUrl);
 
     private async Task TogglePinAsync(MenuEntryDto item)
     {
         await Favourites.TogglePinAsync(item.Id);
+        _pinStamp++;
         if (_categoryId == FavouritesStore.CategoryId && Favourites.Items(_menu!).Count == 0)
         {
             _categoryId = _menu!.Categories.OrderBy(c => c.SortOrder).FirstOrDefault()?.Id ?? 0;
@@ -409,11 +580,21 @@ else
         set { _cart.Guests = value; SetTitle(); _ = PersistAsync(); }
     }
 
-    private int DraftKey => TableId ?? (_orderType == OrderType.Delivery ? -2 : -1);
+    // Which draft this screen is (DRF-001/004/007): the signed-in user, the kind and the target. It is worked out when the draft is
+    // read or written, from what the screen knows then (the order it resolved to, the bill letter picked, the channel chip).
+    private int DraftUserId => Auth.User?.Id ?? 0;
+    private Guid _localId = Guid.NewGuid();
+    private DraftKey? _storedKey;
+
+    private DraftKey CurrentDraftKey =>
+        EffectiveOrderId is { } orderId ? DraftKey.DineInAppend(DraftUserId, TableId, orderId)
+        : _orderType == OrderType.Takeaway ? DraftKey.Takeaway(DraftUserId, _localId)
+        : _orderType == OrderType.Delivery ? DraftKey.Delivery(DraftUserId, _localId)
+        : DraftKey.DineInNew(DraftUserId, TableId ?? 0, _selectedBillLetter);
 
     private void SetTitle()
     {
-        var what = IsAppend ? "Continue order" : _orderType == OrderType.Takeaway ? "Takeaway" : _orderType == OrderType.Delivery ? "Delivery" : "New order";
+        var what = _editsHeldOrder ? DraftTerms.HeldOrder : IsAppend ? "Continue order" : _orderType == OrderType.Takeaway ? "Takeaway" : _orderType == OrderType.Delivery ? "Delivery" : "New order";
         string title;
         if (_orderType == OrderType.DineIn && _tableCode is not null)
         {
@@ -449,8 +630,20 @@ else
         Shell.Set(title, IsAppend ? null : TextFormat.Count(_cart.Guests, "guest"), backUrl);
     }
 
+    // AND-002: the two-pane layout follows the window width (ViewportState; a host without it stays on the phone layout).
+    private ViewportState? Viewport => Services.GetService(typeof(ViewportState)) as ViewportState;
+
+    private bool TwoPane => Viewport is { TwoPaneBuilder: true };
+
+    private void OnViewportChanged() => _ = InvokeAsync(StateHasChanged);
+
     protected override async Task OnInitializedAsync()
     {
+        if (Viewport is { } viewport)
+        {
+            viewport.Changed += OnViewportChanged;
+        }
+
         if (!string.IsNullOrEmpty(Type))
         {
             if (Type.Equals("takeaway", StringComparison.OrdinalIgnoreCase))
@@ -475,39 +668,146 @@ else
 
         SetTitle();
         await Realtime.StartAsync();
-        _subscriptions.Add(Realtime.Subscribe<MenuChangedEvent>(HubEvents.MenuChanged, changed => { Api.InvalidateMenu(); _ = InvokeAsync(LoadAsync); }));
-        foreach (var ev in new[] { HubEvents.ChairStatusChanged, HubEvents.OrderUpdated, HubEvents.TableJoined, HubEvents.ReservationChanged })
+        if (_disposed)
         {
-            _subscriptions.Add(Realtime.Subscribe<System.Text.Json.JsonElement>(ev, payload => { _ = InvokeAsync(RefreshTableContextAsync); }));
+            return;
         }
 
-        Realtime.Reconnected += RefreshTableContextAsync;
+        // Live stock: StockChanged patches the cached menu in place; the MenuChanged of the same version then needs no reload.
+        _subscriptions.Add(Realtime.Subscribe<StockChangedEvent>(HubEvents.StockChanged, change =>
+        {
+            if (!Api.ApplyStock(change)) { Api.InvalidateMenu(); }
+            _ = RequestLive(menu: true);
+        }));
+        _subscriptions.Add(Realtime.Subscribe<MenuChangedEvent>(HubEvents.MenuChanged, changed =>
+        {
+            if (Api.CachedMenuVersion == changed.MenuVersion) { return; }
+            Api.InvalidateMenu();
+            _ = RequestLive(menu: true);
+        }));
+        foreach (var ev in new[] { HubEvents.ChairStatusChanged, HubEvents.OrderUpdated, HubEvents.TableJoined, HubEvents.TableGroupChanged, HubEvents.ReservationChanged })
+        {
+            _subscriptions.Add(Realtime.Subscribe<System.Text.Json.JsonElement>(ev, payload => { _ = RequestLive(menu: false); }));
+        }
+
+        Realtime.Reconnected += OnResyncAsync;
+
+        // Phase 17 gap (RT-005): safety poll of the table / chairs while the live connection is down (the cart is never touched).
+        _safetyPoll = new Timer(_ =>
+        {
+            if (!_disposed && !_sending && TableId.HasValue && Realtime.Status != WebConnectionStatus.Connected)
+            {
+                _ = RequestLive(menu: false);
+            }
+        }, null, TimeSpan.FromSeconds(15), TimeSpan.FromSeconds(15));
 
         await Favourites.LoadAsync();
-        var draft = await Drafts.LoadAsync(DraftKey);
-        if (draft is not null && draft.OrderId == OrderId)
+        if (await Api.GetFrequentItemsAsync() is { Success: true, Data: { } frequent })
         {
-            _cart.LoadDraft(draft);
-            _pendingKey = draft.PendingKey;
-            _restoredDraft = !_cart.IsEmpty;
-        }
-        else if (OrderId is { } appendOrderId)
-        {
-            await LoadActiveOrderMetadataAsync(appendOrderId);
-            _parcel = _orderType != OrderType.DineIn;
+            _frequentIds = frequent.Select(f => f.MenuItemId).ToList();
         }
 
+        if (Draft is { } wanted)
+        {
+            _localId = wanted;
+        }
+
+        _selectedBillLetter = string.IsNullOrWhiteSpace(Bill) ? null : Bill.Trim().ToUpperInvariant();
+
+        // The table is read first: the order it resolves to (DRF-007) is part of which draft this screen is.
         if (TableId.HasValue)
         {
             await RefreshTableContextAsync(applyQueryChairs: true);
         }
 
+        await ResolveDineInDraftAsync();
+
+        // The order this screen is for is read before its draft is judged: a held order (a server draft) is edited and sent differently (ORD-003).
+        if (OrderId is { } routeOrderId && !_metadataLoaded)
+        {
+            await LoadActiveOrderMetadataAsync(routeOrderId);
+        }
+
+        var draft = await Drafts.LoadAsync(CurrentDraftKey);
+        if (draft is not null && IsFromAPreviousParty(draft))
+        {
+            // The table has had another party since this was written (DRF-005): ask before it goes into this party's builder.
+            _staleDraft = draft;
+            draft = null;
+        }
+
+        if (draft is not null && IsAppend && _metadataLoaded && draft.EditsHeldOrder != _editsHeldOrder)
+        {
+            // The order is not in the state this draft was written for (held on one side, already sent on the other): its items cannot be told
+            // apart from what is on the order, so it is dropped rather than sent twice.
+            await Drafts.TryRemoveAsync(draft.Key!, draft.PendingKey);
+            Toasts.Info("This order changed since these items were kept, so they were dropped.");
+            draft = null;
+        }
+
+        if (draft is not null)
+        {
+            ApplyDraft(draft);
+        }
+        else if (OrderId is not null)
+        {
+            _parcel = _orderType != OrderType.DineIn;
+        }
+
+        if (_editsHeldOrder && draft is null && _heldOrder is not null)
+        {
+            _cart.LoadOrder(_heldOrder);
+        }
+
         SetTitle();
         await LoadAsync();
+        await ResolveRestoredPendingSendAsync();
+    }
+
+    // Phase 17 (RC2, app killed mid-send): a draft restored with an unconfirmed send asks the server once what its key did.
+    // Found: the order exists, the cart and the draft go (never sent twice). Not found or no answer: nothing changes here,
+    // the waiter still has "Check status" and a Send that replays the identical request with the identical key.
+    private async Task ResolveRestoredPendingSendAsync()
+    {
+        if (_pendingKey is not { } key || _sending)
+        {
+            return;
+        }
+
+        try
+        {
+            var known = await Api.GetOrderByKeyAsync(key);
+            if (known.Success && known.Data is { } order)
+            {
+                await FinishAsync(order, key);
+            }
+        }
+        catch (Exception)
+        {
+            // best effort: the manual check remains
+        }
     }
 
     private void ApplyOrderMetadata(OrderDetailDto order)
     {
+        _activeOrder = order;
+        var wasHeld = _editsHeldOrder;
+        _metadataLoaded = true;
+        _editsHeldOrder = order.Status == OrderStatus.Draft;
+        if (_editsHeldOrder)
+        {
+            _heldOrder = order;
+            _orderRowVersion ??= order.RowVersion;
+        }
+        else if (wasHeld)
+        {
+            // Sent from another device while this phone still had it: nothing here may be sent again.
+            _cart.Clear();
+            _itemsReplaced = false;
+            _ = PersistAsync();
+            Toasts.Info("This held order was sent from another device.");
+        }
+
         if (order.OrderType != 0)
         {
             _orderType = order.OrderType;
@@ -548,6 +848,42 @@ else
 
     private Task RefreshTableContextAsync() => RefreshTableContextAsync(applyQueryChairs: false);
 
+    // Phase 17 (RT-004/RT-007): events and reconnects share one coalesced, single-flight reload (no overlapping loads,
+    // no repeated chair toasts); a reconnect also re-reads the menu and stock. The cart is never touched.
+    private RefreshCoordinator? _liveRefresh;
+    private volatile bool _liveMenu;
+    private volatile bool _disposed;
+    private Timer? _safetyPoll;
+
+    private Task RequestLive(bool menu)
+    {
+        if (menu)
+        {
+            _liveMenu = true;
+        }
+
+        _liveRefresh ??= new RefreshCoordinator(() => InvokeAsync(RunLiveAsync));
+        return _liveRefresh.Request();
+    }
+
+    private async Task RunLiveAsync()
+    {
+        var menu = _liveMenu;
+        _liveMenu = false;
+        if (menu)
+        {
+            await LoadAsync();
+        }
+
+        await RefreshTableContextAsync();
+    }
+
+    private Task OnResyncAsync()
+    {
+        Api.InvalidateMenu();
+        return RequestLive(menu: true);
+    }
+
     private async Task RefreshTableContextAsync(bool applyQueryChairs)
     {
         if (!TableId.HasValue)
@@ -560,14 +896,23 @@ else
         {
             _table = detail.Table;
             _tableCode = detail.Table.Code;
+            _companions = await LoadCompanionsAsync(detail.Table);
 
             if (applyQueryChairs && !string.IsNullOrWhiteSpace(Chairs))
             {
-                var requestedNumbers = Chairs.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                    .Select(s => int.TryParse(s, out var n) ? n : 0)
-                    .Where(n => n > 0)
+                var primaryId = detail.Table.Id;
+                // "3" is chair 3 of this table; "7:3" is chair 3 of joined table 7 (chair numbers repeat across a group).
+                var requested = Chairs.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .Select(token =>
+                    {
+                        var parts = token.Split(':', 2);
+                        var number = int.TryParse(parts[^1], out var n) ? n : 0;
+                        var tableId = parts.Length == 2 && int.TryParse(parts[0], out var t) ? t : primaryId;
+                        return (tableId, number);
+                    })
+                    .Where(r => r.number > 0)
                     .ToHashSet();
-                foreach (var chair in _table.Chairs.Where(c => requestedNumbers.Contains(c.Number) && c.Status == ChairStatus.Free))
+                foreach (var chair in GroupChairs.Where(c => requested.Contains((c.TableId, c.Number)) && c.Status == ChairStatus.Free))
                 {
                     _selectedChairIds.Add(chair.Id);
                 }
@@ -577,9 +922,9 @@ else
                     _cart.Guests = _selectedChairIds.Count;
                 }
             }
-            else if (!applyQueryChairs && _selectedChairIds.Count > 0)
+            else if (!applyQueryChairs && !_leaving && _selectedChairIds.Count > 0)
             {
-                var takenNow = _table.Chairs.Where(c => _selectedChairIds.Contains(c.Id) && c.Status != ChairStatus.Free).ToList();
+                var takenNow = GroupChairs.Where(c => _selectedChairIds.Contains(c.Id) && c.Status != ChairStatus.Free).ToList();
                 foreach (var taken in takenNow)
                 {
                     _selectedChairIds.Remove(taken.Id);
@@ -590,6 +935,7 @@ else
             if (applyQueryChairs
                 && OrderId is null
                 && string.IsNullOrWhiteSpace(Chairs)
+                && !detail.Table.HasSeveralGroups
                 && detail.Table.CurrentOrderId is { } activeOrderId
                 && detail.Table.Chairs.Count == 0)
             {
@@ -627,7 +973,8 @@ else
             }
             _error = null;
             var hasFavourites = Favourites.Items(menu).Count > 0;
-            var known = menu.Categories.Any(c => c.Id == _categoryId) || (_categoryId == FavouritesStore.CategoryId && hasFavourites);
+            var known = menu.Categories.Any(c => c.Id == _categoryId) || (_categoryId == FavouritesStore.CategoryId && hasFavourites)
+                || (_categoryId == FavouritesStore.FrequentCategoryId && _frequentIds.Count > 0);
             if (_categoryId == 0 || !known)
             {
                 _categoryId = hasFavourites
@@ -725,19 +1072,293 @@ else
 
     private void Change(Action action)
     {
+        // While a send is waiting for confirmation the cart is that send: changing it would make the retry a different
+        // request under the same key. Finish (or definitively fail) the send first.
+        if (_pendingRequest is not null)
+        {
+            Toasts.Info("Your last send is not confirmed yet. Tap Place order to finish it before changing the items.");
+            return;
+        }
+
+        if (_staleDraft is not null)
+        {
+            Toasts.Info("Decide about the old draft first: discard it or start the new order with its items.");
+            return;
+        }
+
+        _needsReview = false; // the waiter has looked at it and changed it: it is theirs now
+        _itemsReplaced = false;
+        _lastError = null;
         action();
         _ = PersistAsync();
     }
 
-    private ValueTask PersistAsync() => _cart.IsEmpty && _pendingKey is null
-        ? Drafts.RemoveAsync(DraftKey)
-        : Drafts.SaveAsync(_cart.ToDraft(DraftKey, EffectiveOrderId, _pendingKey));
+    // spentKey: this screen's own pending key, just confirmed or definitively refused; it frees the slot for new work.
+    private async Task PersistAsync(Guid? spentKey = null)
+    {
+        if (_staleDraft is not null)
+        {
+            return; // the old draft stays exactly as it is until the waiter decides
+        }
+
+        var key = CurrentDraftKey;
+        if (_storedKey is { } previous && previous != key)
+        {
+            // The screen moved to another draft (a bill letter was picked, or the channel chip changed): the old slot goes, unless
+            // it is holding another send that is waiting for confirmation (this screen's own key moves along with the cart).
+            await Drafts.TryRemoveAsync(previous, _pendingKey);
+            _storedKey = null;
+        }
+
+        var saved = _cart.IsEmpty && _pendingKey is null
+            ? await Drafts.TryRemoveAsync(key, spentKey)
+            : await Drafts.TrySaveAsync(BuildDraft(key), spentKey);
+        if (saved)
+        {
+            _storedKey = _cart.IsEmpty && _pendingKey is null ? null : key;
+        }
+
+        if (!saved && !_slotBusyWarned)
+        {
+            // Another order that shares this draft slot (this table, or takeaway) is still waiting for confirmation and
+            // must keep its key: say so instead of silently losing either order.
+            _slotBusyWarned = true;
+            Toasts.Info("Another order here is still waiting for confirmation, so this one is not saved on this phone yet. Open that order and send it again first.");
+        }
+    }
+
+    private void ApplyDraft(WebDraft draft)
+    {
+        _cart.LoadDraft(draft);
+        _orderType = draft.OrderType;
+        _customerName = draft.CustomerName;
+        _customerPhone = draft.CustomerPhone;
+        _deliveryAddress = draft.DeliveryAddress;
+        _deliveryNotes = draft.DeliveryNotes;
+        _pendingKey = draft.PendingKey;
+        _pendingRequest = draft.PendingRequest;
+        _pendingIsAppend = draft.PendingIsAppend;
+        _needsReview = draft.NeedsReview;
+        _draftStamp = draft.OccupancyStamp;
+        _pendingKind = draft.PendingKind;
+        _lastError = draft.LastError;
+        _storedKey = draft.Key;
+        _restoredDraft = !_cart.IsEmpty;
+        if (_table is not null && string.IsNullOrWhiteSpace(Chairs) && !IsAppend)
+        {
+            foreach (var chairId in draft.ChairIds.Where(id => GroupChairs.Any(c => c.Id == id && c.Status == ChairStatus.Free)))
+            {
+                _selectedChairIds.Add(chairId);
+            }
+        }
+    }
+
+    // A draft waiting for its send to be confirmed is never "stale": it may have reached the kitchen and must keep its key. Drafts from before
+    // the stamp existed (no stamp) and servers that send none are not judged.
+    private bool IsFromAPreviousParty(WebDraft draft) =>
+        draft.PendingKey is null && !IsAppend && _table is { OccupancyStamp.Length: > 0 }
+        && !string.IsNullOrEmpty(draft.OccupancyStamp) && draft.OccupancyStamp != _table.OccupancyStamp;
+
+    private async Task DiscardStaleDraftAsync()
+    {
+        if (_staleDraft?.Key is { } key)
+        {
+            await Drafts.RemoveAsync(key);
+        }
+
+        _staleDraft = null;
+    }
+
+    private async Task KeepStaleDraftAsync()
+    {
+        if (_staleDraft is not { } stale)
+        {
+            return;
+        }
+
+        _staleDraft = null;
+        ApplyDraft(stale);
+        _draftStamp = _table?.OccupancyStamp;
+        _needsReview = false;
+        await PersistAsync();
+    }
+
+    // Which unsent new-order draft of this table is this screen (DRF-001)? "Resume order" (no chairs given) opens the latest; chairs that are
+    // already in a draft are that party's; chairs of another party get their own bill letter, so the two carts never share a slot.
+    private async Task ResolveDineInDraftAsync()
+    {
+        if (!TableId.HasValue || IsAppend || _orderType != OrderType.DineIn || !string.IsNullOrWhiteSpace(Bill))
+        {
+            return;
+        }
+
+        var mine = (await Drafts.ListAsync(DraftUserId)).Where(d => d.Key.Kind == DraftKind.DineInNew && d.Key.TableId == TableId).ToList();
+        if (mine.Count == 0)
+        {
+            return;
+        }
+
+        DraftSummary? same = null;
+        if (_selectedChairIds.Count == 0)
+        {
+            same = mine[0];
+        }
+        else
+        {
+            foreach (var candidate in mine)
+            {
+                if (await Drafts.LoadAsync(candidate.Key) is { } stored && stored.ChairIds.Any(_selectedChairIds.Contains))
+                {
+                    same = candidate;
+                    break;
+                }
+            }
+        }
+
+        _selectedBillLetter = same is not null
+            ? same.Key.BillLetter
+            : _table?.AvailableBillLetters.FirstOrDefault(l => mine.All(d => d.Key.BillLetter != l));
+    }
+
+    private WebDraft BuildDraft(DraftKey key) => _cart.ToDraft(TableId ?? 0, EffectiveOrderId, _pendingKey, _pendingRequest, _pendingIsAppend) with
+    {
+        Key = key,
+        TableCode = _tableCode,
+        OrderNumber = _activeOrderNumber,
+        OrderType = _orderType,
+        BillLetter = _selectedBillLetter,
+        ChairIds = _selectedChairIds.ToList(),
+        CustomerName = _customerName,
+        CustomerPhone = _customerPhone,
+        DeliveryAddress = _deliveryAddress,
+        DeliveryNotes = _deliveryNotes,
+        NeedsReview = _needsReview,
+        EditsHeldOrder = _editsHeldOrder,
+        PendingKind = _pendingKind,
+        LastError = _lastError,
+        OccupancyStamp = _draftStamp ??= _table?.OccupancyStamp,
+    };
 
     // A line whose portion is no longer on the menu is never saved or sent with a guessed portion: say which dish and portion.
     private string? UnresolvedPortionMessage() =>
         _cart.HasUnresolvedPortions
             ? $"Choose the portion again for {string.Join(", ", _cart.Lines.Where(l => l.NeedsPortionChoice).Select(l => l.DisplayName).Distinct())} before sending."
             : null;
+
+    // ---- a held order (a server draft) -----------------------------------------------------------------------------------
+    // Saved with ReplaceItems (the row version makes a concurrent edit a conflict) and sent with Submit. A Replace that succeeded is not
+    // repeated when only the Submit's answer was lost: the row version has moved on, so a second Replace would be refused.
+
+    private async Task<bool> ReplaceHeldItemsAsync(int orderId)
+    {
+        if (_itemsReplaced)
+        {
+            return true;
+        }
+
+        var replaced = await Api.ReplaceItemsAsync(orderId, new ReplaceOrderItemsRequest { Items = _cart.ToInputs(), RowVersion = _orderRowVersion ?? string.Empty });
+        if (replaced.Success && replaced.Data is { } order)
+        {
+            _orderRowVersion = order.RowVersion;
+            _itemsReplaced = true;
+            return true;
+        }
+
+        if (replaced.IsConflict)
+        {
+            // Another device changed the held order: keep the cart, take the order's current version, and let the waiter send again.
+            var current = await Api.GetOrderAsync(orderId);
+            if (current.Success && current.Data is { } now)
+            {
+                _orderRowVersion = now.RowVersion;
+            }
+
+            Toasts.Error(WaiterApi.ConflictMessage);
+        }
+        else if (replaced.IsTransient)
+        {
+            Toasts.Error("Not confirmed by the server. Your items are kept; try again when the connection is back.");
+        }
+        else
+        {
+            Toasts.Error(replaced.Message);
+        }
+
+        return false;
+    }
+
+    private async Task SaveHeldAsync()
+    {
+        _sending = true;
+        try
+        {
+            if (EffectiveOrderId is { } orderId && await ReplaceHeldItemsAsync(orderId))
+            {
+                await FinishHeldAsync(sent: false, _heldOrder?.OrderNumber ?? _activeOrderNumber ?? 0);
+            }
+        }
+        finally
+        {
+            _sending = false;
+        }
+    }
+
+    private async Task SendHeldAsync()
+    {
+        if (EffectiveOrderId is not { } orderId || !await ReplaceHeldItemsAsync(orderId))
+        {
+            return;
+        }
+
+        _submitKey ??= IdempotentSender.NewKey();
+        var submitted = await Api.SubmitOrderAsync(orderId, _submitKey);
+        if (!submitted.IsTransient)
+        {
+            _submitKey = null;
+        }
+
+        if (submitted.Success && submitted.Data is { } sent)
+        {
+            await FinishHeldAsync(sent: true, sent.OrderNumber);
+        }
+        else if (submitted.IsTransient)
+        {
+            // The items are saved; only the answer to the Submit is missing. Sending again submits (the Replace is not repeated).
+            Toasts.Error("Not confirmed by the server. Your items are kept; try again when the connection is back.");
+        }
+        else
+        {
+            // Refused: most likely it is no longer a draft because another device sent it. Ask, instead of sending it a second time.
+            var now = await Api.GetOrderAsync(orderId);
+            if (now.Success && now.Data is { Status: not OrderStatus.Draft } already)
+            {
+                await FinishHeldAsync(sent: true, already.OrderNumber);
+            }
+            else
+            {
+                Toasts.Error(submitted.Message);
+            }
+        }
+    }
+
+    private async Task FinishHeldAsync(bool sent, int orderNumber)
+    {
+        if (sent)
+        {
+            await Favourites.RecordOrderedAsync(_cart.Lines.Select(l => l.MenuItemId));
+        }
+
+        var key = CurrentDraftKey;
+        _cart.Clear();
+        _review = false;
+        _itemsReplaced = false;
+        _editsHeldOrder = false;
+        _leaving = sent;
+        await Drafts.RemoveAsync(key);
+        _storedKey = null;
+        Toasts.Success(sent ? $"Order #{orderNumber} sent to the kitchen." : $"Held order #{orderNumber} updated.");
+        Navigation.NavigateTo(sent && TableId.HasValue && _orderType == OrderType.DineIn ? $"tables/{TableId.Value}" : "my-orders");
+    }
 
     private async Task SaveDraftAndBackAsync()
     {
@@ -748,6 +1369,20 @@ else
             return;
         }
 
+        if (_editsHeldOrder)
+        {
+            await SaveHeldAsync();
+            return;
+        }
+
+        // A send (or a key left over from one) that is still waiting for its answer is a different operation on this cart: holding now would
+        // give the held order a second life next to it. Finish that send first (RT-002).
+        if (_pendingKey is not null && (_pendingKind != PendingSendKind.Hold || _pendingRequest is null))
+        {
+            Toasts.Info("Your last send is not confirmed yet. Tap Place order to finish it (or Check status) before holding the order.");
+            return;
+        }
+
         // Phase 22 O2: a held order is a server-side Draft (listed under My orders → Held on every phone and on the
         // desktop); only an empty cart, an append, or a failed call keeps the draft on this phone alone.
         if (!IsAppend && !_cart.IsEmpty && (_orderType != OrderType.Delivery || IsDeliveryDetailsComplete))
@@ -755,36 +1390,46 @@ else
             _sending = true;
             try
             {
-                _pendingKey ??= IdempotentSender.NewKey();
-                await PersistAsync();
-                var key = _pendingKey.Value;
-                var held = await Sender.SendAsync(key, (k, ct) => Api.CreateOrderAsync(new CreateOrderRequest
+                _lastError = null;
+                // The hold has its own key and its own stored request; a Send never reuses them (RT-002).
+                if (_pendingRequest is null)
                 {
-                    OrderType = _orderType,
-                    TableId = _orderType == OrderType.DineIn ? TableId : null,
-                    BillLetter = _orderType == OrderType.DineIn ? (_selectedBillLetter ?? _table?.AvailableBillLetters.FirstOrDefault()) : null,
-                    ChairIds = _orderType == OrderType.DineIn ? _selectedChairIds.ToList() : Array.Empty<int>(),
-                    ChairNumbers = _orderType == OrderType.DineIn ? SelectedChairNumbers : Array.Empty<int>(),
-                    CustomerName = _orderType == OrderType.Delivery ? _customerName : null,
-                    CustomerPhone = _orderType == OrderType.Delivery ? _customerPhone : null,
-                    DeliveryAddress = _orderType == OrderType.Delivery ? _deliveryAddress : null,
-                    DeliveryNotes = _orderType == OrderType.Delivery ? _deliveryNotes : null,
-                    GuestCount = _cart.Guests,
-                    Notes = _cart.Notes,
-                    Items = _cart.ToInputs(),
-                    Submit = false,
-                }, k, ct));
+                    _pendingKey = IdempotentSender.NewKey();
+                    _pendingKind = PendingSendKind.Hold;
+                    _pendingIsAppend = false;
+                    _pendingRequest = JsonSerializer.Serialize(BuildCreateRequest(submit: false), PosJson.Options);
+                }
+
+                await PersistAsync();
+                var key = _pendingKey!.Value;
+                var body = _pendingRequest!;
+                var held = await Sender.SendAsync(key, (k, ct) => Api.CreateOrderAsync(JsonSerializer.Deserialize<CreateOrderRequest>(body, PosJson.Options)!, k, ct));
                 if (held.Success && held.Data is { } draft)
                 {
                     _pendingKey = null;
+                    _pendingRequest = null;
+                    _pendingKind = PendingSendKind.Send;
                     _cart.Clear();
-                    await Drafts.RemoveAsync(DraftKey);
+                    await Drafts.TryRemoveAsync(CurrentDraftKey, key);
                     Toasts.Success($"Order #{draft.OrderNumber} held. Find it under My orders → Held.");
                     Navigation.NavigateTo("my-orders");
                     return;
                 }
 
-                Toasts.Info(held.IsTransient ? "Offline: draft kept on this phone until the connection is back." : held.Message);
+                if (held.IsTransient)
+                {
+                    Toasts.Info("Offline: draft kept on this phone until the connection is back.");
+                }
+                else
+                {
+                    // A definite refusal: the key is spent; the cart stays and the draft list says why.
+                    _pendingKey = null;
+                    _pendingRequest = null;
+                    _pendingKind = PendingSendKind.Send;
+                    _lastError = held.IsConflict ? WaiterApi.ConflictMessage : held.Message;
+                    await PersistAsync(spentKey: key);
+                    Toasts.Info(_lastError);
+                }
             }
             finally
             {
@@ -821,48 +1466,133 @@ else
         _sending = true;
         try
         {
-            // One key per logical send; a retry after a reload finds it in the draft and reuses it.
-            _pendingKey ??= IdempotentSender.NewKey();
-            await PersistAsync();
-            var key = _pendingKey.Value;
+            _needsReview = false;
+            _lastError = null;
 
-            var result = IsAppend
-                ? await Sender.SendAsync(key, (k, ct) => Api.AppendItemsAsync(EffectiveOrderId!.Value, new AppendOrderItemsRequest { Items = _cart.ToInputs() }, k, ct))
-                : await Sender.SendAsync(key, (k, ct) => Api.CreateOrderAsync(new CreateOrderRequest
+            if (_editsHeldOrder)
+            {
+                await SendHeldAsync();
+                return;
+            }
+
+            // RT-002: a hold whose answer was lost is a different operation from this send. Ask what became of it first; its key is never reused.
+            if (_pendingKey is { } holdKey && _pendingKind == PendingSendKind.Hold)
+            {
+                var heldLookup = await Api.GetOrderByKeyAsync(holdKey);
+                if (heldLookup.Success && heldLookup.Data is { } heldOrder)
                 {
-                    OrderType = _orderType,
-                    TableId = _orderType == OrderType.DineIn ? TableId : null,
-                    BillLetter = _orderType == OrderType.DineIn ? (_selectedBillLetter ?? _table?.AvailableBillLetters.FirstOrDefault()) : null,
-                    ChairIds = _orderType == OrderType.DineIn ? _selectedChairIds.ToList() : Array.Empty<int>(),
-                    ChairNumbers = _orderType == OrderType.DineIn ? SelectedChairNumbers : Array.Empty<int>(),
-                    CustomerName = _orderType == OrderType.Delivery ? _customerName : null,
-                    CustomerPhone = _orderType == OrderType.Delivery ? _customerPhone : null,
-                    DeliveryAddress = _orderType == OrderType.Delivery ? _deliveryAddress : null,
-                    DeliveryNotes = _orderType == OrderType.Delivery ? _deliveryNotes : null,
-                    GuestCount = _cart.Guests,
-                    Notes = _cart.Notes,
-                    Items = _cart.ToInputs(),
-                    Submit = true,
-                }, k, ct));
+                    // The hold reached the server: that held order is the one to send, once.
+                    _pendingKey = null;
+                    _pendingRequest = null;
+                    _pendingKind = PendingSendKind.Send;
+                    if (heldOrder.Status != OrderStatus.Draft)
+                    {
+                        await FinishAsync(heldOrder, holdKey);
+                        return;
+                    }
+
+                    var submitted = await Api.SubmitOrderAsync(heldOrder.Id, IdempotentSender.NewKey());
+                    if (submitted.Success && submitted.Data is { } sent)
+                    {
+                        await FinishAsync(sent, holdKey);
+                        return;
+                    }
+
+                    // The order exists as a held order on the server; it is no longer a local draft.
+                    _cart.Clear();
+                    _review = false;
+                    await Drafts.TryRemoveAsync(CurrentDraftKey, holdKey);
+                    Toasts.Error($"Order #{heldOrder.OrderNumber} is saved as a held order but could not be sent: {submitted.Message} Open it under My orders → Held.");
+                    Navigation.NavigateTo("my-orders");
+                    return;
+                }
+
+                if (heldLookup.IsTransient)
+                {
+                    Toasts.Error("Not confirmed by the server. Your items are kept; try again when the connection is back.");
+                    return;
+                }
+
+                // The hold never reached the server: this send is a new operation with a key of its own.
+                _pendingKey = null;
+                _pendingRequest = null;
+                _pendingKind = PendingSendKind.Send;
+            }
+
+            // A key left over from an earlier save/send that stored no request (a draft from before requests were stored):
+            // the body cannot be replayed, so ask the server what became of it first.
+            if (_pendingKey is { } leftoverKey && _pendingRequest is null)
+            {
+                var known = await Api.GetOrderByKeyAsync(leftoverKey);
+                if (known.Success && known.Data is { } alreadySent)
+                {
+                    await FinishAsync(alreadySent, leftoverKey);
+                    return;
+                }
+
+                if (known.IsTransient)
+                {
+                    Toasts.Error("Not confirmed by the server. Your items are kept; try again when the connection is back.");
+                    return;
+                }
+
+                _pendingKey = null; // the server never saw it: this send is a new operation
+            }
+
+            if (IsSupplemental)
+            {
+                await SendSupplementalCoreAsync();
+                return;
+            }
+
+            ClearAppendRefusal();
+
+            // One key per logical send. The exact request is stored with the key before it leaves the phone, so a retry
+            // after a lost reply, a reopened builder or a restart sends the identical request, never a rebuilt one.
+            if (_pendingRequest is null)
+            {
+                _pendingKey = IdempotentSender.NewKey();
+                _pendingKind = PendingSendKind.Send;
+                _pendingIsAppend = IsAppend;
+                _pendingRequest = IsAppend
+                    ? JsonSerializer.Serialize(new AppendOrderItemsRequest { Items = _cart.ToInputs() }, PosJson.Options)
+                    : JsonSerializer.Serialize(BuildCreateRequest(submit: true), PosJson.Options);
+            }
+
+            await PersistAsync();
+            var key = _pendingKey!.Value;
+            var body = _pendingRequest!;
+
+            var result = _pendingIsAppend
+                ? await Sender.SendAsync(key, (k, ct) => Api.AppendItemsAsync(EffectiveOrderId!.Value, JsonSerializer.Deserialize<AppendOrderItemsRequest>(body, PosJson.Options)!, k, ct))
+                : await Sender.SendAsync(key, (k, ct) => Api.CreateOrderAsync(JsonSerializer.Deserialize<CreateOrderRequest>(body, PosJson.Options)!, k, ct));
 
             if (result.Success && result.Data is { } order)
             {
                 // Only now: the server confirmed the order exists exactly once.
-                _pendingKey = null;
-                await Favourites.RecordOrderedAsync(_cart.Lines.Select(l => l.MenuItemId));
-                _cart.Clear();
-                _review = false;
-                await Drafts.RemoveAsync(DraftKey);
-                Toasts.Success(IsAppend ? $"Order #{order.OrderNumber} updated." : $"Order #{order.OrderNumber} sent to the kitchen.");
-                Navigation.NavigateTo(TableId.HasValue && _orderType == OrderType.DineIn ? $"tables/{TableId.Value}" : IsAppend ? $"orders/{order.Id}" : "my-orders");
+                await FinishAsync(order, key);
                 return;
             }
 
-            if (result.IsConflict)
+            if (_pendingIsAppend && OrderWorkspace.IsAppendRefusal(result.ErrorCode))
             {
-                // Another device changed the table/order. Keep the cart and the pending key (the draft is
-                // already persisted), re-read the server state and let the waiter send again.
-                Toasts.Error(WaiterApi.ConflictMessage);
+                // The server would not add the items (ORD-010, AO3): nothing was added and the key is spent. The cart stays; the banner says why and
+                // offers the way on (Review & resend, Withdraw bill request, a supplemental order, or a manager's reopen).
+                _pendingKey = null;
+                _pendingRequest = null;
+                await ApplyAppendRefusalAsync(result.ErrorCode, result.ErrorDataAs<AppendConflictDto>(), result.Message);
+                await PersistAsync(spentKey: key);
+                Toasts.Error(_refusalText!);
+            }
+            else if (result.IsConflict || result.IsChairConflict)
+            {
+                // Another device changed the table/order (or took a chair first) and the server rolled this send back: the key is spent. Keep
+                // the cart, drop the key, re-read the server state and let the waiter send again as a new operation.
+                _pendingKey = null;
+                _pendingRequest = null;
+                _lastError = result.IsChairConflict ? result.Message : WaiterApi.ConflictMessage;
+                await PersistAsync(spentKey: key);
+                Toasts.Error(_lastError);
                 await RefreshTableContextAsync(applyQueryChairs: false);
                 await LoadAsync();
             }
@@ -870,11 +1600,27 @@ else
             {
                 Toasts.Error("Not confirmed by the server. Your items are kept; try again when the connection is back.");
             }
+            else if (result.ErrorCode == ErrorCodes.IdempotencyKeyReused)
+            {
+                // This key reached the server with a different request: the first attempt may well have been taken.
+                // Ask what the key did; never mint a new key and send again on a guess.
+                var known = await Api.GetOrderByKeyAsync(key);
+                if (known.Success && known.Data is { } existing)
+                {
+                    await FinishAsync(existing, key);
+                }
+                else
+                {
+                    Toasts.Error("This send could not be confirmed. Do not send it again: check My orders, or ask a manager.");
+                }
+            }
             else
             {
-                // A definite refusal: the key is spent, the next attempt is a new operation.
+                // A definite refusal: the key is spent, the next attempt is a new operation; the draft list shows why it failed.
                 _pendingKey = null;
-                await PersistAsync();
+                _pendingRequest = null;
+                _lastError = result.Message;
+                await PersistAsync(spentKey: key);
                 Toasts.Error(result.Message);
             }
         }
@@ -884,9 +1630,346 @@ else
         }
     }
 
+    // ---- Phase 6: what the server says when items cannot be added (ORD-010, AO3, ORD-008) --------------------------------------------
+    private string? _refusalCode;
+    private string? _refusalText;
+    private AppendConflictDto? _refusalConflict;
+    private string _withdrawReason = string.Empty;
+    // One key per supplemental send, kept on this screen until the server answers definitely (a retry after a lost answer is replayed).
+    private Guid? _supplementalKey;
+    // The same for Submit of a held order (ORD-009).
+    private Guid? _submitKey;
+    private OrderDetailDto? _activeOrder;
+
+    // A paid (or part paid) order takes new items only as a supplemental order, billed on its own ("Bill A+").
+    private bool IsSupplemental => IsAppend && !_editsHeldOrder && (OrderWorkspace.TakesSupplementalOrder(_activeOrder) || _refusalCode == ErrorCodes.OrderPaid);
+
+    // The order's own waiter or the counter (billing.operate) may take a bill request back; the server checks the same, and a claimed bill.
+    private bool CanWithdrawBill => _refusalCode == ErrorCodes.WithdrawBillFirst && _activeOrder is { } order
+        && (order.WaiterId == Auth.User?.Id || Auth.Has(Permissions.BillingOperate));
+
+    private bool OffersReviewAndResend => _refusalCode is ErrorCodes.ConcurrencyConflict or ErrorCodes.OrderLocked;
+
+    // AO2: adding to a sent order shows what it already has; a held order is edited as a whole, so it has no "already ordered" part.
+    private bool ShowsExistingOrder => IsAppend && !_editsHeldOrder;
+
+    // Shown on the page, or at the top of the review sheet while it is open (never both).
+    private string ReviewTitle => IsAppend ? (_activeOrderNumber is { } ord ? $"Continue order #{ord}" : "Continue order") : _tableCode is null ? "Review order" : $"Order · {_tableCode}";
+
+    // The review step (lines, notes, totals, Send). One fragment, shown in a bottom sheet on phones and small tablets and in
+    // the cart column of the two-pane builder from 1024 px (AND-002).
+    private RenderFragment ReviewBody => @<text>
+        @if (_refusalCode is not null)
+        {
+            @RefusalBanner
+        }
+        @* AO2: what is already on the order, per kitchen batch and read-only, apart from the new items below. *@
+        @if (ShowsExistingOrder && _activeOrder is { } existingOrder)
+        {
+            <div class="existing-order" data-testid="existing-items" style="margin-bottom: 12px;">
+                <div class="muted small" data-testid="order-header">@OrderWorkspace.Header(existingOrder)</div>
+                <div style="font-weight: 600; margin-top: 8px;">Already ordered</div>
+                @foreach (var batch in OrderWorkspace.Batches(existingOrder))
+                {
+                    <div class="existing-batch" data-testid="existing-batch" style="padding: 6px 0; border-bottom: 1px solid var(--border);">
+                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                            <b>@batch.Title</b>
+                            @if (batch.Status is { } batchStatus)
+                            {
+                                <StatusBadge Display="StatusPresentation.For(batchStatus)" />
+                            }
+                        </div>
+                        @foreach (var existingLine in batch.Lines)
+                        {
+                            <div class="existing-line muted small">@existingLine.Quantity × @(string.IsNullOrWhiteSpace(existingLine.DisplayName) ? existingLine.ItemName : existingLine.DisplayName)</div>
+                        }
+                    </div>
+                }
+            </div>
+            <div style="font-weight: 600;" data-testid="new-items-title">New items</div>
+        }
+        @if (_cart.IsEmpty)
+        {
+            <EmptyState Small="true" Text="Nothing in the order yet." />
+        }
+        else
+        {
+            <div class="cart-lines review-lines" id="cart-lines">
+                @foreach (var line in _cart.Lines)
+                {
+                    var l = line;
+                    <CartLineRow Line="l" ImageUrl="@LineImage(l)" ShowChannelBadge="IsAppend" OnIncrease="() => Change(() => _cart.Increase(l))" OnDecrease="() => Change(() => _cart.Decrease(l))"
+                                 OnEdit="() => EditLine(l)" OnDelete="() => Change(() => _cart.Remove(l))" OnToggleParcel="() => ToggleParcel(l)" />
+                }
+            </div>
+        }
+        @if (!TwoPane)
+        {
+            <button type="button" class="btn block review-add" @onclick="() => _review = false"><Icon Name="plus" /> Add more items</button>
+        }
+
+        @if (!IsAppend)
+        {
+            <div class="review-row">
+                <span>Guests</span>
+                <Stepper Value="_cart.Guests" ValueChanged="g => Guests = g" Min="FloorLimits.MinGuests" Max="FloorLimits.MaxGuests" Label="Guests" Unit="guest" />
+            </div>
+            <label class="field review-notes">
+                <span>Order notes <span class="muted">(for the kitchen)</span></span>
+                <textarea class="input" data-testid="order-notes" value="@_cart.Notes" @onchange="e => Change(() => _cart.Notes = e.Value?.ToString())"
+                          maxlength="@OrderLimits.NotesMaxLength" placeholder="e.g. no onion for the whole order"></textarea>
+            </label>
+        }
+
+        @if (ShowsExistingOrder && _activeOrder is { } totalsOrder)
+        {
+            <div class="workspace-totals small" data-testid="workspace-totals" style="margin: 8px 0;">
+                <div data-testid="existing-subtotal">Already ordered: <span class="num-tab">@OrderWorkspace.ExistingSubtotal(totalsOrder).ToString("N2")</span></div>
+                <div data-testid="new-subtotal">New items: <span class="num-tab">@_cart.ApproxTotal.ToString("N2")</span></div>
+                @if (!IsSupplemental)
+                {
+                    <div data-testid="combined-estimate"><b>Combined (estimate): <span class="num-tab">@OrderWorkspace.CombinedEstimate(totalsOrder, _cart.ApproxTotal).ToString("N2")</span></b></div>
+                }
+            </div>
+        }
+        <div class="review-foot">
+            <div class="cart-total-wrap">
+                <span class="muted small">@(IsAppend ? "New items total" : "Total")</span>
+                <b class="cart-total num-tab">@_cart.ApproxTotal.ToString("N2")</b>
+            </div>
+            <div class="row">
+                @if (!IsAppend || _editsHeldOrder)
+                {
+                    <button type="button" class="btn" data-testid="save-draft" @onclick="SaveDraftAndBackAsync" disabled="@(_sending || IsWriteBlocked)">Save draft</button>
+                }
+                <button type="button" class="btn primary lg" data-testid="send" @onclick="SendAsync" disabled="@(_sending || _cart.IsEmpty || IsWriteBlocked)">
+                    <Icon Name="send" /> @(_sending ? (IsAppend && !_editsHeldOrder ? "Placing…" : "Sending…") : IsSupplemental ? OrderWorkspace.SupplementalSendText(_activeOrder) : IsAppend && !_editsHeldOrder ? "Place order" : "Send to kitchen")
+                </button>
+            </div>
+        </div>
+    </text>;
+
+    private RenderFragment RefusalBanner => @<div class="banner warning" data-testid="append-refusal" role="alert">
+        <div>@_refusalText</div>
+        @if (OffersReviewAndResend)
+        {
+            <button type="button" class="btn small" data-testid="review-resend" style="margin-top: 8px;" disabled="@_sending" @onclick="ReviewAndResendAsync">Review &amp; resend</button>
+        }
+        @if (CanWithdrawBill)
+        {
+            <label class="field" style="margin-top: 8px;"><span>Why is the bill request withdrawn?</span>
+                <textarea class="input" data-testid="withdraw-reason" @bind="_withdrawReason" maxlength="@OrderLimits.ReasonMaxLength" placeholder="e.g. guest is ordering dessert"></textarea></label>
+            <button type="button" class="btn small" data-testid="withdraw-bill" style="margin-top: 8px;" disabled="@_sending" @onclick="WithdrawBillAsync">Withdraw bill request</button>
+        }
+        @if (_refusalCode == ErrorCodes.OrderPaid)
+        {
+            <button type="button" class="btn small primary" data-testid="send-supplemental" style="margin-top: 8px;" disabled="@(_sending || _cart.IsEmpty)" @onclick="SendSupplementalAsync">@OrderWorkspace.SupplementalSendText(_activeOrder)</button>
+        }
+    </div>;
+
+    private void ClearAppendRefusal()
+    {
+        _refusalCode = null;
+        _refusalText = null;
+        _refusalConflict = null;
+    }
+
+    private async Task ApplyAppendRefusalAsync(string code, AppendConflictDto? conflict, string serverMessage)
+    {
+        if (EffectiveOrderId is { } orderId)
+        {
+            // What is on the order now: the "Already ordered" list and the version a withdraw needs.
+            await LoadActiveOrderMetadataAsync(orderId);
+        }
+
+        _refusalCode = code;
+        _refusalConflict = conflict;
+        _refusalText = OrderWorkspace.DescribeAppendRefusal(code, conflict, _activeOrder, serverMessage);
+        _lastError = _refusalText;
+    }
+
+    // "Review & resend": the order as it is now is read again and the review sheet opens on the kept items; Send is a new operation.
+    private async Task ReviewAndResendAsync()
+    {
+        if (EffectiveOrderId is { } orderId)
+        {
+            await LoadActiveOrderMetadataAsync(orderId);
+        }
+
+        ClearAppendRefusal();
+        _review = true;
+    }
+
+    private async Task WithdrawBillAsync()
+    {
+        if (_sending || EffectiveOrderId is not { } orderId || _activeOrder is not { } order)
+        {
+            return;
+        }
+
+        var reason = _withdrawReason.Trim();
+        if (reason.Length == 0)
+        {
+            Toasts.Error("Enter why the bill request is withdrawn.");
+            return;
+        }
+
+        _sending = true;
+        try
+        {
+            var result = await Api.WithdrawBillAsync(orderId, new WithdrawBillRequest { Reason = reason, RowVersion = _refusalConflict?.OrderRowVersion is { Length: > 0 } v ? v : order.RowVersion });
+            if (result.Success && result.Data is { } reopened)
+            {
+                ApplyOrderMetadata(reopened);
+                ClearAppendRefusal();
+                _lastError = null;
+                _withdrawReason = string.Empty;
+                await PersistAsync();
+                Toasts.Success($"Bill request for order #{reopened.OrderNumber} withdrawn. Send your new items again.");
+            }
+            else
+            {
+                Toasts.Error(result.Message);
+            }
+        }
+        finally
+        {
+            _sending = false;
+        }
+    }
+
+    private async Task SendSupplementalAsync()
+    {
+        if (_sending || _cart.IsEmpty)
+        {
+            return;
+        }
+
+        _sending = true;
+        try
+        {
+            await SendSupplementalCoreAsync();
+        }
+        finally
+        {
+            _sending = false;
+        }
+    }
+
+    // A supplemental order (AO3): the paid order is never changed; the new items become an order of their own, billed separately.
+    private async Task SendSupplementalCoreAsync()
+    {
+        if (EffectiveOrderId is not { } parentId)
+        {
+            return;
+        }
+
+        _supplementalKey ??= IdempotentSender.NewKey();
+        var key = _supplementalKey.Value;
+        var request = new AppendOrderItemsRequest { Items = _cart.ToInputs() };
+        var result = await Sender.SendAsync(key, (k, ct) => Api.CreateSupplementalOrderAsync(parentId, request, k, ct));
+        if (result.Success && result.Data is { } created)
+        {
+            _supplementalKey = null;
+            ClearAppendRefusal();
+            await FinishAsync(created, key);
+        }
+        else if (result.IsTransient)
+        {
+            Toasts.Error("Not confirmed by the server. Your items are kept; try again when the connection is back.");
+        }
+        else
+        {
+            _supplementalKey = null;
+            _lastError = result.Message;
+            await PersistAsync();
+            Toasts.Error(result.Message);
+        }
+    }
+
+    // "Check status" on a send that is waiting for confirmation: the server says whether the key produced an order (DRF-006).
+    private async Task CheckStatusAsync()
+    {
+        if (_pendingKey is not { } key || _sending)
+        {
+            return;
+        }
+
+        _sending = true;
+        try
+        {
+            var known = await Api.GetOrderByKeyAsync(key);
+            if (known.Success && known.Data is { } order)
+            {
+                await FinishAsync(order, key);
+            }
+            else if (known.IsTransient)
+            {
+                Toasts.Error("Not confirmed by the server. Your items are kept; try again when the connection is back.");
+            }
+            else
+            {
+                _pendingKey = null;
+                _pendingRequest = null;
+                _pendingKind = PendingSendKind.Send;
+                await PersistAsync(spentKey: key);
+                Toasts.Info("The server never received it. Your items are kept; send them when you are ready.");
+            }
+        }
+        finally
+        {
+            _sending = false;
+        }
+    }
+
+    // The server confirmed the order: the send is over, the cart and the draft go.
+    private async Task FinishAsync(OrderDetailDto order, Guid key)
+    {
+        _pendingKey = null;
+        _pendingKind = PendingSendKind.Send;
+        _lastError = null;
+        _pendingRequest = null;
+        await Favourites.RecordOrderedAsync(_cart.Lines.Select(l => l.MenuItemId));
+        _cart.Clear();
+        _review = false;
+        _leaving = true;
+        await Drafts.TryRemoveAsync(CurrentDraftKey, key);
+        Toasts.Success(order.Status == OrderStatus.Draft
+            ? $"Order #{order.OrderNumber} was already saved as a held order (My orders → Held)."
+            : order.ParentOrderId is not null ? $"Order #{order.OrderNumber} ({OrderWorkspace.SupplementalLabel(_activeOrder)}) sent to the kitchen."
+            : IsAppend ? $"Order #{order.OrderNumber} updated." : $"Order #{order.OrderNumber} sent to the kitchen.");
+        Navigation.NavigateTo(TableId.HasValue && _orderType == OrderType.DineIn ? $"tables/{TableId.Value}" : IsAppend ? $"orders/{order.Id}" : "my-orders");
+    }
+
+    private CreateOrderRequest BuildCreateRequest(bool submit) => new()
+    {
+        OrderType = _orderType,
+        TableId = _orderType == OrderType.DineIn ? TableId : null,
+        BillLetter = _orderType == OrderType.DineIn ? (_selectedBillLetter ?? _table?.AvailableBillLetters.FirstOrDefault()) : null,
+        ChairIds = _orderType == OrderType.DineIn ? _selectedChairIds.ToList() : Array.Empty<int>(),
+        ChairNumbers = _orderType == OrderType.DineIn ? SelectedChairNumbers : Array.Empty<int>(),
+        CustomerName = _orderType == OrderType.Delivery ? _customerName : null,
+        CustomerPhone = _orderType == OrderType.Delivery ? _customerPhone : null,
+        DeliveryAddress = _orderType == OrderType.Delivery ? _deliveryAddress : null,
+        DeliveryNotes = _orderType == OrderType.Delivery ? _deliveryNotes : null,
+        GuestCount = _cart.Guests,
+        Notes = _cart.Notes,
+        Items = _cart.ToInputs(),
+        Submit = submit,
+    };
+
     public void Dispose()
     {
-        Realtime.Reconnected -= RefreshTableContextAsync;
+        _disposed = true;
+        _safetyPoll?.Dispose();
+        _gridWatcher?.Dispose();
+        Realtime.Reconnected -= OnResyncAsync;
+        if (Viewport is { } viewport)
+        {
+            viewport.Changed -= OnViewportChanged;
+        }
+
+        _liveRefresh?.Dispose();
         foreach (var sub in _subscriptions)
         {
             sub.Dispose();

@@ -1,4 +1,7 @@
-@* The shared .overlay + .sheet pattern (bottom sheet on phones, centred dialog from 720 px). *@
+@implements IDisposable
+@inject IServiceProvider Services
+@* The shared .overlay + .sheet pattern (bottom sheet on phones, centred dialog from 720 px). While open it sits on the shell's
+   back stack, so the Android hardware Back button closes it instead of leaving the page (AND-007). *@
 @if (Open)
 {
     <div class="overlay" @onclick="OnClose">
@@ -13,6 +16,8 @@
 }
 
 @code {
+    private IDisposable? _back;
+
     [Parameter] public bool Open { get; set; }
 
     [Parameter] public string Title { get; set; } = string.Empty;
@@ -20,4 +25,26 @@
     [Parameter] public EventCallback OnClose { get; set; }
 
     [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        if (Open && _back is null)
+        {
+            // Optional on purpose: a host without ShellState (a unit test) simply has no hardware Back to handle.
+            _back = Services.GetService(typeof(ShellState)) is ShellState shell
+                ? shell.PushBack(() => InvokeAsync(async () => { _back = null; await OnClose.InvokeAsync(); }))
+                : null;
+        }
+        else if (!Open && _back is not null)
+        {
+            _back.Dispose();
+            _back = null;
+        }
+    }
+
+    public void Dispose()
+    {
+        _back?.Dispose();
+        _back = null;
+    }
 }

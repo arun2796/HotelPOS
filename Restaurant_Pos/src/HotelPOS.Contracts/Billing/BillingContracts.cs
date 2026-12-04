@@ -38,7 +38,12 @@ public static class ApprovalActions
     public const string ReopenShift = "reopen-shift";
     public const string ReopenDay = "reopen-day";
 
-    public static IReadOnlyList<string> All { get; } = new[] { Discount, Void, Refund, Reopen, CashVariance, PayOut, ReopenShift, ReopenDay };
+    // Phase 10: taking or refunding money with no open shift of the caller (BD-07), and reversing a payment on an
+    // unsettled invoice (BD-16). Held by the holders of shift.manage and billing.refund until the owner wants own permissions.
+    public const string NoShift = "no-shift";
+    public const string PaymentReverse = "payment-reverse";
+
+    public static IReadOnlyList<string> All { get; } = new[] { Discount, Void, Refund, Reopen, CashVariance, PayOut, ReopenShift, ReopenDay, NoShift, PaymentReverse };
 }
 
 public sealed record ManagerApprovalDto
@@ -102,6 +107,14 @@ public sealed record BillItemDto
     public bool IsParcel { get; init; }
     public decimal PackagingCharge { get; init; }
     public string? ModifiersSummary { get; init; }
+
+    // Phase 10 (BIL-007): HSN/SAC frozen when the bill was requested; null on bills older than that (readers use the menu item).
+    public string? HsnSac { get; init; }
+
+    // Phase 10 (BIL-005, BD-13): the discount given on this line before the bill-level discount. Included in DiscountShare.
+    public decimal ItemDiscountAmount { get; init; }
+    public string? ItemDiscountReason { get; init; }
+    public int? ItemDiscountApprovedBy { get; init; }
 }
 
 public sealed record TaxBreakupDto
@@ -128,6 +141,20 @@ public sealed record PaymentDto
     public int? RefundOfPaymentId { get; init; }
     public string? RefundReason { get; init; }
     public decimal RefundableAmount { get; init; }
+    public ReceiptPrintStatus ReceiptPrintStatus { get; init; }
+
+    // Phase 10 (BIL-002): a negative row that undoes a payment taken by mistake on an invoice that is not yet paid in full.
+    public bool IsReversal { get; init; }
+
+    // Phase 10 (BIL-002): the payment can be reversed now (invoice Finalized, payment not yet returned).
+    public bool CanReverse { get; init; }
+
+    // Phase 49 (PAY-003): Pending rows wait for VerifyPayment and are not counted anywhere; Verified/Failed show the outcome.
+    public PaymentVerificationStatus VerificationStatus { get; init; }
+
+    public string? ExternalTxnId { get; init; }
+
+    public bool CanVerify { get; init; }
 }
 
 public sealed record BillDetailDto
@@ -170,6 +197,15 @@ public sealed record BillDetailDto
     public decimal DiscountAmount { get; init; }
     public string? DiscountReason { get; init; }
     public string? DiscountApprovedBy { get; init; }
+
+    // Phase 10 (BIL-005): total of the line discounts (already inside every line DiscountShare, not in DiscountAmount).
+    public decimal ItemDiscountAmount { get; init; }
+
+    // Phase 10 (BIL-006, BD-14): the supply is inter-state, so TaxBreakup is one IGST row instead of CGST + SGST.
+    public bool IsInterState { get; init; }
+
+    // Phase 10 (BIL-004, BD-12): a part of a split bill keeps the grand total of the bill it was split from, for the audit.
+    public decimal? SplitOriginalGrandTotal { get; init; }
     public decimal TaxableAmount { get; init; }
     public decimal TaxAmount { get; init; }
     public IReadOnlyList<TaxBreakupDto> TaxBreakup { get; init; } = Array.Empty<TaxBreakupDto>();
@@ -242,6 +278,11 @@ public sealed record AddPaymentRequest
     public decimal? Tendered { get; init; }
     public string? Reference { get; init; }
     public string RowVersion { get; init; } = string.Empty;
+
+    // Phase 10 (BD-07): record the payment with no open shift of the signed-in cashier. Needs a manager (shift.manage) approval
+    // in NoShiftApproval - or a signed-in manager - and is audited. Older clients never send it and keep getting SHIFT_REQUIRED.
+    public bool WithoutShift { get; init; }
+    public ManagerApprovalDto? NoShiftApproval { get; init; }
 }
 
 public sealed record RefundRequest
@@ -254,6 +295,31 @@ public sealed record RefundRequest
 
     // Only used when this refund returns the whole bill: what happens to the food (see StockDisposition).
     public Enums.StockDisposition? FoodDisposition { get; init; }
+
+    // Phase 10: refund with no open shift (a manager, after day-end or at the back office); audited.
+    public bool WithoutShift { get; init; }
+}
+
+// Phase 10 (BIL-002, BD-16): undoes a payment taken by mistake (wrong method) on a Finalized invoice so it can be taken again,
+// reopened or voided. Needs a manager approval (payment-reverse) unless a manager is signed in. Cash goes back from the current shift.
+public sealed record ReversePaymentRequest
+{
+    public int PaymentId { get; init; }
+    public string Reason { get; init; } = string.Empty;
+    public ManagerApprovalDto? Approval { get; init; }
+    public bool WithoutShift { get; init; }
+    public string RowVersion { get; init; } = string.Empty;
+}
+
+// Phase 10 (BIL-005, BD-13): a discount on one line, applied before the bill-level discount.
+public sealed record SetItemDiscountRequest
+{
+    public int BillItemId { get; init; }
+    public DiscountType Type { get; init; }
+    public decimal Value { get; init; }
+    public string? Reason { get; init; }
+    public ManagerApprovalDto? Approval { get; init; }
+    public string RowVersion { get; init; } = string.Empty;
 }
 
 public sealed record VoidBillRequest
@@ -277,7 +343,17 @@ public sealed record SplitBillRequest
 
 public sealed record SplitBillPart
 {
+    // Whole lines to move. Older clients send only this.
     public IReadOnlyList<int> BillItemIds { get; init; } = Array.Empty<int>();
+
+    // Phase 10 (BIL-004): part of a line (2 of 3 naans); a Quantity below the line quantity leaves the rest on this bill.
+    public IReadOnlyList<SplitBillLine> Lines { get; init; } = Array.Empty<SplitBillLine>();
+}
+
+public sealed record SplitBillLine
+{
+    public int BillItemId { get; init; }
+    public int Quantity { get; init; }
 }
 
 public static class BillParts
@@ -329,6 +405,9 @@ public sealed record PaymentMethodDto
     public bool IsCash { get; init; }
     public int SortOrder { get; init; }
     public bool IsActive { get; init; }
+
+    // Phase 10 (PAY-003): Manual until a gateway exists.
+    public PaymentVerification Verification { get; init; }
 }
 
 public sealed record SavePaymentMethodRequest
@@ -338,6 +417,9 @@ public sealed record SavePaymentMethodRequest
     public bool RequiresReference { get; init; }
     public int SortOrder { get; init; }
     public bool IsActive { get; init; } = true;
+
+    // Phase 10 (PAY-003): null keeps the current value (Manual for a new method).
+    public PaymentVerification? Verification { get; init; }
 }
 
 public sealed record OrderBillDto
@@ -349,4 +431,48 @@ public sealed record OrderBillDto
     public PaymentStatus PaymentStatus { get; init; }
     public decimal GrandTotal { get; init; }
     public decimal PaidAmount { get; init; }
+}
+
+// Phase 10 (BIL-007, RPT-006): who sold, as printed on the invoice when it was issued. Stored as JSON on the bill.
+public sealed record BillSellerSnapshot
+{
+    public string? Name { get; init; }
+    public string? Address { get; init; }
+    public string? Phone { get; init; }
+    public string? Gstin { get; init; }
+    public string? StateCode { get; init; }
+}
+
+// Phase 49 (PAY-003): confirms or rejects a Pending gateway payment. Only a Verified payment counts toward the bill.
+public sealed record VerifyPaymentRequest
+{
+    public bool Verified { get; init; } = true;
+    public string? ExternalTxnId { get; init; }
+    public string RowVersion { get; init; } = string.Empty;
+}
+
+// Phase 49 (BIL-004): how one bill is paid in several shares (a table that splits the cheque). Nothing is saved; each share is then
+// taken as an ordinary payment, so the existing balance, shift and settle rules apply to every share.
+public enum PaymentPlanMode
+{
+    Equal = 0,
+    ByAmount = 1,
+}
+
+public sealed record PaymentPlanDto
+{
+    public PaymentPlanMode Mode { get; init; }
+    public decimal BalanceDue { get; init; }
+    public IReadOnlyList<PaymentShareDto> Shares { get; init; } = Array.Empty<PaymentShareDto>();
+
+    // Balance still uncovered by the shares (ByAmount while the cashier is typing); 0 when the plan covers the bill exactly.
+    public decimal Remaining { get; init; }
+
+    public bool IsComplete { get; init; }
+}
+
+public sealed record PaymentShareDto
+{
+    public int Index { get; init; }
+    public decimal Amount { get; init; }
 }

@@ -1,0 +1,69 @@
+{
+    "bills":  5012,
+    "grossSales":  1768450.00,
+    "discounts":  0.00,
+    "tax":  1870.50,
+    "refunds":  0,
+    "netSales":  1768450.00,
+    "payments":  [
+                     {
+                         "method":  "Cash",
+                         "payments":  5012,
+                         "amount":  1768450.00,
+                         "refundAmount":  0,
+                         "net":  1768450.00
+                     }
+                 ],
+    "nonTillCollections":  [
+
+                           ],
+    "nonTillTotal":  0,
+    "shifts":  [
+                   {
+                       "shiftId":  1,
+                       "deviceName":  "LOADTEST-BILLING",
+                       "cashierName":  "Priya (Cashier)",
+                       "status":  "Closed",
+                       "floatAmount":  0.00,
+                       "expectedCash":  1768450.00,
+                       "countedCash":  0,
+                       "variance":  -1768450.00,
+                       "varianceReason":  "Load test: cash not counted",
+                       "cashNet":  1768450.00,
+                       "upiNet":  0,
+                       "cardNet":  0,
+                       "otherNet":  0,
+                       "totalNet":  1768450.00,
+                       "upiVariance":  null,
+                       "cardVariance":  null
+                   }
+               ],
+    "cashVariance":  -1768450.00,
+    "cashAdjustmentsTotal":  -1768450.00,
+    "adjustments":  [
+                        {
+                            "shiftId":  1,
+                            "cashierName":  "Priya (Cashier)",
+                            "amount":  -1768450.00,
+                            "reason":  "Load test: cash not counted",
+                            "atUtc":  "2026-12-03T16:33:35.046Z"
+                        }
+                    ],
+    "reconciliation":  {
+                           "collectedOnTodaysInvoices":  1768450.00,
+                           "collectedOnEarlierInvoices":  0,
+                           "collectedOnLaterInvoices":  0,
+                           "collectedOnBillsWithoutInvoice":  0,
+                           "refundsToday":  0,
+                           "reversalsToday":  0,
+                           "netCollections":  1768450.00,
+                           "unpaidOnTodaysInvoices":  0,
+                           "shiftsNet":  1768450.00,
+                           "shiftsNetOutsideWindow":  0,
+                           "otherDaysShiftsNetInWindow":  0,
+                           "outsideAnyShiftNet":  0
+                       },
+    "exceptions":  [
+
+                   ]
+}

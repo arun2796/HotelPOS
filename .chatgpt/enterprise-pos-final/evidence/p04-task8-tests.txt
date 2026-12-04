@@ -1,0 +1,12 @@
+Phase 4 Task 8 (2026-12-02). Commands run from Restaurant_Pos with HOTELPOS_TEST_POSTGRES set.
+dotnet test tests/HotelPOS.Application.Tests --filter "FullyQualifiedName~ChairHistoryTests"   (before the implementation)
+  Failed!  - Failed: 2, Passed: 2, Total: 4   (ReducingCapacity_KeepsAllocationHistory, TableStatusEvent_HasNoOrderIdentity)
+dotnet test tests/HotelPOS.Application.Tests --filter "FullyQualifiedName~Floor|FullyQualifiedName~Reservation"   (after)
+  Passed!  - Failed: 0, Passed: 101, Skipped: 0, Total: 101, Duration: 2 m 16 s
+dotnet test tests/HotelPOS.Api.Tests
+  Passed!  - Failed: 0, Passed: 270, Skipped: 0, Total: 270, Duration: 2 m 22 s
+Desktop: the two new TableMapViewModelTests were written after the tile change; with the two source files stashed they fail to compile
+  (error CS1061: 'TableTileViewModel' does not contain a definition for 'NeedsIdentity'); restored.
+dotnet build src/HotelPOS.Desktop -> Build succeeded, 0 Error(s)
+dotnet test tests/HotelPOS.Desktop.Tests --filter "FullyQualifiedName~Tables"
+  Passed!  - Failed: 0, Passed: 40, Skipped: 0, Total: 40

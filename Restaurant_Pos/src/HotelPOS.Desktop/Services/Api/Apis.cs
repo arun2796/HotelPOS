@@ -4,6 +4,7 @@ using HotelPOS.Contracts.Admin;
 using HotelPOS.Contracts.Auth;
 using HotelPOS.Contracts.Common;
 using HotelPOS.Contracts.Floor;
+using HotelPOS.Contracts.Orders;
 using HotelPOS.Contracts.Security;
 using HotelPOS.Contracts.Users;
 
@@ -188,6 +189,12 @@ public interface IFloorApi
 
     Task<ApiResult<WaiterTablesOverviewDto>> GetMyTablesAsync(CancellationToken cancellationToken = default);
 
+    /// <summary>Phase 7 (WT2): the waiter home (my groups, tickets, bill requests, held orders, free tables) in one call.</summary>
+    Task<ApiResult<WaiterHomeDto>> GetWaiterHomeAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Phase 7 (WT3): the dishes the floor ordered most in the last days (the order builder's Frequent chip).</summary>
+    Task<ApiResult<List<FrequentItemDto>>> GetFrequentItemsAsync(CancellationToken cancellationToken = default);
+
     Task<ApiResult<TableOrderOverviewDto>> GetTableOverviewAsync(IReadOnlyCollection<int>? selectedTableIds = null, CancellationToken cancellationToken = default);
 
     Task<ApiResult<TableDetailDto>> GetTableAsync(int id, CancellationToken cancellationToken = default);
@@ -195,6 +202,9 @@ public interface IFloorApi
     Task<ApiResult<TableDto>> OccupyAsync(int id, OccupyTableRequest request, CancellationToken cancellationToken = default);
 
     Task<ApiResult<TableDto>> ReleaseAsync(int id, CancellationToken cancellationToken = default);
+
+    // Chairs that were wiped after a group left go back to Free.
+    Task<ApiResult<TableDto>> MarkChairsCleanAsync(int id, MarkChairsCleanRequest request, CancellationToken cancellationToken = default);
 
     // Merge: the companion table joins the party at table `id`; unmerge takes a companion table back out.
     Task<ApiResult<TableDto>> MergeAsync(int id, int companionTableId, CancellationToken cancellationToken = default);
@@ -229,6 +239,12 @@ public sealed class FloorApi : IFloorApi
     public Task<ApiResult<WaiterTablesOverviewDto>> GetMyTablesAsync(CancellationToken cancellationToken = default) =>
         _api.GetAsync<WaiterTablesOverviewDto>("api/tables/my", cancellationToken);
 
+    public Task<ApiResult<WaiterHomeDto>> GetWaiterHomeAsync(CancellationToken cancellationToken = default) =>
+        _api.GetAsync<WaiterHomeDto>("api/waiter/home", cancellationToken);
+
+    public Task<ApiResult<List<FrequentItemDto>>> GetFrequentItemsAsync(CancellationToken cancellationToken = default) =>
+        _api.GetAsync<List<FrequentItemDto>>("api/waiter/frequent-items", cancellationToken);
+
     public Task<ApiResult<TableOrderOverviewDto>> GetTableOverviewAsync(IReadOnlyCollection<int>? selectedTableIds = null, CancellationToken cancellationToken = default)
     {
         var path = "api/tables/overview";
@@ -255,6 +271,9 @@ public sealed class FloorApi : IFloorApi
 
     public Task<ApiResult<TableDto>> ReleaseAsync(int id, CancellationToken cancellationToken = default) =>
         _api.PostAsync<TableDto>($"api/tables/{id}/release", null, cancellationToken);
+
+    public Task<ApiResult<TableDto>> MarkChairsCleanAsync(int id, MarkChairsCleanRequest request, CancellationToken cancellationToken = default) =>
+        _api.PostAsync<TableDto>($"api/tables/{id}/chairs/clean", request, cancellationToken);
 
     public Task<ApiResult<TableDto>> SetOutOfServiceAsync(int id, bool outOfService, CancellationToken cancellationToken = default) =>
         _api.PostAsync<TableDto>($"api/tables/{id}/{(outOfService ? "out-of-service" : "in-service")}", null, cancellationToken);

@@ -20,7 +20,7 @@
         <RowDefinition Height="Auto" />
       </Grid.RowDefinitions>
 
-      <controls:PageHeader Title="Cashier home" Description="{Binding UpdatedText}" Margin="0,0,0,12">
+      <controls:PageHeader Title="Cashier home" ShowTitle="False" Description="{Binding UpdatedText}" Margin="0,0,0,12">
         <StackPanel Orientation="Horizontal">
           <ProgressBar IsIndeterminate="True" Width="80" Margin="0,0,12,0" VerticalAlignment="Center"
                        Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />

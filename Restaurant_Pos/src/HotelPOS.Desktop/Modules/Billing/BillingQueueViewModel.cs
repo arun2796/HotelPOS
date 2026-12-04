@@ -77,6 +77,12 @@ public sealed partial class BillQueueItemViewModel : ObservableObject
 
     public bool IsClaimedByOther => IsClaimed && !IsMine;
 
+    // BIL-012: only a waiting (not yet finalized), unpaid bill that no other counter holds can be ticked for combining.
+    public bool CanMark => Bill.Status == BillStatus.Open && Bill.PaidAmount <= 0 && !IsClaimedByOther;
+
+    [ObservableProperty]
+    private bool _isMarked;
+
     [ObservableProperty]
     private string _waitingText = string.Empty;
 
@@ -89,7 +95,7 @@ public sealed partial class BillQueueItemViewModel : ObservableObject
     }
 }
 
-public sealed partial class BillingQueueViewModel : ViewModelBase, INavigationAware, IRefreshable, IDisposable
+public sealed partial class BillingQueueViewModel : ViewModelBase, INavigationAware, ISafetyPolled, IDisposable
 {
     private readonly IBillingApi _billingApi;
     private readonly IRealtimeClient _realtime;

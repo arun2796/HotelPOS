@@ -64,6 +64,39 @@
   --st-ready: #15803D;
   --st-billing: #F59E0B;
   --st-out: #94A3B8;
+  /* Phase 13 (UIX-012, UX9): the twelve semantic states. --st-<slug> is the accent (dot, border, solid fill), -soft the chip fill, -text the chip text (>= 4.5:1 on -soft).
+     Desktop twins: Brush.Status.<State> / Brush.StatusSoft.<State> / Brush.StatusText.<State>. A state always shows an icon and a label too. */
+  --st-reserved: #7C3AED;
+  --st-payment-pending: #F59E0B;
+  --st-partially-paid: #0D9488;
+  --st-completed: #4F46E5;
+  --st-cleaning: #0891B2;
+  --st-offline: #64748B;
+  --st-error: #DC2626;
+  --st-available-soft: #E9F8EF;
+  --st-available-text: #15803D;
+  --st-occupied-soft: #EFF6FF;
+  --st-occupied-text: #1D4ED8;
+  --st-reserved-soft: #F3EEFF;
+  --st-reserved-text: #6D28D9;
+  --st-preparing-soft: #FFF7E6;
+  --st-preparing-text: #B45309;
+  --st-ready-soft: #E9F8EF;
+  --st-ready-text: #15803D;
+  --st-payment-pending-soft: #FFF7E6;
+  --st-payment-pending-text: #92400E;
+  --st-partially-paid-soft: #E6F7F5;
+  --st-partially-paid-text: #0F766E;
+  --st-completed-soft: #EEF2FF;
+  --st-completed-text: #4338CA;
+  --st-cleaning-soft: #ECFEFF;
+  --st-cleaning-text: #0E7490;
+  --st-out-soft: #F1F5F9;
+  --st-out-text: #5B6B80;
+  --st-offline-soft: #E2E8F0;
+  --st-offline-text: #334155;
+  --st-error-soft: #FEF2F2;
+  --st-error-text: #B91C1C;
 
   --radius-input: 6px;
   --radius-button: 8px;
@@ -86,6 +119,9 @@
   --fs-12: 12px; --fs-13: 13px; --fs-14: 14px; --fs-16: 16px; --fs-18: 18px; --fs-20: 20px; --fs-24: 24px; --fs-28: 28px; --fs-32: 32px;
   --lh-body: 1.4;
   --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px;
+  --radius-chip: 6px; --radius-pill: 999px;
+  --focus-ring-width: 2px; --focus-ring-offset: 2px;
+  --motion-fast: 100ms; --motion-base: 160ms;
   --radius-sm: 8px; --radius-md: 12px; --radius-lg: 16px; --radius-sheet: 20px;
   --state-hover: var(--layer-hover);
   --state-selected-bg: var(--primary-soft);
@@ -138,6 +174,33 @@
     --sidebar-hover: #1B2A40;
     --sidebar-divider: #273246;
     --shadow-popup: 0 8px 20px rgba(0, 0, 0, 0.45);
+    --st-available-soft: #123A26;
+    --st-available-text: #4ADE80;
+    --st-occupied-soft: #0B1E3F;
+    --st-occupied-text: #93C5FD;
+    --st-reserved-soft: #2A1A55;
+    --st-reserved-text: #C4B5FD;
+    --st-preparing-soft: #3A2A0A;
+    --st-preparing-text: #FBBF24;
+    --st-ready-soft: #123A26;
+    --st-ready-text: #4ADE80;
+    --st-payment-pending-soft: #3A2A0A;
+    --st-payment-pending-text: #FCD34D;
+    --st-partially-paid-soft: #0B3B38;
+    --st-partially-paid-text: #5EEAD4;
+    --st-completed-soft: #1E1B4B;
+    --st-completed-text: #A5B4FC;
+    --st-cleaning-soft: #083344;
+    --st-cleaning-text: #67E8F9;
+    --st-out-soft: #1F2A3D;
+    --st-out-text: #A3ACBA;
+    --st-offline-soft: #263447;
+    --st-offline-text: #CBD5E1;
+    --st-error-soft: #2B0A10;
+    --st-error-text: #FB7185;
+    /* Dark theme accents lifted to >= 3:1 on the dark surface (dot, border, icon): Completed was 2.6:1, Offline 3.5:1 on the lighter card fill. */
+    --st-completed: #818CF8;
+    --st-offline: #94A3B8;
   }
 }
 
@@ -179,4 +242,53 @@
   --sidebar-hover: #1B2A40;
   --sidebar-divider: #273246;
   --shadow-popup: 0 8px 20px rgba(0, 0, 0, 0.45);
+  --st-available-soft: #123A26;
+  --st-available-text: #4ADE80;
+  --st-occupied-soft: #0B1E3F;
+  --st-occupied-text: #93C5FD;
+  --st-reserved-soft: #2A1A55;
+  --st-reserved-text: #C4B5FD;
+  --st-preparing-soft: #3A2A0A;
+  --st-preparing-text: #FBBF24;
+  --st-ready-soft: #123A26;
+  --st-ready-text: #4ADE80;
+  --st-payment-pending-soft: #3A2A0A;
+  --st-payment-pending-text: #FCD34D;
+  --st-partially-paid-soft: #0B3B38;
+  --st-partially-paid-text: #5EEAD4;
+  --st-completed-soft: #1E1B4B;
+  --st-completed-text: #A5B4FC;
+  --st-cleaning-soft: #083344;
+  --st-cleaning-text: #67E8F9;
+  --st-out-soft: #1F2A3D;
+  --st-out-text: #A3ACBA;
+  --st-offline-soft: #263447;
+  --st-offline-text: #CBD5E1;
+  --st-error-soft: #2B0A10;
+  --st-error-text: #FB7185;
+  /* Dark theme accents lifted to >= 3:1 on the dark surface (dot, border, icon): Completed was 2.6:1, Offline 3.5:1 on the lighter card fill. */
+  --st-completed: #818CF8;
+  --st-offline: #94A3B8;
+}
+
+/* Focus (UIX-006): a visible ring for every control that has no ring of its own. Zero specificity (:where), so any component rule
+   (.btn:focus-visible, .tab:focus-visible, ...) still wins; keyboard and switch-access focus only, never after a tap. */
+:where(a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* Reduced motion (AND-008): when the device asks for it nothing slides, fades, shimmers or smooth-scrolls, and a pressed control
+   no longer shrinks. State changes stay instantly visible; animations never delay work. */
+@media (prefers-reduced-motion: reduce) {
+  :root { --motion-fast: 0ms; --motion-base: 0ms; }
+  html, body, .page, .page * { scroll-behavior: auto !important; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+  }
+  :active { transform: none !important; }
 }

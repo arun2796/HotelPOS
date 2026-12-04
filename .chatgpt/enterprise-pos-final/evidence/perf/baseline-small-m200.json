@@ -1,0 +1,168 @@
+{
+  "Label": "baseline-small-m200",
+  "Profile": "small",
+  "Clients": 5,
+  "Minutes": 3.04,
+  "StartedUtc": "2026-12-02T06:39:51.2969049Z",
+  "Machine": "i5-1235U 12c 16GB",
+  "LogicalCores": 12,
+  "Os": "Microsoft Windows 10.0.22621",
+  "Runtime": ".NET 10.0.8",
+  "Tables": 22,
+  "MenuItems": 200,
+  "Probes": [
+    {
+      "Name": "login",
+      "ColdMs": 75.9,
+      "WarmP50": 76.1,
+      "WarmP95": 80.2,
+      "WarmCalls": 3,
+      "Failures": 0,
+      "FirstFailure": null
+    },
+    {
+      "Name": "menu",
+      "ColdMs": 115.1,
+      "WarmP50": 11.9,
+      "WarmP95": 19.6,
+      "WarmCalls": 20,
+      "Failures": 0,
+      "FirstFailure": null
+    },
+    {
+      "Name": "table map",
+      "ColdMs": 183.2,
+      "WarmP50": 9.2,
+      "WarmP95": 9.8,
+      "WarmCalls": 20,
+      "Failures": 0,
+      "FirstFailure": null
+    },
+    {
+      "Name": "active orders",
+      "ColdMs": 46.6,
+      "WarmP50": 2.8,
+      "WarmP95": 5,
+      "WarmCalls": 20,
+      "Failures": 0,
+      "FirstFailure": null
+    },
+    {
+      "Name": "kitchen board",
+      "ColdMs": 90.9,
+      "WarmP50": 4.9,
+      "WarmP95": 7.5,
+      "WarmCalls": 20,
+      "Failures": 0,
+      "FirstFailure": null
+    },
+    {
+      "Name": "dashboard",
+      "ColdMs": 91.8,
+      "WarmP50": 6.8,
+      "WarmP95": 10.6,
+      "WarmCalls": 20,
+      "Failures": 0,
+      "FirstFailure": null
+    }
+  ],
+  "Steps": [
+    {
+      "Step": "finalize",
+      "Calls": 5066,
+      "P50": 22.7,
+      "P95": 35.4,
+      "P99": 53.7,
+      "Max": 265.8,
+      "Conflicts": 0,
+      "Errors": 0
+    },
+    {
+      "Step": "kitchen ready",
+      "Calls": 5239,
+      "P50": 13.9,
+      "P95": 20.5,
+      "P99": 27.6,
+      "Max": 117.8,
+      "Conflicts": 0,
+      "Errors": 0
+    },
+    {
+      "Step": "kitchen start",
+      "Calls": 5239,
+      "P50": 13.5,
+      "P95": 20.1,
+      "P99": 29.1,
+      "Max": 128.2,
+      "Conflicts": 0,
+      "Errors": 0
+    },
+    {
+      "Step": "menu",
+      "Calls": 1,
+      "P50": 29.1,
+      "P95": 29.1,
+      "P99": 29.1,
+      "Max": 29.1,
+      "Conflicts": 0,
+      "Errors": 0
+    },
+    {
+      "Step": "payment",
+      "Calls": 5066,
+      "P50": 30.8,
+      "P95": 45.4,
+      "P99": 63.8,
+      "Max": 195.8,
+      "Conflicts": 0,
+      "Errors": 0
+    },
+    {
+      "Step": "request bill",
+      "Calls": 5066,
+      "P50": 25.1,
+      "P95": 37.3,
+      "P99": 54.1,
+      "Max": 445.9,
+      "Conflicts": 0,
+      "Errors": 0
+    },
+    {
+      "Step": "serve",
+      "Calls": 5066,
+      "P50": 16.1,
+      "P95": 23.4,
+      "P99": 33.8,
+      "Max": 85.5,
+      "Conflicts": 0,
+      "Errors": 0
+    },
+    {
+      "Step": "submit order",
+      "Calls": 5066,
+      "P50": 28.5,
+      "P95": 42.4,
+      "P99": 59.3,
+      "Max": 629.6,
+      "Conflicts": 0,
+      "Errors": 0
+    },
+    {
+      "Step": "table map",
+      "Calls": 5066,
+      "P50": 12.1,
+      "P95": 17.4,
+      "P99": 24,
+      "Max": 107.2,
+      "Conflicts": 0,
+      "Errors": 0
+    }
+  ],
+  "Cycles": 5066,
+  "CyclesPerMinute": 1666.2,
+  "TotalCalls": 40875,
+  "CallsPerSecond": 224.1,
+  "Errors": 0,
+  "ErrorRatePercent": 0,
+  "FirstErrors": []
+}

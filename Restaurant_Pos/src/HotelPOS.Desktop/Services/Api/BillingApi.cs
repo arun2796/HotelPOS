@@ -1,6 +1,7 @@
 using System.Globalization;
 using HotelPOS.Contracts.Auth;
 using HotelPOS.Contracts.Billing;
+using HotelPOS.Contracts.Enums;
 
 namespace HotelPOS.Desktop.Services.Api;
 
@@ -36,6 +37,21 @@ public interface IBillingApi
     Task<ApiResult<BillDetailDto>> VoidAsync(int id, VoidBillRequest request, CancellationToken cancellationToken = default);
 
     Task<ApiResult<BillDetailDto>> RefundAsync(int id, RefundRequest request, Guid idempotencyKey, CancellationToken cancellationToken = default);
+
+    /// <summary>Phase 10 (BIL-002): undo a payment taken by mistake on an unsettled invoice.</summary>
+    Task<ApiResult<BillDetailDto>> ReversePaymentAsync(int id, ReversePaymentRequest request, Guid idempotencyKey, CancellationToken cancellationToken = default);
+
+    /// <summary>Phase 10 (BIL-005): a discount on one line (value 0 removes it).</summary>
+    Task<ApiResult<BillDetailDto>> SetItemDiscountAsync(int id, SetItemDiscountRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Phase 12 (SEC-003): what the signed-in user may do with this bill right now; the buttons follow it.</summary>
+    Task<ApiResult<HotelPOS.Contracts.Security.CapabilitiesDto>> GetCapabilitiesAsync(int id, CancellationToken cancellationToken = default);
+
+    // PAY-004: how the receipt of a payment ended (Printed or Failed).
+    Task<ApiResult<BillDetailDto>> RecordReceiptPrintAsync(int paymentId, ReceiptPrintStatus status, CancellationToken cancellationToken = default);
+
+    // BIL-012: one bill for several orders that have an unpaid bill; the first id is the target.
+    Task<ApiResult<BillDetailDto>> CombineAsync(IReadOnlyList<int> billIds, CancellationToken cancellationToken = default);
 
     Task<ApiResult<List<DiscountDto>>> GetDiscountsAsync(bool includeInactive, CancellationToken cancellationToken = default);
 
@@ -112,6 +128,21 @@ public sealed class BillingApi : IBillingApi
 
     public Task<ApiResult<BillDetailDto>> RefundAsync(int id, RefundRequest request, Guid idempotencyKey, CancellationToken cancellationToken = default) =>
         _api.PostAsync<BillDetailDto>($"api/billing/{id}/refunds", request, cancellationToken, new ApiRequestOptions { IdempotencyKey = idempotencyKey });
+
+    public Task<ApiResult<BillDetailDto>> ReversePaymentAsync(int id, ReversePaymentRequest request, Guid idempotencyKey, CancellationToken cancellationToken = default) =>
+        _api.PostAsync<BillDetailDto>($"api/billing/{id}/payments/reverse", request, cancellationToken, new ApiRequestOptions { IdempotencyKey = idempotencyKey });
+
+    public Task<ApiResult<BillDetailDto>> SetItemDiscountAsync(int id, SetItemDiscountRequest request, CancellationToken cancellationToken = default) =>
+        _api.PutAsync<BillDetailDto>($"api/billing/{id}/items/discount", request, cancellationToken);
+
+    public Task<ApiResult<HotelPOS.Contracts.Security.CapabilitiesDto>> GetCapabilitiesAsync(int id, CancellationToken cancellationToken = default) =>
+        _api.GetAsync<HotelPOS.Contracts.Security.CapabilitiesDto>($"api/bills/{id}/capabilities", cancellationToken);
+
+    public Task<ApiResult<BillDetailDto>> RecordReceiptPrintAsync(int paymentId, ReceiptPrintStatus status, CancellationToken cancellationToken = default) =>
+        _api.PostAsync<BillDetailDto>($"api/billing/payments/{paymentId}/receipt-print", new RecordReceiptPrintRequest { Status = status }, cancellationToken);
+
+    public Task<ApiResult<BillDetailDto>> CombineAsync(IReadOnlyList<int> billIds, CancellationToken cancellationToken = default) =>
+        _api.PostAsync<BillDetailDto>("api/billing/combine", new CombineBillsRequest { BillIds = billIds }, cancellationToken);
 
     public Task<ApiResult<List<DiscountDto>>> GetDiscountsAsync(bool includeInactive, CancellationToken cancellationToken = default) =>
         _api.GetAsync<List<DiscountDto>>($"api/discounts?includeInactive={(includeInactive ? "true" : "false")}", cancellationToken);

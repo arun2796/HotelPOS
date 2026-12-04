@@ -244,7 +244,7 @@ public class AuthTests : DatabaseTestBase
     }
 
     [Fact]
-    public async Task ApprovalToken_WrongPasswords_CountTowardsLockout()
+    public async Task ApprovalToken_WrongPasswords_PauseApprovals_NotTheApproversLogin()
     {
         await CreateUserAsync("mgr", "Pass@1234", Roles.Manager);
         var approvals = Get<ApprovalTokens>();
@@ -260,13 +260,20 @@ public class AuthTests : DatabaseTestBase
             (await SendAsync(new IssueApprovalTokenCommand(Request("wrong-password")))).Error!.Code.Should().Be(ErrorCodes.ApprovalInvalid);
         }
 
-        (await SendAsync(new IssueApprovalTokenCommand(Request("Pass@1234")))).Error!.Code.Should().Be(ErrorCodes.ApprovalInvalid);
-        var lockedOut = await QueryAsync(db => db.AuditLogs.AnyAsync(a => a.Action == AuditActions.UserLockedOut));
-        lockedOut.Should().BeTrue();
+        // Phase 12 (SEC-006): five wrong passwords pause approvals for that approver (even the right password is refused for now) but never
+        // lock the approver out of signing in.
+        (await SendAsync(new IssueApprovalTokenCommand(Request("Pass@1234")))).Error!.Code.Should().Be(ErrorCodes.AccountLocked);
+        (await QueryAsync(db => db.AuditLogs.AnyAsync(a => a.Action == AuditActions.UserLockedOut))).Should().BeFalse();
+        (await QueryAsync(db => db.Users.Where(u => u.NormalizedUsername == "MGR").Select(u => new { u.FailedLoginCount, u.LockedUntil }).SingleAsync()))
+            .Should().BeEquivalentTo(new { FailedLoginCount = 0, LockedUntil = (DateTime?)null });
+
+        // The pause ends after the lockout minutes (default 15).
+        Clock.Advance(TimeSpan.FromMinutes(16));
+        (await SendAsync(new IssueApprovalTokenCommand(Request("Pass@1234")))).IsSuccess.Should().BeTrue();
     }
 
     [Fact]
-    public async Task InlineApproval_WrongPasswords_CountTowardsLockout()
+    public async Task InlineApproval_WrongPasswords_PauseApprovals_NotTheApproversLogin()
     {
         var manager = await CreateUserAsync("mgr", "Pass@1234", Roles.Manager);
         var cashier = await CreateUserAsync("cash", "Pass@1234", Roles.Cashier);
@@ -282,9 +289,13 @@ public class AuthTests : DatabaseTestBase
         var correct = await approvals.ApproveAsync(
             new ManagerApprovalDto { ApproverUsername = "mgr", ApproverPassword = "Pass@1234" }, ApprovalActions.Void, "a void");
 
-        correct.Error!.Code.Should().Be(ErrorCodes.ApprovalInvalid);
+        // Phase 12 (SEC-006): the approval is paused, the approver's own login is not locked.
+        correct.Error!.Code.Should().Be(ErrorCodes.AccountLocked);
         var lockedUntil = await QueryAsync(db => db.Users.Where(u => u.Id == manager.Id).Select(u => u.LockedUntil).SingleAsync());
-        lockedUntil.Should().BeAfter(Clock.UtcNow);
+        lockedUntil.Should().BeNull();
+
+        Clock.Advance(TimeSpan.FromMinutes(16));
+        (await approvals.ApproveAsync(new ManagerApprovalDto { ApproverUsername = "mgr", ApproverPassword = "Pass@1234" }, ApprovalActions.Void, "a void")).IsSuccess.Should().BeTrue();
     }
 
     [Fact]

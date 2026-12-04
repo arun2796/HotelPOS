@@ -1,0 +1,165 @@
+@using HotelPOS.Contracts.Enums
+@using HotelPOS.Contracts.Orders
+@inject WaiterApi Api
+@inject ToastService Toasts
+
+@* Phase 5 (MT7): put other active orders into this one. Pick the orders, read what would happen, then confirm with a reason. Nothing is sent before the confirm. *@
+<BottomSheet Open="true" Title="@($"Combine orders into #{Target.OrderNumber}")" OnClose="OnClose">
+    <p class="muted small">The dishes, guests and chairs of the orders you pick move into order #@Target.OrderNumber. Kitchen tickets keep their numbers and nothing is cooked twice.</p>
+    @if (_loading)
+    {
+        <Skeleton Variant="Skeleton.SkeletonVariant.Card" Count="3" Label="Loading orders" />
+    }
+    else if (_error is not null)
+    {
+        <div class="banner error" data-testid="combine-error">@_error</div>
+    }
+    else if (_candidates.Count == 0)
+    {
+        <p class="muted" data-testid="combine-none">No other order can be combined right now.</p>
+    }
+    else
+    {
+        <div class="picker-grid" role="group" aria-label="Orders to combine" data-testid="combine-candidates">
+            @foreach (var candidate in _candidates)
+            {
+                var c = candidate;
+                <button type="button" class="picker-table" data-testid="combine-candidate" data-order-id="@c.Id" aria-pressed="@(_picked.Contains(c.Id) ? "true" : "false")"
+                        aria-label="@($"Order {c.OrderNumber}, {c.TableCode}")" @onclick="() => ToggleAsync(c.Id)">
+                    <b>#@c.OrderNumber</b><span class="small">@c.TableCode@(string.IsNullOrWhiteSpace(c.BillLetter) ? null : $" · Bill {c.BillLetter}")</span><span class="small">@TextFormat.Count(c.GuestCount, "guest")</span>
+                    @if (_picked.Contains(c.Id))
+                    {
+                        <span class="picker-check" aria-hidden="true"><Icon Name="check" Size="16" /></span>
+                    }
+                </button>
+            }
+        </div>
+    }
+
+    @if (_preview is { } preview)
+    {
+        @if (!preview.CanConsolidate)
+        {
+            <div class="banner error" data-testid="combine-blocked">@preview.BlockedReason</div>
+        }
+        else
+        {
+            <div class="card" data-testid="combine-preview">
+                <b>@TextFormat.Count(preview.LinesMoved, "line") (@TextFormat.Count(preview.QuantityMoved, "dish")) move into #@preview.TargetOrderNumber</b>
+                <div class="muted small">
+                    @TextFormat.Count(preview.Tickets.Count, "kitchen ticket") keep their numbers · @TextFormat.Count(preview.GuestsAfter, "guest") after
+                    · from @string.Join(", ", preview.Sources.Select(s => $"#{s.OrderNumber} ({s.TableCode})"))
+                </div>
+            </div>
+            @if (preview.Warnings.Count > 0)
+            {
+                <ul class="muted small" data-testid="combine-warnings">
+                    @foreach (var warning in preview.Warnings)
+                    {
+                        <li>@warning</li>
+                    }
+                </ul>
+            }
+        }
+    }
+
+    <label class="field"><span>Reason</span>
+        <input class="input" data-testid="combine-reason" @bind="_reason" maxlength="@OrderLimits.ReasonMaxLength" /></label>
+    <div class="actions">
+        <button class="btn" @onclick="OnClose">Cancel</button>
+        <button class="btn primary" data-testid="confirm-combine" @onclick="ConfirmAsync" disabled="@(_busy || _preview is not { CanConsolidate: true } || string.IsNullOrWhiteSpace(_reason))">Combine orders</button>
+    </div>
+</BottomSheet>
+
+@code {
+    [Parameter, EditorRequired] public OrderDetailDto Target { get; set; } = new();
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    [Parameter] public EventCallback<OrderDetailDto> OnCombined { get; set; }
+
+    private List<OrderSummaryDto> _candidates = new();
+    private readonly HashSet<int> _picked = new();
+    private ConsolidationPreviewDto? _preview;
+    private string _reason = "Customers joined the party";
+    private bool _loading = true;
+    private bool _busy;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var result = await Api.GetActiveOrdersAsync();
+        _loading = false;
+        if (!result.Success || result.Data is null)
+        {
+            _error = result.Message ?? "Could not load the orders.";
+            return;
+        }
+
+        // Orders still being worked on (not drafts, not at the bill): the same ones the server accepts.
+        _candidates = result.Data
+            .Where(o => o.Id != Target.Id && o.Status is not (OrderStatus.Draft or OrderStatus.BillRequested or OrderStatus.Billed or OrderStatus.Paid or OrderStatus.Completed or OrderStatus.Cancelled))
+            .OrderBy(o => o.OrderNumber)
+            .ToList();
+    }
+
+    private async Task ToggleAsync(int orderId)
+    {
+        if (!_picked.Add(orderId))
+        {
+            _picked.Remove(orderId);
+        }
+
+        _preview = null;
+        if (_picked.Count == 0)
+        {
+            return;
+        }
+
+        var preview = await Api.GetConsolidationPreviewAsync(Target.Id, _picked.ToList());
+        if (!preview.Success || preview.Data is null)
+        {
+            _error = preview.Message ?? "Could not read what combining would do.";
+            return;
+        }
+
+        _error = null;
+        _preview = preview.Data;
+    }
+
+    private async Task ConfirmAsync()
+    {
+        if (_preview is not { CanConsolidate: true } preview || _busy)
+        {
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            var request = new ConsolidateOrdersRequest
+            {
+                TargetOrderId = Target.Id,
+                SourceOrderIds = _picked.OrderBy(i => i).ToList(),
+                RowVersions = preview.RowVersions,
+                Reason = _reason.Trim(),
+            };
+            var result = await Api.ConsolidateOrdersAsync(request, Guid.NewGuid());
+            if (result.Success && result.Data is { } combined)
+            {
+                Toasts.Success($"Orders combined into #{combined.OrderNumber}.");
+                await OnCombined.InvokeAsync(combined);
+                return;
+            }
+
+            _error = result.Message ?? "The orders could not be combined.";
+            Toasts.Error(_error);
+            _preview = null;
+            _picked.Clear();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

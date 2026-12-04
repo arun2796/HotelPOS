@@ -57,6 +57,8 @@ internal sealed class DayEndPack
         Add("kitchen", "Kitchen", await _reports.KitchenAsync(window, lateMinutes, cancellationToken));
         Add("shifts", "Shifts", summary.Shifts);
         Add("non-till-collections", "Non-till collections", summary.NonTillCollections);
+        Add("cash-adjustments", "Cash shortages and excesses", summary.Adjustments);
+        Add("outstanding", "Outstanding bills and invoices", await _reports.OutstandingAsync(window, _clock.UtcNow, cancellationToken));
 
         var letterhead = await ReportTables.LetterheadAsync(_db, _logos, cancellationToken);
         files.Add(new DayEndPackFile($"day-end-{stamp}.xlsx", _excel.Workbook(tables, letterhead)));

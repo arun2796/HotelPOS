@@ -14,7 +14,7 @@ Version **0.1.2**. One database migration (`Phase32_ItemPortions`). Read § 2 an
 | Reports | **Item sales** has a **Portion** column after the item name (Half and Full are separate rows; blank for items with one price and for sales before this release). The dashboard's top items add all portions of an item together. CSV/Excel exports gain the same column, so column positions after "Item name" move by one. |
 | Stock | Unchanged: every portion sold takes **1** off the item's count (Exact and Approximate modes as before). |
 
-Not in this release: a portions column in the Excel menu import (a price still imports as the item's one "Regular" portion; re-importing an item with portions changes its **default** portion's price), per-portion pictures, stock or tax.
+Not in this release: per-portion pictures, stock or tax. (The Excel menu import has had a Portion column since a later release: one row per portion.)
 
 ## 2. Stale apps
 
@@ -62,5 +62,5 @@ A `pg_dump -Fc` of the development database taken before it was cleared (11,362 
 
 * **Thermal printing is not verified on hardware** and the Android app was not run on a physical phone for this change (see the rehearsal and test counts in the project ledger).
 * A draft saved before this release that holds a dish now sold in portions is flagged "choose a portion again" (web) or "remove the line and add it again" (Windows); it is never sent with a guessed portion.
-* The Excel menu import has no portions column yet.
+* The Excel menu import reads portions (one row per portion); see docs/07 for the columns.
 * The word "portion" also appears in the kitchen stock screens ("portion quota"); it means a counted unit there, not a priced portion.

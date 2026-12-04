@@ -5,6 +5,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:tables="clr-namespace:HotelPOS.Desktop.Modules.Tables"
+             xmlns:enums="clr-namespace:HotelPOS.Contracts.Enums;assembly=HotelPOS.Contracts"
              xmlns:dashboard="clr-namespace:HotelPOS.Desktop.Modules.Dashboard"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance tables:TableMapViewModel}"
@@ -146,6 +147,11 @@
                                 <TextBlock Text="{Binding Code}" FontSize="18" FontWeight="Bold" HorizontalAlignment="Center" />
                                 <TextBlock Text="{Binding StatusLine}" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
                                 <TextBlock Text="{Binding GuestsText}" FontSize="12" HorizontalAlignment="Center" Opacity="0.9" />
+                                <TextBlock Text="{Binding SeatedText}" FontSize="12" HorizontalAlignment="Center" Opacity="0.9" TextTrimming="CharacterEllipsis"
+                                           Visibility="{Binding SeatedText, Converter={StaticResource StringToVisibility}}" />
+                                <TextBlock Text="{Binding JoinBadge}" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" Opacity="0.95" TextTrimming="CharacterEllipsis"
+                                           AutomationProperties.Name="{Binding JoinBadge}"
+                                           Visibility="{Binding JoinBadge, Converter={StaticResource StringToVisibility}}" />
                               </StackPanel>
                               <controls:Icon Kind="calendar" Width="14" Height="14" HorizontalAlignment="Right" VerticalAlignment="Top"
                                              Foreground="{DynamicResource Brush.Primary}" ToolTip="{Binding ReservationText}"
@@ -190,11 +196,23 @@
                               <TextBlock Text="{Binding ReservationText}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Primary}" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                           </Border>
-                          <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,0,0,2">
-                            <controls:Icon Kind="{Binding StatusIcon}" Width="14" Height="14" Margin="0,0,6,0" />
-                            <TextBlock Text="{Binding StatusLine}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                          <Grid Grid.Row="2" Margin="0,0,0,2">
+                            <Grid.ColumnDefinitions>
+                              <ColumnDefinition Width="Auto" />
+                              <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <controls:StatusChip Status="{Binding Status}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="{Binding StatusDetail}" FontSize="12" FontWeight="SemiBold" Margin="6,0,0,0" VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis" Visibility="{Binding StatusDetail, Converter={StaticResource StringToVisibility}}" />
+                          </Grid>
+                          <StackPanel Grid.Row="3">
+                            <TextBlock Text="{Binding GuestsText}" FontSize="12" Opacity="0.9" />
+                            <TextBlock Text="{Binding SeatedText}" FontSize="12" Opacity="0.9" TextTrimming="CharacterEllipsis"
+                                       Visibility="{Binding SeatedText, Converter={StaticResource StringToVisibility}}" />
+                            <TextBlock Text="{Binding JoinBadge}" FontSize="11" FontWeight="SemiBold" Opacity="0.95" TextTrimming="CharacterEllipsis"
+                                       AutomationProperties.Name="{Binding JoinBadge}"
+                                       Visibility="{Binding JoinBadge, Converter={StaticResource StringToVisibility}}" />
                           </StackPanel>
-                          <TextBlock Grid.Row="3" Text="{Binding GuestsText}" FontSize="12" Opacity="0.9" />
                         </Grid>
                       </Button>
                     </DataTemplate>
@@ -229,7 +247,7 @@
             <DataGridTextColumn Header="SECTION" Binding="{Binding SectionName}" Width="1*" MinWidth="96" />
             <DataGridTextColumn Header="GUESTS" Binding="{Binding GuestsText}" Width="Auto" MinWidth="72" />
             <DataGridTextColumn Header="ORDERS" Binding="{Binding OrdersText}" Width="Auto" MinWidth="92" />
-            <controls:StatusBadgeColumn Header="STATUS" Binding="{Binding OrderDisplay}" Width="Auto" MinWidth="116" />
+            <controls:StatusChipColumn Header="STATUS" Binding="{Binding OrderDisplay}" Width="Auto" MinWidth="116" />
             <DataGridTextColumn Header="READY ITEMS" Binding="{Binding ReadyText}" Width="Auto" MinWidth="92" />
             <DataGridTextColumn Header="BILL STATUS" Binding="{Binding BillRequestStatus}" Width="Auto" MinWidth="96" />
             <DataGridTextColumn Header="LAST ACTIVITY" Binding="{Binding LastActivityText}" Width="Auto" MinWidth="104" />
@@ -373,7 +391,7 @@
                         <TextBlock Text="{Binding MergeNote}" Style="{StaticResource Text.Caption}" Foreground="{DynamicResource Brush.InfoText}"
                                    Visibility="{Binding HasMergeNote, Converter={StaticResource BoolToVisibility}}" />
                       </StackPanel>
-                      <controls:StatusBadge Grid.Column="2" Display="{Binding StatusDisplay}" HorizontalAlignment="Left" VerticalAlignment="Center" />
+                      <controls:StatusChip Grid.Column="2" Display="{Binding StatusDisplay}" HorizontalAlignment="Left" VerticalAlignment="Center" />
                       <StackPanel Grid.Column="3" VerticalAlignment="Center">
                         <TextBlock Text="{Binding GuestCount, StringFormat='{}{0} guests'}" FontWeight="SemiBold" />
                         <TextBlock Text="{Binding ActiveOrderCount, StringFormat='{}{0} orders'}" Style="{StaticResource Text.Caption}" />
@@ -424,7 +442,7 @@
                               <Grid Margin="0,0,0,6">
                                 <StackPanel Orientation="Horizontal">
                                   <TextBlock Text="{Binding Title}" FontWeight="Bold" Margin="0,0,10,0" VerticalAlignment="Center" />
-                                  <controls:StatusBadge Display="{Binding OrderDisplay}" Margin="0,0,10,0" VerticalAlignment="Center" />
+                                  <controls:StatusChip Display="{Binding OrderDisplay}" Margin="0,0,10,0" VerticalAlignment="Center" />
                                   <TextBlock Style="{StaticResource Text.Caption}" VerticalAlignment="Center">
                                     <Run Text="{Binding GuestText, Mode=OneWay}" />
                                     <Run Text=" · Duration " /><Run Text="{Binding DurationText, Mode=OneWay}" />
@@ -475,7 +493,7 @@
                                       <TextBlock Grid.Column="2" Text="{Binding SeatText}" Style="{StaticResource Text.Caption}" />
                                       <TextBlock Grid.Column="3" Text="{Binding QuantityText, StringFormat='x{0}'}" Typography.NumeralAlignment="Tabular" />
                                       <TextBlock Grid.Column="4" Text="{Binding UnitPriceText}" Style="{StaticResource Text.Caption}" Typography.NumeralAlignment="Tabular" TextAlignment="Right" />
-                                      <controls:StatusBadge Grid.Column="5" Display="{Binding KitchenDisplay}" HorizontalAlignment="Center" />
+                                      <controls:StatusChip Grid.Column="5" Display="{Binding KitchenDisplay}" HorizontalAlignment="Center" />
                                       <TextBlock Grid.Column="6" Text="{Binding LineTotalText}" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" TextAlignment="Right" />
                                     </Grid>
                                   </DataTemplate>
@@ -497,27 +515,19 @@
       <ProgressBar IsIndeterminate="True" Height="3" VerticalAlignment="Top"
                    Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
     </Grid>
-
     <WrapPanel Grid.Row="3" Margin="0,12,0,0"
                Visibility="{Binding IsStandardFloorMode, Converter={StaticResource BoolToVisibility}}">
-      <TextBlock Text="Legend:" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" />
-      <Border Style="{StaticResource LegendDot}" Background="{DynamicResource Brush.Status.Available}" />
-      <TextBlock Text="Available" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" />
-      <Border Style="{StaticResource LegendDot}" Background="{DynamicResource Brush.Status.Occupied}" />
-      <TextBlock Text="Occupied" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" />
-      <Border Style="{StaticResource LegendDot}" Background="{DynamicResource Brush.Status.Ordering}" />
-      <TextBlock Text="Ordering" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" />
-      <Border Style="{StaticResource LegendDot}" Background="{DynamicResource Brush.Status.Preparing}" />
-      <TextBlock Text="Preparing" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" />
-      <Border Style="{StaticResource LegendDot}" Background="{DynamicResource Brush.Status.Ready}" />
-      <TextBlock Text="Ready" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" />
-      <Border Style="{StaticResource LegendDot}" Background="{DynamicResource Brush.BillingFluor}" />
-      <TextBlock Text="Billing" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" />
-      <Border Style="{StaticResource LegendDot}" Background="{DynamicResource Brush.Status.OutOfService}" />
-      <TextBlock Text="Out of service" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" />
+      <TextBlock Text="Legend:" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" Margin="0,0,8,0" />
+      <controls:StatusChip Status="{x:Static enums:TableStatus.Available}" Margin="0,0,8,4" />
+      <controls:StatusChip Status="{x:Static enums:TableStatus.Occupied}" Margin="0,0,8,4" />
+      <controls:StatusChip Status="{x:Static enums:TableStatus.Ordering}" Margin="0,0,8,4" />
+      <controls:StatusChip Status="{x:Static enums:TableStatus.Preparing}" Margin="0,0,8,4" />
+      <controls:StatusChip Status="{x:Static enums:TableStatus.Ready}" Margin="0,0,8,4" />
+      <controls:StatusChip Status="{x:Static enums:TableStatus.Billing}" Margin="0,0,8,4" />
+      <controls:StatusChip Status="{x:Static enums:TableStatus.OutOfService}" Margin="0,0,8,4" />
     </WrapPanel>
 
-    <tables:TableDetailsView Grid.Column="1" Grid.RowSpan="4" Width="360" Margin="20,0,0,0"
+    <tables:TableDetailsView Grid.Column="1" Grid.RowSpan="4" controls:EditorDrawer.Enabled="True" Width="360" Margin="20,0,0,0"
                              DataContext="{Binding Details}"
                              Visibility="{Binding IsOpen, Converter={StaticResource BoolToVisibility}}" />
   </Grid>

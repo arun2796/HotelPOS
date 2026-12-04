@@ -1,0 +1,1121 @@
+Test run for C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\bin\Debug\net10.0\HotelPOS.Application.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:06.76]     HotelPOS.Application.Tests.Validation.ValidatorTests.RolePermissionMap_GivesAdminEverything_AndWaiterNoAdministration [FAIL]
+  Failed HotelPOS.Application.Tests.Validation.ValidatorTests.RolePermissionMap_GivesAdminEverything_AndWaiterNoAdministration [806 ms]
+  Error Message:
+   Expected RolePermissionMap.For(new[] { Roles.Admin }) to be a collection with 45 item(s), but {"audit.view", "backup.manage", "billing.discount", "billing.discounts.manage", "billing.operate", "billing.refund", "billing.setup.manage", "billing.void", "bills.view", "dayend.run", "devices.manage", "expenses.manage", "expenses.view", "floor.layout.manage", "gst.view", "import.run", "kitchen.view", "license.manage", "menu.availability", "menu.manage", "menu.stations.manage", "menu.view", "orders.cancel.any", "orders.create", "orders.edit.any", "period.close", "print.invoice", "print.kot", "reports.view", "reservations.manage", "reservations.view", "roles.manage", …10 more…}
+contains 3 item(s) less than
+{"users.manage", "roles.manage", "settings.manage", "devices.manage", "audit.view", "backup.manage", "server.manage", "tables.view", "tables.operate", "tables.manage", "floor.layout.manage", "reservations.view", "reservations.manage", "menu.view", "menu.manage", "menu.availability", "stock.adjust", "orders.create", "orders.edit.any", "orders.cancel.any", "kitchen.view", "kitchen.handover", "kitchen.recall", "billing.operate", "billing.discount", "billing.void", "billing.refund", "reports.view", "expenses.view", "expenses.manage", "shift.operate", "shift.manage", …13 more…}.
+
+With configuration:
+- Use declared types and members
+- Compare enums by value
+- Compare tuples by their properties
+- Compare anonymous types by their properties
+- Compare records by their members
+- Include non-browsable members
+- Include all non-private properties
+- Include all non-private fields
+- Match member by name (or throw)
+- Be strict about the order of items in byte arrays
+- Without automatic conversion.
+
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.CollectingAssertionStrategy.ThrowIfAny(IDictionary`2 context)
+   at FluentAssertions.Execution.AssertionScope.Dispose()
+   at FluentAssertions.Equivalency.EquivalencyValidator.AssertEquality(Comparands comparands, EquivalencyValidationContext context)
+   at FluentAssertions.Equivalency.EquivalencyValidator.AssertEquality(Comparands comparands, EquivalencyValidationContext context)
+   at FluentAssertions.Collections.StringCollectionAssertions`2.BeEquivalentTo(IEnumerable`1 expectation, Func`2 config, String because, Object[] becauseArgs)
+   at FluentAssertions.Collections.StringCollectionAssertions`2.BeEquivalentTo(IEnumerable`1 expectation, String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Validation.ValidatorTests.RolePermissionMap_GivesAdminEverything_AndWaiterNoAdministration() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Validation\ValidatorTests.cs:line 77
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.RuntimeMethodInfo.Invoke(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+[xUnit.net 00:03:02.84]     HotelPOS.Application.Tests.Print.PrintLogTests.AFailedPrintKeepsItsNumber_AndTheRetryTakesTheNextOne [FAIL]
+  Failed HotelPOS.Application.Tests.Print.PrintLogTests.AFailedPrintKeepsItsNumber_AndTheRetryTakesTheNextOne [1 s]
+  Error Message:
+   Expected retry.CopyLabel to be "DUPLICATE", but found <null>.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Primitives.StringValidator.ValidateAgainstNulls()
+   at FluentAssertions.Primitives.StringValidator.Validate()
+   at FluentAssertions.Primitives.StringAssertions`1.Be(String expected, String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Print.PrintLogTests.AFailedPrintKeepsItsNumber_AndTheRetryTakesTheNextOne() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Print\PrintLogTests.cs:line 72
+--- End of stack trace from previous location ---
+[xUnit.net 00:03:10.02]     HotelPOS.Application.Tests.Print.PrintLogTests.KotPdf_RendersTheTicketOnAnEightyMmRoll_AndLogsItsOwnPdfCopy [FAIL]
+  Failed HotelPOS.Application.Tests.Print.PrintLogTests.KotPdf_RendersTheTicketOnAnEightyMmRoll_AndLogsItsOwnPdfCopy [1 s]
+  Error Message:
+   Expected Text(again.Value.Content) "KITCHEN TICKET 1030-1 Table T01 - Bill A - Chairs 1,2 - Order #1030 - waiter1 REPRINT - NOT A NEW ORDER Seating Table T01 - Bill A - Chairs Table T01 1,2 Bill A Chairs 1, 2 Order #1030 Waiter waiter1 Guests 2 Station MAIN Time 07/10/2026 12:00 2 Chicken Biryani [Dine-in] 4 Butter Naan [Dine-in] Printed 07/10/2026 12:00 · copy 2" to contain "DUPLICATE".
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Primitives.StringAssertions`1.Contain(String expected, String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Print.PrintLogTests.KotPdf_RendersTheTicketOnAnEightyMmRoll_AndLogsItsOwnPdfCopy() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Print\PrintLogTests.cs:line 164
+--- End of stack trace from previous location ---
+[xUnit.net 00:03:18.35]     HotelPOS.Application.Tests.Print.PrintLogTests.AFailedCopy_TellsTheReportingDeviceAndManagers_ASuccessfulOneDoesNot [FAIL]
+  Failed HotelPOS.Application.Tests.Print.PrintLogTests.AFailedCopy_TellsTheReportingDeviceAndManagers_ASuccessfulOneDoesNot [1 s]
+  Error Message:
+   Expected failed.Audience.Roles to be a collection with 2 item(s), but found an empty collection.
+
+With configuration:
+- Use declared types and members
+- Compare enums by value
+- Compare tuples by their properties
+- Compare anonymous types by their properties
+- Compare records by their members
+- Include non-browsable members
+- Include all non-private properties
+- Include all non-private fields
+- Match member by name (or throw)
+- Be strict about the order of items in byte arrays
+- Without automatic conversion.
+
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.CollectingAssertionStrategy.ThrowIfAny(IDictionary`2 context)
+   at FluentAssertions.Execution.AssertionScope.Dispose()
+   at FluentAssertions.Equivalency.EquivalencyValidator.AssertEquality(Comparands comparands, EquivalencyValidationContext context)
+   at FluentAssertions.Equivalency.EquivalencyValidator.AssertEquality(Comparands comparands, EquivalencyValidationContext context)
+   at FluentAssertions.Collections.StringCollectionAssertions`2.BeEquivalentTo(IEnumerable`1 expectation, Func`2 config, String because, Object[] becauseArgs)
+   at FluentAssertions.Collections.StringCollectionAssertions`2.BeEquivalentTo(String[] expectation)
+   at HotelPOS.Application.Tests.Print.PrintLogTests.AFailedCopy_TellsTheReportingDeviceAndManagers_ASuccessfulOneDoesNot() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Print\PrintLogTests.cs:line 97
+--- End of stack trace from previous location ---
+[xUnit.net 00:03:21.66]     HotelPOS.Application.Tests.Print.PrintLogTests.KotPdf_ForAReservedCopy_UsesThatCopyAndTakesNoNewOne [FAIL]
+  Failed HotelPOS.Application.Tests.Print.PrintLogTests.KotPdf_ForAReservedCopy_UsesThatCopyAndTakesNoNewOne [1 s]
+  Error Message:
+   Expected Text(pdf.Value.Content) "KITCHEN TICKET 1033-1 Table T01 - Bill A - Chairs 1,2 - Order #1033 - waiter1 REPRINT - NOT A NEW ORDER Seating Table T01 - Bill A - Chairs 1,2 Table T01 Bill A Chairs 1, 2 Order #1033 Waiter waiter1 Guests 2 Station MAIN Time 07/10/2026 12:00 2 Chicken Biryani [Dine-in] 4 Butter Naan [Dine-in] Printed 07/10/2026 12:00 · copy 2" to contain "DUPLICATE".
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Primitives.StringAssertions`1.Contain(String expected, String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Print.PrintLogTests.KotPdf_ForAReservedCopy_UsesThatCopyAndTakesNoNewOne() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Print\PrintLogTests.cs:line 187
+--- End of stack trace from previous location ---
+[xUnit.net 00:03:32.07]     HotelPOS.Application.Tests.Print.PrintLogTests.FirstCopyIsTheOriginal_LaterCopiesSayDuplicate_AndEveryCopyIsAudited [FAIL]
+  Failed HotelPOS.Application.Tests.Print.PrintLogTests.FirstCopyIsTheOriginal_LaterCopiesSayDuplicate_AndEveryCopyIsAudited [1 s]
+  Error Message:
+   Expected Realtime.Events.Where(e => e.EventName == HubEvents.DocumentPrinted) to contain only items matching e.Item3.Roles.Contains("Manager"), but 
+{
+    {
+        Item1 = "DocumentPrinted", 
+        Item2 = HotelPOS.Contracts.Print.DocumentPrintedEvent
+        {
+            CopyNumber = 1, 
+            DocumentId = 1, 
+            DocumentType = PrintDocumentType.Invoice {value: 2}, 
+            EntityId = 1, 
+            EntityVersion = <null>, 
+            Epoch = <null>, 
+            EventId = {10a9d605-957c-459f-82f4-a4e81f576846}, 
+            OccurredAtUtc = <2026-10-07 06:30:00>, 
+            Output = PrintOutput.Printer {value: 1}, 
+            Result = PrintResult.Reserved {value: 1}, 
+            Sequence = <null>
+        }, 
+        Item3 = HotelPOS.Application.Common.Interfaces.RealtimeAudience
+        {
+            DeviceIds = {empty}, 
+            Everyone = False, 
+            Permissions = {"audit.view"}, 
+            Roles = {empty}, 
+            StationIds = {empty}, 
+            UserIds = {empty}
+        }
+    }, 
+    {
+        Item1 = "DocumentPrinted", 
+        Item2 = HotelPOS.Contracts.Print.DocumentPrintedEvent
+        {
+            CopyNumber = 2, 
+            DocumentId = 1, 
+            DocumentType = PrintDocumentType.Invoice {value: 2}, 
+            EntityId = 1, 
+            EntityVersion = <null>, 
+            Epoch = <null>, 
+            EventId = {c11d1ff1-5615-4b08-b91b-8ad07d330e2e}, 
+            OccurredAtUtc = <2026-10-07 06:30:00>, 
+            Output = PrintOutput.Printer {value: 1}, 
+            Result = PrintResult.Reserved {value: 1}, 
+            Sequence = <null>
+        }, 
+        Item3 = HotelPOS.Application.Common.Interfaces.RealtimeAudience
+        {
+            DeviceIds = {empty}, 
+            Everyone = False, 
+            Permissions = {"audit.view"}, 
+            Roles = {empty}, 
+            StationIds = {empty}, 
+            UserIds = {empty}
+        }
+    }
+} do(es) not match.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.GivenSelector`1.FailWith(String message, Func`2[] args)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.OnlyContain(Expression`1 predicate, String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Print.PrintLogTests.FirstCopyIsTheOriginal_LaterCopiesSayDuplicate_AndEveryCopyIsAudited() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Print\PrintLogTests.cs:line 38
+--- End of stack trace from previous location ---
+[xUnit.net 00:04:00.47]     HotelPOS.Application.Tests.Print.TemplateTests.Seed_GivesEveryDocumentTypeAnActiveStandardVersion_ThatPrintsThePhase7Layout [FAIL]
+  Failed HotelPOS.Application.Tests.Print.TemplateTests.Seed_GivesEveryDocumentTypeAnActiveStandardVersion_ThatPrintsThePhase7Layout [46 ms]
+  Error Message:
+   Expected all.Select(t => (t.DocumentType, t.Version, t.Name, t.IsActive)) to be a collection with 3 item(s), but 
+{
+    {
+        Item1 = PrintDocumentType.Kot {value: 1}, 
+        Item2 = 1, 
+        Item3 = "Standard", 
+        Item4 = True
+    }, 
+    {
+        Item1 = PrintDocumentType.Invoice {value: 2}, 
+        Item2 = 1, 
+        Item3 = "Standard", 
+        Item4 = True
+    }, 
+    {
+        Item1 = PrintDocumentType.Receipt {value: 3}, 
+        Item2 = 1, 
+        Item3 = "Standard", 
+        Item4 = True
+    }, 
+    {
+        Item1 = PrintDocumentType.KotAmendment {value: 4}, 
+        Item2 = 1, 
+        Item3 = "Standard", 
+        Item4 = True
+    }
+}
+contains 1 item(s) more than
+
+{
+    {
+        Item1 = PrintDocumentType.Kot {value: 1}, 
+        Item2 = 1, 
+        Item3 = "Standard", 
+        Item4 = True
+    }, 
+    {
+        Item1 = PrintDocumentType.Invoice {value: 2}, 
+        Item2 = 1, 
+        Item3 = "Standard", 
+        Item4 = True
+    }, 
+    {
+        Item1 = PrintDocumentType.Receipt {value: 3}, 
+        Item2 = 1, 
+        Item3 = "Standard", 
+        Item4 = True
+    }
+}.
+
+With configuration:
+- Use declared types and members
+- Compare enums by value
+- Compare tuples by their properties
+- Compare anonymous types by their properties
+- Compare records by their members
+- Include non-browsable members
+- Include all non-private properties
+- Include all non-private fields
+- Match member by name (or throw)
+- Be strict about the order of items in byte arrays
+- Without automatic conversion.
+
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.CollectingAssertionStrategy.ThrowIfAny(IDictionary`2 context)
+   at FluentAssertions.Execution.AssertionScope.Dispose()
+   at FluentAssertions.Equivalency.EquivalencyValidator.AssertEquality(Comparands comparands, EquivalencyValidationContext context)
+   at FluentAssertions.Equivalency.EquivalencyValidator.AssertEquality(Comparands comparands, EquivalencyValidationContext context)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.BeEquivalentTo[TExpectation](IEnumerable`1 expectation, Func`2 config, String because, Object[] becauseArgs)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.BeEquivalentTo[TExpectation](IEnumerable`1 expectation, String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Print.TemplateTests.Seed_GivesEveryDocumentTypeAnActiveStandardVersion_ThatPrintsThePhase7Layout() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Print\TemplateTests.cs:line 28
+--- End of stack trace from previous location ---
+[xUnit.net 00:04:03.76]     HotelPOS.Application.Tests.Print.TemplateTests.Preview_RendersTheLayoutWithSampleDataOrARealBill_WithoutSavingAnything [FAIL]
+  Failed HotelPOS.Application.Tests.Print.TemplateTests.Preview_RendersTheLayoutWithSampleDataOrARealBill_WithoutSavingAnything [1 s]
+  Error Message:
+   Expected (QueryAsync(db => db.DocumentTemplates.CountAsync())) to be 3, but found 4.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Numeric.NumericAssertions`2.Be(T expected, String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Print.TemplateTests.Preview_RendersTheLayoutWithSampleDataOrARealBill_WithoutSavingAnything() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Print\TemplateTests.cs:line 170
+--- End of stack trace from previous location ---
+[xUnit.net 00:04:54.98]     HotelPOS.Application.Tests.Orders.ConsolidationTests.Consolidate_RefusedAfterAnyPayment_AndChangesNothing [FAIL]
+  Failed HotelPOS.Application.Tests.Orders.ConsolidationTests.Consolidate_RefusedAfterAnyPayment_AndChangesNothing [1 s]
+  Error Message:
+   Expected (SendAsync(new AddPaymentCommand(bill.Id, Card(bill, 100m), Guid.NewGuid()))).IsSuccess to be True, but found False.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.BooleanAssertions`1.BeTrue(String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Orders.ConsolidationTests.Consolidate_RefusedAfterAnyPayment_AndChangesNothing() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Orders\ConsolidationTests.cs:line 161
+--- End of stack trace from previous location ---
+[xUnit.net 00:05:29.56]     HotelPOS.Application.Tests.Orders.EqualShareTests.ExistingShareLines_AreLeftOutOfTheItemReports [FAIL]
+  Failed HotelPOS.Application.Tests.Orders.EqualShareTests.ExistingShareLines_AreLeftOutOfTheItemReports [1 s]
+  Error Message:
+   Expected paid.IsSuccess to be True because No cash shift is open on this terminal. Open a shift before taking or refunding cash., but found False.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.BooleanAssertions`1.BeTrue(String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Floor.FloorGroupTestBase.PayAsync(Venue v, Int32 orderId) in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\FloorGroupTestBase.cs:line 71
+   at HotelPOS.Application.Tests.Orders.EqualShareTests.ExistingShareLines_AreLeftOutOfTheItemReports() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Orders\EqualShareTests.cs:line 123
+--- End of stack trace from previous location ---
+[xUnit.net 00:07:28.18]     HotelPOS.Application.Tests.Menu.MenuTests.EveryMenuWrite_BumpsTheVersion_AndPublishesMenuChangedOnce [FAIL]
+  Failed HotelPOS.Application.Tests.Menu.MenuTests.EveryMenuWrite_BumpsTheVersion_AndPublishesMenuChangedOnce [122 ms]
+  Error Message:
+   Expected var published = Realtime.Events to contain a single item, but found 
+{
+    {
+        Item1 = "StockChanged", 
+        Item2 = HotelPOS.Contracts.Realtime.StockChangedEvent
+        {
+            EntityId = 0, 
+            EntityVersion = "8", 
+            Epoch = <null>, 
+            EventId = {64d2b6bb-9fd0-4848-afb6-96518e857798}, 
+            Levels = HotelPOS.Contracts.Menu.StockLevelDto
+            {
+                {
+                    IsAvailable = False, 
+                    ManuallyUnavailable = True, 
+                    MenuItemId = 1, 
+                    StockMode = StockTrackingMode.None {value: 0}, 
+                    StockRemaining = <null>
+                }
+            }, 
+            MenuVersion = 8, 
+            OccurredAtUtc = <2026-10-07 06:30:00>, 
+            Sequence = <null>
+        }, 
+        Item3 = HotelPOS.Application.Common.Interfaces.RealtimeAudience
+        {
+            DeviceIds = {empty}, 
+            Everyone = True, 
+            Permissions = {empty}, 
+            Roles = {empty}, 
+            StationIds = {empty}, 
+            UserIds = {empty}
+        }
+    }, 
+    {
+        Item1 = "MenuChanged", 
+        Item2 = HotelPOS.Contracts.Realtime.MenuChangedEvent
+        {
+            EntityId = 0, 
+            EntityVersion = "8", 
+            Epoch = <null>, 
+            EventId = {83dfde63-29bc-4f8b-ac5a-0ca1885ba6dc}, 
+            MenuVersion = 8, 
+            OccurredAtUtc = <2026-10-07 06:30:00>, 
+            Sequence = <null>
+        }, 
+        Item3 = HotelPOS.Application.Common.Interfaces.RealtimeAudience
+        {
+            DeviceIds = {empty}, 
+            Everyone = True, 
+            Permissions = {empty}, 
+            Roles = {empty}, 
+            StationIds = {empty}, 
+            UserIds = {empty}
+        }
+    }
+}.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.ContainSingle(String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Menu.MenuTests.EveryMenuWrite_BumpsTheVersion_AndPublishesMenuChangedOnce() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Menu\MenuTests.cs:line 124
+--- End of stack trace from previous location ---
+[xUnit.net 00:07:58.62]     HotelPOS.Application.Tests.Kitchen.KitchenTests.Serve_CompletesOnlyReadyTickets_AndTheOrderIsServedWhenAllAreDone [FAIL]
+  Failed HotelPOS.Application.Tests.Kitchen.KitchenTests.Serve_CompletesOnlyReadyTickets_AndTheOrderIsServedWhenAllAreDone [718 ms]
+  Error Message:
+   System.InvalidOperationException : Cannot read the value of a failed result (FORBIDDEN).
+  Stack Trace:
+     at HotelPOS.Application.Common.Results.Result`1.get_Value() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\src\HotelPOS.Application\Common\Results\Result.cs:line 49
+   at HotelPOS.Application.Tests.Kitchen.KitchenTests.Serve_CompletesOnlyReadyTickets_AndTheOrderIsServedWhenAllAreDone() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Kitchen\KitchenTests.cs:line 141
+--- End of stack trace from previous location ---
+[xUnit.net 00:08:21.32]     HotelPOS.Application.Tests.Import.ImportTests.ExplicitMapping_ReadsDifferentlyNamedColumns [FAIL]
+  Failed HotelPOS.Application.Tests.Import.ImportTests.ExplicitMapping_ReadsDifferentlyNamedColumns [15 ms]
+  Error Message:
+   Expected applied.IsSuccess to be True because 1 row(s) have errors. Fix the file, or import the valid rows only., but found False.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.BooleanAssertions`1.BeTrue(String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Import.ImportTests.ExplicitMapping_ReadsDifferentlyNamedColumns() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Import\ImportTests.cs:line 168
+--- End of stack trace from previous location ---
+[xUnit.net 00:08:23.56]     HotelPOS.Application.Tests.Import.ImportTests.PortionAndStockImport_ValidatesErrors_AndReImportUndoRestoresPreviousPortions [FAIL]
+  Failed HotelPOS.Application.Tests.Import.ImportTests.PortionAndStockImport_ValidatesErrors_AndReImportUndoRestoresPreviousPortions [38 ms]
+  Error Message:
+   Expected (SendAsync(new ApplyImportCommand(Csv(ImportKind.Menu, initialCsv)))).IsSuccess to be True, but found False.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.BooleanAssertions`1.BeTrue(String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Import.ImportTests.PortionAndStockImport_ValidatesErrors_AndReImportUndoRestoresPreviousPortions() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Import\ImportTests.cs:line 336
+--- End of stack trace from previous location ---
+[xUnit.net 00:08:27.36]     HotelPOS.Application.Tests.Import.ImportTests.MenuTemplateWorkbook_ImportsMultiPortionDishes_Packing_Stock_AndUndoRemovesAll [FAIL]
+  Failed HotelPOS.Application.Tests.Import.ImportTests.MenuTemplateWorkbook_ImportsMultiPortionDishes_Packing_Stock_AndUndoRemovesAll [223 ms]
+  Error Message:
+   Expected (QueryAsync(db => db.MenuItems.CountAsync())) to be 0, but found 3 (difference of 3).
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Numeric.NumericAssertions`2.Be(T expected, String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Import.ImportTests.MenuTemplateWorkbook_ImportsMultiPortionDishes_Packing_Stock_AndUndoRemovesAll() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Import\ImportTests.cs:line 314
+--- End of stack trace from previous location ---
+[xUnit.net 00:08:30.24]     HotelPOS.Application.Tests.Gst.GstReportTests.TheHsnSummary_UsesTheItemOverride_ElseTheDefaultSac [FAIL]
+  Failed HotelPOS.Application.Tests.Gst.GstReportTests.TheHsnSummary_UsesTheItemOverride_ElseTheDefaultSac [689 ms]
+  Error Message:
+   Expected paid.IsSuccess to be True because No cash shift is open on this terminal. Open a shift before taking or refunding cash., but found False.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.BooleanAssertions`1.BeTrue(String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Gst.GstTestBase.SettleAsync(Venue v, Int32 table, Int32 quantity, UpdateCustomerRequest customer) in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Gst\GstTestBase.cs:line 53
+   at HotelPOS.Application.Tests.Gst.GstReportTests.TheHsnSummary_UsesTheItemOverride_ElseTheDefaultSac() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Gst\GstReportTests.cs:line 131
+--- End of stack trace from previous location ---
+[xUnit.net 00:08:32.16]     HotelPOS.Application.Tests.Gst.GstReportTests.ABillWithABadStoredGstin_IsReportedAsB2c_WithAWarning [FAIL]
+  Failed HotelPOS.Application.Tests.Gst.GstReportTests.ABillWithABadStoredGstin_IsReportedAsB2c_WithAWarning [851 ms]
+  Error Message:
+   Expected paid.IsSuccess to be True because No cash shift is open on this terminal. Open a shift before taking or refunding cash., but found False.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.BooleanAssertions`1.BeTrue(String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Gst.GstTestBase.SettleAsync(Venue v, Int32 table, Int32 quantity, UpdateCustomerRequest customer) in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Gst\GstTestBase.cs:line 53
+   at HotelPOS.Application.Tests.Gst.GstReportTests.ABillWithABadStoredGstin_IsReportedAsB2c_WithAWarning() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Gst\GstReportTests.cs:line 221
+--- End of stack trace from previous location ---
+[xUnit.net 00:08:34.15]     HotelPOS.Application.Tests.Gst.GstReportTests.TheExports_AreExcelAndPdfWithEverySection [FAIL]
+  Failed HotelPOS.Application.Tests.Gst.GstReportTests.TheExports_AreExcelAndPdfWithEverySection [837 ms]
+  Error Message:
+   Expected paid.IsSuccess to be True because No cash shift is open on this terminal. Open a shift before taking or refunding cash., but found False.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.BooleanAssertions`1.BeTrue(String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Gst.GstTestBase.SettleAsync(Venue v, Int32 table, Int32 quantity, UpdateCustomerRequest customer) in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Gst\GstTestBase.cs:line 53
+   at HotelPOS.Application.Tests.Gst.GstReportTests.TheExports_AreExcelAndPdfWithEverySection() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Gst\GstReportTests.cs:line 254
+--- End of stack trace from previous location ---
+[xUnit.net 00:08:36.12]     HotelPOS.Application.Tests.Gst.GstReportTests.TheJson_FollowsThePortalSchema_AndIsRoundedToTwoDecimals [FAIL]
+  Failed HotelPOS.Application.Tests.Gst.GstReportTests.TheJson_FollowsThePortalSchema_AndIsRoundedToTwoDecimals [789 ms]
+  Error Message:
+   Expected paid.IsSuccess to be True because No cash shift is open on this terminal. Open a shift before taking or refunding cash., but found False.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.BooleanAssertions`1.BeTrue(String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Gst.GstTestBase.SettleAsync(Venue v, Int32 table, Int32 quantity, UpdateCustomerRequest customer) in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Gst\GstTestBase.cs:line 53
+   at HotelPOS.Application.Tests.Gst.GstReportTests.TheJson_FollowsThePortalSchema_AndIsRoundedToTwoDecimals() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Gst\GstReportTests.cs:line 143
+--- End of stack trace from previous location ---
+[xUnit.net 00:08:39.69]     HotelPOS.Application.Tests.Gst.GstReportTests.Validation_FlagsAMissingRestaurantGstin_AndUnsettledBills_AndRefusesTheJson [FAIL]
+  Failed HotelPOS.Application.Tests.Gst.GstReportTests.Validation_FlagsAMissingRestaurantGstin_AndUnsettledBills_AndRefusesTheJson [749 ms]
+  Error Message:
+   Expected paid.IsSuccess to be True because No cash shift is open on this terminal. Open a shift before taking or refunding cash., but found False.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.BooleanAssertions`1.BeTrue(String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Gst.GstTestBase.SettleAsync(Venue v, Int32 table, Int32 quantity, UpdateCustomerRequest customer) in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Gst\GstTestBase.cs:line 53
+   at HotelPOS.Application.Tests.Gst.GstReportTests.Validation_FlagsAMissingRestaurantGstin_AndUnsettledBills_AndRefusesTheJson() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Gst\GstReportTests.cs:line 204
+--- End of stack trace from previous location ---
+[xUnit.net 00:08:41.58]     HotelPOS.Application.Tests.Gst.GstReportTests.Gstr1_PlacesB2bAndB2cs_SplitsCgstSgst_AndReconcilesWithTheSalesReport [FAIL]
+  Failed HotelPOS.Application.Tests.Gst.GstReportTests.Gstr1_PlacesB2bAndB2cs_SplitsCgstSgst_AndReconcilesWithTheSalesReport [764 ms]
+  Error Message:
+   Expected paid.IsSuccess to be True because No cash shift is open on this terminal. Open a shift before taking or refunding cash., but found False.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.BooleanAssertions`1.BeTrue(String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Gst.GstTestBase.SettleAsync(Venue v, Int32 table, Int32 quantity, UpdateCustomerRequest customer) in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Gst\GstTestBase.cs:line 53
+   at HotelPOS.Application.Tests.Gst.GstReportTests.Gstr1_PlacesB2bAndB2cs_SplitsCgstSgst_AndReconcilesWithTheSalesReport() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Gst\GstReportTests.cs:line 31
+--- End of stack trace from previous location ---
+[xUnit.net 00:08:43.59]     HotelPOS.Application.Tests.Gst.GstReportTests.ThePeriodDefaultsToLastMonth_AndRefusesAGarbledOne [FAIL]
+  Failed HotelPOS.Application.Tests.Gst.GstReportTests.ThePeriodDefaultsToLastMonth_AndRefusesAGarbledOne [794 ms]
+  Error Message:
+   Expected paid.IsSuccess to be True because No cash shift is open on this terminal. Open a shift before taking or refunding cash., but found False.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.BooleanAssertions`1.BeTrue(String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Gst.GstTestBase.SettleAsync(Venue v, Int32 table, Int32 quantity, UpdateCustomerRequest customer) in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Gst\GstTestBase.cs:line 53
+   at HotelPOS.Application.Tests.Gst.GstReportTests.ThePeriodDefaultsToLastMonth_AndRefusesAGarbledOne() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Gst\GstReportTests.cs:line 273
+--- End of stack trace from previous location ---
+[xUnit.net 00:08:45.62]     HotelPOS.Application.Tests.Gst.GstReportTests.InterStateInvoices_UseIgst_AndOnlyAboveTheThresholdAreB2cl [FAIL]
+  Failed HotelPOS.Application.Tests.Gst.GstReportTests.InterStateInvoices_UseIgst_AndOnlyAboveTheThresholdAreB2cl [779 ms]
+  Error Message:
+   Expected paid.IsSuccess to be True because No cash shift is open on this terminal. Open a shift before taking or refunding cash., but found False.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.BooleanAssertions`1.BeTrue(String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Gst.GstTestBase.SettleAsync(Venue v, Int32 table, Int32 quantity, UpdateCustomerRequest customer) in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Gst\GstTestBase.cs:line 53
+   at HotelPOS.Application.Tests.Gst.GstReportTests.InterStateInvoices_UseIgst_AndOnlyAboveTheThresholdAreB2cl() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Gst\GstReportTests.cs:line 80
+--- End of stack trace from previous location ---
+[xUnit.net 00:08:47.64]     HotelPOS.Application.Tests.Gst.GstReportTests.ARefund_IsACreditNote_ForRegisteredBuyers_AndReducesB2csOtherwise [FAIL]
+  Failed HotelPOS.Application.Tests.Gst.GstReportTests.ARefund_IsACreditNote_ForRegisteredBuyers_AndReducesB2csOtherwise [786 ms]
+  Error Message:
+   Expected paid.IsSuccess to be True because No cash shift is open on this terminal. Open a shift before taking or refunding cash., but found False.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.BooleanAssertions`1.BeTrue(String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Gst.GstTestBase.SettleAsync(Venue v, Int32 table, Int32 quantity, UpdateCustomerRequest customer) in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Gst\GstTestBase.cs:line 53
+   at HotelPOS.Application.Tests.Gst.GstReportTests.ARefund_IsACreditNote_ForRegisteredBuyers_AndReducesB2csOtherwise() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Gst\GstReportTests.cs:line 105
+--- End of stack trace from previous location ---
+[xUnit.net 00:08:51.61]     HotelPOS.Application.Tests.Gst.PeriodCloseTests.AClosedMonth_RejectsNewPaymentsVoidsAndTheReopeningOfADay_ButNotTheOpenMonth [FAIL]
+  Failed HotelPOS.Application.Tests.Gst.PeriodCloseTests.AClosedMonth_RejectsNewPaymentsVoidsAndTheReopeningOfADay_ButNotTheOpenMonth [821 ms]
+  Error Message:
+   Expected paid.IsSuccess to be True because No cash shift is open on this terminal. Open a shift before taking or refunding cash., but found False.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.BooleanAssertions`1.BeTrue(String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Gst.GstTestBase.SettleAsync(Venue v, Int32 table, Int32 quantity, UpdateCustomerRequest customer) in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Gst\GstTestBase.cs:line 53
+   at HotelPOS.Application.Tests.Gst.PeriodCloseTests.ClosableOctoberAsync() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Gst\PeriodCloseTests.cs:line 45
+   at HotelPOS.Application.Tests.Gst.PeriodCloseTests.AClosedMonth_RejectsNewPaymentsVoidsAndTheReopeningOfADay_ButNotTheOpenMonth() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Gst\PeriodCloseTests.cs:line 103
+--- End of stack trace from previous location ---
+[xUnit.net 00:08:53.69]     HotelPOS.Application.Tests.Gst.PeriodCloseTests.Precheck_ListsWhatBlocksTheClose [FAIL]
+  Failed HotelPOS.Application.Tests.Gst.PeriodCloseTests.Precheck_ListsWhatBlocksTheClose [798 ms]
+  Error Message:
+   Expected paid.IsSuccess to be True because No cash shift is open on this terminal. Open a shift before taking or refunding cash., but found False.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.BooleanAssertions`1.BeTrue(String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Gst.GstTestBase.SettleAsync(Venue v, Int32 table, Int32 quantity, UpdateCustomerRequest customer) in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Gst\GstTestBase.cs:line 53
+   at HotelPOS.Application.Tests.Gst.PeriodCloseTests.Precheck_ListsWhatBlocksTheClose() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Gst\PeriodCloseTests.cs:line 56
+--- End of stack trace from previous location ---
+[xUnit.net 00:08:55.72]     HotelPOS.Application.Tests.Gst.PeriodCloseTests.CloseAndReopen_AnnounceThePeriodToEveryTerminal [FAIL]
+  Failed HotelPOS.Application.Tests.Gst.PeriodCloseTests.CloseAndReopen_AnnounceThePeriodToEveryTerminal [873 ms]
+  Error Message:
+   Expected paid.IsSuccess to be True because No cash shift is open on this terminal. Open a shift before taking or refunding cash., but found False.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.BooleanAssertions`1.BeTrue(String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Gst.GstTestBase.SettleAsync(Venue v, Int32 table, Int32 quantity, UpdateCustomerRequest customer) in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Gst\GstTestBase.cs:line 53
+   at HotelPOS.Application.Tests.Gst.PeriodCloseTests.ClosableOctoberAsync() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Gst\PeriodCloseTests.cs:line 45
+   at HotelPOS.Application.Tests.Gst.PeriodCloseTests.CloseAndReopen_AnnounceThePeriodToEveryTerminal() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Gst\PeriodCloseTests.cs:line 119
+--- End of stack trace from previous location ---
+[xUnit.net 00:08:57.65]     HotelPOS.Application.Tests.Gst.PeriodCloseTests.Reopen_NeedsAReason_AndAnAdmin_AndIsAudited_AndLiftsTheLock [FAIL]
+  Failed HotelPOS.Application.Tests.Gst.PeriodCloseTests.Reopen_NeedsAReason_AndAnAdmin_AndIsAudited_AndLiftsTheLock [825 ms]
+  Error Message:
+   Expected paid.IsSuccess to be True because No cash shift is open on this terminal. Open a shift before taking or refunding cash., but found False.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.BooleanAssertions`1.BeTrue(String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Gst.GstTestBase.SettleAsync(Venue v, Int32 table, Int32 quantity, UpdateCustomerRequest customer) in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Gst\GstTestBase.cs:line 53
+   at HotelPOS.Application.Tests.Gst.PeriodCloseTests.ClosableOctoberAsync() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Gst\PeriodCloseTests.cs:line 45
+   at HotelPOS.Application.Tests.Gst.PeriodCloseTests.Reopen_NeedsAReason_AndAnAdmin_AndIsAudited_AndLiftsTheLock() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Gst\PeriodCloseTests.cs:line 137
+--- End of stack trace from previous location ---
+[xUnit.net 00:08:59.79]     HotelPOS.Application.Tests.Gst.PeriodCloseTests.ClosingAMonth_WritesThePack_AndRecordsTheFolder [FAIL]
+  Failed HotelPOS.Application.Tests.Gst.PeriodCloseTests.ClosingAMonth_WritesThePack_AndRecordsTheFolder [797 ms]
+  Error Message:
+   Expected paid.IsSuccess to be True because No cash shift is open on this terminal. Open a shift before taking or refunding cash., but found False.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.BooleanAssertions`1.BeTrue(String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Gst.GstTestBase.SettleAsync(Venue v, Int32 table, Int32 quantity, UpdateCustomerRequest customer) in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Gst\GstTestBase.cs:line 53
+   at HotelPOS.Application.Tests.Gst.PeriodCloseTests.ClosableOctoberAsync() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Gst\PeriodCloseTests.cs:line 45
+   at HotelPOS.Application.Tests.Gst.PeriodCloseTests.ClosingAMonth_WritesThePack_AndRecordsTheFolder() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Gst\PeriodCloseTests.cs:line 173
+--- End of stack trace from previous location ---
+[xUnit.net 00:09:01.95]     HotelPOS.Application.Tests.Gst.PeriodCloseTests.Close_RefusesWhileAChecksFails_ThenLocksTheMonth [FAIL]
+  Failed HotelPOS.Application.Tests.Gst.PeriodCloseTests.Close_RefusesWhileAChecksFails_ThenLocksTheMonth [790 ms]
+  Error Message:
+   Expected paid.IsSuccess to be True because No cash shift is open on this terminal. Open a shift before taking or refunding cash., but found False.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.BooleanAssertions`1.BeTrue(String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Gst.GstTestBase.SettleAsync(Venue v, Int32 table, Int32 quantity, UpdateCustomerRequest customer) in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Gst\GstTestBase.cs:line 53
+   at HotelPOS.Application.Tests.Gst.PeriodCloseTests.ClosableOctoberAsync() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Gst\PeriodCloseTests.cs:line 45
+   at HotelPOS.Application.Tests.Gst.PeriodCloseTests.Close_RefusesWhileAChecksFails_ThenLocksTheMonth() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Gst\PeriodCloseTests.cs:line 76
+--- End of stack trace from previous location ---
+[xUnit.net 00:09:05.50]     HotelPOS.Application.Tests.Gst.PeriodCloseTests.TheYearCloses_OnceEveryMonthIs_AndLocksTheYear [FAIL]
+  Failed HotelPOS.Application.Tests.Gst.PeriodCloseTests.TheYearCloses_OnceEveryMonthIs_AndLocksTheYear [800 ms]
+  Error Message:
+   Expected paid.IsSuccess to be True because No cash shift is open on this terminal. Open a shift before taking or refunding cash., but found False.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.BooleanAssertions`1.BeTrue(String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Gst.GstTestBase.SettleAsync(Venue v, Int32 table, Int32 quantity, UpdateCustomerRequest customer) in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Gst\GstTestBase.cs:line 53
+   at HotelPOS.Application.Tests.Gst.PeriodCloseTests.ClosableOctoberAsync() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Gst\PeriodCloseTests.cs:line 45
+   at HotelPOS.Application.Tests.Gst.PeriodCloseTests.TheYearCloses_OnceEveryMonthIs_AndLocksTheYear() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Gst\PeriodCloseTests.cs:line 198
+--- End of stack trace from previous location ---
+[xUnit.net 00:09:10.97]     HotelPOS.Application.Tests.Floor.ChairAllocationTests.DineInNeedingMoreChairsThanFree_IsRefused [FAIL]
+  Failed HotelPOS.Application.Tests.Floor.ChairAllocationTests.DineInNeedingMoreChairsThanFree_IsRefused [751 ms]
+  Error Message:
+   Expected paid.IsSuccess to be True because No cash shift is open on this terminal. Open a shift before taking or refunding cash., but found False.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.BooleanAssertions`1.BeTrue(String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Floor.FloorGroupTestBase.PayAsync(Venue v, Int32 orderId) in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\FloorGroupTestBase.cs:line 71
+   at HotelPOS.Application.Tests.Floor.ChairAllocationTests.DineInNeedingMoreChairsThanFree_IsRefused() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\ChairAllocationTests.cs:line 74
+--- End of stack trace from previous location ---
+[xUnit.net 00:09:12.80]     HotelPOS.Application.Tests.Floor.ChairAllocationTests.DineInWithoutChairs_SkipsChairsThatAreStillTaken [FAIL]
+  Failed HotelPOS.Application.Tests.Floor.ChairAllocationTests.DineInWithoutChairs_SkipsChairsThatAreStillTaken [688 ms]
+  Error Message:
+   Expected paid.IsSuccess to be True because No cash shift is open on this terminal. Open a shift before taking or refunding cash., but found False.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.BooleanAssertions`1.BeTrue(String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Floor.FloorGroupTestBase.PayAsync(Venue v, Int32 orderId) in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\FloorGroupTestBase.cs:line 71
+   at HotelPOS.Application.Tests.Floor.ChairAllocationTests.DineInWithoutChairs_SkipsChairsThatAreStillTaken() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\ChairAllocationTests.cs:line 59
+--- End of stack trace from previous location ---
+[xUnit.net 00:09:18.28]     HotelPOS.Application.Tests.Floor.ChairAllocationTests.AChairBeingCleaned_IsNeverGivenToANewGroup [FAIL]
+  Failed HotelPOS.Application.Tests.Floor.ChairAllocationTests.AChairBeingCleaned_IsNeverGivenToANewGroup [733 ms]
+  Error Message:
+   Expected paid.IsSuccess to be True because No cash shift is open on this terminal. Open a shift before taking or refunding cash., but found False.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.BooleanAssertions`1.BeTrue(String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Floor.FloorGroupTestBase.PayAsync(Venue v, Int32 orderId) in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\FloorGroupTestBase.cs:line 71
+   at HotelPOS.Application.Tests.Floor.ChairAllocationTests.AChairBeingCleaned_IsNeverGivenToANewGroup() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\ChairAllocationTests.cs:line 124
+--- End of stack trace from previous location ---
+[xUnit.net 00:09:20.21]     HotelPOS.Application.Tests.Floor.ChairAllocationTests.WaitlistSeat_OnATableWithTooFewFreeChairs_IsRefused_AndTheEntryKeepsWaiting [FAIL]
+  Failed HotelPOS.Application.Tests.Floor.ChairAllocationTests.WaitlistSeat_OnATableWithTooFewFreeChairs_IsRefused_AndTheEntryKeepsWaiting [756 ms]
+  Error Message:
+   Expected paid.IsSuccess to be True because No cash shift is open on this terminal. Open a shift before taking or refunding cash., but found False.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.BooleanAssertions`1.BeTrue(String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Floor.FloorGroupTestBase.PayAsync(Venue v, Int32 orderId) in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\FloorGroupTestBase.cs:line 71
+   at HotelPOS.Application.Tests.Floor.ChairAllocationTests.WaitlistSeat_OnATableWithTooFewFreeChairs_IsRefused_AndTheEntryKeepsWaiting() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\ChairAllocationTests.cs:line 157
+--- End of stack trace from previous location ---
+[xUnit.net 00:09:46.42]     HotelPOS.Application.Tests.Floor.ChairHistoryTests.ReducingCapacity_KeepsAllocationHistory [FAIL]
+  Failed HotelPOS.Application.Tests.Floor.ChairHistoryTests.ReducingCapacity_KeepsAllocationHistory [730 ms]
+  Error Message:
+   Expected paid.IsSuccess to be True because No cash shift is open on this terminal. Open a shift before taking or refunding cash., but found False.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.BooleanAssertions`1.BeTrue(String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Floor.FloorGroupTestBase.PayAsync(Venue v, Int32 orderId) in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\FloorGroupTestBase.cs:line 71
+   at HotelPOS.Application.Tests.Floor.ChairHistoryTests.ReducingCapacity_KeepsAllocationHistory() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\ChairHistoryTests.cs:line 43
+--- End of stack trace from previous location ---
+[xUnit.net 00:09:53.35]     HotelPOS.Application.Tests.Floor.ChairLifecycleTests.MarkDeparted_Twice_IsAHarmlessNoOp [FAIL]
+  Failed HotelPOS.Application.Tests.Floor.ChairLifecycleTests.MarkDeparted_Twice_IsAHarmlessNoOp [704 ms]
+  Error Message:
+   Expected paid.IsSuccess to be True because No cash shift is open on this terminal. Open a shift before taking or refunding cash., but found False.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.BooleanAssertions`1.BeTrue(String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Floor.FloorGroupTestBase.PayAsync(Venue v, Int32 orderId) in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\FloorGroupTestBase.cs:line 71
+   at HotelPOS.Application.Tests.Floor.ChairLifecycleTests.MarkDeparted_Twice_IsAHarmlessNoOp() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\ChairLifecycleTests.cs:line 134
+--- End of stack trace from previous location ---
+[xUnit.net 00:09:57.03]     HotelPOS.Application.Tests.Floor.ChairLifecycleTests.AutoDeparture_FollowsTheSettingAndNeverTouchesGroupsStillBeingServed [FAIL]
+  Failed HotelPOS.Application.Tests.Floor.ChairLifecycleTests.AutoDeparture_FollowsTheSettingAndNeverTouchesGroupsStillBeingServed [834 ms]
+  Error Message:
+   Expected paid.IsSuccess to be True because No cash shift is open on this terminal. Open a shift before taking or refunding cash., but found False.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.BooleanAssertions`1.BeTrue(String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Floor.FloorGroupTestBase.PayAsync(Venue v, Int32 orderId) in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\FloorGroupTestBase.cs:line 71
+   at HotelPOS.Application.Tests.Floor.ChairLifecycleTests.AutoDeparture_FollowsTheSettingAndNeverTouchesGroupsStillBeingServed() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\ChairLifecycleTests.cs:line 208
+--- End of stack trace from previous location ---
+[xUnit.net 00:09:58.94]     HotelPOS.Application.Tests.Floor.ChairLifecycleTests.PaidSeatedGroup_IsAutoDepartedAfterTheConfiguredMinutes [FAIL]
+  Failed HotelPOS.Application.Tests.Floor.ChairLifecycleTests.PaidSeatedGroup_IsAutoDepartedAfterTheConfiguredMinutes [771 ms]
+  Error Message:
+   Expected paid.IsSuccess to be True because No cash shift is open on this terminal. Open a shift before taking or refunding cash., but found False.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.BooleanAssertions`1.BeTrue(String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Floor.FloorGroupTestBase.PayAsync(Venue v, Int32 orderId) in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\FloorGroupTestBase.cs:line 71
+   at HotelPOS.Application.Tests.Floor.ChairLifecycleTests.PaidSeatedGroup_IsAutoDepartedAfterTheConfiguredMinutes() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\ChairLifecycleTests.cs:line 189
+--- End of stack trace from previous location ---
+[xUnit.net 00:10:00.77]     HotelPOS.Application.Tests.Floor.ChairLifecycleTests.ReleaseOnPayment_FreesTheChairsAtPaymentAsBefore [FAIL]
+  Failed HotelPOS.Application.Tests.Floor.ChairLifecycleTests.ReleaseOnPayment_FreesTheChairsAtPaymentAsBefore [723 ms]
+  Error Message:
+   Expected paid.IsSuccess to be True because No cash shift is open on this terminal. Open a shift before taking or refunding cash., but found False.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.BooleanAssertions`1.BeTrue(String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Floor.FloorGroupTestBase.PayAsync(Venue v, Int32 orderId) in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\FloorGroupTestBase.cs:line 71
+   at HotelPOS.Application.Tests.Floor.ChairLifecycleTests.ReleaseOnPayment_FreesTheChairsAtPaymentAsBefore() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\ChairLifecycleTests.cs:line 244
+--- End of stack trace from previous location ---
+[xUnit.net 00:10:02.66]     HotelPOS.Application.Tests.Floor.ChairLifecycleTests.PayingTheOnlyGroup_KeepsTheTableOccupiedWhileTheyStillSit [FAIL]
+  Failed HotelPOS.Application.Tests.Floor.ChairLifecycleTests.PayingTheOnlyGroup_KeepsTheTableOccupiedWhileTheyStillSit [781 ms]
+  Error Message:
+   Expected paid.IsSuccess to be True because No cash shift is open on this terminal. Open a shift before taking or refunding cash., but found False.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.BooleanAssertions`1.BeTrue(String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Floor.FloorGroupTestBase.PayAsync(Venue v, Int32 orderId) in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\FloorGroupTestBase.cs:line 71
+   at HotelPOS.Application.Tests.Floor.ChairLifecycleTests.PayingTheOnlyGroup_KeepsTheTableOccupiedWhileTheyStillSit() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\ChairLifecycleTests.cs:line 58
+--- End of stack trace from previous location ---
+[xUnit.net 00:10:04.46]     HotelPOS.Application.Tests.Floor.ChairLifecycleTests.NewGroupCannotTakePaidSeatedChairs [FAIL]
+  Failed HotelPOS.Application.Tests.Floor.ChairLifecycleTests.NewGroupCannotTakePaidSeatedChairs [704 ms]
+  Error Message:
+   Expected paid.IsSuccess to be True because No cash shift is open on this terminal. Open a shift before taking or refunding cash., but found False.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.BooleanAssertions`1.BeTrue(String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Floor.FloorGroupTestBase.PayAsync(Venue v, Int32 orderId) in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\FloorGroupTestBase.cs:line 71
+   at HotelPOS.Application.Tests.Floor.ChairLifecycleTests.NewGroupCannotTakePaidSeatedChairs() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\ChairLifecycleTests.cs:line 224
+--- End of stack trace from previous location ---
+[xUnit.net 00:10:08.14]     HotelPOS.Application.Tests.Floor.ChairLifecycleTests.CleaningRequired_DepartedChairsGoToCleaningUntilMarkedClean [FAIL]
+  Failed HotelPOS.Application.Tests.Floor.ChairLifecycleTests.CleaningRequired_DepartedChairsGoToCleaningUntilMarkedClean [788 ms]
+  Error Message:
+   Expected paid.IsSuccess to be True because No cash shift is open on this terminal. Open a shift before taking or refunding cash., but found False.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.BooleanAssertions`1.BeTrue(String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Floor.FloorGroupTestBase.PayAsync(Venue v, Int32 orderId) in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\FloorGroupTestBase.cs:line 71
+   at HotelPOS.Application.Tests.Floor.ChairLifecycleTests.CleaningRequired_DepartedChairsGoToCleaningUntilMarkedClean() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\ChairLifecycleTests.cs:line 150
+--- End of stack trace from previous location ---
+[xUnit.net 00:10:10.18]     HotelPOS.Application.Tests.Floor.ChairLifecycleTests.DepartedGroup_FreesOnlyItsChairs [FAIL]
+  Failed HotelPOS.Application.Tests.Floor.ChairLifecycleTests.DepartedGroup_FreesOnlyItsChairs [924 ms]
+  Error Message:
+   Expected paid.IsSuccess to be True because No cash shift is open on this terminal. Open a shift before taking or refunding cash., but found False.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.BooleanAssertions`1.BeTrue(String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Floor.FloorGroupTestBase.PayAsync(Venue v, Int32 orderId) in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\FloorGroupTestBase.cs:line 71
+   at HotelPOS.Application.Tests.Floor.ChairLifecycleTests.DepartedGroup_FreesOnlyItsChairs() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\ChairLifecycleTests.cs:line 69
+--- End of stack trace from previous location ---
+[xUnit.net 00:10:12.10]     HotelPOS.Application.Tests.Floor.ChairLifecycleTests.MarkDeparted_ByAnotherWaiter_IsForbidden_AndAManagerMay [FAIL]
+  Failed HotelPOS.Application.Tests.Floor.ChairLifecycleTests.MarkDeparted_ByAnotherWaiter_IsForbidden_AndAManagerMay [755 ms]
+  Error Message:
+   Expected paid.IsSuccess to be True because No cash shift is open on this terminal. Open a shift before taking or refunding cash., but found False.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.BooleanAssertions`1.BeTrue(String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Floor.FloorGroupTestBase.PayAsync(Venue v, Int32 orderId) in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\FloorGroupTestBase.cs:line 71
+   at HotelPOS.Application.Tests.Floor.ChairLifecycleTests.MarkDeparted_ByAnotherWaiter_IsForbidden_AndAManagerMay() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\ChairLifecycleTests.cs:line 118
+--- End of stack trace from previous location ---
+[xUnit.net 00:10:13.99]     HotelPOS.Application.Tests.Floor.ChairLifecycleTests.PayingGroupA_LeavesBAndCUntouched_AndAChairsPaidSeated [FAIL]
+  Failed HotelPOS.Application.Tests.Floor.ChairLifecycleTests.PayingGroupA_LeavesBAndCUntouched_AndAChairsPaidSeated [795 ms]
+  Error Message:
+   Expected paid.IsSuccess to be True because No cash shift is open on this terminal. Open a shift before taking or refunding cash., but found False.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.BooleanAssertions`1.BeTrue(String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Floor.FloorGroupTestBase.PayAsync(Venue v, Int32 orderId) in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\FloorGroupTestBase.cs:line 71
+   at HotelPOS.Application.Tests.Floor.ChairLifecycleTests.PayingGroupA_LeavesBAndCUntouched_AndAChairsPaidSeated() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\ChairLifecycleTests.cs:line 38
+--- End of stack trace from previous location ---
+[xUnit.net 00:10:17.45]     HotelPOS.Application.Tests.Floor.ChairLifecycleTests.DepartingTheLastGroup_FreesTheTable [FAIL]
+  Failed HotelPOS.Application.Tests.Floor.ChairLifecycleTests.DepartingTheLastGroup_FreesTheTable [715 ms]
+  Error Message:
+   Expected paid.IsSuccess to be True because No cash shift is open on this terminal. Open a shift before taking or refunding cash., but found False.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.BooleanAssertions`1.BeTrue(String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Floor.FloorGroupTestBase.PayAsync(Venue v, Int32 orderId) in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\FloorGroupTestBase.cs:line 71
+   at HotelPOS.Application.Tests.Floor.ChairLifecycleTests.DepartingTheLastGroup_FreesTheTable() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\ChairLifecycleTests.cs:line 87
+--- End of stack trace from previous location ---
+[xUnit.net 00:11:22.46]     HotelPOS.Application.Tests.Floor.JoinedTableSettlementTests.WithCleaningRequired_TheGroupEndsOnlyWhenTheChairsOfEveryTableAreClean [FAIL]
+  Failed HotelPOS.Application.Tests.Floor.JoinedTableSettlementTests.WithCleaningRequired_TheGroupEndsOnlyWhenTheChairsOfEveryTableAreClean [608 ms]
+  Error Message:
+   Expected paid.IsSuccess to be True because No cash shift is open on this terminal. Open a shift before taking or refunding cash., but found False.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.BooleanAssertions`1.BeTrue(String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Floor.FloorGroupTestBase.PayAsync(Venue v, Int32 orderId) in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\FloorGroupTestBase.cs:line 71
+   at HotelPOS.Application.Tests.Floor.JoinedTableSettlementTests.WithCleaningRequired_TheGroupEndsOnlyWhenTheChairsOfEveryTableAreClean() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\JoinedTableSettlementTests.cs:line 167
+--- End of stack trace from previous location ---
+[xUnit.net 00:11:30.57]     HotelPOS.Application.Tests.Floor.JoinedTableSettlementTests.SettlingSharedOrder_FreesChairsOnBothTables_AndClosesGroupAtDeparture [FAIL]
+  Failed HotelPOS.Application.Tests.Floor.JoinedTableSettlementTests.SettlingSharedOrder_FreesChairsOnBothTables_AndClosesGroupAtDeparture [567 ms]
+  Error Message:
+   Expected paid.IsSuccess to be True because No cash shift is open on this terminal. Open a shift before taking or refunding cash., but found False.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.BooleanAssertions`1.BeTrue(String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Floor.FloorGroupTestBase.PayAsync(Venue v, Int32 orderId) in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\FloorGroupTestBase.cs:line 71
+   at HotelPOS.Application.Tests.Floor.JoinedTableSettlementTests.SettlingSharedOrder_FreesChairsOnBothTables_AndClosesGroupAtDeparture() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\JoinedTableSettlementTests.cs:line 128
+--- End of stack trace from previous location ---
+[xUnit.net 00:12:16.86]     HotelPOS.Application.Tests.Floor.TableGroupCommandTests.JoinScenarios(scenario: "after-a-partial-payment", allowed: False, errorCode: "INVALID_STATE_TRANSITION") [FAIL]
+  Failed HotelPOS.Application.Tests.Floor.TableGroupCommandTests.JoinScenarios(scenario: "after-a-partial-payment", allowed: False, errorCode: "INVALID_STATE_TRANSITION") [579 ms]
+  Error Message:
+   Expected (SendAsync(new AddPaymentCommand(bill.Id, Card(bill, 100m), Guid.NewGuid()))).IsSuccess to be True, but found False.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.BooleanAssertions`1.BeTrue(String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Floor.TableGroupCommandTests.JoinScenarios(String scenario, Boolean allowed, String errorCode) in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\TableGroupCommandTests.cs:line 105
+--- End of stack trace from previous location ---
+[xUnit.net 00:12:20.43]     HotelPOS.Application.Tests.Floor.TableGroupCommandTests.JoinScenarios(scenario: "after-full-settlement", allowed: False, errorCode: "INVALID_STATE_TRANSITION") [FAIL]
+  Failed HotelPOS.Application.Tests.Floor.TableGroupCommandTests.JoinScenarios(scenario: "after-full-settlement", allowed: False, errorCode: "INVALID_STATE_TRANSITION") [696 ms]
+  Error Message:
+   Expected paid.IsSuccess to be True because No cash shift is open on this terminal. Open a shift before taking or refunding cash., but found False.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.BooleanAssertions`1.BeTrue(String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Floor.FloorGroupTestBase.PayAsync(Venue v, Int32 orderId) in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\FloorGroupTestBase.cs:line 71
+   at HotelPOS.Application.Tests.Floor.TableGroupCommandTests.JoinScenarios(String scenario, Boolean allowed, String errorCode) in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\TableGroupCommandTests.cs:line 94
+--- End of stack trace from previous location ---
+[xUnit.net 00:12:51.66]     HotelPOS.Application.Tests.Floor.TableOccupancyTests.AGroupThatIsNotTheOldestPaying_UpdatesTheGuestCount [FAIL]
+  Failed HotelPOS.Application.Tests.Floor.TableOccupancyTests.AGroupThatIsNotTheOldestPaying_UpdatesTheGuestCount [675 ms]
+  Error Message:
+   Expected (SendAsync(new AddPaymentCommand(bill.Id, Card(bill, bill.GrandTotal), Guid.NewGuid()))).IsSuccess to be True, but found False.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.BooleanAssertions`1.BeTrue(String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Floor.TableOccupancyTests.AGroupThatIsNotTheOldestPaying_UpdatesTheGuestCount() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\TableOccupancyTests.cs:line 110
+--- End of stack trace from previous location ---
+[xUnit.net 00:12:56.80]     HotelPOS.Application.Tests.Floor.TableOccupancyTests.SettlingGroupA_LeavesTableBusyWhileGroupBIsSeated [FAIL]
+  Failed HotelPOS.Application.Tests.Floor.TableOccupancyTests.SettlingGroupA_LeavesTableBusyWhileGroupBIsSeated [602 ms]
+  Error Message:
+   Expected paid.IsSuccess to be True because No cash shift is open on this terminal. Open a shift before taking or refunding cash., but found False.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.BooleanAssertions`1.BeTrue(String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Floor.TableOccupancyTests.SettlingGroupA_LeavesTableBusyWhileGroupBIsSeated() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\TableOccupancyTests.cs:line 87
+--- End of stack trace from previous location ---
+[xUnit.net 00:13:26.29]     HotelPOS.Application.Tests.Cash.DayEndReminderTests.TheTimeIsASetting_AndABadValueFallsBackToTheDefault [FAIL]
+  Failed HotelPOS.Application.Tests.Cash.DayEndReminderTests.TheTimeIsASetting_AndABadValueFallsBackToTheDefault [21 ms]
+  Error Message:
+   Expected (NewReminder().RunAsync(CancellationToken.None)) to be False because the default is 23:00, but found True.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Primitives.BooleanAssertions`1.BeFalse(String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Cash.DayEndReminderTests.TheTimeIsASetting_AndABadValueFallsBackToTheDefault() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Cash\DayEndReminderTests.cs:line 84
+--- End of stack trace from previous location ---
+[xUnit.net 00:13:30.57]     HotelPOS.Application.Tests.Cash.DayEndReminderTests.AtTheReminderTime_ManagersAndAdminsAreToldOnce_PerBusinessDay [FAIL]
+  Failed HotelPOS.Application.Tests.Cash.DayEndReminderTests.AtTheReminderTime_ManagersAndAdminsAreToldOnce_PerBusinessDay [7 ms]
+  Error Message:
+   Expected sent.Audience.Roles to be a collection with 2 item(s), but found an empty collection.
+
+With configuration:
+- Use declared types and members
+- Compare enums by value
+- Compare tuples by their properties
+- Compare anonymous types by their properties
+- Compare records by their members
+- Include non-browsable members
+- Include all non-private properties
+- Include all non-private fields
+- Match member by name (or throw)
+- Be strict about the order of items in byte arrays
+- Without automatic conversion.
+
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.CollectingAssertionStrategy.ThrowIfAny(IDictionary`2 context)
+   at FluentAssertions.Execution.AssertionScope.Dispose()
+   at FluentAssertions.Equivalency.EquivalencyValidator.AssertEquality(Comparands comparands, EquivalencyValidationContext context)
+   at FluentAssertions.Equivalency.EquivalencyValidator.AssertEquality(Comparands comparands, EquivalencyValidationContext context)
+   at FluentAssertions.Collections.StringCollectionAssertions`2.BeEquivalentTo(IEnumerable`1 expectation, Func`2 config, String because, Object[] becauseArgs)
+   at FluentAssertions.Collections.StringCollectionAssertions`2.BeEquivalentTo(String[] expectation)
+   at HotelPOS.Application.Tests.Cash.DayEndReminderTests.AtTheReminderTime_ManagersAndAdminsAreToldOnce_PerBusinessDay() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Cash\DayEndReminderTests.cs:line 44
+--- End of stack trace from previous location ---
+[xUnit.net 00:13:39.66]     HotelPOS.Application.Tests.Cash.DayEndTests.Run_TakesAVerifiedBackupFirst_ThenLocksTheDay_AndWritesThePack [FAIL]
+  Failed HotelPOS.Application.Tests.Cash.DayEndTests.Run_TakesAVerifiedBackupFirst_ThenLocksTheDay_AndWritesThePack [1 s]
+  Error Message:
+   Expected workbook.Worksheets.Select(w => w.Name) to be equal to {"Daily sales", "Payments", "Item sales", "Category sales", "Taxes", "Discounts", "Cancellations", "Waiters", "Kitchen", "Shifts", "Non-till collections"}, but {"Daily sales", "Payments", "Item sales", "Category sales", "Taxes", "Discounts", "Cancellations", "Waiters", "Kitchen", "Shifts", "Non-till collections", "Cash shortages and excesses", "Outstanding bills and invoices"} contains 2 item(s) too many.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.GivenSelector`1.FailWith(String message, Func`2[] args)
+   at FluentAssertions.Execution.GivenSelectorExtensions.AssertCollectionHasNotTooManyItems[T](GivenSelector`1 givenSelector, Int32 length)
+   at FluentAssertions.Execution.GivenSelectorExtensions.AssertCollectionsHaveSameCount[T](GivenSelector`1 givenSelector, Int32 length)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.AssertSubjectEquality[TExpectation](IEnumerable`1 expectation, Func`3 equalityComparison, String because, Object[] becauseArgs)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.Equal(IEnumerable`1 expected, String because, Object[] becauseArgs)
+   at FluentAssertions.Collections.StringCollectionAssertions`2.Equal(String[] expected)
+   at HotelPOS.Application.Tests.Cash.DayEndTests.Run_TakesAVerifiedBackupFirst_ThenLocksTheDay_AndWritesThePack() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Cash\DayEndTests.cs:line 101
+--- End of stack trace from previous location ---
+[xUnit.net 00:13:41.53]     HotelPOS.Application.Tests.Cash.DayEndTests.RefundingABillOfAClosedDay_IsRefusedTheNextDayToo_ButNewBillsAreFine [FAIL]
+  Failed HotelPOS.Application.Tests.Cash.DayEndTests.RefundingABillOfAClosedDay_IsRefusedTheNextDayToo_ButNewBillsAreFine [829 ms]
+  Error Message:
+   System.NullReferenceException : Object reference not set to an instance of an object.
+  Stack Trace:
+     at HotelPOS.Application.Tests.Cash.DayEndTests.RefundingABillOfAClosedDay_IsRefusedTheNextDayToo_ButNewBillsAreFine() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Cash\DayEndTests.cs:line 219
+--- End of stack trace from previous location ---
+[xUnit.net 00:13:43.41]     HotelPOS.Application.Tests.Cash.DayEndTests.AClosedDay_RefusesBillsPaymentsRefundsAndShifts_UntilAManagerReopensIt [FAIL]
+  Failed HotelPOS.Application.Tests.Cash.DayEndTests.AClosedDay_RefusesBillsPaymentsRefundsAndShifts_UntilAManagerReopensIt [808 ms]
+  Error Message:
+   Expected late.IsSuccess to be True because No cash shift is open on this terminal. Open a shift before taking or refunding cash., but found False.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.BooleanAssertions`1.BeTrue(String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Cash.DayEndTests.AClosedDay_RefusesBillsPaymentsRefundsAndShifts_UntilAManagerReopensIt() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Cash\DayEndTests.cs:line 192
+--- End of stack trace from previous location ---
+[xUnit.net 00:13:49.10]     HotelPOS.Application.Tests.Cash.ShiftTests.CashWithoutAShift_IsShiftRequired_ButCardIsAccepted [FAIL]
+  Failed HotelPOS.Application.Tests.Cash.ShiftTests.CashWithoutAShift_IsShiftRequired_ButCardIsAccepted [528 ms]
+  Error Message:
+   Expected card.IsSuccess to be True because No cash shift is open on this terminal. Open a shift before taking or refunding cash., but found False.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.BooleanAssertions`1.BeTrue(String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Cash.ShiftTests.CashWithoutAShift_IsShiftRequired_ButCardIsAccepted() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Cash\ShiftTests.cs:line 104
+--- End of stack trace from previous location ---
+[xUnit.net 00:14:10.15]     HotelPOS.Application.Tests.Cash.ShiftTests.CashPaymentsRefundsAndMovements_BelongToTheShift_AndMakeTheExpectedCash [FAIL]
+  Failed HotelPOS.Application.Tests.Cash.ShiftTests.CashPaymentsRefundsAndMovements_BelongToTheShift_AndMakeTheExpectedCash [802 ms]
+  Error Message:
+   Expected (QueryAsync(db => db.Payments.Where(p => p.CashShiftId == shift.Id).CountAsync())) to be 2, but found 3.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Numeric.NumericAssertions`2.Be(T expected, String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Cash.ShiftTests.CashPaymentsRefundsAndMovements_BelongToTheShift_AndMakeTheExpectedCash() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Cash\ShiftTests.cs:line 144
+--- End of stack trace from previous location ---
+[xUnit.net 00:14:12.18]     HotelPOS.Application.Tests.Cash.ShiftTests.TwoTerminalsPayingAtOnce_EachAttachToTheirOwnShift [FAIL]
+  Failed HotelPOS.Application.Tests.Cash.ShiftTests.TwoTerminalsPayingAtOnce_EachAttachToTheirOwnShift [890 ms]
+  Error Message:
+   Expected results to contain only items matching r.IsSuccess, but 
+{
+    HotelPOS.Application.Common.Results.Result`1[[HotelPOS.Contracts.Billing.BillDetailDto, HotelPOS.Contracts, Version=0.1.2.0, Culture=neutral, PublicKeyToken=null]]
+    {
+        Error = HotelPOS.Application.Common.Results.AppError
+        {
+            Code = "SHIFT_BELONGS_TO_OTHER_CASHIER", 
+            Data = <null>, 
+            Details = {empty}, 
+            Message = "The open shift on this terminal belongs to cashierB. Hand it over or open your own shift before taking money."
+        }, 
+        IsFailure = True, 
+        IsSuccess = False, 
+        Value = "[Member 'Value' threw an exception: 'Cannot read the value of a failed result (SHIFT_BELONGS_TO_OTHER_CASHIER).']"
+    }, 
+    HotelPOS.Application.Common.Results.Result`1[[HotelPOS.Contracts.Billing.BillDetailDto, HotelPOS.Contracts, Version=0.1.2.0, Culture=neutral, PublicKeyToken=null]]
+    {
+        Error = HotelPOS.Application.Common.Results.AppError
+        {
+            Code = "SHIFT_BELONGS_TO_OTHER_CASHIER", 
+            Data = <null>, 
+            Details = {empty}, 
+            Message = "The open shift on this terminal belongs to cashierB. Hand it over or open your own shift before taking money."
+        }, 
+        IsFailure = True, 
+        IsSuccess = False, 
+        Value = "[Member 'Value' threw an exception: 'Cannot read the value of a failed result (SHIFT_BELONGS_TO_OTHER_CASHIER).']"
+    }, 
+    HotelPOS.Application.Common.Results.Result`1[[HotelPOS.Contracts.Billing.BillDetailDto, HotelPOS.Contracts, Version=0.1.2.0, Culture=neutral, PublicKeyToken=null]]
+    {
+        Error = HotelPOS.Application.Common.Results.AppError
+        {
+            Code = "SHIFT_BELONGS_TO_OTHER_CASHIER", 
+            Data = <null>, 
+            Details = {empty}, 
+            Message = "The open shift on this terminal belongs to cashierB. Hand it over or open your own shift before taking money."
+        }, 
+        IsFailure = True, 
+        IsSuccess = False, 
+        Value = "[Member 'Value' threw an exception: 'Cannot read the value of a failed result (SHIFT_BELONGS_TO_OTHER_CASHIER).']"
+    }
+} do(es) not match.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.GivenSelector`1.FailWith(String message, Func`2[] args)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.OnlyContain(Expression`1 predicate, String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Cash.ShiftTests.TwoTerminalsPayingAtOnce_EachAttachToTheirOwnShift() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Cash\ShiftTests.cs:line 399
+--- End of stack trace from previous location ---
+[xUnit.net 00:14:15.26]     HotelPOS.Application.Tests.Billing.BillingTests.PredefinedDiscounts_FollowTheirOwnApprovalFlag [FAIL]
+  Failed HotelPOS.Application.Tests.Billing.BillingTests.PredefinedDiscounts_FollowTheirOwnApprovalFlag [889 ms]
+  Error Message:
+   System.InvalidOperationException : Cannot read the value of a failed result (APPROVAL_REQUIRED).
+  Stack Trace:
+     at HotelPOS.Application.Common.Results.Result`1.get_Value() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\src\HotelPOS.Application\Common\Results\Result.cs:line 49
+   at HotelPOS.Application.Tests.Billing.BillingTests.PredefinedDiscounts_FollowTheirOwnApprovalFlag() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Billing\BillingTests.cs:line 164
+--- End of stack trace from previous location ---
+[xUnit.net 00:14:33.42]     HotelPOS.Application.Tests.Billing.BillingTests.Void_WithAWrongApproverPassword_LeavesTheBill_ButTheRejectionAndTheFailedAttemptStayOnRecord [FAIL]
+  Failed HotelPOS.Application.Tests.Billing.BillingTests.Void_WithAWrongApproverPassword_LeavesTheBill_ButTheRejectionAndTheFailedAttemptStayOnRecord [928 ms]
+  Error Message:
+   Expected (AuditCountAsync(Common.AuditActions.LoginFailed)) to be 1, but found 0 (difference of -1).
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Numeric.NumericAssertions`2.Be(T expected, String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Billing.BillingTests.Void_WithAWrongApproverPassword_LeavesTheBill_ButTheRejectionAndTheFailedAttemptStayOnRecord() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Billing\BillingTests.cs:line 419
+--- End of stack trace from previous location ---
+[xUnit.net 00:14:35.38]     HotelPOS.Application.Tests.Billing.BillingTests.Reopen_LetsTheWaiterAddItems_AndTheNextBillGetsANewInvoiceNumber [FAIL]
+  Failed HotelPOS.Application.Tests.Billing.BillingTests.Reopen_LetsTheWaiterAddItems_AndTheNextBillGetsANewInvoiceNumber [1 s]
+  Error Message:
+   Expected withoutApproval.Error!.Code to be "APPROVAL_REQUIRED" with a length of 17, but "VALIDATION_ERROR" has a length of 16, differs near "VAL" (index 0).
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.StringAssertions`1.Be(String expected, String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Billing.BillingTests.Reopen_LetsTheWaiterAddItems_AndTheNextBillGetsANewInvoiceNumber() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Billing\BillingTests.cs:line 359
+--- End of stack trace from previous location ---
+[xUnit.net 00:14:39.43]     HotelPOS.Application.Tests.Billing.BillingTests.RequestBill_SnapshotsTheLines_LocksTheOrder_AndTellsTheCounter [FAIL]
+  Failed HotelPOS.Application.Tests.Billing.BillingTests.RequestBill_SnapshotsTheLines_LocksTheOrder_AndTellsTheCounter [853 ms]
+  Error Message:
+   Expected requested.Audience.Roles {empty} to contain "Cashier".
+  Stack Trace:
+     at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.Contain(T expected, String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Billing.BillingTests.RequestBill_SnapshotsTheLines_LocksTheOrder_AndTellsTheCounter() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Billing\BillingTests.cs:line 55
+--- End of stack trace from previous location ---
+[xUnit.net 00:14:56.02]     HotelPOS.Application.Tests.Billing.BillingTests.SplitPayment_SettlesAtTheTotal_ClosesTheOrder_AndReleasesTheTable [FAIL]
+  Failed HotelPOS.Application.Tests.Billing.BillingTests.SplitPayment_SettlesAtTheTotal_ClosesTheOrder_AndReleasesTheTable [1 s]
+  Error Message:
+   Expected Realtime.Events.Single(e => e.EventName == HubEvents.PaymentCompleted).Audience.Roles {empty} to contain "Waiter".
+  Stack Trace:
+     at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.Contain(T expected, String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Billing.BillingTests.SplitPayment_SettlesAtTheTotal_ClosesTheOrder_AndReleasesTheTable() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Billing\BillingTests.cs:line 220
+--- End of stack trace from previous location ---
+[xUnit.net 00:15:18.00]     HotelPOS.Application.Tests.Billing.SettleKitchenTests.SettlingADineInWithReadyFood_ClosesTheOrderAndTheReadyTickets [FAIL]
+  Failed HotelPOS.Application.Tests.Billing.SettleKitchenTests.SettlingADineInWithReadyFood_ClosesTheOrderAndTheReadyTickets [877 ms]
+  Error Message:
+   Expected paid.IsSuccess to be True because No cash shift is open on this terminal. Open a shift before taking or refunding cash., but found False.
+  Stack Trace:
+     at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.BooleanAssertions`1.BeTrue(String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Billing.SettleKitchenTests.SettlingADineInWithReadyFood_ClosesTheOrderAndTheReadyTickets() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Billing\SettleKitchenTests.cs:line 69
+--- End of stack trace from previous location ---
+[xUnit.net 00:15:19.85]     HotelPOS.Application.Tests.Billing.SettleKitchenTests.SettlingATakeawayBeforeItIsCooked_KeepsTheTicketOnTheKitchenBoard_AndClosesTheOrderWhenItIsHandedOver [FAIL]
+  Failed HotelPOS.Application.Tests.Billing.SettleKitchenTests.SettlingATakeawayBeforeItIsCooked_KeepsTheTicketOnTheKitchenBoard_AndClosesTheOrderWhenItIsHandedOver [690 ms]
+  Error Message:
+   Expected paid.IsSuccess to be True because No cash shift is open on this terminal. Open a shift before taking or refunding cash., but found False.
+  Stack Trace:
+     at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.BooleanAssertions`1.BeTrue(String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Billing.SettleKitchenTests.SettlingATakeawayBeforeItIsCooked_KeepsTheTicketOnTheKitchenBoard_AndClosesTheOrderWhenItIsHandedOver() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Billing\SettleKitchenTests.cs:line 40
+--- End of stack trace from previous location ---
+[xUnit.net 00:15:22.04]     HotelPOS.Application.Tests.Billing.SettleKitchenTests.PickedHistoryForWaiter_ExcludesSettledHandovers [FAIL]
+  Failed HotelPOS.Application.Tests.Billing.SettleKitchenTests.PickedHistoryForWaiter_ExcludesSettledHandovers [1 s]
+  Error Message:
+   Expected (SendAsync(new AddPaymentCommand(settled.Id, Card(settled, settled.GrandTotal), Guid.NewGuid()))).IsSuccess to be True, but found False.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.BooleanAssertions`1.BeTrue(String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Billing.SettleKitchenTests.PickedHistoryForWaiter_ExcludesSettledHandovers() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Billing\SettleKitchenTests.cs:line 91
+--- End of stack trace from previous location ---
+[xUnit.net 00:15:32.22]     HotelPOS.Application.Tests.Auth.AuthTests.ApprovalToken_WrongPasswords_CountTowardsLockout [FAIL]
+  Failed HotelPOS.Application.Tests.Auth.AuthTests.ApprovalToken_WrongPasswords_CountTowardsLockout [454 ms]
+  Error Message:
+   Expected (SendAsync(new IssueApprovalTokenCommand(Request("Pass@1234")))).Error!.Code to be "APPROVAL_INVALID" with a length of 16, but "ACCOUNT_LOCKED" has a length of 14, differs near "CCO" (index 1).
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.StringAssertions`1.Be(String expected, String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Auth.AuthTests.ApprovalToken_WrongPasswords_CountTowardsLockout() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Auth\AuthTests.cs:line 263
+--- End of stack trace from previous location ---
+[xUnit.net 00:15:42.75]     HotelPOS.Application.Tests.Auth.AuthTests.Approval_FollowsPermissions_NotRoles [FAIL]
+  Failed HotelPOS.Application.Tests.Auth.AuthTests.Approval_FollowsPermissions_NotRoles [173 ms]
+  Error Message:
+   Expected (approvals.ApproveAsync(credentials, ApprovalActions.Refund, "a refund")).Error!.Code to be "APPROVAL_INVALID" with a length of 16, but "ACCOUNT_LOCKED" has a length of 14, differs near "CCO" (index 1).
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.StringAssertions`1.Be(String expected, String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Auth.AuthTests.Approval_FollowsPermissions_NotRoles() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Auth\AuthTests.cs:line 311
+--- End of stack trace from previous location ---
+[xUnit.net 00:15:45.41]     HotelPOS.Application.Tests.Auth.AuthTests.InlineApproval_WrongPasswords_CountTowardsLockout [FAIL]
+  Failed HotelPOS.Application.Tests.Auth.AuthTests.InlineApproval_WrongPasswords_CountTowardsLockout [184 ms]
+  Error Message:
+   Expected correct.Error!.Code to be "APPROVAL_INVALID" with a length of 16, but "ACCOUNT_LOCKED" has a length of 14, differs near "CCO" (index 1).
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.StringAssertions`1.Be(String expected, String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Auth.AuthTests.InlineApproval_WrongPasswords_CountTowardsLockout() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Auth\AuthTests.cs:line 285
+--- End of stack trace from previous location ---
+[xUnit.net 00:15:55.93]     HotelPOS.Application.Tests.Auth.AuthTests.ApprovalToken_AfterTwoMinutes_IsRejected [FAIL]
+  Failed HotelPOS.Application.Tests.Auth.AuthTests.ApprovalToken_AfterTwoMinutes_IsRejected [84 ms]
+  Error Message:
+   System.InvalidOperationException : Cannot read the value of a failed result (ACCOUNT_LOCKED).
+  Stack Trace:
+     at HotelPOS.Application.Common.Results.Result`1.get_Value() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\src\HotelPOS.Application\Common\Results\Result.cs:line 49
+   at HotelPOS.Application.Tests.Auth.AuthTests.ApprovalToken_AfterTwoMinutes_IsRejected() in C:\a-personal\Project\HotelPOS-t-app\Restaurant_Pos\tests\HotelPOS.Application.Tests\Auth\AuthTests.cs:line 337
+--- End of stack trace from previous location ---
+Results File: C:\a-personal\Project\HotelPOS-t-app\.chatgpt\enterprise-pos-final\evidence\trx\p19-app-run1.trx
+
+Failed!  - Failed:    73, Passed:   453, Skipped:     0, Total:   526, Duration: 15 m 52 s - HotelPOS.Application.Tests.dll (net10.0)
+done

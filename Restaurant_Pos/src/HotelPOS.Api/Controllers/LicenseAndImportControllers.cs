@@ -35,6 +35,9 @@ public sealed class ImportForm
     // JSON object: field key -> column header. Omit to use the server's guess.
     public string? Mapping { get; set; }
     public bool SkipInvalid { get; set; }
+
+    // STK-007: also overwrite the live count of dishes that are already counted. Default off.
+    public bool ResetStock { get; set; }
 }
 
 [Route("api/import")]
@@ -80,6 +83,15 @@ public sealed class ImportController : ApiControllerBase
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         kind == ImportKind.Menu ? "menu-import-template.xlsx" : "customers-import-template.xlsx");
 
+    // STK-012: the live menu in the import's own columns (CSV), one row per portion. Stock counts only when asked for.
+    [HttpGet("menu-export")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> ExportMenu([FromQuery] bool includeStock, CancellationToken cancellationToken)
+    {
+        var file = await Sender.Send(new ExportMenuQuery(includeStock), cancellationToken);
+        return file.IsSuccess ? File(file.Value.Content, file.Value.ContentType, file.Value.FileName) : Failure(file.Error!);
+    }
+
     [HttpGet("last")]
     [ProducesResponseType<ApiResponse<ImportBatchDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Last(CancellationToken cancellationToken) =>
@@ -113,6 +125,6 @@ public sealed class ImportController : ApiControllerBase
         await using var stream = form.File.OpenReadStream();
         using var buffer = new MemoryStream();
         await stream.CopyToAsync(buffer, cancellationToken);
-        return (new ImportFileRequest(form.Kind, Path.GetFileName(form.File.FileName), buffer.ToArray(), mapping, form.SkipInvalid), null);
+        return (new ImportFileRequest(form.Kind, Path.GetFileName(form.File.FileName), buffer.ToArray(), mapping, form.SkipInvalid, form.ResetStock), null);
     }
 }

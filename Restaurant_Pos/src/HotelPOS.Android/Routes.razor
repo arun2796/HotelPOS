@@ -7,6 +7,7 @@
 @inject WebAuthState Auth
 @inject NavigationManager Navigation
 @inject BackgroundAlerts Alerts
+@inject ShellState Shell
 
 @if (!_ready)
 {
@@ -65,6 +66,7 @@ else
         // Background alerts follow the sign-in state: on while someone is signed in, off at sign-out.
         Auth.AuthenticationStateChanged += OnAuthenticationStateChanged;
         AppState.RouteRequested += OnRouteRequested;
+        AppState.BackHandler = HandleHardwareBack;
         await Alerts.SetSignedInAsync(Auth.IsSignedIn);
         OpenPendingRoute();
     }
@@ -74,6 +76,22 @@ else
 
     // A tapped notification: the activity stored the page; open it now that the app is in front.
     private void OnRouteRequested() => _ = InvokeAsync(OpenPendingRoute);
+
+    // AND-007: hardware Back closes the top sheet / drawer first. Answers on the Android thread, closes on the Blazor one.
+    private bool HandleHardwareBack()
+    {
+        if (Shell.BackDepth == 0)
+        {
+            return false;
+        }
+
+        _ = InvokeAsync(async () =>
+        {
+            await Shell.HandleBackAsync();
+            StateHasChanged();
+        });
+        return true;
+    }
 
     private void OpenPendingRoute()
     {
@@ -88,5 +106,6 @@ else
     {
         Auth.AuthenticationStateChanged -= OnAuthenticationStateChanged;
         AppState.RouteRequested -= OnRouteRequested;
+        AppState.BackHandler = null;
     }
 }

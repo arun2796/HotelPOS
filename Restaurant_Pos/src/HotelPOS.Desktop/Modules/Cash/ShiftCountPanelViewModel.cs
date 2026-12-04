@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using HotelPOS.Contracts.Billing;
 using HotelPOS.Contracts.Cash;
 
 namespace HotelPOS.Desktop.Modules.Cash;
@@ -21,6 +22,30 @@ public sealed record ForceCloseSummaryContext(
     decimal UpiExpected,
     decimal CardExpected,
     int SettledBillCount);
+
+// Phase 10 (PAY-005): one non-cash method other than UPI and card (wallet, voucher...) to reconcile at close or handover.
+public sealed partial class MethodCountRow : ObservableObject
+{
+    public MethodCountRow(int paymentMethodId, string method, decimal expected)
+    {
+        PaymentMethodId = paymentMethodId;
+        Method = method;
+        Expected = expected;
+    }
+
+    public int PaymentMethodId { get; }
+
+    public string Method { get; }
+
+    public decimal Expected { get; }
+
+    public string ExpectedText => DenominationSheetViewModel.FormatInr(Expected);
+
+    [ObservableProperty]
+    private string _input = string.Empty;
+
+    public decimal? Amount => Modules.Billing.Money.TryParseTolerant(Input, out var v) && v >= 0 ? v : null;
+}
 
 public sealed partial class ReasonPillOption : ObservableObject
 {
@@ -135,6 +160,39 @@ public sealed partial class ShiftCountPanelViewModel : ObservableObject
 
     public string CashDiffTone => ComputeDifference(Sheet.HasUserInput ? Sheet.Total : null, Summary.CashExpected).Tone;
 
+    // Phase 14 (Phase 10 gaps): the other non-cash methods to reconcile, and the shift warnings (bills still in hand).
+    public ObservableCollection<MethodCountRow> OtherMethods { get; } = new();
+
+    public ObservableCollection<string> Warnings { get; } = new();
+
+    public bool HasOtherMethods => OtherMethods.Count > 0;
+
+    public bool HasWarnings => Warnings.Count > 0;
+
+    public IReadOnlyList<MethodReconciliationDto> MethodReconciliations =>
+        OtherMethods.Where(m => m.Amount is not null).Select(m => new MethodReconciliationDto { PaymentMethodId = m.PaymentMethodId, Amount = m.Amount!.Value }).ToList();
+
+    /// <summary>Fills the extra reconciliation rows and the warnings from the shift report taken when the panel opens.</summary>
+    public void SetReport(ShiftReportDto report)
+    {
+        OtherMethods.Clear();
+        foreach (var row in report.Payments.Where(p => !p.IsCash && p.PaymentMethodId > 0
+            && !string.Equals(p.MethodCode, PaymentMethodCodes.Upi, StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(p.MethodCode, PaymentMethodCodes.Card, StringComparison.OrdinalIgnoreCase)))
+        {
+            OtherMethods.Add(new MethodCountRow(row.PaymentMethodId, row.Method, row.Net));
+        }
+
+        Warnings.Clear();
+        foreach (var warning in report.Warnings)
+        {
+            Warnings.Add(warning.Message);
+        }
+
+        OnPropertyChanged(nameof(HasOtherMethods));
+        OnPropertyChanged(nameof(HasWarnings));
+    }
+
     public string UpiExpectedText => DenominationSheetViewModel.FormatInr(Summary.UpiExpected);
 
     public string UpiEnteredText => UpiReconciledAmount is { } u ? DenominationSheetViewModel.FormatInr(u) : "Pending";
@@ -177,7 +235,7 @@ public sealed partial class ShiftCountPanelViewModel : ObservableObject
     public decimal? CardReconciledAmount => TryMoney(CardReconciledInput);
 
     private static decimal? TryMoney(string? text) =>
-        decimal.TryParse(text?.Trim(), NumberStyles.Number, CultureInfo.CurrentCulture, out var val) && val >= 0
+        Modules.Billing.Money.TryParseTolerant(text, out var val) && val >= 0
             ? val
             : null;
 

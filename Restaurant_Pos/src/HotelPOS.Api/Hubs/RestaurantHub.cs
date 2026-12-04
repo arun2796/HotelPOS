@@ -3,6 +3,7 @@ using System.Security.Claims;
 using HotelPOS.Application.Common.Interfaces;
 using HotelPOS.Application.Common.Security;
 using HotelPOS.Application.Features.Devices.Commands;
+using HotelPOS.Contracts.Common;
 using HotelPOS.Contracts.Realtime;
 using HotelPOS.Contracts.Security;
 using MediatR;
@@ -20,19 +21,25 @@ public sealed class RestaurantHub : Hub
     private readonly IAppDbContext _db;
     private readonly IRealtimeNotifier _realtime;
     private readonly ILogger<RestaurantHub> _logger;
+    private readonly RealtimeSequencer? _sequencer;
+    private readonly HotelPOS.Application.Security.IUserAccessResolver _access;
 
     public RestaurantHub(
         ConnectionTracker tracker,
         ISender sender,
         IAppDbContext db,
         IRealtimeNotifier realtime,
-        ILogger<RestaurantHub> logger)
+        ILogger<RestaurantHub> logger,
+        HotelPOS.Application.Security.IUserAccessResolver access,
+        RealtimeSequencer? sequencer = null)
     {
+        _sequencer = sequencer;
         _tracker = tracker;
         _sender = sender;
         _db = db;
         _realtime = realtime;
         _logger = logger;
+        _access = access;
     }
 
     public override async Task OnConnectedAsync()
@@ -57,10 +64,25 @@ public sealed class RestaurantHub : Hub
                 DateTime.UtcNow),
             Context);
 
-        if (deviceId is { } device && await _db.Devices.FirstOrDefaultAsync(d => d.Id == device) is { IsActive: false })
+        var deviceRow = deviceId is { } deviceKey ? await _db.Devices.FirstOrDefaultAsync(d => d.Id == deviceKey) : null;
+        if (deviceRow is { IsActive: false })
         {
+            var device = deviceRow.Id;
             _tracker.Remove(Context.ConnectionId);
             _logger.LogWarning("Deactivated device {DeviceId} attempted to connect to the hub; connection refused", device);
+            Context.Abort();
+            return;
+        }
+
+        // Phase 12 gap (SEC-001): a client that sends X-Device-Secret on the handshake must send the one its terminal was enrolled
+        // with. A missing header is still accepted (the Android realtime client does not send it yet); the token's device claim was
+        // itself issued only against id + secret at sign-in.
+        if (deviceRow is { HasSecret: true } enrolled
+            && Context.GetHttpContext()?.Request.Headers[PosHeaders.DeviceSecret].ToString() is { Length: > 0 } presented
+            && !HotelPOS.Application.Features.Devices.DeviceSecrets.Matches(enrolled, presented))
+        {
+            _tracker.Remove(Context.ConnectionId);
+            _logger.LogWarning("Device {DeviceId} presented a wrong device secret on the hub; connection refused", enrolled.Id);
             Context.Abort();
             return;
         }
@@ -74,9 +96,40 @@ public sealed class RestaurantHub : Hub
             return;
         }
 
+        // Phase 17 (RT-008): a station-bound kitchen screen names its station in the connection URL, so it is in the
+        // station group from the first moment and never in the all-stations kitchen group (no window after a reconnect).
+        // Phase 12: every group is added through AddToGroupTrackedAsync so HubAccessRefresher can re-evaluate it (SEC-002).
+        var stationId = RequestedStation();
+        var stationJoined = false;
+        if (stationId is { } station)
+        {
+            try
+            {
+                await EnsureKitchenBoardAccessAsync();
+                await AddToGroupTrackedAsync(HubGroups.Station(station));
+                stationJoined = true;
+            }
+            catch (HubException)
+            {
+                // No kitchen permission: it falls back to the ordinary role groups, as before.
+            }
+        }
+
+        // Role groups are for UI routing only; what a user may RECEIVE is decided by the perm: groups (SEC-003). The claims are
+        // the current ones (AccessEnforcementMiddleware), and HubAccessRefresher keeps the groups in step afterwards (SEC-002).
         foreach (var role in roles)
         {
-            await Groups.AddToGroupAsync(Context.ConnectionId, HubGroups.Role(role));
+            if (stationJoined && string.Equals(role, Roles.Kitchen, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            await AddToGroupTrackedAsync(HubGroups.Role(role));
+        }
+
+        foreach (var permission in user.FindAll(PosClaimTypes.Permission).Select(c => c.Value).Distinct(StringComparer.Ordinal))
+        {
+            await AddToGroupTrackedAsync(HubGroups.Permission(permission));
         }
 
         await Groups.AddToGroupAsync(Context.ConnectionId, HubGroups.User(userId));
@@ -115,19 +168,36 @@ public sealed class RestaurantHub : Hub
 
     public DateTime Ping() => DateTime.UtcNow;
 
+    // Phase 17 (RT-006): the counter a client compares the sync marks against.
+    public SyncState GetSyncState() => _sequencer?.Current() ?? new SyncState(string.Empty, 0);
+
+    private int? RequestedStation()
+    {
+        var request = Context.GetHttpContext()?.Request;
+        var raw = request?.Headers[HubRoutes.StationHeader].ToString();
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            raw = request?.Query[HubRoutes.StationQuery].ToString();
+        }
+
+        return int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out var id) && id > 0 ? id : null;
+    }
+
     // Station groups carry that station's kitchen tickets, so only the roles that work with the kitchen board may join
     // them: only users who may view the kitchen board. Anyone else is refused.
-    private void EnsureKitchenBoardAccess()
+    private async Task EnsureKitchenBoardAccessAsync()
     {
-        // The same rule as the REST kitchen.view policy (PermissionAuthorization): Admin, or a role that was granted
-        // kitchen.view or kitchen.operate. Role names are not used, so editing a role's permissions applies here too.
-        var user = Context.User!;
-        var allowed = user.IsInRole(Roles.Admin)
-            || user.HasClaim(c => c.Type == PosClaimTypes.Permission
-                && (c.Value == Permissions.KitchenView || c.Value == Permissions.KitchenOperate));
+        // The same rule as the REST kitchen.view policy (PermissionAuthorization): a role that was granted kitchen.view or
+        // kitchen.operate. The permissions are read from the access cache (SEC-002), not from the claims frozen when this
+        // long-lived connection opened, so a revoked permission stops station subscriptions at once. No Admin role bypass (SEC-007).
+        var userId = int.Parse(Context.User!.FindFirstValue(PosClaimTypes.Subject)!, CultureInfo.InvariantCulture);
+        var state = await _access.GetAsync(userId, Context.ConnectionAborted);
+        var allowed = !state.Deactivated
+            && state.Permissions is { } permissions
+            && (permissions.Contains(Permissions.KitchenView) || permissions.Contains(Permissions.KitchenOperate));
         if (!allowed)
         {
-            _logger.LogWarning("User {User} without kitchen permission tried to change station subscriptions", user.FindFirstValue(PosClaimTypes.Subject));
+            _logger.LogWarning("User {User} without kitchen permission tried to change station subscriptions", userId);
             throw new HubException("You do not have permission to subscribe to kitchen stations.");
         }
     }
@@ -135,22 +205,30 @@ public sealed class RestaurantHub : Hub
     // A kitchen screen bound to a station leaves the all-stations kitchen group, so it receives only its own tickets.
     public async Task JoinStation(int stationId)
     {
-        EnsureKitchenBoardAccess();
-        await Groups.AddToGroupAsync(Context.ConnectionId, HubGroups.Station(stationId));
+        await EnsureKitchenBoardAccessAsync();
+        await AddToGroupTrackedAsync(HubGroups.Station(stationId));
         if (Context.User!.IsInRole(Roles.Kitchen))
         {
             await Groups.RemoveFromGroupAsync(Context.ConnectionId, HubGroups.Role(Roles.Kitchen));
+            _tracker.UntrackGroup(Context.ConnectionId, HubGroups.Role(Roles.Kitchen));
         }
     }
 
     public async Task LeaveStation(int stationId)
     {
-        EnsureKitchenBoardAccess();
+        await EnsureKitchenBoardAccessAsync();
         await Groups.RemoveFromGroupAsync(Context.ConnectionId, HubGroups.Station(stationId));
+        _tracker.UntrackGroup(Context.ConnectionId, HubGroups.Station(stationId));
         if (Context.User!.IsInRole(Roles.Kitchen))
         {
-            await Groups.AddToGroupAsync(Context.ConnectionId, HubGroups.Role(Roles.Kitchen));
+            await AddToGroupTrackedAsync(HubGroups.Role(Roles.Kitchen));
         }
+    }
+
+    private async Task AddToGroupTrackedAsync(string group)
+    {
+        await Groups.AddToGroupAsync(Context.ConnectionId, group);
+        _tracker.TrackGroup(Context.ConnectionId, group);
     }
 
     // Updates last-seen and, when the device's first connection opens or its last one closes, tells the admin screens.
@@ -177,7 +255,7 @@ public sealed class RestaurantHub : Hub
                     IsActive = device?.IsActive ?? false,
                     TimestampUtc = DateTime.UtcNow,
                 },
-                RealtimeAudience.ForRoles(Roles.Admin, Roles.Manager));
+                RealtimeAudience.ForPermissions(Permissions.DevicesManage));
         }
         catch (Exception ex)
         {

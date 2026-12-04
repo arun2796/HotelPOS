@@ -6,6 +6,7 @@ using HotelPOS.Application.Common.Interfaces;
 using HotelPOS.Application.Common.Results;
 using HotelPOS.Application.Features.Orders;
 using HotelPOS.Application.Features.Shifts;
+using HotelPOS.Contracts.Admin;
 using HotelPOS.Contracts.Billing;
 using HotelPOS.Contracts.Enums;
 using HotelPOS.Contracts.Realtime;
@@ -19,7 +20,8 @@ namespace HotelPOS.Application.Features.Billing.Commands;
 public sealed record RefundPaymentCommand(int Id, RefundRequest Input, Guid IdempotencyKey)
     : ICommand<BillDetailDto>, IHasInput<RefundRequest>, IRequirePermission, IAuditedCommand, IBusinessDayGuarded
 {
-    public BusinessDayScope BusinessDayScope => new(Id);
+    // Today only (BD-08, SHF-005): a refund after day-end is posted to the refund's own business day, so the closed day never changes.
+    public BusinessDayScope BusinessDayScope => BusinessDayScope.Today;
 
     public string Permission => Permissions.BillingOperate;
 }
@@ -85,23 +87,23 @@ internal sealed class RefundPaymentHandler : ICommandHandler<RefundPaymentComman
         }
 
         var approvedBy = 0;
-        int? shiftId = null;
+        ShiftAttribution attribution = new(null, null, null);
         return await _workflow.RunAsync(id, request.RowVersion, claim: false,
             prepare: async scope =>
             {
-                // Cash is paid back from the drawer of the terminal's open shift.
+                // The refund belongs to the open shift of the signed-in cashier on this terminal, like the payment did (BD-06, BD-07, BD-08).
                 var original = scope.Bill.Payments.FirstOrDefault(p => p.Id == request.PaymentId && !p.IsRefund);
-                if (original is not null
-                    && await _db.PaymentMethods.AsNoTracking().Where(m => m.Id == original.PaymentMethodId).Select(m => m.Code).FirstOrDefaultAsync(cancellationToken) == PaymentMethodCodes.Cash)
+                var originalIsCash = original is not null
+                    && await _db.PaymentMethods.AsNoTracking().Where(m => m.Id == original.PaymentMethodId).Select(m => m.Code).FirstOrDefaultAsync(cancellationToken) == PaymentMethodCodes.Cash;
+                var needsShift = originalIsCash || await _db.BoolSettingAsync(SettingKeys.CashRequireShiftForNonCash, true, cancellationToken);
+                var attributed = await _shifts.AttributeAsync(needsShift, request.WithoutShift, null, cancellationToken);
+                if (attributed.IsFailure)
                 {
-                    shiftId = _currentUser.DeviceId is { } deviceId ? await _shifts.LockOpenShiftOfDeviceAsync(deviceId, cancellationToken) : null;
-                    if (shiftId is null)
-                    {
-                        return AppErrors.ShiftRequired();
-                    }
+                    return attributed.Error;
                 }
 
-                var approval = await _approvals.ApproveAsync(request.Approval, ApprovalActions.Refund, "a refund", cancellationToken);
+                attribution = attributed.Value;
+                var approval = await _approvals.ApproveAsync(request.Approval, ApprovalActions.Refund, "a refund", cancellationToken, entityId: scope.Bill.Id);
                 approvedBy = approval.IsSuccess ? approval.Value : 0;
                 return approval.Error;
             },
@@ -109,7 +111,7 @@ internal sealed class RefundPaymentHandler : ICommandHandler<RefundPaymentComman
             {
                 var bill = scope.Bill;
                 var refund = bill.Refund(request.PaymentId, request.Amount, request.Reason, _bills.UserId, _currentUser.DeviceId, idempotencyKey, _clock.UtcNow);
-                if (shiftId is { } cashShiftId)
+                if (attribution.ShiftId is { } cashShiftId)
                 {
                     refund.RecordInShift(cashShiftId);
                 }
@@ -122,6 +124,9 @@ internal sealed class RefundPaymentHandler : ICommandHandler<RefundPaymentComman
                     refund.RefundReason,
                     bill.RefundedAmount,
                     ApprovedBy = approvedBy,
+                    CashShiftId = attribution.ShiftId,
+                    OnBehalfOfCashierId = attribution.OnBehalfOfCashierId,
+                    NoShiftApprovedBy = attribution.NoShiftApprovedBy,
                 });
 
                 // The whole bill is refunded: the food goes back on the count or is written off, as the cashier chose.

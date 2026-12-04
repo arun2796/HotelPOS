@@ -50,6 +50,6 @@ public sealed class BusinessDays : IBusinessDays
     {
         var text = await _db.SettingAsync(SettingKeys.BusinessDayStartTime, cancellationToken);
         var start = TimeOnly.TryParseExact(text, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed) ? parsed : new TimeOnly(4, 0);
-        return new BusinessDayCalculator(start, TimeZoneInfo.Local);
+        return new BusinessDayCalculator(start, Domain.Common.BusinessTimeZone.Resolve(await _db.SettingAsync(SettingKeys.BusinessTimeZoneId, cancellationToken)));
     }
 }

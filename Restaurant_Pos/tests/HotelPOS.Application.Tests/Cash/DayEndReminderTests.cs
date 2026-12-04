@@ -41,7 +41,7 @@ public class DayEndReminderTests : DatabaseTestBase
 
         var sent = Realtime.Events.Single();
         sent.EventName.Should().Be(HubEvents.DayEndDue);
-        sent.Audience.Roles.Should().BeEquivalentTo(new[] { Roles.Admin, Roles.Manager });
+        sent.Audience.Permissions.Should().Equal(Permissions.DayEndRun); // Phase 12 (SEC-003): audiences are permissions
         sent.Audience.DeviceIds.Should().BeEmpty();
         var payload = (DayEndDueEvent)sent.Payload;
         payload.ReminderTime.Should().Be("23:00");
@@ -96,8 +96,13 @@ public class DayEndReminderTests : DatabaseTestBase
         (await reminder.RunAsync(CancellationToken.None)).Should().BeTrue();
     }
 
-    private DayEndReminder NewReminder(DayEndReminderState? state = null) =>
-        new(Get<IAppDbContext>(), Get<IBusinessDays>(), Clock, Realtime, state ?? new DayEndReminderState());
+    // PERF-005 (Phase 16): a context keeps one copy of the settings table, so a setting changed behind its back by SQL is only seen by a
+    // context created afterwards - like the reminder service, which opens a fresh scope on every tick.
+    private DayEndReminder NewReminder(DayEndReminderState? state = null)
+    {
+        var services = Fixture.Services.CreateScope().ServiceProvider;
+        return new(services.GetRequiredService<IAppDbContext>(), services.GetRequiredService<IBusinessDays>(), Clock, Realtime, state ?? new DayEndReminderState());
+    }
 
     // Moves the test clock to the given local wall time on the day after its start (in the business-day zone).
     private async Task SetLocalTimeAsync(int hour, int minute)

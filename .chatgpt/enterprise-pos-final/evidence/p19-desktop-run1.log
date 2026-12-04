@@ -1,0 +1,510 @@
+Test run for C:\a-personal\Project\HotelPOS-t-desktop\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\bin\Debug\net10.0-windows\HotelPOS.Desktop.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:03.47]     HotelPOS.Desktop.Tests.Printing.PrintQueueTests.KotAutoPrint_FiresOnlyForTheDevicesStation_WhenEnabledAndConfigured(deviceType: Kitchen, autoPrint: True, stationId: 1, ticketStation: 1, hasPrinter: True, expected: True) [FAIL]
+  Failed HotelPOS.Desktop.Tests.Printing.PrintQueueTests.KotAutoPrint_FiresOnlyForTheDevicesStation_WhenEnabledAndConfigured(deviceType: Kitchen, autoPrint: True, stationId: 1, ticketStation: 1, hasPrinter: True, expected: True) [56 ms]
+  Error Message:
+   NSubstitute.Exceptions.ReceivedCallsException : Expected to receive exactly 1 call matching:
+	PrintAsync(Kot, 42, True, False)
+Actually received no matching calls.
+Received 1 non-matching call (non-matching arguments indicated with '*' characters):
+	PrintAsync(Kot, 42, True, *True*)
+
+  Stack Trace:
+     at NSubstitute.Core.ReceivedCallsExceptionThrower.Throw(ICallSpecification callSpecification, IEnumerable`1 matchingCalls, IEnumerable`1 nonMatchingCalls, Quantity requiredQuantity)
+   at NSubstitute.Routing.Handlers.CheckReceivedCallsHandler.Handle(ICall call)
+   at NSubstitute.Routing.Route.Handle(ICall call)
+   at NSubstitute.Core.CallRouter.Route(ICall call)
+   at NSubstitute.Proxies.CastleDynamicProxy.CastleForwardingInterceptor.Intercept(IInvocation invocation)
+   at Castle.DynamicProxy.AbstractInvocation.Proceed()
+   at NSubstitute.Proxies.CastleDynamicProxy.ProxyIdInterceptor.Intercept(IInvocation invocation)
+   at Castle.DynamicProxy.AbstractInvocation.Proceed()
+   at Castle.Proxies.ObjectProxy_17.PrintAsync(PrintDocumentType type, Int32 entityId, Boolean quietWhenUnconfigured, Boolean autoPrint)
+   at HotelPOS.Desktop.Tests.Printing.PrintQueueTests.KotAutoPrint_FiresOnlyForTheDevicesStation_WhenEnabledAndConfigured(DeviceType deviceType, Boolean autoPrint, Nullable`1 stationId, Int32 ticketStation, Boolean hasPrinter, Boolean expected) in C:\a-personal\Project\HotelPOS-t-desktop\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\Printing\PrintQueueTests.cs:line 115
+--- End of stack trace from previous location ---
+[xUnit.net 00:00:03.54]     HotelPOS.Desktop.Tests.EndToEnd.ConnectionResilienceTests.ServerOutage_ClientReportsIt_ReconnectsAutomatically_AndResyncs [SKIP]
+  Skipped HotelPOS.Desktop.Tests.EndToEnd.ConnectionResilienceTests.ServerOutage_ClientReportsIt_ReconnectsAutomatically_AndResyncs [1 ms]
+[xUnit.net 00:00:03.56]     HotelPOS.Desktop.Tests.Printing.PrintQueueTests.KotAutoPrint_FiresOnlyForTheDevicesStation_WhenEnabledAndConfigured(deviceType: Kitchen, autoPrint: True, stationId: null, ticketStation: 1, hasPrinter: True, expected: True) [FAIL]
+  Failed HotelPOS.Desktop.Tests.Printing.PrintQueueTests.KotAutoPrint_FiresOnlyForTheDevicesStation_WhenEnabledAndConfigured(deviceType: Kitchen, autoPrint: True, stationId: null, ticketStation: 1, hasPrinter: True, expected: True) [77 ms]
+  Error Message:
+   NSubstitute.Exceptions.ReceivedCallsException : Expected to receive exactly 1 call matching:
+	PrintAsync(Kot, 42, True, False)
+Actually received no matching calls.
+Received 1 non-matching call (non-matching arguments indicated with '*' characters):
+	PrintAsync(Kot, 42, True, *True*)
+
+  Stack Trace:
+     at NSubstitute.Core.ReceivedCallsExceptionThrower.Throw(ICallSpecification callSpecification, IEnumerable`1 matchingCalls, IEnumerable`1 nonMatchingCalls, Quantity requiredQuantity)
+   at NSubstitute.Routing.Handlers.CheckReceivedCallsHandler.Handle(ICall call)
+   at NSubstitute.Routing.Route.Handle(ICall call)
+   at NSubstitute.Core.CallRouter.Route(ICall call)
+   at NSubstitute.Proxies.CastleDynamicProxy.CastleForwardingInterceptor.Intercept(IInvocation invocation)
+   at Castle.DynamicProxy.AbstractInvocation.Proceed()
+   at NSubstitute.Proxies.CastleDynamicProxy.ProxyIdInterceptor.Intercept(IInvocation invocation)
+   at Castle.DynamicProxy.AbstractInvocation.Proceed()
+   at Castle.Proxies.ObjectProxy_17.PrintAsync(PrintDocumentType type, Int32 entityId, Boolean quietWhenUnconfigured, Boolean autoPrint)
+   at HotelPOS.Desktop.Tests.Printing.PrintQueueTests.KotAutoPrint_FiresOnlyForTheDevicesStation_WhenEnabledAndConfigured(DeviceType deviceType, Boolean autoPrint, Nullable`1 stationId, Int32 ticketStation, Boolean hasPrinter, Boolean expected) in C:\a-personal\Project\HotelPOS-t-desktop\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\Printing\PrintQueueTests.cs:line 115
+--- End of stack trace from previous location ---
+[xUnit.net 00:00:03.67]     HotelPOS.Desktop.Tests.NavigationGroupTests.Customers_StaysRegisteredAndNavigable_ButHasNoSidebarEntry [FAIL]
+  Failed HotelPOS.Desktop.Tests.NavigationGroupTests.Customers_StaysRegisteredAndNavigable_ButHasNoSidebarEntry [337 ms]
+  Error Message:
+   Expected ModuleRegistry.All.Where(m => m.Key != ModuleRegistry.Customers) to contain only items matching m.ShowInNav, but 
+{
+    HotelPOS.Desktop.Services.Navigation.ModuleDefinition
+    {
+        DefaultParameter = "Stations", 
+        Description = "Preparation stations the kitchen tickets are routed to.", 
+        Glyph = "", 
+        Group = "Devices", 
+        Key = "stations", 
+        Phase = 21, 
+        Roles = {"Admin"}, 
+        ShowInNav = False, 
+        Title = "Kitchen stations", 
+        ViewModelType = HotelPOS.Desktop.Modules.MenuAdmin.MenuAdminViewModel
+    }
+} do(es) not match.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Execution.GivenSelector`1.FailWith(String message, Object[] args)
+   at FluentAssertions.Execution.GivenSelector`1.FailWith(String message, Func`2[] args)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.OnlyContain(Expression`1 predicate, String because, Object[] becauseArgs)
+   at HotelPOS.Desktop.Tests.NavigationGroupTests.Customers_StaysRegisteredAndNavigable_ButHasNoSidebarEntry() in C:\a-personal\Project\HotelPOS-t-desktop\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\NavigationGroupTests.cs:line 36
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.RuntimeMethodInfo.Invoke(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+[xUnit.net 00:00:03.68]     HotelPOS.Desktop.Tests.NavigationGroupTests.Admin_SeesTheEightGroupsInOrder_WithEveryModuleInItsGroup [FAIL]
+  Failed HotelPOS.Desktop.Tests.NavigationGroupTests.Admin_SeesTheEightGroupsInOrder_WithEveryModuleInItsGroup [5 ms]
+  Error Message:
+   Expected Keys(groups, "Devices") to be equal to {"devices", "printers", "stations", "this-device", "print-log"}, but {"devices", "printers", "this-device", "print-log"} contains 1 item(s) less.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Execution.GivenSelector`1.FailWith(String message, Object[] args)
+   at FluentAssertions.Execution.GivenSelector`1.FailWith(String message, Func`2[] args)
+   at FluentAssertions.Execution.GivenSelectorExtensions.AssertCollectionHasEnoughItems[T](GivenSelector`1 givenSelector, Int32 length)
+   at FluentAssertions.Execution.GivenSelectorExtensions.AssertCollectionsHaveSameCount[T](GivenSelector`1 givenSelector, Int32 length)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.AssertSubjectEquality[TExpectation](IEnumerable`1 expectation, Func`3 equalityComparison, String because, Object[] becauseArgs)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.Equal(IEnumerable`1 expected, String because, Object[] becauseArgs)
+   at FluentAssertions.Collections.StringCollectionAssertions`2.Equal(String[] expected)
+   at HotelPOS.Desktop.Tests.NavigationGroupTests.Admin_SeesTheEightGroupsInOrder_WithEveryModuleInItsGroup() in C:\a-personal\Project\HotelPOS-t-desktop\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\NavigationGroupTests.cs:line 25
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.RuntimeMethodInfo.Invoke(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+[xUnit.net 00:00:03.79]     HotelPOS.Desktop.Tests.Printing.PrintQueueTests.AFailingPrinter_IsRetried_ThenReportedWithARetryAction_WithoutBlockingTheNextJob [FAIL]
+  Failed HotelPOS.Desktop.Tests.Printing.PrintQueueTests.AFailingPrinter_IsRetried_ThenReportedWithARetryAction_WithoutBlockingTheNextJob [115 ms]
+  Error Message:
+   Expected changed to be 1, but found 2.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Numeric.NumericAssertions`2.Be(T expected, String because, Object[] becauseArgs)
+   at HotelPOS.Desktop.Tests.Printing.PrintQueueTests.AFailingPrinter_IsRetried_ThenReportedWithARetryAction_WithoutBlockingTheNextJob() in C:\a-personal\Project\HotelPOS-t-desktop\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\Printing\PrintQueueTests.cs:line 39
+--- End of stack trace from previous location ---
+[xUnit.net 00:00:04.19]     HotelPOS.Desktop.Tests.Tables.FloorEditorViewModelTests.TableMap_FallsBackToTheListForASectionWithoutPlacedTables_AndRemembersTheMode [FAIL]
+  Failed HotelPOS.Desktop.Tests.Tables.FloorEditorViewModelTests.TableMap_FallsBackToTheListForASectionWithoutPlacedTables_AndRemembersTheMode [63 ms]
+  Error Message:
+   NSubstitute.Exceptions.ReceivedCallsException : Expected to receive exactly 2 calls matching:
+	GetMapAsync(any Boolean, any CancellationToken)
+Actually received 1 matching call:
+	GetMapAsync(False, System.Threading.CancellationToken)
+
+  Stack Trace:
+     at NSubstitute.Core.ReceivedCallsExceptionThrower.Throw(ICallSpecification callSpecification, IEnumerable`1 matchingCalls, IEnumerable`1 nonMatchingCalls, Quantity requiredQuantity)
+   at NSubstitute.Routing.Handlers.CheckReceivedCallsHandler.Handle(ICall call)
+   at NSubstitute.Routing.Route.Handle(ICall call)
+   at NSubstitute.Core.CallRouter.Route(ICall call)
+   at NSubstitute.Proxies.CastleDynamicProxy.CastleForwardingInterceptor.Intercept(IInvocation invocation)
+   at Castle.DynamicProxy.AbstractInvocation.Proceed()
+   at NSubstitute.Proxies.CastleDynamicProxy.ProxyIdInterceptor.Intercept(IInvocation invocation)
+   at Castle.DynamicProxy.AbstractInvocation.Proceed()
+   at Castle.Proxies.ObjectProxy_6.GetMapAsync(Boolean includeInactive, CancellationToken cancellationToken)
+   at HotelPOS.Desktop.Tests.Tables.FloorEditorViewModelTests.TableMap_FallsBackToTheListForASectionWithoutPlacedTables_AndRemembersTheMode() in C:\a-personal\Project\HotelPOS-t-desktop\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\Tables\FloorEditorViewModelTests.cs:line 290
+--- End of stack trace from previous location ---
+[xUnit.net 00:00:04.24]     HotelPOS.Desktop.Tests.Rendering.LiveFlowScreenshots.CashierAndAdminFlow_AgainstTheRunningApi [SKIP]
+  Skipped HotelPOS.Desktop.Tests.Rendering.LiveFlowScreenshots.CashierAndAdminFlow_AgainstTheRunningApi [1 ms]
+[xUnit.net 00:00:04.56]     HotelPOS.Desktop.Tests.Billing.CashierWorkspaceViewModelTests.Chips_FilterTheQueue_AndCountTheBills [FAIL]
+  Failed HotelPOS.Desktop.Tests.Billing.CashierWorkspaceViewModelTests.Chips_FilterTheQueue_AndCountTheBills [10 ms]
+  Error Message:
+   Expected workspace.Chips.Select(c => c.Count) to be equal to {<null>, 2, 1, 1, <null>}, but {<null>, 2, 1, 1, <null>, <null>, <null>, <null>, <null>, <null>} contains 5 item(s) too many.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Execution.GivenSelector`1.FailWith(String message, Object[] args)
+   at FluentAssertions.Execution.GivenSelector`1.FailWith(String message, Func`2[] args)
+   at FluentAssertions.Execution.GivenSelectorExtensions.AssertCollectionHasNotTooManyItems[T](GivenSelector`1 givenSelector, Int32 length)
+   at FluentAssertions.Execution.GivenSelectorExtensions.AssertCollectionsHaveSameCount[T](GivenSelector`1 givenSelector, Int32 length)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.AssertSubjectEquality[TExpectation](IEnumerable`1 expectation, Func`3 equalityComparison, String because, Object[] becauseArgs)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.Equal(T[] elements)
+   at HotelPOS.Desktop.Tests.Billing.CashierWorkspaceViewModelTests.Chips_FilterTheQueue_AndCountTheBills() in C:\a-personal\Project\HotelPOS-t-desktop\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\Billing\CashierWorkspaceViewModelTests.cs:line 60
+--- End of stack trace from previous location ---
+[xUnit.net 00:00:04.62]     HotelPOS.Desktop.Tests.Tables.TableMapViewModelTests.AnEventForAnUnknownTable_ReloadsTheMap [FAIL]
+  Failed HotelPOS.Desktop.Tests.Tables.TableMapViewModelTests.AnEventForAnUnknownTable_ReloadsTheMap [6 ms]
+  Error Message:
+   NSubstitute.Exceptions.ReceivedCallsException : Expected to receive exactly 1 call matching:
+	GetMapAsync(any Boolean, any CancellationToken)
+Actually received no matching calls.
+
+  Stack Trace:
+     at NSubstitute.Core.ReceivedCallsExceptionThrower.Throw(ICallSpecification callSpecification, IEnumerable`1 matchingCalls, IEnumerable`1 nonMatchingCalls, Quantity requiredQuantity)
+   at NSubstitute.Routing.Handlers.CheckReceivedCallsHandler.Handle(ICall call)
+   at NSubstitute.Routing.Route.Handle(ICall call)
+   at NSubstitute.Core.CallRouter.Route(ICall call)
+   at NSubstitute.Proxies.CastleDynamicProxy.CastleForwardingInterceptor.Intercept(IInvocation invocation)
+   at Castle.DynamicProxy.AbstractInvocation.Proceed()
+   at NSubstitute.Proxies.CastleDynamicProxy.ProxyIdInterceptor.Intercept(IInvocation invocation)
+   at Castle.DynamicProxy.AbstractInvocation.Proceed()
+   at Castle.Proxies.ObjectProxy_6.GetMapAsync(Boolean includeInactive, CancellationToken cancellationToken)
+   at HotelPOS.Desktop.Tests.Tables.TableMapViewModelTests.AnEventForAnUnknownTable_ReloadsTheMap() in C:\a-personal\Project\HotelPOS-t-desktop\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\Tables\TableMapViewModelTests.cs:line 174
+--- End of stack trace from previous location ---
+[xUnit.net 00:00:04.66]     HotelPOS.Desktop.Tests.Orders.OrderBuilderViewModelTests.AnUnconfirmedSend_IsNeverTreatedAsStale [FAIL]
+  Failed HotelPOS.Desktop.Tests.Orders.OrderBuilderViewModelTests.AnUnconfirmedSend_IsNeverTreatedAsStale [28 ms]
+  Error Message:
+   System.NullReferenceException : Object reference not set to an instance of an object.
+  Stack Trace:
+     at HotelPOS.Desktop.Modules.Orders.OrderBuilderViewModel.AutoCheckPendingKeyAsync() in C:\a-personal\Project\HotelPOS-t-desktop\Restaurant_Pos\src\HotelPOS.Desktop\Modules\Orders\OrderBuilderViewModel.cs:line 689
+   at HotelPOS.Desktop.Modules.Orders.OrderBuilderViewModel.OnNavigatedToAsync(Object parameter) in C:\a-personal\Project\HotelPOS-t-desktop\Restaurant_Pos\src\HotelPOS.Desktop\Modules\Orders\OrderBuilderViewModel.cs:line 675
+   at HotelPOS.Desktop.Tests.Orders.OrderBuilderViewModelTests.OpenOnTableWithStampAsync(String stamp) in C:\a-personal\Project\HotelPOS-t-desktop\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\Orders\StaleDraftTests.cs:line 31
+   at HotelPOS.Desktop.Tests.Orders.OrderBuilderViewModelTests.AnUnconfirmedSend_IsNeverTreatedAsStale() in C:\a-personal\Project\HotelPOS-t-desktop\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\Orders\StaleDraftTests.cs:line 82
+--- End of stack trace from previous location ---
+[xUnit.net 00:00:06.44]     HotelPOS.Desktop.Tests.Orders.OrderBuilderViewModelTests.ARestoredUnconfirmedSend_ReplaysTheStoredRequestWithTheSameKey_EvenThoughTheScreenWouldBuildAnother [FAIL]
+  Failed HotelPOS.Desktop.Tests.Orders.OrderBuilderViewModelTests.ARestoredUnconfirmedSend_ReplaysTheStoredRequestWithTheSameKey_EvenThoughTheScreenWouldBuildAnother [24 ms]
+  Error Message:
+   System.NullReferenceException : Object reference not set to an instance of an object.
+  Stack Trace:
+     at HotelPOS.Desktop.Modules.Orders.OrderBuilderViewModel.AutoCheckPendingKeyAsync() in C:\a-personal\Project\HotelPOS-t-desktop\Restaurant_Pos\src\HotelPOS.Desktop\Modules\Orders\OrderBuilderViewModel.cs:line 689
+   at HotelPOS.Desktop.Modules.Orders.OrderBuilderViewModel.OnNavigatedToAsync(Object parameter) in C:\a-personal\Project\HotelPOS-t-desktop\Restaurant_Pos\src\HotelPOS.Desktop\Modules\Orders\OrderBuilderViewModel.cs:line 675
+   at HotelPOS.Desktop.Tests.Orders.OrderBuilderViewModelTests.OpenAsync(IOrderSubmitter submitter, MenuDto menu, OrderBuilderContext context) in C:\a-personal\Project\HotelPOS-t-desktop\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\Orders\OrderBuilderTests.cs:line 464
+   at HotelPOS.Desktop.Tests.Orders.OrderBuilderViewModelTests.ARestoredUnconfirmedSend_ReplaysTheStoredRequestWithTheSameKey_EvenThoughTheScreenWouldBuildAnother() in C:\a-personal\Project\HotelPOS-t-desktop\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\Orders\PendingDraftTests.cs:line 85
+--- End of stack trace from previous location ---
+[xUnit.net 00:00:17.17]     HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(width: 1280, height: 720, dpi: 144) [FAIL]
+  Failed HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(width: 1280, height: 720, dpi: 144) [12 s]
+  Error Message:
+   Expected bindingErrors.Errors to be empty because all key views must bind cleanly at 1280x720 (144 DPI), but found at least one item {"BindingExpression path error: 'IsIndeterminate' property not found on 'object' ''ContentPresenter' (Name='')'. BindingExpression:Path=IsIndeterminate; DataItem='ContentPresenter' (Name=''); target element is 'ProgressBar' (Name=''); target property is 'NoTarget' (type 'Object')"}.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Execution.GivenSelector`1.FailWith(String message, Object[] args)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.BeEmpty(String because, Object[] becauseArgs)
+   at HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(Int32 width, Int32 height, Double dpi) in C:\a-personal\Project\HotelPOS-t-desktop\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\Rendering\ScreenRenderingTests.cs:line 678
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeDirectByRefWithFewArgs(Object obj, Span`1 copyOfArgs, BindingFlags invokeAttr)
+[xUnit.net 00:00:27.42]     HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(width: 1024, height: 768, dpi: 96) [FAIL]
+  Failed HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(width: 1024, height: 768, dpi: 96) [10 s]
+  Error Message:
+   Expected bindingErrors.Errors to be empty because all key views must bind cleanly at 1024x768 (96 DPI), but found at least one item {"BindingExpression path error: 'IsIndeterminate' property not found on 'object' ''ContentPresenter' (Name='')'. BindingExpression:Path=IsIndeterminate; DataItem='ContentPresenter' (Name=''); target element is 'ProgressBar' (Name=''); target property is 'NoTarget' (type 'Object')"}.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Execution.GivenSelector`1.FailWith(String message, Object[] args)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.BeEmpty(String because, Object[] becauseArgs)
+   at HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(Int32 width, Int32 height, Double dpi) in C:\a-personal\Project\HotelPOS-t-desktop\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\Rendering\ScreenRenderingTests.cs:line 678
+   at InvokeStub_ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithFewArgs(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+[xUnit.net 00:00:35.39]     HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(width: 2560, height: 1440, dpi: 96) [FAIL]
+  Failed HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(width: 2560, height: 1440, dpi: 96) [7 s]
+  Error Message:
+   Expected bindingErrors.Errors to be empty because all key views must bind cleanly at 2560x1440 (96 DPI), but found at least one item {"BindingExpression path error: 'IsIndeterminate' property not found on 'object' ''ContentPresenter' (Name='')'. BindingExpression:Path=IsIndeterminate; DataItem='ContentPresenter' (Name=''); target element is 'ProgressBar' (Name=''); target property is 'NoTarget' (type 'Object')"}.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Execution.GivenSelector`1.FailWith(String message, Object[] args)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.BeEmpty(String because, Object[] becauseArgs)
+   at HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(Int32 width, Int32 height, Double dpi) in C:\a-personal\Project\HotelPOS-t-desktop\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\Rendering\ScreenRenderingTests.cs:line 678
+   at InvokeStub_ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithFewArgs(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+[xUnit.net 00:00:43.87]     HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(width: 3840, height: 2160, dpi: 96) [FAIL]
+  Failed HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(width: 3840, height: 2160, dpi: 96) [8 s]
+  Error Message:
+   Expected bindingErrors.Errors to be empty because all key views must bind cleanly at 3840x2160 (96 DPI), but found at least one item {"BindingExpression path error: 'IsIndeterminate' property not found on 'object' ''ContentPresenter' (Name='')'. BindingExpression:Path=IsIndeterminate; DataItem='ContentPresenter' (Name=''); target element is 'ProgressBar' (Name=''); target property is 'NoTarget' (type 'Object')"}.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Execution.GivenSelector`1.FailWith(String message, Object[] args)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.BeEmpty(String because, Object[] becauseArgs)
+   at HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(Int32 width, Int32 height, Double dpi) in C:\a-personal\Project\HotelPOS-t-desktop\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\Rendering\ScreenRenderingTests.cs:line 678
+   at InvokeStub_ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithFewArgs(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+[xUnit.net 00:00:49.19]     HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(width: 1536, height: 864, dpi: 120) [FAIL]
+  Failed HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(width: 1536, height: 864, dpi: 120) [5 s]
+  Error Message:
+   Expected bindingErrors.Errors to be empty because all key views must bind cleanly at 1536x864 (120 DPI), but found at least one item {"BindingExpression path error: 'IsIndeterminate' property not found on 'object' ''ContentPresenter' (Name='')'. BindingExpression:Path=IsIndeterminate; DataItem='ContentPresenter' (Name=''); target element is 'ProgressBar' (Name=''); target property is 'NoTarget' (type 'Object')"}.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Execution.GivenSelector`1.FailWith(String message, Object[] args)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.BeEmpty(String because, Object[] becauseArgs)
+   at HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(Int32 width, Int32 height, Double dpi) in C:\a-personal\Project\HotelPOS-t-desktop\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\Rendering\ScreenRenderingTests.cs:line 678
+   at InvokeStub_ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithFewArgs(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+[xUnit.net 00:00:53.71]     HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(width: 1093, height: 614, dpi: 120) [FAIL]
+  Failed HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(width: 1093, height: 614, dpi: 120) [4 s]
+  Error Message:
+   Expected bindingErrors.Errors to be empty because all key views must bind cleanly at 1093x614 (120 DPI), but found at least one item {"BindingExpression path error: 'IsIndeterminate' property not found on 'object' ''ContentPresenter' (Name='')'. BindingExpression:Path=IsIndeterminate; DataItem='ContentPresenter' (Name=''); target element is 'ProgressBar' (Name=''); target property is 'NoTarget' (type 'Object')"}.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Execution.GivenSelector`1.FailWith(String message, Object[] args)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.BeEmpty(String because, Object[] becauseArgs)
+   at HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(Int32 width, Int32 height, Double dpi) in C:\a-personal\Project\HotelPOS-t-desktop\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\Rendering\ScreenRenderingTests.cs:line 678
+   at InvokeStub_ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithFewArgs(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+[xUnit.net 00:00:59.53]     HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(width: 1707, height: 960, dpi: 144) [FAIL]
+  Failed HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(width: 1707, height: 960, dpi: 144) [5 s]
+  Error Message:
+   Expected bindingErrors.Errors to be empty because all key views must bind cleanly at 1707x960 (144 DPI), but found at least one item {"BindingExpression path error: 'IsIndeterminate' property not found on 'object' ''ContentPresenter' (Name='')'. BindingExpression:Path=IsIndeterminate; DataItem='ContentPresenter' (Name=''); target element is 'ProgressBar' (Name=''); target property is 'NoTarget' (type 'Object')"}.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Execution.GivenSelector`1.FailWith(String message, Object[] args)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.BeEmpty(String because, Object[] becauseArgs)
+   at HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(Int32 width, Int32 height, Double dpi) in C:\a-personal\Project\HotelPOS-t-desktop\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\Rendering\ScreenRenderingTests.cs:line 678
+   at InvokeStub_ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithFewArgs(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+[xUnit.net 00:01:04.63]     HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(width: 1366, height: 768, dpi: 120) [FAIL]
+  Failed HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(width: 1366, height: 768, dpi: 120) [5 s]
+  Error Message:
+   Expected bindingErrors.Errors to be empty because all key views must bind cleanly at 1366x768 (120 DPI), but found at least one item {"BindingExpression path error: 'IsIndeterminate' property not found on 'object' ''ContentPresenter' (Name='')'. BindingExpression:Path=IsIndeterminate; DataItem='ContentPresenter' (Name=''); target element is 'ProgressBar' (Name=''); target property is 'NoTarget' (type 'Object')"}.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Execution.GivenSelector`1.FailWith(String message, Object[] args)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.BeEmpty(String because, Object[] becauseArgs)
+   at HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(Int32 width, Int32 height, Double dpi) in C:\a-personal\Project\HotelPOS-t-desktop\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\Rendering\ScreenRenderingTests.cs:line 678
+   at InvokeStub_ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithFewArgs(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+[xUnit.net 00:01:09.25]     HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(width: 1366, height: 768, dpi: 96) [FAIL]
+  Failed HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(width: 1366, height: 768, dpi: 96) [4 s]
+  Error Message:
+   Expected bindingErrors.Errors to be empty because all key views must bind cleanly at 1366x768 (96 DPI), but found at least one item {"BindingExpression path error: 'IsIndeterminate' property not found on 'object' ''ContentPresenter' (Name='')'. BindingExpression:Path=IsIndeterminate; DataItem='ContentPresenter' (Name=''); target element is 'ProgressBar' (Name=''); target property is 'NoTarget' (type 'Object')"}.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Execution.GivenSelector`1.FailWith(String message, Object[] args)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.BeEmpty(String because, Object[] becauseArgs)
+   at HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(Int32 width, Int32 height, Double dpi) in C:\a-personal\Project\HotelPOS-t-desktop\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\Rendering\ScreenRenderingTests.cs:line 678
+   at InvokeStub_ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithFewArgs(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+[xUnit.net 00:01:14.04]     HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(width: 1920, height: 1080, dpi: 96) [FAIL]
+  Failed HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(width: 1920, height: 1080, dpi: 96) [4 s]
+  Error Message:
+   Expected bindingErrors.Errors to be empty because all key views must bind cleanly at 1920x1080 (96 DPI), but found at least one item {"BindingExpression path error: 'IsIndeterminate' property not found on 'object' ''ContentPresenter' (Name='')'. BindingExpression:Path=IsIndeterminate; DataItem='ContentPresenter' (Name=''); target element is 'ProgressBar' (Name=''); target property is 'NoTarget' (type 'Object')"}.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Execution.GivenSelector`1.FailWith(String message, Object[] args)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.BeEmpty(String because, Object[] becauseArgs)
+   at HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(Int32 width, Int32 height, Double dpi) in C:\a-personal\Project\HotelPOS-t-desktop\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\Rendering\ScreenRenderingTests.cs:line 678
+   at InvokeStub_ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithFewArgs(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+[xUnit.net 00:01:19.00]     HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(width: 1280, height: 720, dpi: 96) [FAIL]
+  Failed HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(width: 1280, height: 720, dpi: 96) [4 s]
+  Error Message:
+   Expected bindingErrors.Errors to be empty because all key views must bind cleanly at 1280x720 (96 DPI), but found at least one item {"BindingExpression path error: 'IsIndeterminate' property not found on 'object' ''ContentPresenter' (Name='')'. BindingExpression:Path=IsIndeterminate; DataItem='ContentPresenter' (Name=''); target element is 'ProgressBar' (Name=''); target property is 'NoTarget' (type 'Object')"}.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Execution.GivenSelector`1.FailWith(String message, Object[] args)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.BeEmpty(String because, Object[] becauseArgs)
+   at HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(Int32 width, Int32 height, Double dpi) in C:\a-personal\Project\HotelPOS-t-desktop\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\Rendering\ScreenRenderingTests.cs:line 678
+   at InvokeStub_ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithFewArgs(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+[xUnit.net 00:01:27.71]     HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(width: 1920, height: 1080, dpi: 192) [FAIL]
+  Failed HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(width: 1920, height: 1080, dpi: 192) [8 s]
+  Error Message:
+   Expected bindingErrors.Errors to be empty because all key views must bind cleanly at 1920x1080 (192 DPI), but found at least one item {"BindingExpression path error: 'IsIndeterminate' property not found on 'object' ''ContentPresenter' (Name='')'. BindingExpression:Path=IsIndeterminate; DataItem='ContentPresenter' (Name=''); target element is 'ProgressBar' (Name=''); target property is 'NoTarget' (type 'Object')"}.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Execution.GivenSelector`1.FailWith(String message, Object[] args)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.BeEmpty(String because, Object[] becauseArgs)
+   at HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(Int32 width, Int32 height, Double dpi) in C:\a-personal\Project\HotelPOS-t-desktop\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\Rendering\ScreenRenderingTests.cs:line 678
+   at InvokeStub_ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithFewArgs(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+[xUnit.net 00:01:35.07]     HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(width: 1920, height: 1080, dpi: 144) [FAIL]
+  Failed HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(width: 1920, height: 1080, dpi: 144) [7 s]
+  Error Message:
+   Expected bindingErrors.Errors to be empty because all key views must bind cleanly at 1920x1080 (144 DPI), but found at least one item {"BindingExpression path error: 'IsIndeterminate' property not found on 'object' ''ContentPresenter' (Name='')'. BindingExpression:Path=IsIndeterminate; DataItem='ContentPresenter' (Name=''); target element is 'ProgressBar' (Name=''); target property is 'NoTarget' (type 'Object')"}.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Execution.GivenSelector`1.FailWith(String message, Object[] args)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.BeEmpty(String because, Object[] becauseArgs)
+   at HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(Int32 width, Int32 height, Double dpi) in C:\a-personal\Project\HotelPOS-t-desktop\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\Rendering\ScreenRenderingTests.cs:line 678
+   at InvokeStub_ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_WithoutBindingErrors(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithFewArgs(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+[xUnit.net 00:02:55.87]     HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.AllScreens_RenderWithoutXamlOrBindingErrors [FAIL]
+  Failed HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.AllScreens_RenderWithoutXamlOrBindingErrors [1 m 20 s]
+  Error Message:
+   Expected bindingErrors.Errors to be empty because every binding in the views must point at an existing property, but found at least one item {"BindingExpression path error: 'IsIndeterminate' property not found on 'object' ''ContentPresenter' (Name='')'. BindingExpression:Path=IsIndeterminate; DataItem='ContentPresenter' (Name=''); target element is 'ProgressBar' (Name=''); target property is 'NoTarget' (type 'Object')"}.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Execution.GivenSelector`1.FailWith(String message, Object[] args)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.BeEmpty(String because, Object[] becauseArgs)
+   at HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.AllScreens_RenderWithoutXamlOrBindingErrors() in C:\a-personal\Project\HotelPOS-t-desktop\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\Rendering\ScreenRenderingTests.cs:line 584
+   at System.RuntimeMethodHandle.InvokeMethod(ObjectHandleOnStack target, Void** arguments, ObjectHandleOnStack sig, BOOL isConstructor, ObjectHandleOnStack result)
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.RuntimeMethodInfo.Invoke(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+  Standard Output Messages:
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\01-first-run-configuration.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\02-login.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\03-change-password.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\04-admin-dashboard.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\05-admin-users.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\52-admin-users-comfort.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\06-admin-settings.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\53-print-templates.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\07-this-terminal.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\11-admin-floor-tables.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\12-admin-floor-sections.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\56-admin-floor-plan.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\15-admin-menu-items.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\16-admin-menu-categories.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\17-admin-menu-modifiers.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\18-admin-menu-taxes.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\19-admin-menu-preview.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\54-admin-kitchen-stations.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\55-admin-orders.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\08-dialog-and-toasts.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\48-command-palette.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\49-notices.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\50-sidebar-collapsed.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\09-admin-users-dark.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\55-primitives.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\55-primitives-dark.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\10-waiter-home-table-map.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\51-waiter-table-map-compact.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\57-table-map-floor-plan.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\13-waiter-table-details.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\14-waiter-table-details-occupied-dark.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\20-waiter-table-with-order.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\26-waiter-request-bill.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\27-waiter-bill-at-counter.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\21-order-builder.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\22-order-builder-modifiers.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\23-waiter-my-orders.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\24-kitchen-display.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\24b-kitchen-stock-counts.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\25-kitchen-completed.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\75-notification-preferences.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\74-cashier-home.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\76-print-log.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\28-cashier-workspace.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\29-cashier-bill-cash.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\30-cashier-split-payment.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\32-bill-discount.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\33-manager-approval.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\71-bill-customer-picker.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\72-bill-customer-picked.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\34-invoice-preview.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\35-cashier-paid.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\37-cashier-paid-filter.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\38-cashier-workspace-1366-collapsed.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\36-closed-bills.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\53-shift-bar.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\54-shift-close-count.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\55-shift-x-report.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\56-shift-pay-out.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\57-shift-open.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\37-discounts-and-payment-methods.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\58-billing-setup-denominations.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\59-cash-shifts.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\60-cash-shifts-z-report.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\60b-force-close-shift.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\61-day-end-checks.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\62-day-end-summary.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\63-day-end-done.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\64-day-end-history.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\66-gst-returns.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\67-period-close.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\68-license.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\69-import-columns.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\70-import-preview.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\73-customers.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\77-expenses.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\78-reservations.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\79-reservation-form.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\40-reports-daily-sales.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\41-reports-item-sales.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\42-roles-and-permissions.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\43-devices.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\44-audit-log.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\45-backup.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\46-server.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\47-update-required.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\38-printer-settings.png
+ C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-screens\39-print-preview.png
+ Slowest renders: 72-bill-customer-picked=885ms, 60-cash-shifts-z-report-dark=655ms, 60b-force-close-shift-dark=647ms, 60b-force-close-shift=637ms, 71-bill-customer-picker-dark=629ms, 06-admin-settings=628ms, 57-shift-open-dark=627ms, 11-admin-floor-tables=594ms, 37-discounts-and-payment-methods=580ms, 21-order-builder-dark=566ms
+
+
+
+Failed!  - Failed:    24, Passed:   593, Skipped:     2, Total:   619, Duration: 2 m 53 s - HotelPOS.Desktop.Tests.dll (net10.0)

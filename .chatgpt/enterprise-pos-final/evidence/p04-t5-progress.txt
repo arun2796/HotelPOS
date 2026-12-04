@@ -1,0 +1,7 @@
+build done
+Domain done
+Application done
+Api done
+Client done
+Desktop done
+ALL DONE

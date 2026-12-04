@@ -15,8 +15,8 @@ namespace HotelPOS.Application.Features.Billing;
 // must not stop others from being notified.
 internal sealed class BillEvents
 {
-    private static readonly RealtimeAudience CashierDesk = RealtimeAudience.ForRoles(Roles.Cashier, Roles.Manager, Roles.Admin);
-    private static readonly RealtimeAudience OrderWatchers = RealtimeAudience.ForRoles(Roles.Kitchen, Roles.Cashier, Roles.Manager, Roles.Admin);
+    private static readonly RealtimeAudience CashierDesk = RealtimeAudience.ForPermissions(Permissions.BillingOperate);
+    private static readonly RealtimeAudience OrderWatchers = RealtimeAudience.ForPermissions(Permissions.KitchenView, Permissions.BillingOperate);
 
     private readonly IRealtimeNotifier _realtime;
     private readonly IClock _clock;
@@ -118,7 +118,7 @@ internal sealed class BillEvents
             TableCode = bill.TableCode,
             InvoiceNumber = bill.InvoiceNumber,
             GrandTotal = bill.GrandTotal,
-        }, RealtimeAudience.ForRoles(Roles.Cashier, Roles.Waiter, Roles.Manager, Roles.Admin), CancellationToken.None);
+        }, RealtimeAudience.ForPermissions(Permissions.BillingOperate, Permissions.OrdersCreate), CancellationToken.None);
 
     public Task PublishTicketsAsync(Order order, Table? table, IReadOnlyCollection<KitchenOrder> tickets) =>
         tickets.Count == 0

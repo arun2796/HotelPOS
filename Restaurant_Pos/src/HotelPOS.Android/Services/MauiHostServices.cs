@@ -142,6 +142,7 @@ public sealed class MauiAlertSignal : IAlertSignal
         // Kitchen: a new ticket must cut through the noise; a delay nags.
         NotificationKind.TicketCreated => (new[] { (global::Android.Media.Tone.PropBeep, 180), (global::Android.Media.Tone.PropBeep2, 180), (global::Android.Media.Tone.PropAck, 320) }, 600),
         NotificationKind.TicketDelayed => (new[] { (global::Android.Media.Tone.CdmaAlertCallGuard, 900), (global::Android.Media.Tone.CdmaAlertCallGuard, 900) }, 1200),
+        NotificationKind.TicketRecalled or NotificationKind.TicketUncollected or NotificationKind.TicketAmended => (new[] { (global::Android.Media.Tone.PropBeep2, 220), (global::Android.Media.Tone.PropBeep2, 220) }, 450),
         // Waiter: food ready = two bright beeps; a bill or payment = one acknowledgement.
         NotificationKind.OrderReady => (new[] { (global::Android.Media.Tone.PropBeep2, 220), (global::Android.Media.Tone.PropBeep2, 220) }, 450),
         NotificationKind.OrderAccepted or NotificationKind.OrderPreparing => (new[] { (global::Android.Media.Tone.PropBeep, 160) }, 150),
@@ -180,5 +181,41 @@ public sealed class MauiSecureTokenStore : ISecureTokenStore
         }
 
         await SecureStorage.Default.SetAsync(Key, refreshToken);
+    }
+
+    // Phase 12 (SEC-001): the terminal's id and server-issued secret, in the same Keystore-backed storage.
+    private const string DeviceIdKey = "hotelpos.device-id";
+    private const string DeviceSecretKey = "hotelpos.device-secret";
+
+    public async ValueTask<(Guid? DeviceId, string? Secret)> GetDeviceCredentialAsync()
+    {
+        try
+        {
+            var id = await SecureStorage.Default.GetAsync(DeviceIdKey);
+            var secret = await SecureStorage.Default.GetAsync(DeviceSecretKey);
+            return (Guid.TryParse(id, out var parsed) ? parsed : null, string.IsNullOrEmpty(secret) ? null : secret);
+        }
+        catch (Exception)
+        {
+            SecureStorage.Default.Remove(DeviceIdKey);
+            SecureStorage.Default.Remove(DeviceSecretKey);
+            return (null, null);
+        }
+    }
+
+    public async ValueTask SetDeviceCredentialAsync(Guid? deviceId, string? secret)
+    {
+        if (deviceId is null)
+        {
+            SecureStorage.Default.Remove(DeviceIdKey);
+            SecureStorage.Default.Remove(DeviceSecretKey);
+            return;
+        }
+
+        await SecureStorage.Default.SetAsync(DeviceIdKey, deviceId.Value.ToString());
+        if (!string.IsNullOrEmpty(secret))
+        {
+            await SecureStorage.Default.SetAsync(DeviceSecretKey, secret);
+        }
     }
 }

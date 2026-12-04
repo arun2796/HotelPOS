@@ -35,6 +35,7 @@ internal sealed class SeatReservationHandler : ICommandHandler<SeatReservationCo
     private readonly ReservationEvents _events;
     private readonly HotelPOS.Application.Features.Floor.TableEvents _tableEvents;
     private readonly ChairReservationSync _chairSync;
+    private readonly MediatR.ISender _sender;
 
     public SeatReservationHandler(
         IAppDbContext db,
@@ -43,8 +44,10 @@ internal sealed class SeatReservationHandler : ICommandHandler<SeatReservationCo
         IAfterCommit afterCommit,
         ReservationEvents events,
         HotelPOS.Application.Features.Floor.TableEvents tableEvents,
-        ChairReservationSync chairSync)
+        ChairReservationSync chairSync,
+        MediatR.ISender sender)
     {
+        _sender = sender;
         _tableEvents = tableEvents;
         _chairSync = chairSync;
         _db = db;
@@ -82,8 +85,29 @@ internal sealed class SeatReservationHandler : ICommandHandler<SeatReservationCo
             return AppErrors.TableNotAvailable(reservation.Table.Code);
         }
 
+        // A booking that holds chairs is seated through the single seating path: the party takes exactly its own chairs as a group
+        // of its own, so a walk-in cannot take them the moment the hold is released (FLR-002, FLR-017).
+        if (reservation.GetChairNumbers().Count > 0)
+        {
+            var party = await _sender.Send(new HotelPOS.Application.Features.Floor.Commands.SeatPartyCommand(reservation.TableId, new HotelPOS.Contracts.Floor.SeatPartyRequest
+            {
+                GuestCount = reservation.PartySize,
+                ReservationId = reservation.Id,
+                Notes = reservation.Notes,
+            }), cancellationToken);
+            if (party.IsFailure)
+            {
+                return party.Error!;
+            }
+
+            _audit.Add(AuditActions.ReservationSeated, nameof(Reservation), reservation.Id.ToString(), null,
+                new { reservation.Id, Table = reservation.Table.Code, reservation.SeatedAtUtc, Chairs = party.Value.ChairNumbers });
+            return ReservationMapping.ToDto(reservation);
+        }
+
         // Seating the party releases the reservation hold on chairs and takes the table.
-        await _chairSync.ReleaseReservedChairsAsync(reservation.TableId, reservation.GetChairNumbers(), reservation.Table.Code, cancellationToken);
+        await _chairSync.ReleaseReservedChairsAsync(reservation.TableId, reservation.GetChairNumbers(), reservation.Table.Code, cancellationToken, reservation.Id);
+        await ReservationChairRows.FollowStatusAsync(_db, reservation, cancellationToken);
         reservation.Seat(_clock.UtcNow);
         if (reservation.GetChairNumbers().Count == 0 || reservation.Table.Status == TableStatus.Available)
         {

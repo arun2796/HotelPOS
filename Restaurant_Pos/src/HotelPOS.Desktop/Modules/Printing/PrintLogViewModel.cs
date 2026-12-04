@@ -25,7 +25,11 @@ public sealed record PrintLogContext(PrintLogFilter Filter);
 
 public sealed record PrintLogRow(PrintLogDto Copy, string Title, bool IsLatestCopy)
 {
-    public bool IsFailed => Copy.Result == PrintResult.Failed;
+    // PRN-007: a copy the terminal never confirmed (no answer after a couple of minutes) is treated like a failed one: look at the paper, then Retry.
+    public bool IsUnconfirmed => Copy.Result == PrintResult.Reserved
+        && DateTime.UtcNow - Copy.CreatedAtUtc > TimeSpan.FromMinutes(PrintFailures.UnconfirmedAfterMinutes);
+
+    public bool IsFailed => Copy.Result == PrintResult.Failed || IsUnconfirmed;
 
     // A failed copy is retried once: a later copy of the same document supersedes it. PDFs have nothing to retry.
     public bool CanRetry => IsFailed && IsLatestCopy && Copy.Output == PrintOutput.Printer;
@@ -38,7 +42,7 @@ public sealed record PrintLogRow(PrintLogDto Copy, string Title, bool IsLatestCo
     {
         PrintResult.Printed => "Printed",
         PrintResult.Failed => IsLatestCopy ? "Failed" : "Failed (retried)",
-        _ => "Waiting",
+        _ => IsUnconfirmed ? (IsLatestCopy ? "Not confirmed" : "Not confirmed (retried)") : "Waiting",
     };
 
     public string WhereText => Copy.Output == PrintOutput.Pdf ? "PDF" : Copy.PrinterName ?? Copy.DeviceName ?? string.Empty;
@@ -56,18 +60,20 @@ public sealed partial class PrintLogViewModel : ViewModelBase, INavigationAware,
     private readonly IDocumentPrinter _printer;
     private readonly IClientSettingsService _settings;
     private readonly IUiDispatcher _ui;
+    private readonly IPrintFailureTracker? _failures;
     private readonly HashSet<(PrintDocumentType Type, int Id)> _documents = new();
     private readonly Dictionary<long, PrintOutcome> _outcomes = new();
     private readonly List<PrintLogRow> _all = new();
     private bool _subscribed;
 
-    public PrintLogViewModel(IPrintApi api, IPrintQueue queue, IDocumentPrinter printer, IClientSettingsService settings, IUiDispatcher ui)
+    public PrintLogViewModel(IPrintApi api, IPrintQueue queue, IDocumentPrinter printer, IClientSettingsService settings, IUiDispatcher ui, IPrintFailureTracker? failures = null)
     {
         _api = api;
         _queue = queue;
         _printer = printer;
         _settings = settings;
         _ui = ui;
+        _failures = failures;
         _selectedFilter = FilterOptions[0];
     }
 
@@ -121,6 +127,16 @@ public sealed partial class PrintLogViewModel : ViewModelBase, INavigationAware,
 
     public async Task RefreshAsync()
     {
+        // PRN-007: failed copies the server logged survive an app restart; fold them in next to this session's failed jobs.
+        if (_failures is not null)
+        {
+            await _failures.RefreshAsync();
+            foreach (var failure in _failures.Failures)
+            {
+                _documents.Add((failure.DocumentType, failure.DocumentId));
+            }
+        }
+
         foreach (var failed in _queue.Failed)
         {
             _documents.Add((failed.Job.Type, failed.Job.EntityId));

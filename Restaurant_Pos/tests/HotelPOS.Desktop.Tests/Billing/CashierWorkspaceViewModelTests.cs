@@ -57,7 +57,7 @@ public sealed class CashierWorkspaceViewModelTests
 
         workspace.Bills.Select(b => b.Id).Should().Equal(new[] { 4, 1, 2, 3 }, "the default order is oldest request first");
         workspace.Header.Should().Be("4 bills waiting");
-        workspace.Chips.Select(c => c.Count).Should().Equal(null, 2, 1, 1, null);
+        workspace.Chips.Take(5).Select(c => c.Count).Should().Equal(null, 2, 1, 1, null); // Phase 14/cashier workspace: Active, Held, Hand over, Refunds (and Shift) chips follow the five queue chips
         workspace.Chips.Single(c => c.IsSelected).Filter.Should().Be(QueueFilter.All);
         workspace.Bills[0].Display.Label.Should().Be("Waiting");
         workspace.Bills[2].Display.Label.Should().Be("Invoiced");

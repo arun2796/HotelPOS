@@ -89,6 +89,45 @@
             </StackPanel>
           </Border>
 
+          <Border Background="{DynamicResource Brush.SurfaceAlt}" CornerRadius="8" Padding="12" Margin="0,10,0,0"
+                  Visibility="{Binding IsCombineOpen, Converter={StaticResource BoolToVisibility}}">
+            <StackPanel>
+              <TextBlock Text="Combine which orders into this one?" FontWeight="SemiBold" Foreground="{DynamicResource Brush.TextPrimary}" />
+              <TextBlock Text="Dishes, guests and chairs move here. Kitchen tickets keep their numbers; nothing is cooked twice." Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="0,4,0,0" />
+              <ItemsControl ItemsSource="{Binding CombineChoices}" Margin="0,6,0,0" Focusable="False" AutomationProperties.Name="Orders to combine">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <WrapPanel />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Button Style="{StaticResource Button.Base}" MinHeight="44" MinWidth="120" Margin="0,0,6,6" Padding="10,4"
+                            Content="{Binding Text}"
+                            Command="{Binding DataContext.TogglePickCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            CommandParameter="{Binding}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock Text="{Binding CombinePreviewText}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,6,0,0" Foreground="{DynamicResource Brush.TextPrimary}" />
+              <ItemsControl ItemsSource="{Binding CombineWarnings}" Focusable="False" Margin="0,4,0,0">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <TextBlock Text="{Binding}" TextWrapping="Wrap" Style="{StaticResource Text.Caption}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock Text="{Binding CombineBlockedReason}" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Danger}" Margin="0,4,0,0"
+                         Visibility="{Binding HasCombineBlockedReason, Converter={StaticResource BoolToVisibility}}" />
+              <TextBlock Text="Reason" Style="{StaticResource Text.Caption}" Margin="0,8,0,2" />
+              <TextBox Text="{Binding CombineReason, UpdateSourceTrigger=PropertyChanged}" MaxLength="300" AutomationProperties.Name="Reason for combining the orders" />
+              <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                <Button Content="Combine orders" Style="{StaticResource Button.Base}" MinHeight="44" Padding="14,4" Margin="0,0,8,0" Command="{Binding ConfirmCombineCommand}" />
+                <Button Content="Cancel" Style="{StaticResource Button.Ghost}" Command="{Binding CancelCombineCommand}" />
+              </StackPanel>
+            </StackPanel>
+          </Border>
+
           <Grid Margin="0,14,0,12">
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="*" />
@@ -106,6 +145,54 @@
               <TextBlock Text="{Binding Table.ElapsedText}" Style="{StaticResource Text.Caption}" Margin="8,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
           </Grid>
+
+          <!-- Several customer groups at this table: choose whose order to open (FLR-001). -->
+          <Border Background="{DynamicResource Brush.SurfaceAlt}" CornerRadius="8" Padding="12" Margin="0,0,0,12"
+                  AutomationProperties.Name="Customer groups at this table"
+                  Visibility="{Binding HasSeveralGroups, Converter={StaticResource BoolToVisibility}}">
+            <StackPanel>
+              <TextBlock Text="Customer groups at this table" FontWeight="SemiBold" Foreground="{DynamicResource Brush.TextPrimary}" />
+              <TextBlock Text="Choose a group to see its order." Style="{StaticResource Text.Caption}" Margin="0,2,0,6" />
+              <ItemsControl ItemsSource="{Binding GroupChoices}" Focusable="False">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Button Content="{Binding Text}" Style="{StaticResource Button.Base}" MinHeight="40" Margin="0,0,0,6"
+                            HorizontalContentAlignment="Left" Padding="12,4"
+                            IsEnabled="{Binding CanOpen}"
+                            Command="{Binding DataContext.SelectGroupCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            CommandParameter="{Binding}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+
+          <!-- The chairs: state with icon and label, the bill letter, and who may be released (TC3, UX9). -->
+          <ItemsControl ItemsSource="{Binding ChairChips}" Focusable="False" Margin="0,0,0,12" AutomationProperties.Name="Chairs of this table">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <StackPanel Margin="0,0,8,8">
+                  <Button Style="{StaticResource Button.Base}" MinHeight="44" MinWidth="104" Padding="10,4"
+                          Command="{Binding DataContext.TapChairCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                          CommandParameter="{Binding}" AutomationProperties.Name="{Binding Caption}">
+                    <StackPanel>
+                      <TextBlock Text="{Binding Caption}" FontWeight="SemiBold" />
+                      <!-- UIX-012 / UX9: the chair state is the shared chip (icon + label + state colour). -->
+                      <controls:StatusChip Status="{Binding Chair.Status}" HorizontalAlignment="Left" Margin="0,2,0,0" />
+                    </StackPanel>
+                  </Button>
+                  <Button Content="Release" Style="{StaticResource Button.Base}" MinHeight="32" Margin="0,2,0,0"
+                          Command="{Binding DataContext.ReleaseChairCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                          CommandParameter="{Binding}" Visibility="{Binding CanRelease, Converter={StaticResource BoolToVisibility}}" />
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
 
           <Border Background="{DynamicResource Brush.SurfaceAlt}" CornerRadius="8" Padding="12" Margin="0,0,0,12"
                   Visibility="{Binding HasOrder, Converter={StaticResource BoolToVisibility}}">
@@ -169,6 +256,18 @@
                               </StackPanel>
                               <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
                                 <TextBlock Text="{Binding Total}" Foreground="{DynamicResource Brush.TextSecondary}" Margin="8,0,0,0" />
+                                <Button Style="{StaticResource Button.Ghost}" MinWidth="36" MinHeight="32" Padding="6,0" Margin="4,-6,0,0"
+                                        ToolTip="Make fewer" CommandParameter="{Binding}"
+                                        Command="{Binding DataContext.ReduceItemCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        Visibility="{Binding CanReduce, Converter={StaticResource BoolToVisibility}}">
+                                  <TextBlock Text="&#xE738;" Style="{StaticResource Text.Icon}" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" />
+                                </Button>
+                                <Button Style="{StaticResource Button.Ghost}" MinWidth="36" MinHeight="32" Padding="6,0" Margin="4,-6,0,0"
+                                        ToolTip="Change the note" CommandParameter="{Binding}"
+                                        Command="{Binding DataContext.EditItemNoteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        Visibility="{Binding CanEditNote, Converter={StaticResource BoolToVisibility}}">
+                                  <TextBlock Text="&#xE70F;" Style="{StaticResource Text.Icon}" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" />
+                                </Button>
                                 <Button Style="{StaticResource Button.Ghost}" MinWidth="36" MinHeight="32" Padding="6,0" Margin="4,-6,0,0"
                                         ToolTip="Cancel this item" CommandParameter="{Binding}"
                                         Command="{Binding DataContext.CancelItemCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
@@ -294,11 +393,22 @@
         <Button Content="Request bill" Command="{Binding RequestBillCommand}"
                 Background="{DynamicResource Brush.Status.Billing}" BorderBrush="{DynamicResource Brush.Status.Billing}" Foreground="{DynamicResource Brush.PrimaryText}"
                 Visibility="{Binding ShowRequestBill, Converter={StaticResource BoolToVisibility}}" />
+        <Button Content="Mark departed" Command="{Binding MarkDepartedCommand}"
+                Visibility="{Binding ShowMarkDeparted, Converter={StaticResource BoolToVisibility}}" />
+        <Button Content="Mark chairs clean" Command="{Binding MarkChairsCleanCommand}"
+                Visibility="{Binding ShowCleanChairs, Converter={StaticResource BoolToVisibility}}" />
         <Button Content="Add items" Command="{Binding AddItemsCommand}"
                 Background="{DynamicResource Brush.Primary}" BorderBrush="{DynamicResource Brush.Primary}" Foreground="{DynamicResource Brush.PrimaryText}"
                 Visibility="{Binding ShowAddItems, Converter={StaticResource BoolToVisibility}}" />
+        <Button Content="Add items (new bill)" Command="{Binding AddSupplementalCommand}"
+                ToolTip="The order is paid: new items become a supplemental order, billed on their own"
+                Visibility="{Binding ShowAddSupplemental, Converter={StaticResource BoolToVisibility}}" />
+        <Button Content="Withdraw bill request" Command="{Binding WithdrawBillCommand}"
+                Visibility="{Binding ShowWithdrawBill, Converter={StaticResource BoolToVisibility}}" />
         <Button Content="Merge table" Command="{Binding MergeCommand}"
                 Visibility="{Binding ShowMerge, Converter={StaticResource BoolToVisibility}}" />
+        <Button Content="Combine orders" Command="{Binding CombineCommand}"
+                Visibility="{Binding ShowCombine, Converter={StaticResource BoolToVisibility}}" />
         <Button Content="Unmerge" Command="{Binding UnmergeCommand}"
                 Visibility="{Binding ShowUnmerge, Converter={StaticResource BoolToVisibility}}" />
         <Button Content="Release" Command="{Binding ReleaseCommand}"

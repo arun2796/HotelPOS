@@ -1,11 +1,12 @@
 @implements IDisposable
 @inject NotificationCenter Center
 @inject WebAuthState Auth
+@inject IServiceProvider Services
 
 @if (Auth.IsSignedIn)
 {
     <div class="bell-wrap">
-        <button class="btn icon ghost bell" type="button" aria-label="@Label" aria-expanded="@_open.ToString().ToLowerInvariant()"
+        <button class="btn icon ghost bell" type="button" aria-label="@Label" aria-expanded="@Open.ToString().ToLowerInvariant()"
                 title="Notifications" @onclick="Toggle">
             <span aria-hidden="true">🔔</span>
             @if (Center.UnreadCount > 0)
@@ -14,7 +15,7 @@
             }
         </button>
         <span class="sr-only" role="status" aria-live="polite" data-testid="bell-live">@LiveText</span>
-        @if (_open)
+        @if (Open)
         {
             <NotificationPanel OnClose="Close" />
         }
@@ -23,6 +24,23 @@
 
 @code {
     private bool _open;
+    private BackLayer? _back;
+
+    // The drop-down is on the hardware Back stack: Back closes it before the page is left.
+    private bool Open
+    {
+        get => _open;
+        set
+        {
+            _open = value;
+            _back ??= new BackLayer(Services, () => InvokeAsync(() =>
+            {
+                _open = false;
+                StateHasChanged();
+            }));
+            _back.Sync(value);
+        }
+    }
 
     private string LiveText => Center.UnreadCount switch
     {
@@ -39,11 +57,15 @@
         await Center.LoadAsync();
     }
 
-    private void Toggle() => _open = !_open;
+    private void Toggle() => Open = !Open;
 
-    private void Close() => _open = false;
+    private void Close() => Open = false;
 
     private void OnChanged() => _ = InvokeAsync(StateHasChanged);
 
-    public void Dispose() => Center.Changed -= OnChanged;
+    public void Dispose()
+    {
+        Center.Changed -= OnChanged;
+        _back?.Dispose();
+    }
 }

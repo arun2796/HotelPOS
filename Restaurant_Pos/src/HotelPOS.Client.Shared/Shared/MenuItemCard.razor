@@ -76,6 +76,22 @@
 
     private Task PickCard() => OnPick.InvokeAsync();
 
+    // PF5: the page passes fresh lambdas on every render, which would re-render every card; a card repaints only when what it shows changed.
+    private MenuEntryDto? _renderedItem;
+    private string? _renderedImage;
+    private bool _renderedPinned;
+
+    protected override bool ShouldRender()
+    {
+        if (ReferenceEquals(_renderedItem, Item) && _renderedImage == ImageUrl && _renderedPinned == Pinned)
+        {
+            return false;
+        }
+
+        (_renderedItem, _renderedImage, _renderedPinned) = (Item, ImageUrl, Pinned);
+        return true;
+    }
+
     // "12 left" / "Approx. 40 left" for a counted dish that can still be ordered; nothing otherwise.
     private string? StockHint => Item.IsAvailable && Item.StockRemaining is { } left
         ? Item.StockMode switch

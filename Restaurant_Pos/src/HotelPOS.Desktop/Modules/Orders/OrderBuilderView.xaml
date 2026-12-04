@@ -94,9 +94,48 @@
     </Grid>
 
     <StackPanel Grid.Row="1" Grid.ColumnSpan="3">
+      <!-- Chairs of this table (Phase 4): this party's chairs are chosen here; chairs other guests sit on are shown disabled. -->
+      <StackPanel Margin="0,0,0,10" Visibility="{Binding ShowChairPicker, Converter={StaticResource BoolToVisibility}}">
+        <StackPanel Orientation="Horizontal">
+          <TextBlock Text="Chairs" Style="{StaticResource Text.Label}" VerticalAlignment="Center" Margin="0,0,10,0" />
+          <ItemsControl ItemsSource="{Binding ChairPicks}" Focusable="False">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Orientation="Horizontal" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="{x:Type orders:ChairPickViewModel}">
+                <ToggleButton Content="{Binding Text}" MinWidth="48" Margin="0,0,6,0" Style="{StaticResource Toggle.Chip}"
+                              IsChecked="{Binding IsSelected, Mode=TwoWay}" IsEnabled="{Binding IsSelectable}"
+                              ToolTip="{Binding ToolTipText}" AutomationProperties.Name="{Binding ToolTipText}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+        <TextBlock Style="{StaticResource Text.Caption}" Margin="0,4,0,0" TextWrapping="Wrap" Text="{Binding ChairPickerHint}" />
+      </StackPanel>
+      <Border Background="{DynamicResource Brush.WarningSoft}" CornerRadius="8" Padding="14,10" Margin="0,0,0,10"
+              Visibility="{Binding DraftNeedsReview, Converter={StaticResource BoolToVisibility}}">
+        <TextBlock Text="Recovered draft - check before sending" Foreground="{DynamicResource Brush.TextPrimary}" FontWeight="SemiBold" TextWrapping="Wrap" />
+      </Border>
       <Border Background="{DynamicResource Brush.WarningSoft}" CornerRadius="8" Padding="14,10" Margin="0,0,0,10"
               Visibility="{Binding ConnectionBanner, Converter={StaticResource StringToVisibility}}">
         <TextBlock Text="{Binding ConnectionBanner}" Foreground="{DynamicResource Brush.TextPrimary}" FontWeight="SemiBold" TextWrapping="Wrap" />
+      </Border>
+      <Border Background="{DynamicResource Brush.WarningSoft}" CornerRadius="8" Padding="14,10" Margin="0,0,0,10" AutomationProperties.AutomationId="AppendRefusal"
+              Visibility="{Binding HasAppendRefusal, Converter={StaticResource BoolToVisibility}}">
+        <StackPanel>
+          <TextBlock Text="{Binding AppendRefusal}" Foreground="{DynamicResource Brush.TextPrimary}" FontWeight="SemiBold" TextWrapping="Wrap" />
+          <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+            <Button Content="Review &amp; resend" Command="{Binding ReviewAndResendCommand}" Margin="0,0,8,0"
+                    Visibility="{Binding ShowReviewAndResend, Converter={StaticResource BoolToVisibility}}" />
+            <Button Content="Withdraw bill request" Command="{Binding WithdrawBillCommand}" Margin="0,0,8,0"
+                    Visibility="{Binding CanWithdrawBill, Converter={StaticResource BoolToVisibility}}" />
+            <Button Content="{Binding SupplementalSendText}" Command="{Binding SendSupplementalCommand}"
+                    Visibility="{Binding CanSendSupplemental, Converter={StaticResource BoolToVisibility}}" />
+          </StackPanel>
+        </StackPanel>
       </Border>
       <Border Style="{StaticResource Banner.Error}" Margin="0,0,0,10"
               Visibility="{Binding ErrorMessage, Converter={StaticResource StringToVisibility}}">
@@ -174,11 +213,18 @@
                     Visibility="{Binding ShowParcelControls, Converter={StaticResource BoolToVisibility}}"
                     ToolTip="Pack the next dishes to take away (the packaging charge is added)" AutomationProperties.Name="Parcel mode" />
     </Grid>
-    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
-      <ItemsControl ItemsSource="{Binding Items}" Focusable="False">
+    <!-- PF4: only the cards on screen are built (a menu can hold a thousand dishes); the ScrollViewer is the items template so the panel can scroll itself. -->
+    <ItemsControl Grid.Row="1" ItemsSource="{Binding Items}" Focusable="False" VirtualizingPanel.IsVirtualizing="True" ScrollViewer.CanContentScroll="True">
+      <ItemsControl.Template>
+        <ControlTemplate TargetType="ItemsControl">
+          <ScrollViewer VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly" CanContentScroll="True" Focusable="False" Padding="{TemplateBinding Padding}">
+            <ItemsPresenter />
+          </ScrollViewer>
+        </ControlTemplate>
+      </ItemsControl.Template>
         <ItemsControl.ItemsPanel>
           <ItemsPanelTemplate>
-            <controls:AdaptivePanel MinItemWidth="210" ItemHeight="232" />
+            <controls:VirtualizingAdaptivePanel MinItemWidth="210" ItemHeight="232" />
           </ItemsPanelTemplate>
         </ItemsControl.ItemsPanel>
         <ItemsControl.ItemTemplate>
@@ -208,6 +254,10 @@
                     <Border Style="{StaticResource Chip.Danger}" Margin="8" HorizontalAlignment="Left" VerticalAlignment="Top"
                             Visibility="{Binding IsSoldOut, Converter={StaticResource BoolToVisibility}}">
                       <TextBlock Text="SOLD OUT" />
+                    </Border>
+                    <Border Style="{StaticResource Chip.Neutral}" Margin="8" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                            Visibility="{Binding ShowNoKitchen, Converter={StaticResource BoolToVisibility}}" ToolTip="Served straight away: no kitchen ticket">
+                      <TextBlock Text="No kitchen" />
                     </Border>
                     <Border Style="{StaticResource Chip.Warning}" Margin="8" HorizontalAlignment="Left" VerticalAlignment="Bottom"
                             Visibility="{Binding ShowLowStock, Converter={StaticResource BoolToVisibility}}">
@@ -268,7 +318,6 @@
           </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>
-    </ScrollViewer>
     </Grid>
 
     <Border Grid.Row="2" Grid.Column="2" Style="{StaticResource Card}" Padding="16">
@@ -278,12 +327,47 @@
           <RowDefinition Height="*" />
           <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
-        <TextBlock Text="Order" Style="{StaticResource Text.Subtitle}" Margin="0,0,0,8" />
+        <StackPanel Margin="0,0,0,8">
+          <TextBlock Text="Order" Style="{StaticResource Text.Subtitle}" />
+          <!-- AO2: table or group, bill letter, chairs, order number, waiter of the order the items are added to. -->
+          <TextBlock Text="{Binding OrderHeader}" Style="{StaticResource Text.Caption}" TextWrapping="Wrap" AutomationProperties.AutomationId="OrderHeader"
+                     Visibility="{Binding OrderHeader, Converter={StaticResource StringToVisibility}}" />
+        </StackPanel>
 
         <Grid Grid.Row="1">
-          <TextBlock Text="Tap an item to add it." Style="{StaticResource Text.Caption}" HorizontalAlignment="Center" VerticalAlignment="Center"
-                     Visibility="{Binding IsCartEmpty, Converter={StaticResource BoolToVisibility}}" />
           <ScrollViewer VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
+           <StackPanel>
+            <!-- AO2: what is already on the order, per kitchen batch, read-only (never cart lines). -->
+            <StackPanel Margin="0,0,0,10" AutomationProperties.AutomationId="ExistingItems"
+                        Visibility="{Binding HasExistingItems, Converter={StaticResource BoolToVisibility}}">
+              <TextBlock Text="Already ordered" FontWeight="SemiBold" Foreground="{DynamicResource Brush.TextPrimary}" Margin="0,0,0,4" />
+              <ItemsControl ItemsSource="{Binding ExistingBatches}" Focusable="False">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Border BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,0,0,1" Padding="0,6">
+                      <StackPanel>
+                        <Grid>
+                          <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Foreground="{DynamicResource Brush.TextPrimary}" />
+                          <TextBlock Text="{Binding Status}" Style="{StaticResource Text.Caption}" HorizontalAlignment="Right" />
+                        </Grid>
+                        <ItemsControl ItemsSource="{Binding Lines}" Focusable="False">
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                              <TextBlock Style="{StaticResource Text.Caption}" TextWrapping="Wrap">
+                                <Run Text="{Binding Quantity, Mode=OneWay}" /><Run Text=" × " /><Run Text="{Binding DisplayName, Mode=OneWay}" />
+                              </TextBlock>
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                      </StackPanel>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock Text="New items" FontWeight="SemiBold" Foreground="{DynamicResource Brush.TextPrimary}" Margin="0,10,0,0" />
+            </StackPanel>
+            <TextBlock Text="Tap an item to add it." Style="{StaticResource Text.Caption}" HorizontalAlignment="Center" Margin="0,12,0,0"
+                       Visibility="{Binding IsCartEmpty, Converter={StaticResource BoolToVisibility}}" />
             <ItemsControl ItemsSource="{Binding Cart}" Focusable="False">
               <ItemsControl.ItemTemplate>
                 <DataTemplate DataType="{x:Type orders:CartItemViewModel}">
@@ -335,11 +419,19 @@
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
+           </StackPanel>
           </ScrollViewer>
         </Grid>
 
         <StackPanel Grid.Row="2" Margin="0,12,0,0">
           <TextBlock Text="{Binding SummaryText}" Style="{StaticResource Text.Body}" FontWeight="SemiBold" Margin="0,0,0,10" />
+          <StackPanel Margin="0,0,0,10" AutomationProperties.AutomationId="WorkspaceTotals"
+                      Visibility="{Binding IsAppendMode, Converter={StaticResource BoolToVisibility}}">
+            <TextBlock Text="{Binding ExistingSubtotalText}" Style="{StaticResource Text.Caption}" />
+            <TextBlock Text="{Binding NewSubtotalText}" Style="{StaticResource Text.Caption}" />
+            <TextBlock Text="{Binding CombinedEstimateText}" FontWeight="SemiBold" Foreground="{DynamicResource Brush.TextPrimary}"
+                       Visibility="{Binding ShowCombinedEstimate, Converter={StaticResource BoolToVisibility}}" />
+          </StackPanel>
           <Grid>
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="Auto" />

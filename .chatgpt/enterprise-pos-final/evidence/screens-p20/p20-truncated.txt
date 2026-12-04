@@ -1,0 +1,6 @@
+p20-admin-dashboard-1366x768-sidebar232: "Arun (Waiter)" needs 88px, has 55px
+p20-admin-dashboard-1366x768-sidebar232-dark: "Arun (Waiter)" needs 88px, has 55px
+p20-admin-dashboard-1024x768-rail68: "Arun (Waiter)" needs 88px, has 42px
+p20-admin-dashboard-1024x768-rail68-dark: "Arun (Waiter)" needs 88px, has 42px
+p20-admin-dashboard-960x600-dpi200: "Arun (Waiter)" needs 88px, has 42px
+p20-admin-dashboard-1093x614-dpi125: "Arun (Waiter)" needs 88px, has 42px

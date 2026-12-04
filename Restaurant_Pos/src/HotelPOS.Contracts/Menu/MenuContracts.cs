@@ -35,12 +35,20 @@ public sealed record CategoryDto
     public bool IsActive { get; init; }
 
     public int ItemCount { get; init; }
+
+    // Phase 49: the top-level category this one sits under; null for a top-level category.
+    public int? ParentId { get; init; }
+
+    public string? ParentName { get; init; }
 }
 
 public sealed record CreateCategoryRequest
 {
     public string Name { get; init; } = string.Empty;
     public int SortOrder { get; init; }
+
+    // Phase 49: make this a subcategory of that top-level category.
+    public int? ParentId { get; init; }
 }
 
 public sealed record UpdateCategoryRequest
@@ -50,6 +58,9 @@ public sealed record UpdateCategoryRequest
     public bool IsActive { get; init; } = true;
 
     public bool DeactivateItems { get; init; }
+
+    // Phase 49: null keeps the current parent (old clients never send it), 0 makes the category top-level, an id makes it a subcategory.
+    public int? ParentId { get; init; }
 }
 
 public sealed record StationDto
@@ -59,6 +70,9 @@ public sealed record StationDto
     public string Code { get; init; } = string.Empty;
     public int SortOrder { get; init; }
     public bool IsActive { get; init; }
+
+    // Phase 49: per-station uncollected-food reminder; null = the global setting.
+    public int? PickupReminderMinutes { get; init; }
 }
 
 public sealed record SaveStationRequest
@@ -67,6 +81,9 @@ public sealed record SaveStationRequest
     public string Code { get; init; } = string.Empty;
     public int SortOrder { get; init; }
     public bool IsActive { get; init; } = true;
+
+    // Phase 49: null keeps the stored value (old clients), negative clears it (use the setting), 0 = no reminder, above 0 = minutes.
+    public int? PickupReminderMinutes { get; init; }
 }
 
 public sealed record TaxDto
@@ -137,11 +154,16 @@ public sealed record MenuItemDto
     public int PreparationStationId { get; init; }
     public string StationName { get; init; } = string.Empty;
     public bool IsAvailable { get; init; }
+    // STK-004: switched off by hand, independent of the count. IsAvailable is the effective state.
+    public bool ManuallyUnavailable { get; init; }
     public bool IsActive { get; init; }
 
     public string? ImageUrl { get; init; }
 
     public string? HsnSac { get; init; }
+
+    // BIL-009: false = no kitchen ticket for this item (counter sale).
+    public bool RequiresPreparation { get; init; } = true;
 
     public decimal PackagingCharge { get; init; }
     public StockTrackingMode StockMode { get; init; }
@@ -169,6 +191,9 @@ public sealed record MenuItemPortionDto
     public bool IsDefault { get; init; }
     public bool IsActive { get; init; } = true;
     public int SortOrder { get; init; }
+
+    // Phase 49 (BD-19): stock counts one sale of this portion takes (1 = a whole count; 0.5 for a half).
+    public decimal StockUnitsPerPortion { get; init; } = 1m;
 }
 
 // One row of the Portions table of the item form. Id is the portion being kept (null for a new one).
@@ -182,6 +207,9 @@ public sealed record SaveMenuItemPortionRequest
     public bool IsDefault { get; init; }
     public bool IsActive { get; init; } = true;
     public int SortOrder { get; init; }
+
+    // Phase 49 (BD-19): null keeps the stored value.
+    public decimal? StockUnitsPerPortion { get; init; }
 }
 
 // The kitchen supervisor's stock count. Mode None stops counting; Exact / Approximate restart the count at Quantity
@@ -213,6 +241,7 @@ public sealed record CreateMenuItemRequest
     public bool IsAvailable { get; init; } = true;
     public IReadOnlyList<int> ModifierGroupIds { get; init; } = Array.Empty<int>();
     public string? HsnSac { get; init; }
+    public bool RequiresPreparation { get; init; } = true;
     public decimal PackagingCharge { get; init; }
 
     // Null makes one "Regular" portion at Price (an older client). Otherwise exactly these portions; Price is then ignored.
@@ -233,6 +262,8 @@ public sealed record UpdateMenuItemRequest
     public bool IsActive { get; init; } = true;
     public IReadOnlyList<int> ModifierGroupIds { get; init; } = Array.Empty<int>();
     public string? HsnSac { get; init; }
+    // Null keeps the stored value (an older client that does not know the flag).
+    public bool? RequiresPreparation { get; init; }
     public decimal PackagingCharge { get; init; }
 
     // Null leaves the portions as they are; an older client that only changes Price changes the default portion's price.
@@ -255,7 +286,7 @@ public sealed record MenuDto
     public IReadOnlyList<MenuModifierGroupDto> ModifierGroups { get; init; } = Array.Empty<MenuModifierGroupDto>();
 }
 
-public sealed record MenuCategoryDto(int Id, string Name, int SortOrder);
+public sealed record MenuCategoryDto(int Id, string Name, int SortOrder, int? ParentId = null);
 
 public sealed record MenuEntryDto
 {
@@ -268,10 +299,15 @@ public sealed record MenuEntryDto
     public decimal TaxRatePercent { get; init; }
     public int StationId { get; init; }
     public bool IsAvailable { get; init; }
+    public bool ManuallyUnavailable { get; init; }
     public decimal PackagingCharge { get; init; }
     public StockTrackingMode StockMode { get; init; }
     public int? StockRemaining { get; init; }
     public int? ReorderLevel { get; init; }
+
+    // Phase 14 (BD-18): false = no kitchen ticket for this item (the Quick bill counter sale lists only these). Older servers omit it: true.
+    public bool RequiresPreparation { get; init; } = true;
+
     public string? ImageUrl { get; init; }
     public int SortOrder { get; init; }
     public IReadOnlyList<int> ModifierGroupIds { get; init; } = Array.Empty<int>();

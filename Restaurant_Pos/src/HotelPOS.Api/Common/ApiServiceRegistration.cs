@@ -66,12 +66,18 @@ public static class ApiServiceRegistration
             .AddJsonProtocol(options => PosJson.Apply(options.PayloadSerializerOptions));
         services.AddSingleton<ConnectionTracker>();
         services.AddSingleton<IOnlineDeviceTracker>(sp => sp.GetRequiredService<ConnectionTracker>());
+        services.AddSingleton<HotelPOS.Application.Security.IAccessChangeNotifier, HubAccessRefresher>();
         services.AddSingleton<IPresenceTracker, HubPresenceTracker>();
+        services.AddSingleton<RealtimeSequencer>();
         services.AddSingleton<IRealtimeNotifier, SignalRRealtimeNotifier>();
         services.AddSingleton<DayEndReminderState>();
         services.AddScoped<DayEndReminder>();
         services.AddHostedService<DayEndReminderService>();
         services.AddHostedService<ReservationAutoReleaseService>();
+        services.AddHostedService<PaidSeatedReleaseService>();
+        services.AddHostedService<DraftHoldExpiryService>();
+        services.AddHostedService<UncollectedTicketReminderService>();
+        services.AddHostedService<ApiWarmUpService>(); // PF3/PF7: JIT, EF model and pool warm-up after start
         services.Configure<LoginRateLimitOptions>(configuration.GetSection(LoginRateLimitOptions.SectionName));
         services.AddSingleton<LoginRateLimiter>();
         services.AddSingleton<IAuthorizationHandler, PermissionAuthorizationHandler>();
@@ -185,6 +191,11 @@ public static class ApiServiceRegistration
             {
                 options.AddPolicy(permission, policy =>
                     policy.AddRequirements(new PermissionRequirement(permission)));
+            }
+
+            foreach (var (name, anyOf) in PermissionPolicies.AnyOf)
+            {
+                options.AddPolicy(name, policy => policy.AddRequirements(new AnyPermissionRequirement(anyOf)));
             }
         });
     }

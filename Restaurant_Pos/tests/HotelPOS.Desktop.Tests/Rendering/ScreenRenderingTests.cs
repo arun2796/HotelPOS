@@ -62,12 +62,12 @@ using Xunit.Abstractions;
 
 namespace HotelPOS.Desktop.Tests.Rendering;
 
-public class ScreenRenderingTests
+public partial class ScreenRenderingTests
 {
     private const int Width = 1366;
     private const int Height = 800;
 
-    private static readonly string OutputDirectory = Path.Combine(Path.GetTempPath(), "hotelpos-screens");
+    private static readonly string OutputDirectory = System.Environment.GetEnvironmentVariable("HOTELPOS_SCREENS_DIR") is { Length: > 0 } screensDir ? screensDir : Path.Combine(Path.GetTempPath(), "hotelpos-screens");
     private readonly ITestOutputHelper _output;
 
     public ScreenRenderingTests(ITestOutputHelper output)
@@ -399,6 +399,14 @@ public class ScreenRenderingTests
             await workspace.SelectFilterCommand.ExecuteAsync(QueueFilter.Paid);
             workspace.Bills.Should().HaveCount(3);
             rendered.Add(await RenderScreenAsync(env, cashierShell, "37-cashier-paid-filter"));
+
+            // Phase 19: the Refunds, Shift and Hand over tabs (Phase 9/14 additions) use the row template and had no render check.
+            await workspace.SelectFilterCommand.ExecuteAsync(QueueFilter.Refunds);
+            rendered.Add(await RenderScreenAsync(env, cashierShell, "37b-cashier-refunds-filter"));
+            await workspace.SelectFilterCommand.ExecuteAsync(QueueFilter.Shift);
+            rendered.Add(await RenderScreenAsync(env, cashierShell, "37c-cashier-shift-tab"));
+            await workspace.SelectFilterCommand.ExecuteAsync(QueueFilter.Pickups);
+            rendered.Add(await RenderScreenAsync(env, cashierShell, "37d-cashier-handover-tab"));
             await workspace.SelectFilterCommand.ExecuteAsync(QueueFilter.All);
 
             // 1366 px: the shell collapses the sidebar below 1440 px, which is what gives the three panes room.
@@ -489,6 +497,18 @@ public class ScreenRenderingTests
 
             await setupShell.NavigateToAsync(ModuleRegistry.DayEndHistory, null);
             rendered.Add(await RenderScreenAsync(env, setupShell, "64-day-end-history"));
+
+            // Phase 19: the Outstanding screen (Phase 18, not a sidebar module) had no render check.
+            var outstandingReports = Substitute.For<IReportsApi>();
+            outstandingReports.GetRowsAsync<OutstandingBillRowDto>(ReportKeys.Outstanding, Arg.Any<DateOnly>(), Arg.Any<DateOnly>(), Arg.Any<CancellationToken>())
+                .Returns(ApiResult<List<OutstandingBillRowDto>>.Ok(new List<OutstandingBillRowDto>
+                {
+                    new() { BillNumber = 41, InvoiceNumber = "INV-202612-000041", TableCode = "T05", Status = "Finalized", WaiterName = "Arun", RequestedAtUtc = DateTime.UtcNow.AddHours(-30), FinalizedAtUtc = DateTime.UtcNow.AddHours(-30), GrandTotal = 1260m, Paid = 400m, Balance = 860m, AgeHours = 30m },
+                    new() { BillNumber = 44, TableCode = string.Empty, Status = "Open", WaiterName = "Priya", RequestedAtUtc = DateTime.UtcNow.AddMinutes(-20), GrandTotal = 300m, Balance = 300m, AgeHours = 0.3m },
+                }));
+            var outstanding = env.Create<OutstandingViewModel>(outstandingReports);
+            await setupShell.ShowPageAsync(outstanding, null);
+            rendered.Add(await RenderScreenAsync(env, setupShell, "64b-outstanding"));
 
             await setupShell.NavigateToAsync(ModuleRegistry.Gst, null);
             rendered.Add(await RenderScreenAsync(env, setupShell, "66-gst-returns"));
@@ -582,7 +602,7 @@ public class ScreenRenderingTests
         _output.WriteLine("Slowest renders: " + string.Join(", ", diagnostics.Slowest(10).Select(t => $"{t.Screen}={t.ElapsedMs}ms")));
 
         bindingErrors.Errors.Should().BeEmpty("every binding in the views must point at an existing property");
-        rendered.Should().HaveCount(88);
+        rendered.Should().HaveCount(92); // Phase 19: 88 + Outstanding, cashier Refunds / Shift / Hand over tabs
         // Phase 21: the bundled Inter (Regular/Medium/SemiBold/Bold) is the body font on every Windows version.
         bodyFontFiles.Should().HaveCount(4).And.OnlyContain(f => f.StartsWith("inter-"));
     }
@@ -1690,6 +1710,10 @@ public class ScreenRenderingTests
                     new DayEndShiftRowDto { ShiftId = 8, DeviceName = "BILLING-02", CashierName = "Karthik (Cashier)", Status = CashShiftStatus.Open, FloatAmount = 1000m, ExpectedCash = 3240m },
                 },
                 CashVariance = -50m,
+                // Phase 19: the Phase 10/18 summary cards (adjustments, bridge, exceptions) must render too.
+                CashAdjustmentsTotal = -50m,
+                Adjustments = new[] { new DayEndAdjustmentRowDto { ShiftId = 7, CashierName = "Priya (Cashier)", Amount = -50m, Reason = "Short at close", AtUtc = DateTime.UtcNow.AddHours(-1) } },
+                Reconciliation = new DayEndReconciliationDto { CollectedOnTodaysInvoices = 23000m, CollectedOnEarlierInvoices = 1200m, RefundsToday = 100m, NetCollections = 24100m, UnpaidOnTodaysInvoices = 1760m, OutsideAnyShiftNet = 300m },
             };
             var precheck = new DayEndPrecheckDto
             {

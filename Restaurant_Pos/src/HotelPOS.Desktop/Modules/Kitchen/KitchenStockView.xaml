@@ -17,7 +17,7 @@
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
-    <controls:PageHeader Title="Kitchen stock"
+    <controls:PageHeader Title="Kitchen stock" ShowTitle="False"
                          Description="What the kitchen has prepared, what is promised to open orders, what was sold, refilled and wasted today, and what is left. Every screen shows these same numbers.">
       <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
         <TextBlock Text="{Binding ConnectionText}" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" Margin="0,0,12,0" />
@@ -55,12 +55,10 @@
                  Visibility="{Binding ShowStock, Converter={StaticResource BoolToVisibility}}" />
     </WrapPanel>
 
-    <Border Grid.Row="2" Style="{StaticResource Banner.Error}" Margin="0,0,0,12"
-            Visibility="{Binding ErrorMessage, Converter={StaticResource StringToVisibility}}">
-      <TextBlock Text="{Binding ErrorMessage}" Style="{StaticResource Text.Error}" />
-    </Border>
-
-    <Grid Grid.Row="3">
+    <!-- Phase 14 UIX-010: loading, empty and error come from the one DataPage; it covers both the stock grid and the movement list. -->
+    <controls:DataPage Grid.Row="3" ItemCount="{Binding ListCount}" IsBusy="{Binding IsBusy}" ErrorMessage="{Binding ErrorMessage}"
+                       BusyMessage="Loading kitchen stock…" EmptyIcon="utensils" EmptyTitle="{Binding EmptyTitle}" EmptyMessage="{Binding EmptyText}">
+      <Grid>
       <DataGrid ItemsSource="{Binding Rows}" IsReadOnly="True" AutoGenerateColumns="False" HorizontalScrollBarVisibility="Auto"
                 Visibility="{Binding ShowStock, Converter={StaticResource BoolToVisibility}}">
         <DataGrid.RowStyle>
@@ -91,7 +89,7 @@
                               ElementStyle="{StaticResource Text.GridNumber}" HeaderStyle="{StaticResource DataGrid.NumberHeader}" />
           <DataGridTextColumn Header="AVAILABLE" Binding="{Binding Available}" Width="0.8*" MinWidth="92"
                               ElementStyle="{StaticResource Text.GridNumber}" HeaderStyle="{StaticResource DataGrid.NumberHeader}" />
-          <DataGridTextColumn Header="LOW AT" Binding="{Binding LowAtText}" Width="0.5*" MinWidth="70"
+          <DataGridTextColumn Header="LOW AT" Binding="{Binding LowAtText}" SortMemberPath="LowAt" Width="0.5*" MinWidth="70"
                               ElementStyle="{StaticResource Text.GridNumber}" HeaderStyle="{StaticResource DataGrid.NumberHeader}" />
           <DataGridTextColumn Header="STATUS" Binding="{Binding StatusText}" Width="1.2*" MinWidth="130" />
           <DataGridTextColumn Header="LAST UPDATED" Binding="{Binding UpdatedText}" Width="1.6*" MinWidth="170" />
@@ -134,9 +132,7 @@
           </ItemsControl.ItemTemplate>
         </ItemsControl>
       </ScrollViewer>
-
-      <controls:EmptyState Glyph="&#xE7BF;" Title="No counted items" Message="{Binding SummaryText}"
-                           Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}" />
-    </Grid>
+      </Grid>
+    </controls:DataPage>
   </Grid>
 </UserControl>

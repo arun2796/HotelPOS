@@ -447,6 +447,9 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<string>("SellerSnapshotJson")
+                        .HasColumnType("jsonb");
+
                     b.Property<decimal?>("ServiceChargeAmount")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
@@ -459,6 +462,10 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
 
                     b.Property<int>("SplitIndex")
                         .HasColumnType("integer");
+
+                    b.Property<decimal?>("SplitOriginalGrandTotal")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
 
                     b.Property<int>("Status")
                         .HasColumnType("integer");
@@ -505,6 +512,8 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.HasIndex("DiscountId");
+
+                    b.HasIndex("FinalizedAt");
 
                     b.HasIndex("InvoiceNumber")
                         .IsUnique()
@@ -553,8 +562,23 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
 
+                    b.Property<string>("HsnSac")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
                     b.Property<bool>("IsParcel")
                         .HasColumnType("boolean");
+
+                    b.Property<decimal>("ItemDiscountAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<int?>("ItemDiscountApprovedBy")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ItemDiscountReason")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
 
                     b.Property<string>("ItemName")
                         .IsRequired()
@@ -720,14 +744,26 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("DeviceId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("ExternalTxnId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
                     b.Property<Guid>("IdempotencyKey")
                         .HasColumnType("uuid");
+
+                    b.Property<bool>("IsReversal")
+                        .HasColumnType("boolean");
 
                     b.Property<DateTime>("PaidAt")
                         .HasColumnType("timestamp(3) with time zone");
 
                     b.Property<int>("PaymentMethodId")
                         .HasColumnType("integer");
+
+                    b.Property<int>("ReceiptPrintStatus")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0);
 
                     b.Property<int>("ReceivedBy")
                         .HasColumnType("integer");
@@ -754,6 +790,9 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp(3) with time zone");
 
                     b.Property<int?>("UpdatedBy")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("VerificationStatus")
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
@@ -816,6 +855,9 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp(3) with time zone");
 
                     b.Property<int?>("UpdatedBy")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Verification")
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
@@ -882,6 +924,53 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                         {
                             t.HasCheckConstraint("CK_BusinessDayCloses_Status", "\"Status\" IN (1, 2)");
                         });
+                });
+
+            modelBuilder.Entity("HotelPOS.Domain.Cash.CashAdjustment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)");
+
+                    b.Property<int?>("ApprovedBy")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("At")
+                        .HasColumnType("timestamp(3) with time zone");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp(3) with time zone");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<int>("ShiftId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp(3) with time zone");
+
+                    b.Property<int?>("UpdatedBy")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("At");
+
+                    b.HasIndex("ShiftId");
+
+                    b.ToTable("CashAdjustments", (string)null);
                 });
 
             modelBuilder.Entity("HotelPOS.Domain.Cash.CashMovement", b =>
@@ -965,6 +1054,9 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                     b.Property<int?>("ClosedBy")
                         .HasColumnType("integer");
 
+                    b.Property<string>("ClosingSnapshotJson")
+                        .HasColumnType("jsonb");
+
                     b.Property<decimal?>("CountedCash")
                         .HasPrecision(12, 2)
                         .HasColumnType("numeric(12,2)");
@@ -997,6 +1089,9 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp(3) with time zone");
 
                     b.Property<int>("OpenedBy")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ReopenCount")
                         .HasColumnType("integer");
 
                     b.Property<uint>("RowVersion")
@@ -1094,6 +1189,75 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("CK_CashShiftCounts_Quantity", "\"Quantity\" >= 0");
                         });
+                });
+
+            modelBuilder.Entity("HotelPOS.Domain.Cash.CashShiftMethodCount", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Counted")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)");
+
+                    b.Property<decimal>("Expected")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)");
+
+                    b.Property<int>("PaymentMethodId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ShiftId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PaymentMethodId");
+
+                    b.HasIndex("ShiftId", "PaymentMethodId")
+                        .IsUnique();
+
+                    b.ToTable("CashShiftMethodCounts", (string)null);
+                });
+
+            modelBuilder.Entity("HotelPOS.Domain.Cash.CashShiftRevision", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("ApprovedBy")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("At")
+                        .HasColumnType("timestamp(3) with time zone");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<int>("Revision")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ShiftId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("SnapshotJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ShiftId", "Revision")
+                        .IsUnique();
+
+                    b.ToTable("CashShiftRevisions", (string)null);
                 });
 
             modelBuilder.Entity("HotelPOS.Domain.Cash.Denomination", b =>
@@ -1406,6 +1570,11 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                     b.Property<int?>("CreatedBy")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
                     b.Property<int>("Number")
                         .HasColumnType("integer");
 
@@ -1436,7 +1605,7 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                         {
                             t.HasCheckConstraint("CK_Chairs_Number", "\"Number\" >= 1");
 
-                            t.HasCheckConstraint("CK_Chairs_Status", "\"Status\" IN (1, 2, 3, 4, 5)");
+                            t.HasCheckConstraint("CK_Chairs_Status", "\"Status\" IN (1, 2, 3, 4, 5, 6)");
                         });
                 });
 
@@ -1524,6 +1693,54 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("CK_Reservations_Status", "\"Status\" IN (1, 2, 3, 4, 5)");
 
                             t.HasCheckConstraint("CK_Reservations_TimeRange", "\"EndTimeUtc\" > \"StartTimeUtc\"");
+                        });
+                });
+
+            modelBuilder.Entity("HotelPOS.Domain.Floor.ReservationChair", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ChairId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp(3) with time zone");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("EndTimeUtc")
+                        .HasColumnType("timestamp(3) with time zone");
+
+                    b.Property<int>("ReservationId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("StartTimeUtc")
+                        .HasColumnType("timestamp(3) with time zone");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp(3) with time zone");
+
+                    b.Property<int?>("UpdatedBy")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChairId");
+
+                    b.HasIndex("ReservationId", "ChairId")
+                        .IsUnique();
+
+                    b.ToTable("ReservationChairs", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ReservationChairs_Status", "\"Status\" IN (1, 2, 3, 4, 5)");
                         });
                 });
 
@@ -1665,8 +1882,111 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("CK_Tables_Layout", "(\"PosX\" IS NULL AND \"PosY\" IS NULL AND \"Width\" IS NULL AND \"Height\" IS NULL AND \"Shape\" IS NULL AND \"Rotation\" IS NULL) OR (\"PosX\" BETWEEN 0 AND 5000 AND \"PosY\" BETWEEN 0 AND 5000 AND \"Width\" BETWEEN 40 AND 600 AND \"Height\" BETWEEN 40 AND 600 AND \"Shape\" IN (1, 2) AND \"Rotation\" BETWEEN 0 AND 359)");
 
-                            t.HasCheckConstraint("CK_Tables_Status", "\"Status\" IN (1, 2, 3, 4, 5, 6, 7)");
+                            t.HasCheckConstraint("CK_Tables_Status", "\"Status\" IN (1, 2, 3, 4, 5, 6, 7, 8)");
                         });
+                });
+
+            modelBuilder.Entity("HotelPOS.Domain.Floor.TableGroup", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("ClosedAtUtc")
+                        .HasColumnType("timestamp(3) with time zone");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp(3) with time zone");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("OpenedAtUtc")
+                        .HasColumnType("timestamp(3) with time zone");
+
+                    b.Property<int?>("PrimaryOrderId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("PrimaryTableId")
+                        .HasColumnType("integer");
+
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp(3) with time zone");
+
+                    b.Property<int?>("UpdatedBy")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PrimaryOrderId");
+
+                    b.HasIndex("PrimaryTableId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_TableGroups_PrimaryTableId_Active")
+                        .HasFilter("\"Status\" = 1");
+
+                    b.ToTable("TableGroups", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_TableGroups_Status", "\"Status\" IN (1, 2)");
+                        });
+                });
+
+            modelBuilder.Entity("HotelPOS.Domain.Floor.TableGroupMember", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp(3) with time zone");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsPrimary")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime>("JoinedAtUtc")
+                        .HasColumnType("timestamp(3) with time zone");
+
+                    b.Property<DateTime?>("LeftAtUtc")
+                        .HasColumnType("timestamp(3) with time zone");
+
+                    b.Property<int>("TableGroupId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TableId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp(3) with time zone");
+
+                    b.Property<int?>("UpdatedBy")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TableGroupId");
+
+                    b.HasIndex("TableId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_TableGroupMembers_TableId_Active")
+                        .HasFilter("\"LeftAtUtc\" IS NULL");
+
+                    b.ToTable("TableGroupMembers", (string)null);
                 });
 
             modelBuilder.Entity("HotelPOS.Domain.Floor.TableJoin", b =>
@@ -1873,6 +2193,13 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(50)");
 
                     b.Property<DateTime>("RegisteredAt")
+                        .HasColumnType("timestamp(3) with time zone");
+
+                    b.Property<string>("SecretHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTime?>("SecretIssuedAt")
                         .HasColumnType("timestamp(3) with time zone");
 
                     b.Property<int?>("StationId")
@@ -2122,6 +2449,14 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("CancelledAt")
                         .HasColumnType("timestamp(3) with time zone");
 
+                    b.Property<string>("ChairsLabelAtCreate")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("CollectedBy")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
                     b.Property<DateTime?>("CompletedAt")
                         .HasColumnType("timestamp(3) with time zone");
 
@@ -2134,7 +2469,20 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                     b.Property<int?>("CreatedBy")
                         .HasColumnType("integer");
 
+                    b.Property<string>("LastRecallReason")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<DateTime?>("LastRecalledAt")
+                        .HasColumnType("timestamp(3) with time zone");
+
+                    b.Property<int?>("MergedFromOrderId")
+                        .HasColumnType("integer");
+
                     b.Property<int>("OrderId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("PickupKind")
                         .HasColumnType("integer");
 
                     b.Property<int>("PreparationStationId")
@@ -2142,6 +2490,9 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("ReadyAt")
                         .HasColumnType("timestamp(3) with time zone");
+
+                    b.Property<int>("RecallCount")
+                        .HasColumnType("integer");
 
                     b.Property<uint>("RowVersion")
                         .IsConcurrencyToken()
@@ -2159,16 +2510,27 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                     b.Property<int>("Status")
                         .HasColumnType("integer");
 
+                    b.Property<string>("TableLabelAtCreate")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
                     b.Property<string>("TicketNumber")
                         .IsRequired()
                         .HasMaxLength(40)
                         .HasColumnType("character varying(40)");
+
+                    b.Property<DateTime?>("UncollectedNotifiedAt")
+                        .HasColumnType("timestamp(3) with time zone");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp(3) with time zone");
 
                     b.Property<int?>("UpdatedBy")
                         .HasColumnType("integer");
+
+                    b.Property<string>("WaiterNameAtCreate")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
 
                     b.HasKey("Id");
 
@@ -2179,9 +2541,89 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("PreparationStationId", "Status");
 
+                    b.HasIndex("Status", "CreatedAt")
+                        .HasDatabaseName("IX_KitchenOrders_Status_CreatedAt");
+
                     b.ToTable("KitchenOrders", null, t =>
                         {
+                            t.HasCheckConstraint("CK_KitchenOrders_PickupKind", "\"PickupKind\" IS NULL OR \"PickupKind\" IN (1, 2, 3, 4)");
+
                             t.HasCheckConstraint("CK_KitchenOrders_Status", "\"Status\" IN (1, 2, 3, 4, 5, 6)");
+                        });
+                });
+
+            modelBuilder.Entity("HotelPOS.Domain.Kitchen.KitchenOrderAmendment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("ApprovedBy")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp(3) with time zone");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ItemName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("KitchenOrderId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("KitchenVoidTicketId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("NewNote")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int>("NewQuantity")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("OldNote")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int>("OldQuantity")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("OrderItemId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp(3) with time zone");
+
+                    b.Property<int?>("UpdatedBy")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("WasteRecorded")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("KitchenOrderId");
+
+                    b.HasIndex("KitchenVoidTicketId");
+
+                    b.HasIndex("OrderItemId");
+
+                    b.ToTable("KitchenOrderAmendments", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_KitchenOrderAmendments_Kind", "\"Kind\" IN (1, 2, 3, 4)");
                         });
                 });
 
@@ -2215,6 +2657,52 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                         {
                             t.HasCheckConstraint("CK_KitchenOrderItems_Quantity", "\"Quantity\" > 0");
                         });
+                });
+
+            modelBuilder.Entity("HotelPOS.Domain.Kitchen.KitchenVoidTicket", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp(3) with time zone");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsCancel")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("KitchenOrderId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("PreparationStationId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("SlipNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp(3) with time zone");
+
+                    b.Property<int?>("UpdatedBy")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("KitchenOrderId");
+
+                    b.HasIndex("SlipNumber")
+                        .IsUnique();
+
+                    b.HasIndex("PreparationStationId", "CreatedAt");
+
+                    b.ToTable("KitchenVoidTickets", (string)null);
                 });
 
             modelBuilder.Entity("HotelPOS.Domain.Licensing.ServerLicense", b =>
@@ -2271,6 +2759,9 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<int?>("ParentId")
+                        .HasColumnType("integer");
+
                     b.Property<int>("SortOrder")
                         .HasColumnType("integer");
 
@@ -2284,6 +2775,8 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("Name")
                         .IsUnique();
+
+                    b.HasIndex("ParentId");
 
                     b.ToTable("Categories", (string)null);
                 });
@@ -2327,6 +2820,11 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsAvailable")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("ManuallyUnavailable")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -2345,6 +2843,11 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
 
                     b.Property<int?>("ReorderLevel")
                         .HasColumnType("integer");
+
+                    b.Property<bool>("RequiresPreparation")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
 
                     b.Property<uint>("RowVersion")
                         .IsConcurrencyToken()
@@ -2452,6 +2955,12 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
 
                     b.Property<int>("SortOrder")
                         .HasColumnType("integer");
+
+                    b.Property<decimal>("StockUnitsPerPortion")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(9, 3)
+                        .HasColumnType("numeric(9,3)")
+                        .HasDefaultValue(1m);
 
                     b.Property<string>("Unit")
                         .HasMaxLength(10)
@@ -2593,6 +3102,9 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<int?>("PickupReminderMinutes")
+                        .HasColumnType("integer");
+
                     b.Property<int>("SortOrder")
                         .HasColumnType("integer");
 
@@ -2660,7 +3172,7 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
 
                     b.ToTable("StockMovements", null, t =>
                         {
-                            t.HasCheckConstraint("CK_StockMovements_Type", "\"Type\" BETWEEN 1 AND 6");
+                            t.HasCheckConstraint("CK_StockMovements_Type", "\"Type\" BETWEEN 1 AND 7");
                         });
                 });
 
@@ -2740,6 +3252,9 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("ClosedAt")
                         .HasColumnType("timestamp(3) with time zone");
 
+                    b.Property<int?>("ConsolidatedIntoOrderId")
+                        .HasColumnType("integer");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp(3) with time zone");
 
@@ -2798,6 +3313,9 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasDefaultValue(1);
 
+                    b.Property<int?>("ParentOrderId")
+                        .HasColumnType("integer");
+
                     b.Property<uint>("RowVersion")
                         .IsConcurrencyToken()
                         .ValueGeneratedOnAddOrUpdate()
@@ -2813,6 +3331,9 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("SubmittedAt")
                         .HasColumnType("timestamp(3) with time zone");
 
+                    b.Property<int?>("TableGroupId")
+                        .HasColumnType("integer");
+
                     b.Property<int?>("TableId")
                         .HasColumnType("integer");
 
@@ -2827,6 +3348,9 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ConsolidatedIntoOrderId")
+                        .HasFilter("\"ConsolidatedIntoOrderId\" IS NOT NULL");
+
                     b.HasIndex("IdempotencyKey")
                         .IsUnique()
                         .HasFilter("\"IdempotencyKey\" IS NOT NULL");
@@ -2836,7 +3360,12 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("OrderType");
 
+                    b.HasIndex("ParentOrderId")
+                        .HasFilter("\"ParentOrderId\" IS NOT NULL");
+
                     b.HasIndex("Status");
+
+                    b.HasIndex("TableGroupId");
 
                     b.HasIndex("TableId")
                         .HasDatabaseName("IX_Orders_TableId_Active")
@@ -2859,6 +3388,27 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("HotelPOS.Domain.Orders.OrderBatchKey", b =>
+                {
+                    b.Property<Guid>("IdempotencyKey")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("BatchNumber")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp(3) with time zone");
+
+                    b.Property<int>("OrderId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("IdempotencyKey");
+
+                    b.HasIndex("OrderId");
+
+                    b.ToTable("OrderBatchKeys", (string)null);
+                });
+
             modelBuilder.Entity("HotelPOS.Domain.Orders.OrderChair", b =>
                 {
                     b.Property<int>("Id")
@@ -2879,10 +3429,16 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                     b.Property<int?>("CreatedBy")
                         .HasColumnType("integer");
 
+                    b.Property<DateTime?>("HoldExpiresAtUtc")
+                        .HasColumnType("timestamp(3) with time zone");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
 
                     b.Property<int>("OrderId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("ReleaseReason")
                         .HasColumnType("integer");
 
                     b.Property<DateTime?>("ReleasedAtUtc")
@@ -2903,7 +3459,62 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("OrderId");
 
-                    b.ToTable("OrderChairs", (string)null);
+                    b.ToTable("OrderChairs", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_OrderChairs_ReleaseReason", "\"ReleaseReason\" IS NULL OR \"ReleaseReason\" IN (1, 2, 3, 4, 5, 6, 7)");
+                        });
+                });
+
+            modelBuilder.Entity("HotelPOS.Domain.Orders.OrderConsolidation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("AtUtc")
+                        .HasColumnType("timestamp(3) with time zone");
+
+                    b.Property<int>("ByUserId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp(3) with time zone");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ItemsMoved")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<int>("SourceOrderId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TargetOrderId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TicketsMoved")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp(3) with time zone");
+
+                    b.Property<int?>("UpdatedBy")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SourceOrderId");
+
+                    b.HasIndex("TargetOrderId");
+
+                    b.ToTable("OrderConsolidations", (string)null);
                 });
 
             modelBuilder.Entity("HotelPOS.Domain.Orders.OrderItem", b =>
@@ -2935,6 +3546,11 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
 
                     b.Property<bool>("IsParcel")
                         .HasColumnType("boolean");
+
+                    b.Property<bool>("IsShareLine")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
 
                     b.Property<string>("ItemName")
                         .IsRequired()
@@ -2980,6 +3596,13 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)");
 
+                    b.Property<string>("ServingTableCode")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<int?>("ServingTableId")
+                        .HasColumnType("integer");
+
                     b.Property<int>("Status")
                         .HasColumnType("integer");
 
@@ -3009,6 +3632,8 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                     b.HasIndex("OrderId");
 
                     b.HasIndex("PortionId");
+
+                    b.HasIndex("ServingTableId");
 
                     b.ToTable("OrderItems", null, t =>
                         {
@@ -3100,7 +3725,7 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
 
                     b.ToTable("DocumentTemplates", null, t =>
                         {
-                            t.HasCheckConstraint("CK_DocumentTemplates_DocumentType", "\"DocumentType\" IN (1, 2, 3)");
+                            t.HasCheckConstraint("CK_DocumentTemplates_DocumentType", "\"DocumentType\" IN (1, 2, 3, 4)");
                         });
                 });
 
@@ -3137,12 +3762,22 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("IdempotencyKey")
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("IsAutoPrint")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool?>("OriginalFlag")
+                        .HasColumnType("boolean");
+
                     b.Property<int>("Output")
                         .HasColumnType("integer");
 
                     b.Property<string>("PrinterName")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
+
+                    b.Property<string>("ReprintReason")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
 
                     b.Property<int>("Result")
                         .HasColumnType("integer");
@@ -3161,7 +3796,7 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                         {
                             t.HasCheckConstraint("CK_PrintLogs_CopyNumber", "\"CopyNumber\" >= 1");
 
-                            t.HasCheckConstraint("CK_PrintLogs_DocumentType", "\"DocumentType\" IN (1, 2, 3)");
+                            t.HasCheckConstraint("CK_PrintLogs_DocumentType", "\"DocumentType\" IN (1, 2, 3, 4)");
 
                             t.HasCheckConstraint("CK_PrintLogs_Output", "\"Output\" IN (1, 2, 3)");
 
@@ -3265,6 +3900,15 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
+            modelBuilder.Entity("HotelPOS.Domain.Cash.CashAdjustment", b =>
+                {
+                    b.HasOne("HotelPOS.Domain.Cash.CashShift", null)
+                        .WithMany()
+                        .HasForeignKey("ShiftId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("HotelPOS.Domain.Cash.CashMovement", b =>
                 {
                     b.HasOne("HotelPOS.Domain.Cash.CashShift", null)
@@ -3300,6 +3944,30 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                         .WithMany("Counts")
                         .HasForeignKey("ShiftId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("HotelPOS.Domain.Cash.CashShiftMethodCount", b =>
+                {
+                    b.HasOne("HotelPOS.Domain.Billing.PaymentMethod", null)
+                        .WithMany()
+                        .HasForeignKey("PaymentMethodId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HotelPOS.Domain.Cash.CashShift", null)
+                        .WithMany()
+                        .HasForeignKey("ShiftId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("HotelPOS.Domain.Cash.CashShiftRevision", b =>
+                {
+                    b.HasOne("HotelPOS.Domain.Cash.CashShift", null)
+                        .WithMany()
+                        .HasForeignKey("ShiftId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
@@ -3352,6 +4020,25 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                     b.Navigation("Table");
                 });
 
+            modelBuilder.Entity("HotelPOS.Domain.Floor.ReservationChair", b =>
+                {
+                    b.HasOne("HotelPOS.Domain.Floor.Chair", "Chair")
+                        .WithMany()
+                        .HasForeignKey("ChairId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("HotelPOS.Domain.Floor.Reservation", "Reservation")
+                        .WithMany()
+                        .HasForeignKey("ReservationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Chair");
+
+                    b.Navigation("Reservation");
+                });
+
             modelBuilder.Entity("HotelPOS.Domain.Floor.Table", b =>
                 {
                     b.HasOne("HotelPOS.Domain.Orders.Order", "CurrentOrder")
@@ -3375,6 +4062,43 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                     b.Navigation("MergedInto");
 
                     b.Navigation("Section");
+                });
+
+            modelBuilder.Entity("HotelPOS.Domain.Floor.TableGroup", b =>
+                {
+                    b.HasOne("HotelPOS.Domain.Orders.Order", "PrimaryOrder")
+                        .WithMany()
+                        .HasForeignKey("PrimaryOrderId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("HotelPOS.Domain.Floor.Table", "PrimaryTable")
+                        .WithMany()
+                        .HasForeignKey("PrimaryTableId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("PrimaryOrder");
+
+                    b.Navigation("PrimaryTable");
+                });
+
+            modelBuilder.Entity("HotelPOS.Domain.Floor.TableGroupMember", b =>
+                {
+                    b.HasOne("HotelPOS.Domain.Floor.TableGroup", "Group")
+                        .WithMany("Members")
+                        .HasForeignKey("TableGroupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("HotelPOS.Domain.Floor.Table", "Table")
+                        .WithMany()
+                        .HasForeignKey("TableId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Group");
+
+                    b.Navigation("Table");
                 });
 
             modelBuilder.Entity("HotelPOS.Domain.Gst.PeriodClose", b =>
@@ -3462,6 +4186,17 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                     b.Navigation("Order");
                 });
 
+            modelBuilder.Entity("HotelPOS.Domain.Kitchen.KitchenOrderAmendment", b =>
+                {
+                    b.HasOne("HotelPOS.Domain.Kitchen.KitchenVoidTicket", "KitchenVoidTicket")
+                        .WithMany("Amendments")
+                        .HasForeignKey("KitchenVoidTicketId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("KitchenVoidTicket");
+                });
+
             modelBuilder.Entity("HotelPOS.Domain.Kitchen.KitchenOrderItem", b =>
                 {
                     b.HasOne("HotelPOS.Domain.Kitchen.KitchenOrder", "KitchenOrder")
@@ -3481,11 +4216,36 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                     b.Navigation("OrderItem");
                 });
 
+            modelBuilder.Entity("HotelPOS.Domain.Kitchen.KitchenVoidTicket", b =>
+                {
+                    b.HasOne("HotelPOS.Domain.Kitchen.KitchenOrder", "KitchenOrder")
+                        .WithMany()
+                        .HasForeignKey("KitchenOrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HotelPOS.Domain.Menu.PreparationStation", null)
+                        .WithMany()
+                        .HasForeignKey("PreparationStationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("KitchenOrder");
+                });
+
             modelBuilder.Entity("HotelPOS.Domain.Licensing.ServerLicense", b =>
                 {
                     b.HasOne("HotelPOS.Domain.Identity.User", null)
                         .WithMany()
                         .HasForeignKey("AppliedBy")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("HotelPOS.Domain.Menu.Category", b =>
+                {
+                    b.HasOne("HotelPOS.Domain.Menu.Category", null)
+                        .WithMany()
+                        .HasForeignKey("ParentId")
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
@@ -3572,6 +4332,21 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("HotelPOS.Domain.Orders.Order", b =>
                 {
+                    b.HasOne("HotelPOS.Domain.Orders.Order", null)
+                        .WithMany()
+                        .HasForeignKey("ConsolidatedIntoOrderId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("HotelPOS.Domain.Orders.Order", null)
+                        .WithMany()
+                        .HasForeignKey("ParentOrderId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("HotelPOS.Domain.Floor.TableGroup", "TableGroup")
+                        .WithMany()
+                        .HasForeignKey("TableGroupId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("HotelPOS.Domain.Floor.Table", "Table")
                         .WithMany()
                         .HasForeignKey("TableId")
@@ -3584,6 +4359,17 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Table");
+
+                    b.Navigation("TableGroup");
+                });
+
+            modelBuilder.Entity("HotelPOS.Domain.Orders.OrderBatchKey", b =>
+                {
+                    b.HasOne("HotelPOS.Domain.Orders.Order", null)
+                        .WithMany()
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("HotelPOS.Domain.Orders.OrderChair", b =>
@@ -3591,7 +4377,7 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                     b.HasOne("HotelPOS.Domain.Floor.Chair", "Chair")
                         .WithMany()
                         .HasForeignKey("ChairId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("HotelPOS.Domain.Orders.Order", "Order")
@@ -3603,6 +4389,21 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                     b.Navigation("Chair");
 
                     b.Navigation("Order");
+                });
+
+            modelBuilder.Entity("HotelPOS.Domain.Orders.OrderConsolidation", b =>
+                {
+                    b.HasOne("HotelPOS.Domain.Orders.Order", null)
+                        .WithMany()
+                        .HasForeignKey("SourceOrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HotelPOS.Domain.Orders.Order", null)
+                        .WithMany()
+                        .HasForeignKey("TargetOrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("HotelPOS.Domain.Orders.OrderItem", b =>
@@ -3627,6 +4428,11 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                     b.HasOne("HotelPOS.Domain.Menu.MenuItemPortion", null)
                         .WithMany()
                         .HasForeignKey("PortionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("HotelPOS.Domain.Floor.Table", null)
+                        .WithMany()
+                        .HasForeignKey("ServingTableId")
                         .OnDelete(DeleteBehavior.SetNull);
                 });
 
@@ -3671,6 +4477,11 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                     b.Navigation("MergedTables");
                 });
 
+            modelBuilder.Entity("HotelPOS.Domain.Floor.TableGroup", b =>
+                {
+                    b.Navigation("Members");
+                });
+
             modelBuilder.Entity("HotelPOS.Domain.Identity.Role", b =>
                 {
                     b.Navigation("Permissions");
@@ -3684,6 +4495,11 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("HotelPOS.Domain.Kitchen.KitchenOrder", b =>
                 {
                     b.Navigation("Items");
+                });
+
+            modelBuilder.Entity("HotelPOS.Domain.Kitchen.KitchenVoidTicket", b =>
+                {
+                    b.Navigation("Amendments");
                 });
 
             modelBuilder.Entity("HotelPOS.Domain.Menu.MenuItem", b =>

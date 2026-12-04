@@ -75,7 +75,11 @@ public sealed class EscPosRenderer
     public byte[] Render(object document, PrinterProfile profile)
     {
         var lines = Layout(document, ColumnsFor(profile, TemplateOf(document)), profile.CurrencyFallback);
-        return Encode(lines, profile.Model);
+        var bytes = Encode(lines, profile.Model);
+        // PRN-006: a printer wired to the cash drawer opens it after the receipt of a cash payment or cash refund; the test page opens it too,
+        // so whoever sets the printer up can see the drawer works.
+        var kick = profile.OpenDrawer && document is ReceiptDocument { IsCash: true } or TestPrintDocument;
+        return profile.OpenDrawer && kick ? bytes.Concat(DrawerKick(profile.DrawerPin)).ToArray() : bytes;
     }
 
     public static IReadOnlyList<PrintedLine> Layout(object document, int columns, string? currencyFallback) => document switch
@@ -87,6 +91,9 @@ public sealed class EscPosRenderer
         HotelPOS.Contracts.Cash.ShiftReportDto shift => ShiftReportLayout.Lines(shift, columns, currencyFallback),
         _ => throw new PrintException($"Cannot print a {document.GetType().Name}."),
     };
+
+    // ESC p m t1 t2: pulse drawer pin 2 (m=0) or pin 5 (m=1) for 50 ms on, 500 ms off (t = units of 2 ms).
+    public static byte[] DrawerKick(int pin) => new[] { Esc, (byte)'p', (byte)(pin == 1 ? 1 : 0), (byte)25, (byte)250 };
 
     public static byte[] Encode(IReadOnlyList<PrintedLine> lines, PrinterModel model)
     {
@@ -186,7 +193,44 @@ public sealed class EscPosRenderer
 
         public IReadOnlyList<PrintedLine> Kot(KitchenTicketDocument kot)
         {
+            if (kot.SlipKind is { } slipKind)
+            {
+                // PRN-005: a CANCEL / AMEND slip. Big heading, the slip number, then only the changes.
+                Add($"*** {slipKind} ***", LineStyle.Center | LineStyle.Large | LineStyle.Bold, Wide);
+                Add(kot.SlipNumber ?? kot.TicketNumber, LineStyle.Center | LineStyle.Bold);
+                Add($"Ticket {kot.TicketNumber}  {kot.TableCode}".Trim(), LineStyle.Center | LineStyle.Bold);
+                if (!string.IsNullOrWhiteSpace(kot.NowAtTableCode))
+                {
+                    Add($"Now at {kot.NowAtTableCode}", LineStyle.Center);
+                }
+
+                Duplicate(kot.CopyLabel);
+            ReprintReason(kot.ReprintReason);
+                Pair($"Station {kot.StationCode}", Time(kot.CreatedAtUtc));
+                Rule();
+                foreach (var change in kot.AmendmentLines)
+                {
+                    foreach (var text in Wrap(KotAmendmentText.Describe(change), Wide))
+                    {
+                        Add(text, LineStyle.DoubleHeight | LineStyle.Bold);
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(change.Reason))
+                    {
+                        Add("  Reason: " + change.Reason);
+                    }
+                }
+
+                Rule();
+                return _lines;
+            }
+
             Add("KITCHEN TICKET", LineStyle.Center | LineStyle.Bold);
+            if (!string.IsNullOrWhiteSpace(kot.NowAtTableCode))
+            {
+                Add($"Now at {kot.NowAtTableCode}", LineStyle.Center);
+            }
+
             if (_template.KotStationHeading && !string.IsNullOrWhiteSpace(kot.StationName))
             {
                 Add(kot.StationName, LineStyle.Center | LineStyle.Large, Wide);
@@ -194,6 +238,7 @@ public sealed class EscPosRenderer
 
             Add(kot.IsAddition ? $"{kot.TicketNumber}  +ADD" : kot.TicketNumber, LineStyle.Center | LineStyle.Large, Wide);
             Duplicate(kot.CopyLabel);
+            ReprintReason(kot.ReprintReason);
             var kotSeating = HotelPOS.Contracts.Floor.SeatingLabel.Create(kot.TableCode, kot.BillLetter, kot.ChairNumbers);
             if (!kotSeating.IsEmpty && (!string.IsNullOrWhiteSpace(kot.BillLetter) || kot.ChairNumbers.Count > 0))
             {
@@ -227,8 +272,21 @@ public sealed class EscPosRenderer
             Pair($"Station {kot.StationCode}", Time(kot.CreatedAtUtc));
             Rule();
             var itemStyle = LargeText ? LineStyle.Large : LineStyle.DoubleHeight | LineStyle.Bold;
-            foreach (var item in kot.Items)
+            // Joined tables (MT5): with dishes for two or more tables the lines are listed under the table they are served at.
+            var servingCodes = kot.Items.Select(i => i.ServingTableCode).Where(c => !string.IsNullOrWhiteSpace(c)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            var groupByServing = servingCodes.Count >= 2;
+            var items = groupByServing
+                ? kot.Items.GroupBy(i => string.IsNullOrWhiteSpace(i.ServingTableCode) ? string.Empty : i.ServingTableCode!.ToUpperInvariant()).SelectMany(g => g).ToList()
+                : kot.Items.ToList();
+            string? currentServing = null;
+            foreach (var item in items)
             {
+                if (groupByServing && !string.Equals(currentServing, item.ServingTableCode ?? string.Empty, StringComparison.OrdinalIgnoreCase))
+                {
+                    currentServing = item.ServingTableCode ?? string.Empty;
+                    Add(string.IsNullOrWhiteSpace(currentServing) ? "ALL TABLES" : $"SERVE AT {currentServing.ToUpperInvariant()}", LineStyle.Bold);
+                }
+
                 var quantity = item.Quantity.ToString(CultureInfo.InvariantCulture).PadLeft(2);
                 var name = item.IsCancelled ? $"{item.Name} (CANCELLED)" : item.Name;
                 var price = item.UnitPrice is { } unit && kot.ShowPrices ? Money(unit, kot.CurrencySymbol) : string.Empty;
@@ -598,6 +656,18 @@ public sealed class EscPosRenderer
             if (_template.ShowLogo && png is { Length: > 0 })
             {
                 _lines.Add(new PrintedLine(string.Empty, LineStyle.Center) { ImagePng = png });
+            }
+        }
+
+        // Phase 18 (KOT reprint reason): why the kitchen is getting this ticket again.
+        private void ReprintReason(string? reason)
+        {
+            if (!string.IsNullOrWhiteSpace(reason))
+            {
+                foreach (var text in Wrap("Reason: " + reason.Trim(), _columns))
+                {
+                    Add(text, LineStyle.Center);
+                }
             }
         }
 

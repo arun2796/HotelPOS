@@ -3,6 +3,7 @@ using HotelPOS.Application.Common;
 using HotelPOS.Application.Common.Cqrs;
 using HotelPOS.Application.Common.Interfaces;
 using HotelPOS.Application.Common.Results;
+using HotelPOS.Contracts.Enums;
 using HotelPOS.Contracts.Floor;
 using HotelPOS.Contracts.Security;
 using HotelPOS.Domain.Floor;
@@ -83,6 +84,23 @@ internal sealed class UpdateTableHandler : ICommandHandler<UpdateTableCommand, T
         if (newCapacity != table.Capacity && hasOccupiedChairs)
         {
             return AppErrors.InvalidState($"Table {table.Code} has occupied chairs; finish active orders before changing chair count.", TableMapping.ToDto(table));
+        }
+
+        if (newCapacity < table.Capacity)
+        {
+            // The seats that go away must not be promised to a booked party.
+            var doomed = table.Chairs.Where(c => c.IsActive && c.Number > newCapacity).ToList();
+            var doomedIds = doomed.Select(c => c.Id).ToList();
+            var booked = await _db.ReservationChairs.AsNoTracking()
+                .Where(rc => doomedIds.Contains(rc.ChairId) && rc.Status == ReservationStatus.Booked)
+                .Select(rc => rc.ChairId)
+                .Distinct()
+                .ToListAsync(cancellationToken);
+            if (booked.Count > 0)
+            {
+                var labels = doomed.Where(c => booked.Contains(c.Id)).OrderBy(c => c.Number).Select(c => ChairDto.LabelFor(table.Code, c.Number));
+                return AppErrors.BusinessRule($"{string.Join(", ", labels)} {(booked.Count == 1 ? "has" : "have")} a reservation. Cancel or change it before taking the seat away.");
+            }
         }
 
         if (table.IsActive && !willBeActive && (!table.CanBeDeactivated || hasOccupiedChairs))

@@ -5,12 +5,16 @@ using HotelPOS.Application.Features.Billing;
 using HotelPOS.Contracts.Admin;
 using HotelPOS.Contracts.Billing;
 using HotelPOS.Contracts.Cash;
+using HotelPOS.Contracts.Common;
 using HotelPOS.Contracts.Enums;
 using HotelPOS.Contracts.Security;
 using HotelPOS.Domain.Cash;
+using HotelPOS.Domain.Common;
 using Microsoft.EntityFrameworkCore;
 
 namespace HotelPOS.Application.Features.Shifts;
+
+internal sealed record ShiftAttribution(int? ShiftId, int? OnBehalfOfCashierId, int? NoShiftApprovedBy);
 
 // Loading, locking, counting and projection steps shared by the shift commands and queries.
 internal sealed class ShiftSteps
@@ -52,6 +56,51 @@ internal sealed class ShiftSteps
     public Task<int?> LockOpenShiftOfDeviceAsync(Guid deviceId, CancellationToken cancellationToken) =>
         _locks.LockOpenShiftOfDeviceAsync(deviceId, cancellationToken);
 
+    // Which shift takes this payment or refund (BD-06, BD-07, SHF-002, SHF-003): the open shift of the signed-in cashier on this
+    // terminal. A manager (shift.manage) or a shared drawer may use the terminal's shift of another cashier, recorded as "on
+    // behalf of". With no usable shift the answer is an error, unless the caller asked to go without one and a manager approved
+    // it (the audit row records the exception). `needsShift` is false for a non-cash payment while Cash.RequireShiftForNonCash is off.
+    public async Task<Result<ShiftAttribution>> AttributeAsync(bool needsShift, bool withoutShift, ManagerApprovalDto? approval, CancellationToken cancellationToken)
+    {
+        var shared = await _db.BoolSettingAsync(SettingKeys.CashSharedDrawer, false, cancellationToken);
+        AppError? problem = null;
+        if (_currentUser.DeviceId is { } deviceId)
+        {
+            var open = await _locks.LockOpenShiftsOfDeviceAsync(deviceId, cancellationToken);
+            if (open.FirstOrDefault(s => s.CashierUserId == UserId) is { } own)
+            {
+                return new ShiftAttribution(own.Id, null, null);
+            }
+
+            if (open.Count > 0)
+            {
+                if (shared || IsManager)
+                {
+                    return new ShiftAttribution(open[0].Id, open[0].CashierUserId, null);
+                }
+
+                if (needsShift)
+                {
+                    var owner = await _db.Users.AsNoTracking().Where(u => u.Id == open[0].CashierUserId).Select(u => u.DisplayName).FirstOrDefaultAsync(cancellationToken);
+                    problem = AppErrors.ShiftBelongsToOtherCashier(owner ?? "another cashier");
+                }
+            }
+        }
+
+        if (!needsShift)
+        {
+            return new ShiftAttribution(null, null, null);
+        }
+
+        if (!withoutShift)
+        {
+            return problem ?? AppErrors.ShiftRequired();
+        }
+
+        var approved = await _approvals.ApproveAsync(approval, ApprovalActions.NoShift, "taking money without an open shift", cancellationToken);
+        return approved.IsSuccess ? new ShiftAttribution(null, null, approved.Value) : approved.Error!;
+    }
+
     // Terminals register at login, so the name is normally there; a shift keeps its device id even if it is not.
     public async Task<string> DeviceNameAsync(Guid deviceId, CancellationToken cancellationToken) =>
         await _db.Devices.AsNoTracking().Where(d => d.Id == deviceId).Select(d => d.Name).FirstOrDefaultAsync(cancellationToken)
@@ -90,8 +139,11 @@ internal sealed class ShiftSteps
 
     public async Task<CashBreakdown> BreakdownAsync(CashShift shift, CancellationToken cancellationToken)
     {
+        // "Refunded" payments were still taken (their refund rows are negative); only a voided one never counted (SHF-001).
+        // Since Phase 10 every method carries its shift id, so only the cash method belongs in the drawer (SHF-003).
+        var cashMethodIds = await _db.PaymentMethods.AsNoTracking().Where(m => m.Code == PaymentMethodCodes.Cash).Select(m => m.Id).ToListAsync(cancellationToken);
         var payments = await _db.Payments.AsNoTracking()
-            .Where(p => p.CashShiftId == shift.Id && p.Status == PaymentRecordStatus.Completed)
+            .Where(p => p.CashShiftId == shift.Id && p.Status != PaymentRecordStatus.Voided && cashMethodIds.Contains(p.PaymentMethodId))
             .Select(p => p.Amount)
             .ToListAsync(cancellationToken);
         return ExpectedCash.Of(shift.FloatAmount, payments, shift.Movements);
@@ -148,6 +200,13 @@ internal sealed class ShiftSteps
         return shifts.Select(item =>
         {
             var shift = item.Shift;
+
+            // A closed shift shows the figures it closed with, not a recount (SHF-004).
+            if (!shift.IsOpen && ReadSnapshot(shift) is { } snapshot)
+            {
+                return PatchShift(snapshot.Shift, shift);
+            }
+
             var hidden = HidesExpected(shift);
             var rows = paymentRowsByShift.GetValueOrDefault(shift.Id) ?? Array.Empty<ShiftPaymentRowDto>();
             var visibleRows = hidden ? rows.Where(r => !r.IsCash).ToList() : rows;
@@ -218,6 +277,16 @@ internal sealed class ShiftSteps
     // completed payments during the shift; cash rows are the completed payments recorded in the shift.
     public async Task<ShiftReportDto> ReportAsync(CashShift shift, CancellationToken cancellationToken)
     {
+        if (!shift.IsOpen && ReadSnapshot(shift) is { } snapshot)
+        {
+            return snapshot with { Shift = PatchShift(snapshot.Shift, shift), FromSnapshot = true };
+        }
+
+        return await BuildReportAsync(shift, cancellationToken);
+    }
+
+    private async Task<ShiftReportDto> BuildReportAsync(CashShift shift, CancellationToken cancellationToken)
+    {
         var breakdown = await BreakdownAsync(shift, cancellationToken);
         var dto = await ToDtoAsync(shift, cancellationToken);
         var hidden = HidesExpected(shift);
@@ -267,7 +336,193 @@ internal sealed class ShiftSteps
             }).ToList(),
             OpeningCount = Counted(shift, CashCountPhase.Open, denominations),
             ClosingCount = Counted(shift, CashCountPhase.Close, denominations),
+            MethodReconciliations = await MethodReconciliationsAsync(shift, cancellationToken),
+            Adjustments = await AdjustmentsAsync(shift, cancellationToken),
+            Warnings = await WarningsAsync(shift, cancellationToken),
         };
+    }
+
+    // ---- Phase 10: Z snapshot (SHF-004), adjustments (SHF-007), per-method reconciliation (PAY-005), warnings (SHF-008) ----
+
+    private static readonly System.Text.Json.JsonSerializerOptions SnapshotOptions = new(System.Text.Json.JsonSerializerDefaults.Web);
+
+    private static ShiftReportDto? ReadSnapshot(CashShift shift)
+    {
+        if (string.IsNullOrWhiteSpace(shift.ClosingSnapshotJson))
+        {
+            return null;
+        }
+
+        try
+        {
+            return System.Text.Json.JsonSerializer.Deserialize<ShiftReportDto>(shift.ClosingSnapshotJson, SnapshotOptions);
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return null;
+        }
+    }
+
+    // What may legitimately differ from the snapshot: the version token and the link to the next shift of a handover.
+    private static CashShiftDto PatchShift(CashShiftDto stored, CashShift shift) => stored with
+    {
+        Status = shift.Status,
+        HandedOverToShiftId = shift.HandedOverToShiftId,
+        RowVersion = RowVersions.Encode(shift.RowVersion),
+    };
+
+    // Called by close, hand-over and force-close once the shift has been counted in memory and before it is saved: stores the
+    // per-method counts, posts the variance as an adjustment and freezes the Z report.
+    public async Task FinishCountAsync(
+        CashShift shift,
+        IReadOnlyList<MethodReconciliationDto> reconciliations,
+        decimal variance,
+        string? reason,
+        int? approvedBy,
+        CancellationToken cancellationToken)
+    {
+        var now = _clock.UtcNow;
+        var counts = await BuildMethodCountsAsync(shift, reconciliations, cancellationToken);
+        foreach (var count in counts)
+        {
+            _db.CashShiftMethodCounts.Add(count);
+        }
+
+        CashAdjustment? adjustment = null;
+        if (variance != 0)
+        {
+            adjustment = new CashAdjustment(shift.Id, variance, reason ?? shift.ForcedReason ?? "Variance at close", approvedBy, now);
+            _db.CashAdjustments.Add(adjustment);
+        }
+
+        var live = await BuildReportAsync(shift, cancellationToken);
+        var names = await _db.PaymentMethods.AsNoTracking().ToDictionaryAsync(m => m.Id, m => m.Name, cancellationToken);
+        var frozen = live with
+        {
+            IsFinal = true,
+            MethodReconciliations = counts.Select(c => new ShiftMethodReconciliationDto
+            {
+                PaymentMethodId = c.PaymentMethodId,
+                Method = names.GetValueOrDefault(c.PaymentMethodId, string.Empty),
+                Expected = c.Expected,
+                Counted = c.Counted,
+                Variance = c.Variance,
+            }).ToList(),
+            Adjustments = live.Adjustments.Concat(adjustment is null ? Array.Empty<CashAdjustmentDto>() : new[]
+            {
+                new CashAdjustmentDto { ShiftId = shift.Id, Amount = adjustment.Amount, Reason = adjustment.Reason, AtUtc = now },
+            }).ToList(),
+        };
+        shift.SetClosingSnapshot(System.Text.Json.JsonSerializer.Serialize(frozen, SnapshotOptions));
+    }
+
+    // A reopen keeps the first count as revision N and cancels its adjustment, so the adjustments of a shift always sum to its current variance.
+    public async Task PreserveClosingAsync(CashShift shift, string reason, int? approvedBy, CancellationToken cancellationToken)
+    {
+        var now = _clock.UtcNow;
+        if (!string.IsNullOrWhiteSpace(shift.ClosingSnapshotJson))
+        {
+            _db.CashShiftRevisions.Add(new CashShiftRevision(shift.Id, shift.ReopenCount + 1, shift.ClosingSnapshotJson, reason, approvedBy, now));
+        }
+
+        var posted = await _db.CashAdjustments.Where(a => a.ShiftId == shift.Id).SumAsync(a => (decimal?)a.Amount, cancellationToken) ?? 0m;
+        if (posted != 0)
+        {
+            _db.CashAdjustments.Add(new CashAdjustment(shift.Id, -posted, "Shift reopened: " + reason, approvedBy, now));
+        }
+
+        var old = await _db.CashShiftMethodCounts.Where(c => c.ShiftId == shift.Id).ToListAsync(cancellationToken);
+        _db.CashShiftMethodCounts.RemoveRange(old);
+    }
+
+    private async Task<List<CashShiftMethodCount>> BuildMethodCountsAsync(CashShift shift, IReadOnlyList<MethodReconciliationDto> input, CancellationToken cancellationToken)
+    {
+        var rows = (await ShiftPaymentsByShiftAsync(new[] { shift }, cancellationToken)).GetValueOrDefault(shift.Id) ?? Array.Empty<ShiftPaymentRowDto>();
+        var methods = await _db.PaymentMethods.AsNoTracking().ToDictionaryAsync(m => m.Id, cancellationToken);
+        var counted = new Dictionary<int, decimal>();
+        foreach (var item in input)
+        {
+            if (!methods.TryGetValue(item.PaymentMethodId, out var method) || method.IsCash || item.Amount < 0)
+            {
+                throw new DomainException("Reconcile only non-cash payment methods, with an amount of zero or more.", ErrorCodes.ValidationError);
+            }
+
+            counted[item.PaymentMethodId] = item.Amount;
+        }
+
+        // UPI and card keep their own fields (older clients); they become rows of the same table.
+        foreach (var (code, amount) in new[] { (PaymentMethodCodes.Upi, shift.UpiReconciledAmount), (PaymentMethodCodes.Card, shift.CardReconciledAmount) })
+        {
+            var id = methods.Values.FirstOrDefault(m => m.Code == code)?.Id;
+            if (id is { } methodId && amount is { } value && !counted.ContainsKey(methodId))
+            {
+                counted[methodId] = value;
+            }
+        }
+
+        return counted.Select(c => new CashShiftMethodCount(
+            shift.Id, c.Key, rows.FirstOrDefault(r => r.PaymentMethodId == c.Key)?.Net ?? 0m, c.Value)).ToList();
+    }
+
+    private async Task<IReadOnlyList<ShiftMethodReconciliationDto>> MethodReconciliationsAsync(CashShift shift, CancellationToken cancellationToken)
+    {
+        var names = await _db.PaymentMethods.AsNoTracking().ToDictionaryAsync(m => m.Id, m => m.Name, cancellationToken);
+        var rows = await _db.CashShiftMethodCounts.AsNoTracking().Where(c => c.ShiftId == shift.Id).ToListAsync(cancellationToken);
+        return rows.Select(c => new ShiftMethodReconciliationDto
+        {
+            PaymentMethodId = c.PaymentMethodId,
+            Method = names.GetValueOrDefault(c.PaymentMethodId, string.Empty),
+            Expected = c.Expected,
+            Counted = c.Counted,
+            Variance = c.Variance,
+        }).ToList();
+    }
+
+    private async Task<IReadOnlyList<CashAdjustmentDto>> AdjustmentsAsync(CashShift shift, CancellationToken cancellationToken)
+    {
+        var rows = await _db.CashAdjustments.AsNoTracking().Where(a => a.ShiftId == shift.Id).OrderBy(a => a.At).ThenBy(a => a.Id).ToListAsync(cancellationToken);
+        var userIds = rows.Select(a => a.ApprovedBy ?? 0).Where(id => id != 0).Distinct().ToList();
+        var names = await _db.Users.AsNoTracking().Where(u => userIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.DisplayName, cancellationToken);
+        return rows.Select(a => new CashAdjustmentDto
+        {
+            Id = a.Id,
+            ShiftId = a.ShiftId,
+            Amount = a.Amount,
+            Reason = a.Reason,
+            ApprovedByName = a.ApprovedBy is { } by ? names.GetValueOrDefault(by) : null,
+            AtUtc = a.At,
+        }).ToList();
+    }
+
+    // Bills the cashier is still handling when the drawer is counted: held by this terminal, or part-paid with this shift's money.
+    // Only a warning (SHF-008): the count may go on.
+    private async Task<IReadOnlyList<ShiftWarningDto>> WarningsAsync(CashShift shift, CancellationToken cancellationToken)
+    {
+        var now = _clock.UtcNow;
+        var held = await _db.Bills.AsNoTracking()
+            .Where(b => (b.Status == BillStatus.Open || b.Status == BillStatus.Finalized)
+                && b.ClaimedByDeviceId == shift.DeviceId && b.ClaimExpiresAt > now)
+            .Select(b => new { b.Id, b.InvoiceNumber, b.BillNumber })
+            .ToListAsync(cancellationToken);
+        var partial = await _db.Bills.AsNoTracking()
+            .Where(b => b.Status == BillStatus.Finalized && b.PaidAmount > 0 && b.Payments.Any(p => p.CashShiftId == shift.Id))
+            .Select(b => new { b.Id, b.InvoiceNumber, b.BillNumber, Due = b.GrandTotal - b.PaidAmount })
+            .ToListAsync(cancellationToken);
+        return held.Select(b => new ShiftWarningDto
+            {
+                BillId = b.Id,
+                InvoiceNumber = b.InvoiceNumber,
+                Kind = "claimed",
+                Message = $"Bill {b.BillNumber} is still open on this terminal.",
+            })
+            .Concat(partial.Select(b => new ShiftWarningDto
+            {
+                BillId = b.Id,
+                InvoiceNumber = b.InvoiceNumber,
+                Kind = "partially-paid",
+                Message = $"Invoice {b.InvoiceNumber ?? b.BillNumber.ToString(System.Globalization.CultureInfo.InvariantCulture)} is part-paid with this shift's money; {b.Due:0.00} is still due.",
+            }))
+            .ToList();
     }
 
     private async Task<Dictionary<int, IReadOnlyList<ShiftPaymentRowDto>>> ShiftPaymentsByShiftAsync(
@@ -286,10 +541,13 @@ internal sealed class ShiftSteps
         var maxUntil = shifts.Max(s => s.ClosedAt ?? now);
 
         var methods = await _db.PaymentMethods.AsNoTracking().ToDictionaryAsync(m => m.Id, cancellationToken);
+        // A payment without a shift id is matched to a shift by terminal and time only if it predates the Phase 10 cut-over (or none was set).
+        var cutover = await AttributionCutoverAsync(cancellationToken);
+        // Same rule as BreakdownAsync: every payment except a voided one, so a fully refunded sale keeps its refund row balanced.
         var payments = await _db.Payments.AsNoTracking()
-            .Where(p => p.Status == PaymentRecordStatus.Completed
+            .Where(p => p.Status != PaymentRecordStatus.Voided
                 && (shiftIds.Contains(p.CashShiftId ?? 0)
-                    || (p.CashShiftId == null && p.DeviceId != null && deviceIds.Contains(p.DeviceId.Value) && p.PaidAt >= minOpened && p.PaidAt <= maxUntil)))
+                    || (p.CashShiftId == null && p.DeviceId != null && deviceIds.Contains(p.DeviceId.Value) && p.PaidAt >= minOpened && p.PaidAt <= maxUntil && p.PaidAt < cutover)))
             .Select(p => new { p.CashShiftId, p.DeviceId, p.PaidAt, p.PaymentMethodId, p.Amount })
             .ToListAsync(cancellationToken);
 
@@ -299,7 +557,7 @@ internal sealed class ShiftSteps
             var until = shift.ClosedAt ?? now;
             var matched = payments.Where(p =>
                 p.CashShiftId == shift.Id
-                || (p.CashShiftId == null && p.DeviceId == shift.DeviceId && p.PaidAt >= shift.OpenedAt && p.PaidAt <= until));
+                || (p.CashShiftId == null && p.DeviceId == shift.DeviceId && p.PaidAt >= shift.OpenedAt && p.PaidAt <= until && p.PaidAt < cutover));
 
             result[shift.Id] = matched
                 .GroupBy(p => p.PaymentMethodId)
@@ -310,6 +568,7 @@ internal sealed class ShiftSteps
                     var refunds = g.Where(p => p.Amount < 0).ToList();
                     return new ShiftPaymentRowDto
                     {
+                        PaymentMethodId = g.Key,
                         Method = method?.Name ?? string.Empty,
                         MethodCode = method?.Code ?? string.Empty,
                         IsCash = method?.IsCash ?? false,
@@ -326,6 +585,12 @@ internal sealed class ShiftSteps
 
         return result;
     }
+
+    internal async Task<DateTime> AttributionCutoverAsync(CancellationToken cancellationToken) =>
+        DateTime.TryParse(await _db.SettingAsync(SettingKeys.CashAttributionCutoverUtc, cancellationToken), System.Globalization.CultureInfo.InvariantCulture,
+            System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal, out var at)
+            ? at
+            : DateTime.MaxValue;
 
     private static IReadOnlyList<CountedDenominationDto> Counted(CashShift shift, CashCountPhase phase, IReadOnlyDictionary<int, string> labels) =>
         shift.Counts.Where(c => c.Phase == phase)

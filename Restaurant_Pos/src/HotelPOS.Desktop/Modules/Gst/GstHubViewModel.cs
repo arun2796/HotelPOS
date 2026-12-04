@@ -18,7 +18,7 @@ namespace HotelPOS.Desktop.Modules.Gst;
 
 // The GST returns of one month: GSTR-1 (with its sections), GSTR-3B, the HSN/SAC summary and the validation report,
 // each exportable as Excel or PDF; the GSTR-1 as the portal's JSON file.
-public sealed partial class GstHubViewModel : ViewModelBase, INavigationAware
+public sealed partial class GstHubViewModel : ViewModelBase, INavigationAware, IRefreshable
 {
     public const int Gstr1Tab = 0;
     public const int Gstr3bTab = 1;
@@ -104,6 +104,9 @@ public sealed partial class GstHubViewModel : ViewModelBase, INavigationAware
 
     public bool HasNoRows => Table is { Rows.Count: 0 };
 
+    /// <summary>Rows in the table showing; -1 until a return has been prepared (DataPage reads that as "unknown, not empty").</summary>
+    public int RowCount => Table?.Rows.Count ?? -1;
+
     public Task OnNavigatedToAsync(object? parameter)
     {
         // A period closed or reopened elsewhere changes the validation of the month on screen.
@@ -111,6 +114,9 @@ public sealed partial class GstHubViewModel : ViewModelBase, INavigationAware
         _periodSubscription = _realtime.Subscribe<PeriodStatusChangedEvent>(HubEvents.PeriodStatusChanged, OnPeriodStatusChanged);
         return RunAsync();
     }
+
+    // Phase 17 (RT-007): reload the month on screen after a reconnect.
+    public Task RefreshAsync() => RunAsync();
 
     public void OnNavigatedFrom()
     {
@@ -215,6 +221,7 @@ public sealed partial class GstHubViewModel : ViewModelBase, INavigationAware
             ? $"{Tabs[SelectedTab]} · {Period} · {t.Invoices} invoices · invoice value {Money.Format(t.InvoiceValue)} · taxable {Money.Format(t.TaxableValue)} · IGST {Money.Format(t.Igst)} · CGST {Money.Format(t.Cgst)} · SGST {Money.Format(t.Sgst)} · credit notes tax {Money.Format(t.CreditNoteTax)}"
             : $"{Tabs[SelectedTab]} · {Period}";
         OnPropertyChanged(nameof(HasNoRows));
+        OnPropertyChanged(nameof(RowCount));
     }
 
     // Text columns following the same schema as the Excel and PDF exports, formatted for reading.

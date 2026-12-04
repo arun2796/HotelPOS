@@ -10,13 +10,9 @@ public static class ImportTemplates
     {
         using var workbook = new XLWorkbook();
         var sheet = workbook.AddWorksheet("Menu");
-        var headers = new[]
-        {
-            "Category", "Item name", "Portion", "Portion qty", "Portion unit", "Price", "Default portion", "Portion active",
-            "Tax", "Preparation station", "Item code", "Packing charge", "Description", "HSN/SAC",
-            "Sort order", "Available", "Stock tracking", "Stock count", "Low stock at", "Modifiers",
-        };
-        for (var i = 0; i < headers.Length; i++)
+        // Shared with the menu export (STK-012), so a template, an export and the importer always use the same headings.
+        var headers = HotelPOS.Contracts.Admin.MenuImportColumns.Headers;
+        for (var i = 0; i < headers.Count; i++)
         {
             var cell = sheet.Cell(1, i + 1);
             cell.Value = headers[i];
@@ -73,7 +69,7 @@ public static class ImportTemplates
             ("Portion active - Yes or No (default Yes). Set No to keep a portion on history without selling it.", false),
             ("", false),
             ("Optional dish details (fill on the first row of a multi-portion item)", true),
-            ("Tax - a GST rate such as 5 or 5% (or the name of a tax you already set up). Blank uses the default.", false),
+            ("Tax - a GST rate such as 5 or 5% (or the name of a tax you already set up). For a NEW dish, blank takes the default tax set in Settings (Billing.DefaultTaxId); if no default tax is set the row is refused, so no dish is silently billed at 0%. For an existing dish blank keeps its tax.", false),
             ("Preparation station - the kitchen that cooks it (Main Kitchen, Live Kitchen, Bar...). Blank uses the first active station.", false),
             ("Item code - a short code the waiter can type to find the dish.", false),
             ("Packing charge - parcel charge added per unit (0 uses the default in Settings).", false),
@@ -82,7 +78,9 @@ public static class ImportTemplates
             ("Sort order - display order inside its category (0 to 9999).", false),
             ("Available - Yes or No (default Yes). Set No if currently sold out.", false),
             ("Stock tracking - None, Exact (blocks orders at 0) or Approx (estimated count).", false),
-            ("Stock count - opening / available count (0 to 100000) when Stock tracking is Exact or Approx.", false),
+            ("Stock count - opening / available count (0 to 100000) when Stock tracking is Exact or Approx. It counts PORTIONS SOLD: a Half and a Full each take 1, whatever their weight.", false),
+            ("Re-importing: a dish that already has a stock count keeps its LIVE count. Tick 'Reset stock counts' in the import wizard only to overwrite it with the sheet (a morning reload). Available = Yes never switches back on a dish the kitchen switched off.", false),
+            ("Export: Admin > Import > Export menu writes this same layout (one row per portion), so you can edit prices and bring the file back.", false),
             ("Low stock at - low-stock warning threshold (0 to 100000).", false),
             ("Modifiers - extra choices for the dish. Format: Group: Option, Option +extra price; Next group: Option. Example: Spice: Mild, Hot; Extras: Egg +15, Raita +20", false),
         };

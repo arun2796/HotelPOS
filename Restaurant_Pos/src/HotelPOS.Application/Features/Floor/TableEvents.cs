@@ -1,6 +1,7 @@
 using HotelPOS.Application.Common;
 using HotelPOS.Application.Common.Interfaces;
 using HotelPOS.Contracts.Realtime;
+using HotelPOS.Contracts.Security;
 using HotelPOS.Domain.Floor;
 
 namespace HotelPOS.Application.Features.Floor;
@@ -17,6 +18,7 @@ public sealed class TableEvents
     }
 
     // Call after the commit. Not tied to the request: a client that hung up must not stop others from being notified.
+    // orderNumber is accepted for the callers that have it; it is deliberately not broadcast.
     public Task PublishStatusAsync(Table table, int? orderNumber = null) =>
         _realtime.PublishAsync(HubEvents.TableStatusChanged, new TableStatusChangedEvent
         {
@@ -28,8 +30,10 @@ public sealed class TableEvents
             Status = table.Status,
             GuestCount = table.GuestCount,
             OccupiedAtUtc = table.OccupiedAt,
-            OrderId = table.CurrentOrderId,
-            OrderNumber = table.CurrentOrderId is null ? null : orderNumber ?? table.CurrentOrder?.OrderNumber,
+            // This event goes to every terminal and every role: it says what the table looks like, never which order or bill sits there (FLR-025).
+            // Who is seated comes from the table query, which masks other waiters' groups. OrderId/OrderNumber stay null for older clients.
+            OrderId = null,
+            OrderNumber = null,
             MergedIntoTableId = table.MergedIntoTableId,
             MergedIntoTableCode = table.MergedInto?.Code,
             MergedTableCodes = table.MergedTables.Select(t => t.Code).OrderBy(c => c, StringComparer.OrdinalIgnoreCase).ToList(),
@@ -69,6 +73,33 @@ public sealed class TableEvents
             }, RealtimeAudience.All, CancellationToken.None);
         }
     }
+
+    public Task PublishGroupDepartedAsync(int orderId, Table table, IReadOnlyCollection<Chair> chairs) =>
+        _realtime.PublishAsync(HubEvents.GroupDeparted, new GroupDepartedEvent
+        {
+            OccurredAtUtc = _clock.UtcNow,
+            EntityId = orderId,
+            OrderId = orderId,
+            TableId = table.Id,
+            TableCode = table.Code,
+            ChairIds = chairs.Select(c => c.Id).ToList(),
+            ChairNumbers = chairs.Select(c => c.Number).OrderBy(n => n).ToList(),
+        }, RealtimeAudience.ForPermissions(Permissions.TablesOperate), CancellationToken.None);
+
+    // After the commit. Names no order (FLR-025); older clients keep listening to TableJoined, which is raised next to it.
+    internal Task PublishGroupChangedAsync(GroupSnapshot group, bool active) =>
+        _realtime.PublishAsync(HubEvents.TableGroupChanged, new TableGroupChangedEvent
+        {
+            OccurredAtUtc = _clock.UtcNow,
+            EntityId = group.GroupId,
+            GroupId = group.GroupId,
+            PrimaryTableId = group.PrimaryTableId,
+            PrimaryTableCode = group.PrimaryTableCode,
+            TableIds = group.TableIds,
+            TableCodes = group.TableCodes,
+            PrimaryOrderId = null,
+            Active = active,
+        }, RealtimeAudience.All, CancellationToken.None);
 
     public Task PublishTableJoinedAsync(int primaryTableId, string primaryTableCode, int? parentOrderId, IReadOnlyList<int> tableIds, IReadOnlyList<string> tableCodes, bool joined) =>
         _realtime.PublishAsync(HubEvents.TableJoined, new TableJoinedEvent

@@ -115,7 +115,10 @@
     private async Task Pick(TableDto table)
     {
         await OnClose.InvokeAsync();
-        Navigation.NavigateTo(table.CurrentOrderId is { } orderId
+        // Several groups on the table: go to the table (chair picker) and let the waiter choose; never straight into one group.
+        Navigation.NavigateTo(table.HasSeveralGroups
+            ? $"tables/{table.Id}"
+            : table.CurrentOrderId is { } orderId
             ? $"tables/{table.Id}/order/{orderId}/add"
             : $"tables/{table.Id}/order");
     }

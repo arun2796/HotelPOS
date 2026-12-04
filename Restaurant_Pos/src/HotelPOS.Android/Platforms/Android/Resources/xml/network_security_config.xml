@@ -1,9 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  Phase 12 (SEC-011).
+  * Cleartext HTTP stays allowed: a staff LAN without certificates is the supported baseline (http://<server>:5000), and Android's network
+    security config cannot name "every private address" (it matches host names, not CIDR ranges). This is a DOCUMENTED EXCEPTION for a
+    trusted, firewalled LAN - see docs/ops/02-lan-and-firewall.md section "Cleartext on the LAN".
+  * User-installed CAs are NO LONGER trusted in release builds: any app or person who can install a CA on the phone could otherwise read
+    the traffic of every HTTPS connection. They are trusted in DEBUG builds only (debug-overrides applies only to android:debuggable apps), so
+    development against the internal root CA keeps working. A release APK that must speak HTTPS to an internal CA embeds that CA instead
+    (add it as Resources/raw/hotelpos_root_ca.cer and list <certificates src="@raw/hotelpos_root_ca" /> below).
+-->
 <network-security-config>
   <base-config cleartextTrafficPermitted="true">
     <trust-anchors>
       <certificates src="system" />
-      <certificates src="user" />
     </trust-anchors>
   </base-config>
+  <debug-overrides>
+    <trust-anchors>
+      <certificates src="user" />
+    </trust-anchors>
+  </debug-overrides>
 </network-security-config>

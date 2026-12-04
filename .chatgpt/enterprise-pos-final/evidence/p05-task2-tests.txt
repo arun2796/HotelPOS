@@ -1,0 +1,11 @@
+Phase 5 Task 2 (2026-12-02). Commands run from Restaurant_Pos with HOTELPOS_TEST_POSTGRES set.
+dotnet build tests/HotelPOS.Application.Tests   (before the implementation)
+  error CS0246: The type or namespace name 'TableGroupDto'... could not be found (JoinTablesToGroupCommand, RemoveTableFromGroupCommand, TableGroupChangedEvent missing)   (RED: test file complete)
+dotnet test tests/HotelPOS.Application.Tests --filter "FullyQualifiedName~TableGroupCommandTests|FullyQualifiedName~TableGroupPersistenceTests"
+  first run: Failed 1 of 25 (MergeAndJoinRoutes_...: my own assertion compared tuples holding arrays by reference; test fixed, no product change)
+dotnet test tests/HotelPOS.Application.Tests --filter "FullyQualifiedName~TableGroupCommandTests"
+  Passed!  - Failed: 0, Passed: 21, Total: 21     (15 JoinScenarios rows + 6)
+dotnet test tests/HotelPOS.Application.Tests --filter "FullyQualifiedName~Floor|FullyQualifiedName~Orders|FullyQualifiedName~Billing|FullyQualifiedName~Reservation"
+  Passed!  - Failed: 0, Passed: 201, Total: 201, Duration: 5 m 9 s
+dotnet test tests/HotelPOS.Api.Tests --filter (TableGroupApiTests, Phase27ApiTests, SeatGroupApiTests, SeatGroupProductionApiTests, TableChairOrderAcceptanceTests, FloorOverviewApiTests, AuthorizationMatrixTests)
+  Passed!  - Failed: 0, Passed: 32, Total: 32      (authorization matrix unchanged: no new route)

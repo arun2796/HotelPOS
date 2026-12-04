@@ -75,6 +75,48 @@ public sealed class TableMapViewModelTests : IDisposable
         Tile("T01").Status.Should().Be(TableStatus.Available);
     }
 
+    // FLR-025: the public table event carries no order identity, so the tile keeps what it knew and reads the table when it has to.
+    [Fact]
+    public async Task StatusEvent_KeepsTheKnownOrder_AndAFreedTableForgetsIt()
+    {
+        var seated = Table(1, "T01") with { Status = TableStatus.Preparing, CurrentOrderId = 55, CurrentOrderNumber = 1007, GuestCount = 2 };
+        _api.GetMapAsync(Arg.Any<bool>(), Arg.Any<CancellationToken>()).Returns(ApiResult<TableMapDto>.Ok(Map(MapTime, seated)));
+        await _vm.OnNavigatedToAsync(null);
+
+        _realtime.Publish(HubEvents.TableStatusChanged, new TableStatusChangedEvent { TableId = 1, TableCode = "T01", Status = TableStatus.Ready, GuestCount = 2, OccurredAtUtc = MapTime.AddSeconds(5), EntityVersion = "v2" });
+        Tile("T01").CurrentOrderId.Should().Be(55, "the event says nothing about the order");
+        Tile("T01").NeedsIdentity.Should().BeFalse();
+
+        _realtime.Publish(HubEvents.TableStatusChanged, new TableStatusChangedEvent { TableId = 1, TableCode = "T01", Status = TableStatus.Available, OccurredAtUtc = MapTime.AddSeconds(9), EntityVersion = "v3" });
+        Tile("T01").CurrentOrderId.Should().BeNull();
+        Tile("T01").CurrentOrderNumber.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task ATableThatJustGotAGroup_ReadsItsGroupsFromTheServer()
+    {
+        await _vm.OnNavigatedToAsync(null);
+        var detail = Table(1, "T01") with { Status = TableStatus.Ordering, CurrentOrderId = 91, CurrentOrderNumber = 1020, BillLetters = new[] { new BillLetterDto { Letter = "A", State = BillLetterState.Mine, OrderId = 91 } } };
+        _api.GetTableAsync(1, Arg.Any<CancellationToken>()).Returns(ApiResult<TableDetailDto>.Ok(new TableDetailDto { Table = detail, ServerTimeUtc = MapTime.AddSeconds(6) }));
+
+        _realtime.Publish(HubEvents.TableStatusChanged, new TableStatusChangedEvent { TableId = 1, TableCode = "T01", Status = TableStatus.Ordering, GuestCount = 2, OccurredAtUtc = MapTime.AddSeconds(5), EntityVersion = "v2" });
+
+        await Eventually(() => Tile("T01").CurrentOrderId == 91);
+        Tile("T01").CurrentOrderNumber.Should().Be(1020);
+        Tile("T01").ActiveGroups.Select(g => g.Letter).Should().Equal("A");
+        Tile("T01").Status.Should().Be(TableStatus.Ordering, "the read only supplies who is seated, not the status");
+    }
+
+    private static async Task Eventually(Func<bool> condition)
+    {
+        for (var i = 0; i < 100 && !condition(); i++)
+        {
+            await Task.Delay(20);
+        }
+
+        condition().Should().BeTrue();
+    }
+
     [Fact]
     public async Task OutOfOrderEvents_KeepTheNewestState()
     {
@@ -129,6 +171,8 @@ public sealed class TableMapViewModelTests : IDisposable
 
         _realtime.Publish(HubEvents.TableStatusChanged, Occupied(99, "N01", guests: 2, at: MapTime.AddSeconds(5)));
 
+        // Phase 17 (RT-003): the reload goes through the 250 ms coalescing RefreshCoordinator, so it arrives a moment later.
+        await Eventually(() => _api.ReceivedCalls().Count(c => c.GetMethodInfo().Name == nameof(IFloorApi.GetMapAsync)) == 1);
         await _api.Received(1).GetMapAsync(Arg.Any<bool>(), Arg.Any<CancellationToken>());
     }
 

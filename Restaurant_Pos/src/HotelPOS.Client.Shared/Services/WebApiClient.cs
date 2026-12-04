@@ -90,6 +90,119 @@ public sealed class WebApiClient
         }
     }
 
+    /// <summary>
+    /// Phase 15: a multipart/form-data upload (the menu import): one file plus plain form fields. The file is a byte array so the
+    /// refresh-and-retry on 401 can send it again.
+    /// </summary>
+    public async Task<ApiResult<T>> UploadAsync<T>(string path, byte[] content, string fileName, string contentType, IReadOnlyDictionary<string, string> fields, CancellationToken cancellationToken = default)
+    {
+        var result = await UploadOnceAsync<T>(path, content, fileName, contentType, fields, cancellationToken);
+        if (result.StatusCode == HttpStatusCode.Unauthorized && await _auth.RefreshAsync())
+        {
+            result = await UploadOnceAsync<T>(path, content, fileName, contentType, fields, cancellationToken);
+        }
+
+        if (result.StatusCode == HttpStatusCode.Unauthorized)
+        {
+            await _auth.SignOutLocallyAsync("Your session has ended. Sign in again.");
+        }
+
+        return result;
+    }
+
+    private async Task<ApiResult<T>> UploadOnceAsync<T>(string path, byte[] content, string fileName, string contentType, IReadOnlyDictionary<string, string> fields, CancellationToken cancellationToken)
+    {
+        using var form = new MultipartFormDataContent();
+        foreach (var (name, value) in fields)
+        {
+            form.Add(new StringContent(value), name);
+        }
+
+        var file = new ByteArrayContent(content);
+        file.Headers.ContentType = new MediaTypeHeaderValue(contentType);
+        form.Add(file, "file", fileName);
+
+        using var request = new HttpRequestMessage(HttpMethod.Post, _host.Resolve(path)) { Content = form };
+        var token = await _auth.GetAccessTokenAsync();
+        if (token is not null)
+        {
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        }
+
+        HttpResponseMessage response;
+        try
+        {
+            response = await _http.SendAsync(request, cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            return ApiResult<T>.Fail(ErrorCodes.ConnectionUnavailable, "The server cannot be reached. Check the Wi-Fi and try again.");
+        }
+
+        using (response)
+        {
+            return await ReadAsync<T>(response, cancellationToken);
+        }
+    }
+
+    /// <summary>A file answer of any type (a CSV or Excel export). An error comes back as the usual envelope.</summary>
+    public async Task<ApiResult<byte[]>> DownloadAsync(string path, CancellationToken cancellationToken = default)
+    {
+        var result = await DownloadOnceAsync(path, cancellationToken);
+        if (result.StatusCode == HttpStatusCode.Unauthorized && await _auth.RefreshAsync())
+        {
+            result = await DownloadOnceAsync(path, cancellationToken);
+        }
+
+        if (result.StatusCode == HttpStatusCode.Unauthorized)
+        {
+            await _auth.SignOutLocallyAsync("Your session has ended. Sign in again.");
+        }
+
+        return result;
+    }
+
+    private async Task<ApiResult<byte[]>> DownloadOnceAsync(string path, CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, _host.Resolve(path));
+        var token = await _auth.GetAccessTokenAsync();
+        if (token is not null)
+        {
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        }
+
+        HttpResponseMessage response;
+        try
+        {
+            response = await _http.SendAsync(request, cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            return ApiResult<byte[]>.Fail(ErrorCodes.ConnectionUnavailable, "The server cannot be reached. Check the Wi-Fi and try again.");
+        }
+
+        using (response)
+        {
+            if (response.IsSuccessStatusCode && response.Content.Headers.ContentType?.MediaType != "application/json")
+            {
+                return ApiResult<byte[]>.Ok(await response.Content.ReadAsByteArrayAsync(cancellationToken), response.StatusCode);
+            }
+
+            var failed = await ReadAsync<object>(response, cancellationToken);
+            return failed.Success
+                ? ApiResult<byte[]>.Fail(ErrorCodes.ServerError, "The server did not send a file.", response.StatusCode)
+                : ApiResult<byte[]>.Fail(failed.ErrorCode, failed.Message, failed.StatusCode, failed.Errors);
+        }
+    }
+
     public async Task<ApiResult<T>> SendAsync<T>(HttpMethod method, string path, object? body, Guid? idempotencyKey, CancellationToken cancellationToken)
     {
         var result = await SendOnceAsync<T>(method, path, body, idempotencyKey, cancellationToken);
@@ -153,6 +266,31 @@ public sealed class WebApiClient
             return response.IsSuccessStatusCode
                 ? ApiResult<T>.Ok(default, response.StatusCode, replayed)
                 : ApiResult<T>.Fail(ErrorCodes.ServerError, $"The server answered {(int)response.StatusCode}.", response.StatusCode);
+        }
+
+        if (!response.IsSuccessStatusCode)
+        {
+            // A refusal's data has its own shape (an AppendConflictDto, a ChairConflictDto...), never T: it is kept as raw JSON for the caller.
+            ApiResponse<JsonElement>? refusal;
+            try
+            {
+                refusal = await response.Content.ReadFromJsonAsync<ApiResponse<JsonElement>>(PosJson.Options, cancellationToken);
+            }
+            catch (JsonException)
+            {
+                refusal = null;
+            }
+
+            if (refusal is null)
+            {
+                return ApiResult<T>.Fail(ErrorCodes.ServerError, $"Unexpected answer from the server ({(int)response.StatusCode}).", response.StatusCode);
+            }
+
+            var firstError = refusal.Errors.FirstOrDefault();
+            return ApiResult<T>.Fail(firstError?.Code ?? ErrorCodes.ServerError, refusal.Message ?? firstError?.Message ?? "The request failed.", response.StatusCode, refusal.Errors) with
+            {
+                ErrorData = refusal.Data.ValueKind is JsonValueKind.Undefined or JsonValueKind.Null ? null : refusal.Data.Clone(),
+            };
         }
 
         ApiResponse<T>? envelope;

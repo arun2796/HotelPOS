@@ -50,7 +50,7 @@ public sealed record OrderDetailLine(OrderItemDto Item)
 /// Phase 21 A1: every active order in the restaurant (managers), over the existing <c>GET api/orders/active</c>: search,
 /// status chips, sort and a detail pane with the items from <c>GET api/orders/{id}</c>. "View" opens the table, as My Orders does.
 /// </summary>
-public sealed partial class ActiveOrdersViewModel : ViewModelBase, INavigationAware, IRefreshable, IDisposable
+public sealed partial class ActiveOrdersViewModel : ViewModelBase, INavigationAware, ISafetyPolled, IDisposable
 {
     private readonly IOrdersApi _ordersApi;
     private readonly IRealtimeClient _realtime;
@@ -60,8 +60,13 @@ public sealed partial class ActiveOrdersViewModel : ViewModelBase, INavigationAw
     private List<OrderSummaryDto> _all = new();
     private int _refreshing;
 
-    public ActiveOrdersViewModel(IOrdersApi ordersApi, IRealtimeClient realtime, INavigationService navigation, IAuthSession session, IBillingApi? billingApi = null)
+    public ActiveOrdersViewModel(IOrdersApi ordersApi, IRealtimeClient realtime, INavigationService navigation, IAuthSession session, IBillingApi? billingApi = null, ILocalDraftStore? drafts = null)
     {
+        if (drafts is not null)
+        {
+            Drafts = new DraftListViewModel(drafts, ordersApi, navigation, session.User?.Id ?? 0);
+        }
+
         _ordersApi = ordersApi;
         _realtime = realtime;
         _navigation = navigation;
@@ -74,6 +79,9 @@ public sealed partial class ActiveOrdersViewModel : ViewModelBase, INavigationAw
         ChannelFilters.Add(new OrderChannelFilter(null, "All", 0));
         _selectedChannelFilter = ChannelFilters[0];
     }
+
+    /// <summary>The unsent orders on this terminal (Unsent / Waiting for confirmation / Failed), when a draft store is available.</summary>
+    public DraftListViewModel? Drafts { get; }
 
     public bool CanOpenTables { get; }
 
@@ -151,6 +159,8 @@ public sealed partial class ActiveOrdersViewModel : ViewModelBase, INavigationAw
         {
             _subscriptions.Add(_realtime.Subscribe<object>(eventName, _ => _ = RefreshAsync()));
         }
+
+        Drafts?.Reload();
 
         if (parameter is OrderStatus status)
         {

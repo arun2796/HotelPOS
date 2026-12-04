@@ -2,26 +2,26 @@ using HotelPOS.Application.Common.Cqrs;
 using HotelPOS.Application.Common.Interfaces;
 using HotelPOS.Contracts.Enums;
 using HotelPOS.Domain.Floor;
-using Microsoft.EntityFrameworkCore;
 
 namespace HotelPOS.Application.Features.Floor;
 
-// A merge ends with the party: when the primary table becomes free again its companion tables are freed with it.
+// A group of joined tables ends with the party: when the primary table becomes free again its companion tables are freed with it
+// (BD-03). Kept under its old name because every settle, cancel, void and depart path already calls it.
 internal sealed class TableMerges
 {
-    private readonly IAppDbContext _db;
     private readonly IAfterCommit _afterCommit;
     private readonly TableEvents _events;
+    private readonly TableGroups _groups;
 
-    public TableMerges(IAppDbContext db, IAfterCommit afterCommit, TableEvents events)
+    public TableMerges(IAfterCommit afterCommit, TableEvents events, TableGroups groups)
     {
-        _db = db;
         _afterCommit = afterCommit;
         _events = events;
+        _groups = groups;
     }
 
     // Call right after the primary table was detached from / released from its order, before saving. A primary that
-    // still has seated guests (a cancelled order on an already-seated table) keeps its merge.
+    // still has seated guests (a cancelled order on an already-seated table) keeps its group.
     public async Task ReleaseCompanionsAsync(Table? primary, CancellationToken cancellationToken)
     {
         if (primary is null || primary.Status != TableStatus.Available)
@@ -29,14 +29,16 @@ internal sealed class TableMerges
             return;
         }
 
-        var companions = await _db.Tables.Include(t => t.MergedInto)
-            .Where(t => t.MergedIntoTableId == primary.Id)
-            .ToListAsync(cancellationToken);
-        foreach (var companion in companions)
+        var closed = await _groups.CloseAsync(primary, cancellationToken);
+        foreach (var companion in closed.Freed)
         {
-            companion.Unmerge();
-            var freed = companion;
-            _afterCommit.Enqueue(() => _events.PublishStatusAsync(freed));
+            var table = companion;
+            _afterCommit.Enqueue(() => _events.PublishStatusAsync(table));
+        }
+
+        if (closed.Snapshot is { } snapshot)
+        {
+            _afterCommit.Enqueue(() => _events.PublishGroupChangedAsync(snapshot, active: false));
         }
     }
 }

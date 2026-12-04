@@ -32,12 +32,21 @@ internal sealed class UpdateUserHandler : ICommandHandler<UpdateUserCommand, Use
     private readonly IAppDbContext _db;
     private readonly IAuditTrail _audit;
     private readonly UserAdministration _users;
+    private readonly IAfterCommit _afterCommit;
+    private readonly HotelPOS.Application.Security.IAccessChangeNotifier _access;
 
-    public UpdateUserHandler(IAppDbContext db, IAuditTrail audit, UserAdministration users)
+    public UpdateUserHandler(
+        IAppDbContext db,
+        IAuditTrail audit,
+        UserAdministration users,
+        IAfterCommit afterCommit,
+        HotelPOS.Application.Security.IAccessChangeNotifier access)
     {
         _db = db;
         _audit = audit;
         _users = users;
+        _afterCommit = afterCommit;
+        _access = access;
     }
 
     public async Task<Result<UserDto>> Handle(UpdateUserCommand command, CancellationToken cancellationToken)
@@ -87,6 +96,10 @@ internal sealed class UpdateUserHandler : ICommandHandler<UpdateUserCommand, Use
             new { user.DisplayName, Roles = newRoles });
 
         await _db.SaveChangesAsync(cancellationToken);
+
+        // SEC-002: a role change applies to this user's next request and open hub connections.
+        var userId = user.Id;
+        _afterCommit.Enqueue(() => _access.UsersChangedAsync(new[] { userId }));
         return UserMapping.ToDto(user);
     }
 }

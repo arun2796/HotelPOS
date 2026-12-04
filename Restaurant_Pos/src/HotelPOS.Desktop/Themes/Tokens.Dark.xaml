@@ -95,6 +95,42 @@
   <SolidColorBrush x:Key="Brush.Status.Billing" Color="#F59E0B" />
   <SolidColorBrush x:Key="Brush.Status.OutOfService" Color="#94A3B8" />
 
+  <!-- Phase 13 (UIX-012, UX9): the other states of the twelve (Reserved, Payment pending, Partially paid, Completed, Cleaning, Offline, Error). Accents are the
+       same in both themes like the seven above; every state also has a Soft fill and a Text colour (>= 4.5:1 on the soft fill) per theme. -->
+  <SolidColorBrush x:Key="Brush.Status.Reserved" Color="#7C3AED" />
+  <SolidColorBrush x:Key="Brush.Status.PaymentPending" Color="#F59E0B" />
+  <SolidColorBrush x:Key="Brush.Status.PartiallyPaid" Color="#0D9488" />
+  <SolidColorBrush x:Key="Brush.Status.Completed" Color="#4F46E5" />
+  <SolidColorBrush x:Key="Brush.Status.Cleaning" Color="#0891B2" />
+  <SolidColorBrush x:Key="Brush.Status.Offline" Color="#64748B" />
+  <SolidColorBrush x:Key="Brush.Status.Error" Color="#DC2626" />
+
+  <!-- State chips (StatusChip): soft fill + text colour for each of the twelve states. Web twin: st-slug-soft and st-slug-text custom properties. -->
+  <SolidColorBrush x:Key="Brush.StatusSoft.Available" Color="#123A26" />
+  <SolidColorBrush x:Key="Brush.StatusText.Available" Color="#4ADE80" />
+  <SolidColorBrush x:Key="Brush.StatusSoft.Occupied" Color="#0B1E3F" />
+  <SolidColorBrush x:Key="Brush.StatusText.Occupied" Color="#93C5FD" />
+  <SolidColorBrush x:Key="Brush.StatusSoft.Reserved" Color="#2A1A55" />
+  <SolidColorBrush x:Key="Brush.StatusText.Reserved" Color="#C4B5FD" />
+  <SolidColorBrush x:Key="Brush.StatusSoft.Preparing" Color="#3A2A0A" />
+  <SolidColorBrush x:Key="Brush.StatusText.Preparing" Color="#FBBF24" />
+  <SolidColorBrush x:Key="Brush.StatusSoft.Ready" Color="#123A26" />
+  <SolidColorBrush x:Key="Brush.StatusText.Ready" Color="#4ADE80" />
+  <SolidColorBrush x:Key="Brush.StatusSoft.PaymentPending" Color="#3A2A0A" />
+  <SolidColorBrush x:Key="Brush.StatusText.PaymentPending" Color="#FCD34D" />
+  <SolidColorBrush x:Key="Brush.StatusSoft.PartiallyPaid" Color="#0B3B38" />
+  <SolidColorBrush x:Key="Brush.StatusText.PartiallyPaid" Color="#5EEAD4" />
+  <SolidColorBrush x:Key="Brush.StatusSoft.Completed" Color="#1E1B4B" />
+  <SolidColorBrush x:Key="Brush.StatusText.Completed" Color="#A5B4FC" />
+  <SolidColorBrush x:Key="Brush.StatusSoft.Cleaning" Color="#083344" />
+  <SolidColorBrush x:Key="Brush.StatusText.Cleaning" Color="#67E8F9" />
+  <SolidColorBrush x:Key="Brush.StatusSoft.OutOfService" Color="#1F2A3D" />
+  <SolidColorBrush x:Key="Brush.StatusText.OutOfService" Color="#A3ACBA" />
+  <SolidColorBrush x:Key="Brush.StatusSoft.Offline" Color="#263447" />
+  <SolidColorBrush x:Key="Brush.StatusText.Offline" Color="#CBD5E1" />
+  <SolidColorBrush x:Key="Brush.StatusSoft.Error" Color="#2B0A10" />
+  <SolidColorBrush x:Key="Brush.StatusText.Error" Color="#FB7185" />
+
   
 
   <!-- Table and ticket states: identical to light so a colour means the same thing on every terminal. -->
