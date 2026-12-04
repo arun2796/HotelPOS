@@ -1,0 +1,56 @@
+== final-large-m1000
+bills=5252 settled=5252 numbered=5252 distinct=5252
+counter=2026:5252
+min=1 max=5252 gaps=0 dups=0
+billsWithoutPaymentSum=0
+sumBills=1888401.00 sumPayments=1888401.00
+ordersByStatus=10:5252
+== final-medium-m500
+bills=5297 settled=5297 numbered=5297 distinct=5297
+counter=2026:5297
+min=1 max=5297 gaps=0 dups=0
+billsWithoutPaymentSum=0
+sumBills=1898631.00 sumPayments=1898631.00
+ordersByStatus=10:5297
+== final-small-m200
+bills=3566 settled=3566 numbered=3566 distinct=3566
+counter=2026:3566
+min=1 max=3566 gaps=0 dups=0
+billsWithoutPaymentSum=0
+sumBills=1242850.00 sumPayments=1242850.00
+ordersByStatus=10:3566
+== final-soak-medium-m500
+bills=24132 settled=24132 numbered=24132 distinct=24132
+counter=2026:24132
+min=1 max=24132 gaps=0 dups=0
+billsWithoutPaymentSum=0
+sumBills=8697653.00 sumPayments=8697653.00
+ordersByStatus=10:24132
+== final-stress-m1000-burst50
+bills=906 settled=906 numbered=906 distinct=906
+counter=2026:906
+min=1 max=906 gaps=0 dups=0
+billsWithoutPaymentSum=0
+sumBills=321825.00 sumPayments=321825.00
+ordersByStatus=10:906
+== final-stress-m1000-run2
+bills=3621 settled=3621 numbered=3621 distinct=3621
+counter=2026:3621
+min=1 max=3621 gaps=0 dups=0
+billsWithoutPaymentSum=0
+sumBills=1285125.00 sumPayments=1285125.00
+ordersByStatus=10:3621
+== final-stress-m1000
+bills=4994 settled=4994 numbered=4994 distinct=4994
+counter=2026:4994
+min=1 max=4994 gaps=0 dups=0
+billsWithoutPaymentSum=0
+sumBills=1762130.00 sumPayments=1762130.00
+ordersByStatus=10:4994
+== final-stress-m1000-think10s
+bills=916 settled=916 numbered=916 distinct=916
+counter=2026:916
+min=1 max=916 gaps=0 dups=0
+billsWithoutPaymentSum=0
+sumBills=326188.00 sumPayments=326188.00
+ordersByStatus=10:916

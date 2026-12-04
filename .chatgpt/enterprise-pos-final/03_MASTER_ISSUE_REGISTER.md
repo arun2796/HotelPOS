@@ -19,7 +19,7 @@ build 0 errors; Domain 813, Application 633, Api 338, Client 485, Desktop 716 (+
 | NOT APPLICABLE | the defect no longer exists in this scope |
 
 **Pending, not yet merged into these statuses** (clearly marked, do not read as results): wave 2 code fixes (waiter table cards for paid orders with outstanding food;
-waitlist promote buttons), Windows UI verification, Android UI verification, performance and soak re-run, release builds, CI result. See "Pending placeholders" at the end.
+waitlist promote buttons), Windows UI verification, Android UI verification, release builds, CI result (the performance and soak re-run is done, 25 section 8). See "Pending placeholders" at the end.
 
 ## Counts (150 rows)
 
@@ -191,7 +191,7 @@ Evidence shorthand: `p19-app`/`p19-api`/`p19-client`/`p19-desktop`/`p19-domain` 
 | PRN-006 | P2 | No cash drawer support | 18 | IMPLEMENTED BUT NOT VERIFIED | Settings UI tested (`PrinterSettingsViewModelTests`: drawer option only for thermal printers); no drawer hardware |
 | PRN-007 | P2 | Print failure state volatile; Android "Printed" when PDF opens | 18 | PARTIALLY IMPLEMENTED | Server-side persisted status tested (`PaymentRetryAndReceiptApiTests`, `PrintLogTests`). Android half (PDF open counted as printed) not changed |
 | PRN-008 | P3 | Printer routing + duplicate-request gaps | 18 | IMPLEMENTED AND VERIFIED | Desktop `PrinterSettingsViewModelTests` (per-station printers, 9); `PrintLogTests.ConcurrentReprints_...` |
-| PERF-001 | P3 | Finalize serialises: ceiling about 43 bills/s; flat out 30+ devices p95 2-5 s | 16 | PARTIALLY IMPLEMENTED | Cause proved (InvoiceCounters row lock); finalize p95 flat out 2.2 s -> 0.20 s at 30 clients, 4.5 s -> 1.08 s at 50; gap-free 0 gaps, 0 duplicates in 8 runs (25). NOT closed: 50 clients flat out p95 1.08 s (> 750 ms), 27-29 bills/s (baseline 43), burst-50 cold 0.95 s |
+| PERF-001 | P3 | Finalize serialises: ceiling about 43 bills/s; flat out 30+ devices p95 2-5 s | 16 | PARTIALLY IMPLEMENTED | Cause proved (InvoiceCounters row lock); Phase 20: finalize p95 flat out 2.2 s -> 0.20 s at 30 clients, 4.5 s -> 1.08 s at 50. Re-measured on the final 0.3.0 build 2026-12-04 (25 section 8): finalize p95 0.17 s at 30 clients, 0.74 s (0.80 s in a second, instrumented run) at 50 flat out, 0 errors, realistic pace 24 ms; 3 statements + COMMIT now run under the counter lock; lock waits still 100 % the counter upsert (avg 2-2.7 blocked backends at 50 flat out). No further code change (ruled: gain only above about 25 bills/s, numbering integrity first). Gap-free 0 gaps, 0 duplicates and GrandTotal = sum of payments in 8 further runs incl. a 60-minute soak of 24,132 bills. NOT closed: 50 flat out p95 0.74-0.80 s is borderline against 750 ms, 27.2 bills/s (baseline 43), burst-50 cold request bill 0.89 s (submit 0.73 s). New, same row: table map p95 +34 % to +171 % under flat-out load since Phase 20 (35 ms realistic, 344 ms at 50 flat out, inside 500 ms; likely the paid-seated query, no A/B); first Excel export after a restart 4.5 s (limit 2 s; warm 0.04 s). Soak 60 min medium: 0 errors, no leak signature (working set +15 MB, private +19 MB), p95 drift +45 % overall (35 to 51 ms, mostly the write steps) |
 
 ## Requirement gaps without a defect ID
 Tracked row by row in `13_REQUIREMENT_VERIFICATION_MATRIX.md` (WT1-5, MT3, CA1-4, KT2, PS2, RP1, PF1, SC1, UX9 and every other ID of 04).
@@ -199,5 +199,5 @@ Tracked row by row in `13_REQUIREMENT_VERIFICATION_MATRIX.md` (WT1-5, MT3, CA1-4
 ## Pending placeholders (to be filled by the parallel agents; nothing below is a result)
 - **pending: wave 2** - waiter "My tables" cards for paid orders with outstanding food (fpg-kitchen "Not done"; follow-up of KIT-004 and WT2/WT4) and waitlist promote buttons (FLR-019 UI). Rows stay as above until wave 2 is merged and tested.
 - **pending: UI verification** - Windows (34 UX10 cells, real DPI, touch, maximize) and Android emulator/device (34 UX11): decides AND-001..005, UIX-003..006, UIX-009.
-- **pending: performance + soak** - re-measure after wave 2 (PERF-001, 25 section 6).
+- **performance + soak: DONE 2026-12-04** on the 0.3.0 build, see 25 section 8 (PERF-001 stays PARTIALLY IMPLEMENTED; a multi-hour soak, the real LAN and every client-side number are still not measured).
 - **pending: release builds / CI** - 0.2.1 client installer run, Authenticode, release-signed APK (SEC-013), CI result (SEC-012).

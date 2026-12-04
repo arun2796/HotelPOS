@@ -44,6 +44,7 @@ var kitchen = await LoginAsync(http, options.Kitchen, options.Password, "LOADTES
 var cashier = await LoginAsync(http, options.Cashier, options.Password, "LOADTEST-BILLING", DeviceType.Billing);
 // Cold and warm timings of the screens a waiter opens, measured alone before the load starts.
 var probes = await Probe.RunAsync(http, waiter, kitchen, adminToken, options);
+probes = probes.ToList();
 foreach (var probe in probes)
 {
     Console.WriteLine($"probe {probe.Name,-14} cold {probe.ColdMs,7:N0} ms   warm p50 {probe.WarmP50,6:N0} ms   p95 {probe.WarmP95,6:N0} ms   failures {probe.Failures}" + (probe.FirstFailure is { } f ? $" (first: {f})" : string.Empty));
@@ -55,16 +56,67 @@ var menu = (await GetAsync<MenuDto>(http, waiter, "api/menu", stats, "menu"))!;
 var orderable = menu.Items.Where(i => i.IsAvailable).ToList();
 
 var billRequestedEvents = 0;
-await using var hub = new HubConnectionBuilder()
-    .WithUrl(new Uri(options.Api, "hubs/restaurant"), o => o.AccessTokenProvider = () => Task.FromResult<string?>(cashier))
+// Final-measurement addition: event receipt times (Stopwatch ticks) per (event, order id), so the step that caused an event can be
+// timed against the moment a SignalR client of the right role receives it; "server stamp" = receive time minus the event's own OccurredAtUtc.
+var eventReceipts = new ConcurrentDictionary<(string Name, int OrderId), long>();
+var eventPhase = "idle";
+HubConnection NewHub(string token) => new HubConnectionBuilder()
+    .WithUrl(new Uri(options.Api, "hubs/restaurant"), o => o.AccessTokenProvider = () => Task.FromResult<string?>(token))
     .AddJsonProtocol(o => PosJson.Apply(o.PayloadSerializerOptions))
     .Build();
-hub.On<BillRequestedEvent>(HubEvents.BillRequested, _ => Interlocked.Increment(ref billRequestedEvents));
+void Receipt(string name, int orderId, DateTime occurredUtc)
+{
+    eventReceipts.TryAdd((name, orderId), Stopwatch.GetTimestamp());
+    stats.RecordEvent($"{eventPhase}: {name} server-stamp to client", (DateTime.UtcNow - occurredUtc).TotalMilliseconds);
+}
+
+await using var hub = NewHub(cashier);
+await using var kitchenHub = NewHub(kitchen);
+await using var waiterHub = NewHub(waiter);
+hub.On<BillRequestedEvent>(HubEvents.BillRequested, e => { Interlocked.Increment(ref billRequestedEvents); Receipt(HubEvents.BillRequested, e.OrderId, e.OccurredAtUtc); });
+hub.On<PaymentCompletedEvent>(HubEvents.PaymentCompleted, e => Receipt(HubEvents.PaymentCompleted, e.OrderId, e.OccurredAtUtc));
+kitchenHub.On<KitchenTicketCreatedEvent>(HubEvents.KitchenTicketCreated, e => Receipt(HubEvents.KitchenTicketCreated, e.OrderId, e.OccurredAtUtc));
+waiterHub.On<OrderProgressEvent>(HubEvents.OrderReady, e => Receipt(HubEvents.OrderReady, e.OrderId, e.OccurredAtUtc));
 await hub.StartAsync();
+await kitchenHub.StartAsync();
+await waiterHub.StartAsync();
+
+// Request-sent to event-received: waits (in the background) for the event of one order and records the elapsed time.
+void TrackEvent(string name, int orderId, long sentTicks) => _ = Task.Run(async () =>
+{
+    var key = (name, orderId);
+    for (var i = 0; i < 2000; i++)
+    {
+        if (eventReceipts.TryRemove(key, out var receivedTicks))
+        {
+            stats.RecordEvent($"{eventPhase}: {name} request-sent to client", Stopwatch.GetElapsedTime(sentTicks, receivedTicks).TotalMilliseconds);
+            return;
+        }
+
+        await Task.Delay(5);
+    }
+
+    stats.RecordEvent($"{eventPhase}: {name} MISSED (10 s)", 10000);
+});
 
 var tableLocks = new ConcurrentDictionary<int, bool>();
 var billsRequested = 0;
 var cycles = 0;
+// Idle event probe: 20 sequential cycles with nothing else running (skipped for the cold burst, which must hit a cold API).
+if (!args.Contains("--no-stagger") && !args.Contains("--no-event-probe"))
+{
+    stats.Prefix = "idle: ";
+    for (var i = 0; i < 20; i++)
+    {
+        await RunCycleAsync(new Random(1000 + i));
+    }
+
+    await Task.Delay(500);
+}
+
+stats.Prefix = string.Empty;
+eventPhase = "load";
+stats.StartTimeline();
 var stopAt = DateTime.UtcNow + options.Duration;
 var startedUtc = DateTime.UtcNow;
 var watchTotal = Stopwatch.StartNew();
@@ -101,7 +153,16 @@ var workers = Enumerable.Range(0, options.Clients).Select(async worker =>
 await Task.WhenAll(workers);
 await Task.Delay(2000); // late hub events
 await CloseShiftAsync(http, cashier, shift, options.Password);
+// Final measurement: with --reports, time the common reports (cold = first call, then warm) against the database this run just filled.
+var reportProbes = args.Contains("--reports") ? await Probe.RunReportsAsync(http, adminToken) : new List<ProbeResult>();
+foreach (var probe in reportProbes)
+{
+    Console.WriteLine($"report {probe.Name,-22} cold {probe.ColdMs,7:N0} ms   warm p50 {probe.WarmP50,6:N0} ms   p95 {probe.WarmP95,6:N0} ms   failures {probe.Failures}" + (probe.FirstFailure is { } rf ? $" (first: {rf})" : string.Empty));
+}
+
+probes = probes.Concat(reportProbes).ToList();
 watchTotal.Stop();
+await Task.Delay(1500); // pending event waits
 Console.WriteLine(stats.Report(cycles, billsRequested, billRequestedEvents, options.P95Ms, out var passed));
 
 if (options.Out is { } outPath)
@@ -113,7 +174,12 @@ if (options.Out is { } outPath)
         options.Label, options.Profile, options.Clients, Math.Round(minutes, 2), startedUtc, options.Machine, Environment.ProcessorCount,
         RuntimeInformation.OSDescription, RuntimeInformation.FrameworkDescription, seeded.Tables, seeded.MenuItems, probes, rows, cycles,
         Math.Round(cycles / minutes, 1), calls, Math.Round(calls / watchTotal.Elapsed.TotalSeconds, 1), stats.TotalErrors,
-        calls == 0 ? 0 : Math.Round(100.0 * stats.TotalErrors / calls, 2), stats.FirstErrors, options.ThinkMs);
+        calls == 0 ? 0 : Math.Round(100.0 * stats.TotalErrors / calls, 2), stats.FirstErrors, options.ThinkMs, stats.EventRows());
+    if (options.WindowSeconds > 0)
+    {
+        await File.WriteAllTextAsync(Path.ChangeExtension(outPath, ".windows.csv"), stats.WindowsCsv(options.WindowSeconds));
+    }
+
     await File.WriteAllTextAsync(outPath, JsonSerializer.Serialize(result, new JsonSerializerOptions { WriteIndented = true }));
     Console.WriteLine($"Result written to {outPath}");
 }
@@ -190,6 +256,7 @@ async Task<bool> RunCycleAsync(Random random)
             return new OrderItemInput { MenuItemId = entry.Id, Quantity = random.Next(1, 3), ModifierOptionIds = required.ToList() };
         }).ToList();
 
+        var sentOrder = Stopwatch.GetTimestamp();
         var order = await SendAsync<OrderDetailDto>(http, waiter, HttpMethod.Post, "api/orders",
             new CreateOrderRequest { TableId = free.Id, GuestCount = random.Next(1, Math.Min(4, Math.Max(1, free.Capacity)) + 1), Items = items, Submit = true }, stats, "submit order", idempotent: true);
         if (order is null)
@@ -197,13 +264,23 @@ async Task<bool> RunCycleAsync(Random random)
             return false;
         }
 
+        TrackEvent(HubEvents.KitchenTicketCreated, order.Id, sentOrder);
+
+        var sentReady = 0L;
         foreach (var ticket in order.Tickets)
         {
             await SendAsync<object>(http, kitchen, HttpMethod.Post, $"api/kitchen/orders/{ticket.Id}/start", null, stats, "kitchen start");
+            sentReady = Stopwatch.GetTimestamp();
             await SendAsync<object>(http, kitchen, HttpMethod.Post, $"api/kitchen/orders/{ticket.Id}/ready", null, stats, "kitchen ready");
         }
 
+        if (sentReady != 0)
+        {
+            TrackEvent(HubEvents.OrderReady, order.Id, sentReady);
+        }
+
         await SendAsync<OrderDetailDto>(http, waiter, HttpMethod.Post, $"api/orders/{order.Id}/serve", null, stats, "serve");
+        var sentBill = Stopwatch.GetTimestamp();
         var bill = await SendAsync<BillDetailDto>(http, waiter, HttpMethod.Post, $"api/orders/{order.Id}/request-bill", null, stats, "request bill", idempotent: true);
         if (bill is null)
         {
@@ -211,6 +288,7 @@ async Task<bool> RunCycleAsync(Random random)
         }
 
         Interlocked.Increment(ref billsRequested);
+        TrackEvent(HubEvents.BillRequested, order.Id, sentBill);
         var finalized = await SendAsync<BillDetailDto>(http, cashier, HttpMethod.Post, $"api/billing/{bill.Id}/finalize",
             new BillActionRequest { RowVersion = bill.RowVersion }, stats, "finalize");
         if (finalized is null)
@@ -218,12 +296,15 @@ async Task<bool> RunCycleAsync(Random random)
             return false;
         }
 
+        var sentPay = Stopwatch.GetTimestamp();
         var paid = await SendAsync<BillDetailDto>(http, cashier, HttpMethod.Post, $"api/billing/{bill.Id}/payments",
             new AddPaymentRequest { PaymentMethodId = 1, Amount = finalized.GrandTotal, RowVersion = finalized.RowVersion }, stats, "payment", idempotent: true);
         if (paid is null)
         {
             return false;
         }
+
+        TrackEvent(HubEvents.PaymentCompleted, order.Id, sentPay);
 
         // Phase 4 (BD-01): a paid group keeps its chairs and table (PaidSeated) until it leaves or Floor.PaidSeatedReleaseMinutes pass;
         // the waiter taps "group left" so the table is free for the next customer (otherwise the 22 demo tables stay busy for 15 minutes).
@@ -310,7 +391,7 @@ static async Task<T?> SendAsync<T>(HttpClient http, string token, HttpMethod met
 // --out <file.json> writes the machine-readable result; --label names the run in it.
 internal sealed record LoadOptions(
     Uri Api, int Clients, TimeSpan Duration, double P95Ms, string Waiter, string Kitchen, string Cashier, string Password,
-    string Profile, int SeedTables, int SeedMenu, string? Out, string Label, string AdminUser, string AdminPassword, string Machine, int ThinkMs)
+    string Profile, int SeedTables, int SeedMenu, string? Out, string Label, string AdminUser, string AdminPassword, string Machine, int ThinkMs, int WindowSeconds)
 {
     private static readonly Dictionary<string, (int Tables, int Clients)> Profiles = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -348,7 +429,8 @@ internal sealed record LoadOptions(
             Value("admin", "admin"),
             Value("admin-password", "Admin@123"),
             Value("machine", "unspecified"),
-            Number("think-ms", 0));
+            Number("think-ms", 0),
+            Number("window-seconds", 0));
     }
 }
 
@@ -361,12 +443,71 @@ internal sealed class Stats
     private readonly ConcurrentDictionary<string, int> _errors = new();
     private readonly ConcurrentQueue<string> _firstErrors = new();
 
-    public void Record(string step, double milliseconds) => _timings.GetOrAdd(step, _ => new()).Add(milliseconds);
+    // "idle: " while the sequential event probe runs, so its numbers stay out of the load rows.
+    public string Prefix { get; set; } = string.Empty;
+
+    private readonly ConcurrentDictionary<string, ConcurrentBag<double>> _events = new();
+    private readonly ConcurrentQueue<(double At, string Step, double Ms)> _timeline = new();
+    private readonly Stopwatch _clock = new();
+    private volatile bool _timelineOn;
+
+    public void StartTimeline()
+    {
+        _clock.Restart();
+        _timelineOn = true;
+    }
+
+    public void RecordEvent(string name, double milliseconds) => _events.GetOrAdd(name, _ => new()).Add(milliseconds);
+
+    public IReadOnlyList<StepResult> EventRows() => _events.OrderBy(t => t.Key, StringComparer.Ordinal).Select(t => Summarise(t.Key, t.Value)).ToList();
+
+    private static StepResult Summarise(string name, ConcurrentBag<double> bag)
+    {
+        var sorted = bag.Order().ToArray();
+        double Percentile(double p) => sorted[Math.Min(sorted.Length - 1, (int)Math.Ceiling(p * sorted.Length) - 1)];
+        return new StepResult(name, sorted.Length, Math.Round(Percentile(0.5), 1), Math.Round(Percentile(0.95), 1), Math.Round(Percentile(0.99), 1), Math.Round(sorted[^1], 1), 0, 0);
+    }
+
+    // One row per time window and step (plus ALL): calls, p50 / p95 / p99 / max in ms and the errors in that window. Soak runs read drift from it.
+    public string WindowsCsv(int windowSeconds)
+    {
+        var lines = new List<string> { "window,startSec,step,calls,p50,p95,p99,max,errors" };
+        var entries = _timeline.ToArray();
+        foreach (var window in entries.GroupBy(e => (int)(e.At / windowSeconds)).OrderBy(g => g.Key))
+        {
+            void Emit(string step, IEnumerable<(double At, string Step, double Ms)> rows)
+            {
+                var all = rows.ToArray();
+                var ok = all.Where(r => r.Ms >= 0).Select(r => r.Ms).Order().ToArray();
+                double P(double p) => ok.Length == 0 ? 0 : ok[Math.Min(ok.Length - 1, (int)Math.Ceiling(p * ok.Length) - 1)];
+                lines.Add(string.Join(",", window.Key, window.Key * windowSeconds, step, ok.Length, P(0.5).ToString("F1", CultureInfo.InvariantCulture), P(0.95).ToString("F1", CultureInfo.InvariantCulture), P(0.99).ToString("F1", CultureInfo.InvariantCulture), (ok.Length == 0 ? 0 : ok[^1]).ToString("F1", CultureInfo.InvariantCulture), all.Count(r => r.Ms < 0)));
+            }
+
+            Emit("ALL", window);
+            foreach (var step in window.GroupBy(e => e.Step).OrderBy(g => g.Key, StringComparer.Ordinal))
+            {
+                Emit(step.Key, step);
+            }
+        }
+
+        return string.Join(Environment.NewLine, lines) + Environment.NewLine;
+    }
+
+    public void Record(string step, double milliseconds)
+    {
+        step = Prefix + step;
+        _timings.GetOrAdd(step, _ => new()).Add(milliseconds);
+        if (_timelineOn)
+        {
+            _timeline.Enqueue((_clock.Elapsed.TotalSeconds, step, milliseconds));
+        }
+    }
 
     // Phase 16 gap: the API (Development only) answers with Server-Timing: total;dur=..., db;dur=...;desc="N queries". Split the client time into
     // server total and database time per step so a slow step shows whether the database or the rest of the request is to blame.
     public void RecordServerTiming(string step, HttpResponseMessage response)
     {
+        step = Prefix + step;
         if (!response.Headers.TryGetValues("Server-Timing", out var values))
         {
             return;
@@ -403,10 +544,16 @@ internal sealed class Stats
         return Math.Round(sorted[Math.Min(sorted.Length - 1, (int)Math.Ceiling(0.95 * sorted.Length) - 1)], 1);
     }
 
-    public void Conflict(string step) => _conflicts.AddOrUpdate(step, 1, (_, n) => n + 1);
+    public void Conflict(string step) => _conflicts.AddOrUpdate(Prefix + step, 1, (_, n) => n + 1);
 
     public void Error(string step, string message)
     {
+        step = Prefix + step;
+        if (_timelineOn)
+        {
+            _timeline.Enqueue((_clock.Elapsed.TotalSeconds, step, -1));
+        }
+
         _errors.AddOrUpdate(step, 1, (_, n) => n + 1);
         if (_firstErrors.Count < 10)
         {
@@ -461,7 +608,7 @@ internal sealed record ProbeResult(string Name, double ColdMs, double WarmP50, d
 internal sealed record RunResult(
     string Label, string Profile, int Clients, double Minutes, DateTime StartedUtc, string Machine, int LogicalCores, string Os, string Runtime,
     int Tables, int MenuItems, IReadOnlyList<ProbeResult> Probes, IReadOnlyList<StepResult> Steps, int Cycles, double CyclesPerMinute,
-    int TotalCalls, double CallsPerSecond, int Errors, double ErrorRatePercent, IReadOnlyList<string> FirstErrors, int ThinkMs);
+    int TotalCalls, double CallsPerSecond, int Errors, double ErrorRatePercent, IReadOnlyList<string> FirstErrors, int ThinkMs, IReadOnlyList<StepResult> Events);
 
 // Tops a rehearsal database up with tables and menu items so a profile has a realistic size (spec 22.7). Run it against a
 // fresh database: codes are fixed, so a second run on the same database skips what already exists.
@@ -566,6 +713,33 @@ internal static class Probe
             {
                 using var request = new HttpRequestMessage(HttpMethod.Get, url);
                 request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+                using var response = await http.SendAsync(request);
+                await response.Content.ReadAsByteArrayAsync();
+                return response.IsSuccessStatusCode ? null : $"{(int)response.StatusCode} {url}";
+            }));
+        }
+
+        return results;
+    }
+
+    private static readonly (string Name, string Url)[] Reports =
+    {
+        ("dashboard", "api/reports/dashboard"), ("daily sales", "api/reports/sales/daily"), ("hourly sales", "api/reports/sales/hourly"),
+        ("item sales", "api/reports/sales/items"), ("category sales", "api/reports/sales/categories"), ("payments", "api/reports/payments"),
+        ("taxes", "api/reports/taxes"), ("waiters", "api/reports/staff/waiters"), ("kitchen", "api/reports/kitchen"),
+        ("floor performance", "api/reports/floor-performance"), ("profit loss", "api/reports/profit-loss"), ("outstanding", "api/reports/outstanding"),
+        ("daily sales xlsx", "api/reports/sales/daily?format=xlsx"), ("daily sales pdf", "api/reports/sales/daily?format=pdf"),
+    };
+
+    public static async Task<List<ProbeResult>> RunReportsAsync(HttpClient http, string admin)
+    {
+        var results = new List<ProbeResult>();
+        foreach (var (name, url) in Reports)
+        {
+            results.Add(await MeasureAsync(name, 5, async () =>
+            {
+                using var request = new HttpRequestMessage(HttpMethod.Get, url);
+                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", admin);
                 using var response = await http.SendAsync(request);
                 await response.Content.ReadAsByteArrayAsync();
                 return response.IsSuccessStatusCode ? null : $"{(int)response.StatusCode} {url}";

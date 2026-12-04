@@ -132,10 +132,10 @@ public sealed class RestaurantHub : Hub
             await AddToGroupTrackedAsync(HubGroups.Permission(permission));
         }
 
-        await Groups.AddToGroupAsync(Context.ConnectionId, HubGroups.User(userId));
+        await AddToGroupTrackedAsync(HubGroups.User(userId));
         if (deviceId is { } online)
         {
-            await Groups.AddToGroupAsync(Context.ConnectionId, HubGroups.Device(online));
+            await AddToGroupTrackedAsync(HubGroups.Device(online));
             await DevicePresenceChangedAsync(online, deviceName, isOnline: true, announce: !deviceWasOnline);
         }
 
@@ -227,8 +227,9 @@ public sealed class RestaurantHub : Hub
 
     private async Task AddToGroupTrackedAsync(string group)
     {
-        await Groups.AddToGroupAsync(Context.ConnectionId, group);
+        // Tracked first: events are sent to the tracker's connection set, so the connection must be listed before it can miss one.
         _tracker.TrackGroup(Context.ConnectionId, group);
+        await Groups.AddToGroupAsync(Context.ConnectionId, group);
     }
 
     // Updates last-seen and, when the device's first connection opens or its last one closes, tells the admin screens.

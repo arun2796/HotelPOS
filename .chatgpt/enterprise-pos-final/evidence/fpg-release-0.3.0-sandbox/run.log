@@ -1,0 +1,16 @@
+﻿19:40:22 START OS: Microsoft Windows 11 Enterprise 10.0.22621
+19:40:23 Clean-machine facts: VC++ registry key absent (no VC++ runtime installed); PostgreSQL folder: False; vcruntime140.dll in System32: False; msvcp140.dll: False
+19:40:23 Power: line=Online battery=Charging; Win32_Battery present: True
+19:40:24 === scenario 1 : new ===
+19:43:02 s1-new wizard outcome: finished; installer exit code 0
+19:43:02 [s1-new] VC++: Installed=1 Version=v14.44.35211.00 Bld=35211
+19:43:02 [s1-new] services: HotelPOSApi=Running HotelPOSDb=Running
+19:43:02 [s1-new] pg data: PG_VERSION=True pg_control=True junk.txt=False
+19:43:02 [s1-new] data-dir ACL: C:\ProgramData\HotelPOS\pg\data NT AUTHORITY\NETWORK SERVICE:(OI)(CI)(M) ; NT AUTHORITY\NETWORK SERVICE:(I)(OI)(CI)(M) ; BUILTIN\Administrators:(I)(OI)(CI)(F) ; NT AUTHORITY\SYSTEM:(I)(OI)(CI)(F) ; 
+19:43:03 [s1-new] HotelPOSDb runs as: 
+19:43:03 [s1-new] postgresql.conf: port = 5432
+19:43:04 [s1-new] API connection string: Host=localhost;Port=5432;Database=hotelpos;Username=hotelpos;Password=***
+19:43:08 [s1-new] listeners 5432-5434: ::1:5432 pid 1856 postgres; 127.0.0.1:5432 pid 1856 postgres
+19:43:11 [s1-new] health: Healthy
+19:43:11 [s1-new] system/info apiVersion=0.3.0 minClientVersion=0.1.2
+19:43:11 ALL SCENARIOS DONE

@@ -10,6 +10,7 @@ using HotelPOS.Contracts.Menu;
 using HotelPOS.Contracts.Orders;
 using HotelPOS.Contracts.Realtime;
 using Microsoft.AspNetCore.SignalR.Client;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace HotelPOS.Api.Tests;
 
@@ -55,6 +56,8 @@ public class KitchenApiTests : IClassFixture<ApiFactory>
         await using var allScreen = _factory.CreateHubConnection(kitchen.AccessToken);
         var mainSeen = new ConcurrentBag<int>();
         var allSeen = new ConcurrentBag<int>();
+        var mainMarks = SyncMarkWatcher.Attach(mainScreen);
+        var allMarks = SyncMarkWatcher.Attach(allScreen);
         mainScreen.On<KitchenTicketCreatedEvent>(HubEvents.KitchenTicketCreated, e => mainSeen.Add(e.StationId));
         allScreen.On<KitchenTicketCreatedEvent>(HubEvents.KitchenTicketCreated, e => allSeen.Add(e.StationId));
         await mainScreen.StartReadyAsync();
@@ -67,7 +70,10 @@ public class KitchenApiTests : IClassFixture<ApiFactory>
         var order = await SendOrderAsync("T11", "Chicken Biryani", "Fresh Lime Soda");
 
         await WaitUntilAsync(() => allSeen.Count >= 2 && !mainSeen.IsEmpty);
-        await Task.Delay(300);
+        // The sync mark after the last published event proves every copy has been delivered (no fixed settle delay).
+        var published = _factory.Services.GetRequiredService<HotelPOS.Api.Hubs.RealtimeSequencer>().Last;
+        (await mainMarks.WaitForAsync(published)).Should().BeTrue();
+        (await allMarks.WaitForAsync(published)).Should().BeTrue();
         mainSeen.Should().Equal(main);
         allSeen.Should().HaveCount(2);
         var tickets = (await (await kitchenClient.GetAsync("/api/kitchen/orders")).ReadEnvelopeAsync<KitchenTicketListDto>()).Data!;

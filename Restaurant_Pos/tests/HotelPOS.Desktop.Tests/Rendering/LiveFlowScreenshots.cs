@@ -1568,6 +1568,7 @@ public partial class LiveFlowScreenshots
             Dispatcher.Run();
         });
         thread.SetApartmentState(ApartmentState.STA);
+        thread.IsBackground = true; // a timed-out capture must never keep the test host alive
         thread.Start();
         if (!thread.Join(TimeSpan.FromMinutes(60)))
         {

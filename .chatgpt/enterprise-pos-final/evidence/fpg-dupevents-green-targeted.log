@@ -1,0 +1,13 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  HotelPOS.Contracts -> C:\a-personal\Project\HotelPOS-fpg-dupevents\Restaurant_Pos\src\HotelPOS.Contracts\bin\Debug\net10.0\HotelPOS.Contracts.dll
+  HotelPOS.Domain -> C:\a-personal\Project\HotelPOS-fpg-dupevents\Restaurant_Pos\src\HotelPOS.Domain\bin\Debug\net10.0\HotelPOS.Domain.dll
+  HotelPOS.Application -> C:\a-personal\Project\HotelPOS-fpg-dupevents\Restaurant_Pos\src\HotelPOS.Application\bin\Debug\net10.0\HotelPOS.Application.dll
+  HotelPOS.Infrastructure -> C:\a-personal\Project\HotelPOS-fpg-dupevents\Restaurant_Pos\src\HotelPOS.Infrastructure\bin\Debug\net10.0\HotelPOS.Infrastructure.dll
+  HotelPOS.Api -> C:\a-personal\Project\HotelPOS-fpg-dupevents\Restaurant_Pos\src\HotelPOS.Api\bin\Debug\net10.0\HotelPOS.Api.dll
+C:\a-personal\Project\HotelPOS-fpg-dupevents\Restaurant_Pos\tests\HotelPOS.Api.Tests\StaffClientFlowTests.cs(86,94): warning CS8602: Dereference of a possibly null reference. [C:\a-personal\Project\HotelPOS-fpg-dupevents\Restaurant_Pos\tests\HotelPOS.Api.Tests\HotelPOS.Api.Tests.csproj]
+  HotelPOS.Api.Tests -> C:\a-personal\Project\HotelPOS-fpg-dupevents\Restaurant_Pos\tests\HotelPOS.Api.Tests\bin\Debug\net10.0\HotelPOS.Api.Tests.dll
+Test run for C:\a-personal\Project\HotelPOS-fpg-dupevents\Restaurant_Pos\tests\HotelPOS.Api.Tests\bin\Debug\net10.0\HotelPOS.Api.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 5 s - HotelPOS.Api.Tests.dll (net10.0)

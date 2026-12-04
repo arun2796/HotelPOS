@@ -1,0 +1,55 @@
+  Determining projects to restore...
+  Restored C:\a-personal\Project\HotelPOS-fpg-dupevents\Restaurant_Pos\src\HotelPOS.Contracts\HotelPOS.Contracts.csproj (in 116 ms).
+  Restored C:\a-personal\Project\HotelPOS-fpg-dupevents\Restaurant_Pos\src\HotelPOS.Domain\HotelPOS.Domain.csproj (in 127 ms).
+  Restored C:\a-personal\Project\HotelPOS-fpg-dupevents\Restaurant_Pos\src\HotelPOS.Application\HotelPOS.Application.csproj (in 1.75 sec).
+  Restored C:\a-personal\Project\HotelPOS-fpg-dupevents\Restaurant_Pos\src\HotelPOS.Infrastructure\HotelPOS.Infrastructure.csproj (in 1.95 sec).
+  Restored C:\a-personal\Project\HotelPOS-fpg-dupevents\Restaurant_Pos\src\HotelPOS.Api\HotelPOS.Api.csproj (in 1.95 sec).
+  Restored C:\a-personal\Project\HotelPOS-fpg-dupevents\Restaurant_Pos\tests\HotelPOS.Api.Tests\HotelPOS.Api.Tests.csproj (in 1.95 sec).
+  HotelPOS.Contracts -> C:\a-personal\Project\HotelPOS-fpg-dupevents\Restaurant_Pos\src\HotelPOS.Contracts\bin\Debug\net10.0\HotelPOS.Contracts.dll
+  HotelPOS.Domain -> C:\a-personal\Project\HotelPOS-fpg-dupevents\Restaurant_Pos\src\HotelPOS.Domain\bin\Debug\net10.0\HotelPOS.Domain.dll
+  HotelPOS.Application -> C:\a-personal\Project\HotelPOS-fpg-dupevents\Restaurant_Pos\src\HotelPOS.Application\bin\Debug\net10.0\HotelPOS.Application.dll
+  HotelPOS.Infrastructure -> C:\a-personal\Project\HotelPOS-fpg-dupevents\Restaurant_Pos\src\HotelPOS.Infrastructure\bin\Debug\net10.0\HotelPOS.Infrastructure.dll
+  HotelPOS.Api -> C:\a-personal\Project\HotelPOS-fpg-dupevents\Restaurant_Pos\src\HotelPOS.Api\bin\Debug\net10.0\HotelPOS.Api.dll
+C:\a-personal\Project\HotelPOS-fpg-dupevents\Restaurant_Pos\tests\HotelPOS.Api.Tests\StaffClientFlowTests.cs(86,94): warning CS8602: Dereference of a possibly null reference. [C:\a-personal\Project\HotelPOS-fpg-dupevents\Restaurant_Pos\tests\HotelPOS.Api.Tests\HotelPOS.Api.Tests.csproj]
+  HotelPOS.Api.Tests -> C:\a-personal\Project\HotelPOS-fpg-dupevents\Restaurant_Pos\tests\HotelPOS.Api.Tests\bin\Debug\net10.0\HotelPOS.Api.Tests.dll
+Test run for C:\a-personal\Project\HotelPOS-fpg-dupevents\Restaurant_Pos\tests\HotelPOS.Api.Tests\bin\Debug\net10.0\HotelPOS.Api.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:16.69]     HotelPOS.Api.Tests.OrdersApiTests.CreateSubmitAppendCancel_PublishesEveryEventToOtherTerminals [FAIL]
+[xUnit.net 00:00:16.80]     HotelPOS.Api.Tests.HubTests.Publish_ToAnAudienceTheConnectionMatchesSeveralWays_DeliversOneCopy_AndOthersGetNone [FAIL]
+  Failed HotelPOS.Api.Tests.OrdersApiTests.CreateSubmitAppendCancel_PublishesEveryEventToOtherTerminals [3 s]
+  Error Message:
+   Expected events to be equal to {"Table T02 Preparing", "Created #1001 T02 2", "Updated ItemsAppended", "Cancelled Guests left", "Table T02 Available"}, but {"Table T02 Preparing", "Created #1001 T02 2", "Created #1001 T02 2", "Updated ItemsAppended", "Updated ItemsAppended", "Cancelled Guests left", "Cancelled Guests left", "Table T02 Available"} contains 3 item(s) too many.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Execution.GivenSelector`1.FailWith(String message, Object[] args)
+   at FluentAssertions.Execution.GivenSelector`1.FailWith(String message, Func`2[] args)
+   at FluentAssertions.Execution.GivenSelectorExtensions.AssertCollectionHasNotTooManyItems[T](GivenSelector`1 givenSelector, Int32 length)
+   at FluentAssertions.Execution.GivenSelectorExtensions.AssertCollectionsHaveSameCount[T](GivenSelector`1 givenSelector, Int32 length)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.AssertSubjectEquality[TExpectation](IEnumerable`1 expectation, Func`3 equalityComparison, String because, Object[] becauseArgs)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.Equal(IEnumerable`1 expected, String because, Object[] becauseArgs)
+   at FluentAssertions.Collections.StringCollectionAssertions`2.Equal(String[] expected)
+   at HotelPOS.Api.Tests.OrdersApiTests.CreateSubmitAppendCancel_PublishesEveryEventToOtherTerminals() in C:\a-personal\Project\HotelPOS-fpg-dupevents\Restaurant_Pos\tests\HotelPOS.Api.Tests\OrdersApiTests.cs:line 93
+   at HotelPOS.Api.Tests.OrdersApiTests.CreateSubmitAppendCancel_PublishesEveryEventToOtherTerminals() in C:\a-personal\Project\HotelPOS-fpg-dupevents\Restaurant_Pos\tests\HotelPOS.Api.Tests\OrdersApiTests.cs:line 93
+--- End of stack trace from previous location ---
+  Failed HotelPOS.Api.Tests.HubTests.Publish_ToAnAudienceTheConnectionMatchesSeveralWays_DeliversOneCopy_AndOthersGetNone [537 ms]
+  Error Message:
+   Expected managerCopies to contain a single item because one event is one delivery per connection, however many target groups it is in, but found {3L, 3L, 3L}.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.ContainSingle(String because, Object[] becauseArgs)
+   at HotelPOS.Api.Tests.HubTests.Publish_ToAnAudienceTheConnectionMatchesSeveralWays_DeliversOneCopy_AndOthersGetNone() in C:\a-personal\Project\HotelPOS-fpg-dupevents\Restaurant_Pos\tests\HotelPOS.Api.Tests\HubTests.cs:line 125
+   at HotelPOS.Api.Tests.HubTests.Publish_ToAnAudienceTheConnectionMatchesSeveralWays_DeliversOneCopy_AndOthersGetNone() in C:\a-personal\Project\HotelPOS-fpg-dupevents\Restaurant_Pos\tests\HotelPOS.Api.Tests\HubTests.cs:line 129
+   at HotelPOS.Api.Tests.HubTests.Publish_ToAnAudienceTheConnectionMatchesSeveralWays_DeliversOneCopy_AndOthersGetNone() in C:\a-personal\Project\HotelPOS-fpg-dupevents\Restaurant_Pos\tests\HotelPOS.Api.Tests\HubTests.cs:line 129
+--- End of stack trace from previous location ---
+
+Failed!  - Failed:     2, Passed:     0, Skipped:     0, Total:     2, Duration: 3 s - HotelPOS.Api.Tests.dll (net10.0)

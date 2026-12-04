@@ -1,6 +1,7 @@
 using HotelPOS.Api.Hubs;
 using HotelPOS.Api.Tests.Support;
 using HotelPOS.Contracts.Realtime;
+using HotelPOS.Contracts.Security;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.Extensions.DependencyInjection;
@@ -84,6 +85,48 @@ public class HubTests : IClassFixture<ApiFactory>
         await connection.InvokeAsync(HubMethods.LeaveStation, 1);
 
         connection.State.Should().Be(HubConnectionState.Connected);
+    }
+
+    // An audience that names the same connection through its role, a permission, its user AND its device must still deliver the
+    // event once: SignalR sends one copy per group, so the notifier targets the union of connections instead (duplicate-delivery fix).
+    [Fact]
+    public async Task Publish_ToAnAudienceTheConnectionMatchesSeveralWays_DeliversOneCopy_AndOthersGetNone()
+    {
+        var manager = await _factory.LoginAsync("manager1", ApiFactory.DemoPassword, deviceName: "ADMIN-DUP");
+        var waiter = await _factory.LoginAsync("waiter1", ApiFactory.DemoPassword, deviceName: "WAITER-DUP");
+        await using var managerHub = _factory.CreateHubConnection(manager.AccessToken);
+        await using var waiterHub = _factory.CreateHubConnection(waiter.AccessToken);
+        var managerCopies = new List<long?>();
+        var waiterCopies = 0;
+        var managerMarks = SyncMarkWatcher.Attach(managerHub);
+        var waiterMarks = SyncMarkWatcher.Attach(waiterHub);
+        managerHub.On<PrintFailedEvent>(HubEvents.PrintFailed, e => { lock (managerCopies) { managerCopies.Add(e.Sequence); } });
+        waiterHub.On<PrintFailedEvent>(HubEvents.PrintFailed, _ => Interlocked.Increment(ref waiterCopies));
+        await managerHub.StartReadyAsync();
+        await waiterHub.StartReadyAsync();
+
+        var notifier = _factory.Services.GetRequiredService<HotelPOS.Application.Common.Interfaces.IRealtimeNotifier>();
+        await notifier.PublishAsync(
+            HubEvents.PrintFailed,
+            new PrintFailedEvent { EntityId = 1, Error = "x" },
+            new HotelPOS.Application.Common.Interfaces.RealtimeAudience
+            {
+                Roles = new[] { Roles.Manager },
+                Permissions = new[] { Permissions.DevicesManage },
+                UserIds = new[] { manager.User.Id },
+                DeviceIds = new[] { manager.DeviceId!.Value },
+            });
+
+        var sequence = _factory.Services.GetRequiredService<RealtimeSequencer>().Last;
+        (await managerMarks.WaitForAsync(sequence)).Should().BeTrue();
+        (await waiterMarks.WaitForAsync(sequence)).Should().BeTrue();
+        lock (managerCopies)
+        {
+            managerCopies.Should().ContainSingle("one event is one delivery per connection, however many target groups it is in");
+            managerCopies[0].Should().Be(sequence);
+        }
+
+        waiterCopies.Should().Be(0, "a connection outside every target group still receives nothing");
     }
 
     private static async Task WaitUntilAsync(Func<bool> condition)

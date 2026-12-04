@@ -1,0 +1,69 @@
+﻿HotelPOS load test: 50 clients for 3.0 min against http://127.0.0.1:5099/
+Rehearsal data: 100 tables, 1000 menu items.
+probe login          cold     161 ms   warm p50    134 ms   p95    144 ms   failures 0
+probe menu           cold     247 ms   warm p50     55 ms   p95     69 ms   failures 0
+probe table map      cold     465 ms   warm p50     45 ms   p95     70 ms   failures 0
+probe active orders  cold      88 ms   warm p50      6 ms   p95     13 ms   failures 0
+probe kitchen board  cold     273 ms   warm p50     13 ms   p95     22 ms   failures 0
+probe dashboard      cold     241 ms   warm p50     17 ms   p95     21 ms   failures 0
+Cash shift #1 opened for the run.
+Cash shift #1 closed.
+report dashboard              cold     207 ms   warm p50     98 ms   p95    118 ms   failures 0
+report daily sales            cold      62 ms   warm p50     13 ms   p95     27 ms   failures 0
+report hourly sales           cold      35 ms   warm p50     14 ms   p95     20 ms   failures 0
+report item sales             cold     174 ms   warm p50    137 ms   p95    156 ms   failures 0
+report category sales         cold     150 ms   warm p50     72 ms   p95    123 ms   failures 0
+report payments               cold      54 ms   warm p50     12 ms   p95     17 ms   failures 0
+report taxes                  cold     115 ms   warm p50     59 ms   p95     68 ms   failures 0
+report waiters                cold      83 ms   warm p50     32 ms   p95     42 ms   failures 0
+report kitchen                cold      70 ms   warm p50     17 ms   p95     19 ms   failures 0
+report floor performance      cold      89 ms   warm p50     82 ms   p95     99 ms   failures 0
+report profit loss            cold     100 ms   warm p50     31 ms   p95     42 ms   failures 0
+report outstanding            cold      54 ms   warm p50      5 ms   p95      8 ms   failures 0
+report daily sales xlsx       cold   4,502 ms   warm p50     40 ms   p95     71 ms   failures 0
+report daily sales pdf        cold     692 ms   warm p50     36 ms   p95     37 ms   failures 0
+
+step             calls   p50 ms   p95 ms   p99 ms   max ms conflicts  errors
+finalize          3601      309      801    1,281    1,978         0       0  <-- over budget
+                 server p95    690 ms, database p95    623 ms
+group left        3601      242      361      414      598         0       0  <-- over budget
+                 server p95    212 ms, database p95    161 ms
+idle: finalize      20       44       65      409      409         0       0
+                 server p95     64 ms, database p95     38 ms
+idle: group left      20       43       51      268      268         0       0
+                 server p95     50 ms, database p95     31 ms
+idle: kitchen ready      20       31       49       74       74         0       0
+                 server p95     48 ms, database p95     24 ms
+idle: kitchen start      20       32       71      305      305         0       0
+                 server p95     70 ms, database p95     22 ms
+idle: payment       20       57       72      412      412         0       0
+                 server p95     71 ms, database p95     42 ms
+idle: request bill      20       54       92      972      972         0       0
+                 server p95     90 ms, database p95     46 ms
+idle: serve         20       37       54      189      189         0       0
+                 server p95     52 ms, database p95     28 ms
+idle: submit order      20       75       92    1,512    1,512         0       0
+                 server p95     91 ms, database p95     56 ms
+idle: table map      20       43       56      160      160         0       0
+                 server p95     47 ms, database p95     16 ms
+kitchen ready     3622      218      339      390      596         0       0  <-- over budget
+                 server p95    195 ms, database p95    144 ms
+kitchen start     3622      215      339      400      770         0       0  <-- over budget
+                 server p95    193 ms, database p95    146 ms
+menu                 1      113      113      113      113         0       0
+                 server p95     46 ms, database p95     10 ms
+payment           3601      281      410      484      667         0       0  <-- over budget
+                 server p95    267 ms, database p95    214 ms
+request bill      3601      272      394      461      630         0       0  <-- over budget
+                 server p95    259 ms, database p95    206 ms
+serve             3601      220      339      397      584         0       0  <-- over budget
+                 server p95    194 ms, database p95    138 ms
+submit order      3601      341      490      588    1,180         0       0  <-- over budget
+                 server p95    337 ms, database p95    264 ms
+table map         3601      299      507      638    1,334         0       0  <-- over budget
+                 server p95    302 ms, database p95    219 ms
+
+Completed cycles (order to payment): 3601
+BillRequested events received by the cashier hub: 3621 of 3621
+FAIL
+Result written to C:\a-personal\Project\HotelPOS-fpg-perf\.chatgpt\enterprise-pos-final\evidence\perf\final-stress-m1000-run2.json
