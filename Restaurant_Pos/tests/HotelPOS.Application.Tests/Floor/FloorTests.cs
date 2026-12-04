@@ -102,9 +102,9 @@ public class FloorTests : DatabaseTestBase
 
         var winner = results.Single(r => r.IsSuccess).Value;
         var stored = await QueryAsync(db => db.Tables.SingleAsync(t => t.Id == table.Id));
-        stored.Status.Should().Be(TableStatus.Occupied);
+        stored.Status.Should().Be(TableStatus.Ordering, "the winner seated its party as an empty order that holds chairs (FLR-002)");
         stored.GuestCount.Should().Be(winner.GuestCount);
-        Realtime.Events.Should().ContainSingle();
+        Realtime.Events.Where(e => e.EventName == HubEvents.TableStatusChanged).Should().ContainSingle();
     }
 
     [Fact]

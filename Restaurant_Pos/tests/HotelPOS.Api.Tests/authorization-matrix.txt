@@ -196,6 +196,7 @@ AMW-C  POST   api/reservations
 AMW-C  POST   api/reservations/auto-release
 AMW-C  GET    api/reservations/waitlist
 AMW-C  POST   api/reservations/waitlist
+AMW-C  POST   api/reservations/waitlist/promote/{tableId:int}
 AMW-C  POST   api/reservations/waitlist/{id:int}/cancel
 AMW-C  POST   api/reservations/waitlist/{id:int}/seat
 AMW-C  GET    api/reservations/{id:int}
