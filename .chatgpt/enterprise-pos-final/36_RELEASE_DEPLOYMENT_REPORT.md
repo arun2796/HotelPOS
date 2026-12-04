@@ -7,7 +7,7 @@ Reconciled 2026-12-04 from `evidence/p21-win-notes.md`, `evidence/p21-android-no
 
 | Artefact | Built from | Size | SHA-256 |
 |---|---|---|---|
-| `HotelPOS-Server-Setup-0.2.0.exe` | main + version bump (branch `feature/p21-win`, `-SkipTests`) | 145,476,624 | `A7F9C2E456D3474627BCA45B8489668A01BFF58041AAE3D37E681F62604A1A89` |
+| `HotelPOS-Server-Setup-0.2.0.exe` | branch `feature/p21-win` (from 5cfe08e: Phases 1-20 + version bump), `-SkipTests` | 145,476,624 | `A7F9C2E456D3474627BCA45B8489668A01BFF58041AAE3D37E681F62604A1A89` |
 | `HotelPOS-Client-Setup-0.2.0.exe` | same | 50,108,418 | `31EEF673D9FE1570C514A0556746B76537D4ADA22102924E08FCEC6D9B79E523` |
 | `HotelPOS-Server-Setup-0.2.1.exe` | main 37dc827 + installer hardening (branch `fix/installer-vcredist-wt`, `-SkipTests`) | 169,240,996 | `B8D27575F82F3BA406B34FAA90382349C6064A68E771C9875A63781CC10432B3` |
 | `HotelPOS-Client-Setup-0.2.1.exe` | same | 50,111,880 | `280ED4334704872C082727958A0EF0F4D51DB775C59476C258D342D7803D2A47` |
