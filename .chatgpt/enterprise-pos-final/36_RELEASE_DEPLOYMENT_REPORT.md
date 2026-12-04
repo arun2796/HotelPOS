@@ -112,3 +112,41 @@ Only the fresh-install scenario was run (time budget); the 0.2.1 re-run, leftove
 - The client installer (0.3.0) was built and its metadata read, but never run; the desktop app and the APK were not launched from these exact files; no real phone, printer or Wi-Fi.
 - The full test suite was not part of this build (`-SkipTests`); it is verified separately on the source.
 - Sandbox scenarios other than a fresh install (see section 9).
+
+---
+
+## 0.3.1 (release build, 2026-12-04) — SUPERSEDES 0.3.0
+
+**0.3.0 is superseded and must not be distributed to clients.** It was built before two fixes that 0.3.1 contains: duplicate realtime event delivery (`9d4f26d`, each hub event now reaches a connection once) and the reservation race that names the chairs (`f9d8d9b`, FLR-022). Delete any 0.3.0 file already handed out.
+
+### 12. What was built
+Branch `release/0.3.1` (git worktree `C:\a-personal\Project\HotelPOS-rel031`), from `origin/main` `9f5c82c` (CI green) plus one commit, `2d35379`: `build/version.props` 0.3.0 -> 0.3.1 (the only source change). Built exactly as 0.3.0: `build\publish.ps1 -SkipTests` (the full suite is verified in CI on `9f5c82c`; it was not re-run here) and the APK via the `publish-android.ps1` publish arguments minus the keystore (`-p:ApplicationDisplayVersion=0.3.1 -p:ApplicationVersion=301 -p:AndroidPackageFormat=apk`), so the .NET Android toolchain signed it with its debug key. The release keystore and its password were not read or used. The vendor licence key was used only by `publish.ps1` to sign `updates\latest.json`, as in 0.3.0.
+Files are outside the repo in `C:\a-personal\release-0.3.1\` (never committed).
+
+| Artefact | Size | SHA-256 |
+|---|---|---|
+| `HotelPOS-Server-Setup-0.3.1.exe` | 169,235,597 | `A0DE7CD35C67EE8B35908907633A1B31819ECCEA524CA4DF3FE90E7C695AC302` |
+| `HotelPOS-Client-Setup-0.3.1.exe` | 50,113,675 | `D11EF61AB36EC96ACCD5CD00D64960A718E8955C0718EF99FBF68FB21BFD4143` |
+| `android\HotelPOS-Staff-0.3.1-debugsigned.apk` (`com.hotelpos.staff`, versionCode 301, minSdk 26, targetSdk 36) | 46,682,936 | `E76C8EBA8FCA6B2CB48FADE7CF5A910F6736A47A24094EC896DAD3E6D8B29029` |
+
+Also there: `CLIENT-TEST-GUIDE.md` (0.3.1 wording, new "what is new" entries), `publish.log`, `android-publish.log`, `version.txt`, `sandbox\`.
+Bundled: ASP.NET Core runtime 10.0.8, PostgreSQL 18.6, `vc_redist.x64.exe` 14.44.35211.0 (25,635,768 bytes, SHA-256 `CC0FF0EB1DC3F5188AE6300FAEF32BF5BEEBA4BDD6E8E445A9184072096B713B`).
+`updates\latest.json` in the server installer: version 0.3.1, client installer SHA-256 as above, signed with the vendor key.
+
+### 13. Verified
+| Check | Result |
+|---|---|
+| vc_redist Authenticode | Status Valid, signer `CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US` |
+| Version inside binaries | both setups ProductVersion 0.3.1; `server\HotelPOS.Api.exe` / `.dll` and `client\HotelPOS.Desktop.exe` FileVersion 0.3.1.0, ProductVersion 0.3.1 |
+| APK (aapt2 / apksigner 37.0.0) | versionName 0.3.1, versionCode 301; signature v2 + v3 verify; one signer `CN=Android Debug, O=Android, C=US` (cert SHA-256 `bf059e09...dd4fa`, the same debug cert as 0.3.0); no `android:debuggable`; `usesCleartextTraffic=true` with a network-security-config; `allowBackup=false` |
+| **Windows Sandbox, one clean install** (Windows 11 Enterprise 10.0.22621, battery present, no VC++ runtime, no PostgreSQL), 0.3.0 runner scripts with the version string changed | PASS: wizard finished, installer exit code 0; VC++ 14.44.35211 installed by Setup; `HotelPOSApi` and `HotelPOSDb` Running; cluster created (PG_VERSION, pg_control); PostgreSQL on 5432; `/health` **Healthy**; `/api/system/info` **apiVersion 0.3.1**, minClientVersion 0.1.2. Evidence: `evidence/fpg-release-0.3.1-sandbox/` |
+
+MinClientVersion ruling unchanged from section 10: `App:MinClientVersion` stays 0.1.2 (the two fixes change no endpoint or field). Only the fresh-install scenario was run again; `server.iss` / `configure-server.ps1` are unchanged since 0.2.1.
+
+### 14. NOT verified
+- **Production (release-signed) APK**: needs the owner's keystore and password; this APK is debug-signed and must stay out of customer-facing `/updates`. SEC-013 stays BLOCKED.
+- **Authenticode**: installers and executables are unsigned (SmartScreen warning).
+- **Physical PCs and phones**: sandbox only; no real laptop, no battery install on a real laptop, no real phone, printer or Wi-Fi.
+- **Upgrade from 0.2.x or 0.3.0 on a real machine** (with data).
+- **The client installer** was built and its metadata read, but never run; the desktop app and the APK were not launched from these exact files.
+- The full test suite was not part of this build (`-SkipTests`); sandbox scenarios other than a fresh install were not repeated.
