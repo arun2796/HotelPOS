@@ -286,4 +286,8 @@ public sealed class WaiterApi
 
     public Task<ApiResult<HotelPOS.Contracts.Reservations.ReservationDto>> CancelReservationAsync(int reservationId, HotelPOS.Contracts.Reservations.CancelReservationRequest request, CancellationToken ct = default) =>
         _api.PostAsync<HotelPOS.Contracts.Reservations.ReservationDto>($"api/reservations/{reservationId}/cancel", request, null, ct);
+
+    /// <summary>BD-32: seats the longest-waiting party that fits the table's free chairs (reservations.manage).</summary>
+    public Task<ApiResult<HotelPOS.Contracts.Floor.WaitlistEntryDto>> PromoteWaitlistAsync(int tableId, CancellationToken ct = default) =>
+        _api.PostAsync<HotelPOS.Contracts.Floor.WaitlistEntryDto>($"api/reservations/waitlist/promote/{tableId}", null, null, ct);
 }

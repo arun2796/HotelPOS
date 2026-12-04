@@ -131,9 +131,13 @@ public sealed class FullBusinessDayScenarioTests : IClassFixture<ApiFactory>
         bill.Status.Should().Be(BillStatus.Settled);
         bill.InvoiceNumber.Should().NotBeNullOrWhiteSpace();
 
-        // Waiter's My Tables no longer lists the settled/released table.
+        // BD-29: the settled table stays on the waiter's My Tables (paid, still seated) until the party is marked Departed.
         var myTablesAfter = (await (await waiter.GetAsync("/api/tables/my")).ReadEnvelopeAsync<WaiterTablesOverviewDto>()).Data!;
-        myTablesAfter.Tables.Should().NotContain(t => t.TableId == table.Id);
+        myTablesAfter.Tables.Should().ContainSingle(t => t.TableId == table.Id).Which.PrimaryOrderStatus.Should().Be(OrderStatus.Completed, "paid and the food was picked up");
+
+        (await waiter.PostAsync($"/api/orders/{order.Id}/departed", null)).EnsureSuccessStatusCode();
+        var myTablesDeparted = (await (await waiter.GetAsync("/api/tables/my")).ReadEnvelopeAsync<WaiterTablesOverviewDto>()).Data!;
+        myTablesDeparted.Tables.Should().NotContain(t => t.TableId == table.Id);
 
         // 7. Shift X-report & Close with UPI/Card reconciliation.
         var xReport = (await (await cashier.GetAsync($"/api/shifts/{shift.Id}/x-report")).ReadEnvelopeAsync<ShiftReportDto>()).Data!;

@@ -1,0 +1,14 @@
+  Determining projects to restore...
+C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Client.Tests\HotelPOS.Client.Tests.csproj : warning NU1902: Package 'AngleSharp' 1.3.0 has a known moderate severity vulnerability, https://github.com/advisories/GHSA-pgww-w46g-26qg
+  Restored C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\src\HotelPOS.Client.Shared\HotelPOS.Client.Shared.csproj (in 320 ms).
+  Restored C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Client.Tests\HotelPOS.Client.Tests.csproj (in 320 ms).
+  1 of 3 projects are up-to-date for restore.
+C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Client.Tests\HotelPOS.Client.Tests.csproj : warning NU1902: Package 'AngleSharp' 1.3.0 has a known moderate severity vulnerability, https://github.com/advisories/GHSA-pgww-w46g-26qg
+  HotelPOS.Contracts -> C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\src\HotelPOS.Contracts\bin\Debug\net10.0\HotelPOS.Contracts.dll
+  HotelPOS.Client.Shared -> C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\src\HotelPOS.Client.Shared\bin\Debug\net10.0\HotelPOS.Client.Shared.dll
+C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Client.Tests\WaiterHeldOrderScreensTests.cs(153,108): warning CS8625: Cannot convert null literal to non-nullable reference type. [C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Client.Tests\HotelPOS.Client.Tests.csproj]
+  HotelPOS.Client.Tests -> C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Client.Tests\bin\Debug\net10.0\HotelPOS.Client.Tests.dll
+Test run for C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Client.Tests\bin\Debug\net10.0\HotelPOS.Client.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:     4, Skipped:     0, Total:     4, Duration: 12 s - HotelPOS.Client.Tests.dll (net10.0)

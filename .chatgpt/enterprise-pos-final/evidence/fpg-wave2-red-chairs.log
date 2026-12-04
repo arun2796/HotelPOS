@@ -1,0 +1,123 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  HotelPOS.Contracts -> C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\src\HotelPOS.Contracts\bin\Debug\net10.0\HotelPOS.Contracts.dll
+  HotelPOS.Domain -> C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\src\HotelPOS.Domain\bin\Debug\net10.0\HotelPOS.Domain.dll
+  HotelPOS.Application -> C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\src\HotelPOS.Application\bin\Debug\net10.0\HotelPOS.Application.dll
+  HotelPOS.Infrastructure -> C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\src\HotelPOS.Infrastructure\bin\Debug\net10.0\HotelPOS.Infrastructure.dll
+C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Application.Tests\Print\IndicFontTests.cs(13,9): warning CS0618: 'Settings.CheckIfAllTextGlyphsAreAvailable' is obsolete: 'This setting has been renamed since version 2026.9. Please use the ThrowOnMissingTextGlyphs property.' [C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Application.Tests\HotelPOS.Application.Tests.csproj]
+C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Application.Tests\Menu\PortionPersistenceTests.cs(74,31): warning EF1002: Method 'ExecuteSqlRawAsync' inserts interpolated strings directly into the SQL, without any protection against SQL injection. Consider using 'ExecuteSqlAsync' instead, which protects against SQL injection, or make sure that the value is sanitized and suppress the warning. [C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Application.Tests\HotelPOS.Application.Tests.csproj]
+C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\TableGroupPersistenceTests.cs(65,27): warning EF1002: Method 'ExecuteSqlRawAsync' inserts interpolated strings directly into the SQL, without any protection against SQL injection. Consider using 'ExecuteSqlAsync' instead, which protects against SQL injection, or make sure that the value is sanitized and suppress the warning. [C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Application.Tests\HotelPOS.Application.Tests.csproj]
+C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\TableGroupPersistenceTests.cs(106,31): warning EF1002: Method 'ExecuteSqlRawAsync' inserts interpolated strings directly into the SQL, without any protection against SQL injection. Consider using 'ExecuteSqlAsync' instead, which protects against SQL injection, or make sure that the value is sanitized and suppress the warning. [C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Application.Tests\HotelPOS.Application.Tests.csproj]
+C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\TableGroupPersistenceTests.cs(108,31): warning EF1002: Method 'ExecuteSqlRawAsync' inserts interpolated strings directly into the SQL, without any protection against SQL injection. Consider using 'ExecuteSqlAsync' instead, which protects against SQL injection, or make sure that the value is sanitized and suppress the warning. [C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Application.Tests\HotelPOS.Application.Tests.csproj]
+C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\TableGroupPersistenceTests.cs(110,31): warning EF1002: Method 'ExecuteSqlRawAsync' inserts interpolated strings directly into the SQL, without any protection against SQL injection. Consider using 'ExecuteSqlAsync' instead, which protects against SQL injection, or make sure that the value is sanitized and suppress the warning. [C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Application.Tests\HotelPOS.Application.Tests.csproj]
+C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Application.Tests\Orders\EqualShareTests.cs(47,31): warning EF1002: Method 'ExecuteSqlRawAsync' inserts interpolated strings directly into the SQL, without any protection against SQL injection. Consider using 'ExecuteSqlAsync' instead, which protects against SQL injection, or make sure that the value is sanitized and suppress the warning. [C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Application.Tests\HotelPOS.Application.Tests.csproj]
+C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\JoinedTableOrderTests.cs(211,31): warning EF1002: Method 'ExecuteSqlRawAsync' inserts interpolated strings directly into the SQL, without any protection against SQL injection. Consider using 'ExecuteSqlAsync' instead, which protects against SQL injection, or make sure that the value is sanitized and suppress the warning. [C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Application.Tests\HotelPOS.Application.Tests.csproj]
+  HotelPOS.Application.Tests -> C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Application.Tests\bin\Debug\net10.0\HotelPOS.Application.Tests.dll
+Test run for C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Application.Tests\bin\Debug\net10.0\HotelPOS.Application.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:14.05]     HotelPOS.Application.Tests.Floor.WaiterTableCardsAfterPaymentTests.PaidSeatedChairs_AreMaskedFromAnotherWaiter_ButOpenForTheDesk [FAIL]
+  Failed HotelPOS.Application.Tests.Floor.WaiterTableCardsAfterPaymentTests.PaidSeatedChairs_AreMaskedFromAnotherWaiter_ButOpenForTheDesk [919 ms]
+  Error Message:
+   Expected desk to contain only items matching (c.ActiveOrderId == Convert(value(HotelPOS.Application.Tests.Floor.WaiterTableCardsAfterPaymentTests+<>c__DisplayClass9_0).a.Id, Nullable`1)), but 
+{
+    HotelPOS.Contracts.Floor.ChairDto
+    {
+        ActiveOrderId = <null>, 
+        ActiveOrderNumber = <null>, 
+        BillLetter = <null>, 
+        Id = 1, 
+        Label = "T01-C1", 
+        Number = 1, 
+        ReservationId = <null>, 
+        ReservationName = <null>, 
+        RowVersion = "AEqNSw==", 
+        Status = ChairStatus.PaidSeated {value: 6}, 
+        TableCode = "T01", 
+        TableId = 1, 
+        WaiterId = <null>, 
+        WaiterName = <null>
+    }, 
+    HotelPOS.Contracts.Floor.ChairDto
+    {
+        ActiveOrderId = <null>, 
+        ActiveOrderNumber = <null>, 
+        BillLetter = <null>, 
+        Id = 2, 
+        Label = "T01-C2", 
+        Number = 2, 
+        ReservationId = <null>, 
+        ReservationName = <null>, 
+        RowVersion = "AEqNSw==", 
+        Status = ChairStatus.PaidSeated {value: 6}, 
+        TableCode = "T01", 
+        TableId = 1, 
+        WaiterId = <null>, 
+        WaiterName = <null>
+    }
+} do(es) not match.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Execution.GivenSelector`1.FailWith(String message, Object[] args)
+   at FluentAssertions.Execution.GivenSelector`1.FailWith(String message, Func`2[] args)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.OnlyContain(Expression`1 predicate, String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Floor.WaiterTableCardsAfterPaymentTests.PaidSeatedChairs_AreMaskedFromAnotherWaiter_ButOpenForTheDesk() in C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\WaiterTableCardsAfterPaymentTests.cs:line 161
+--- End of stack trace from previous location ---
+[xUnit.net 00:00:19.29]     HotelPOS.Application.Tests.Floor.WaiterTableCardsAfterPaymentTests.PaidSeatedChairs_OfTheOwnWaiter_LeadToThePaidOrder_OnTheTableMapAndTheTableDetail [FAIL]
+  Failed HotelPOS.Application.Tests.Floor.WaiterTableCardsAfterPaymentTests.PaidSeatedChairs_OfTheOwnWaiter_LeadToThePaidOrder_OnTheTableMapAndTheTableDetail [700 ms]
+  Error Message:
+   Expected mine to contain only items matching (((Convert(c.Status, Int32) == 6) AndAlso (c.ActiveOrderId == Convert(value(HotelPOS.Application.Tests.Floor.WaiterTableCardsAfterPaymentTests+<>c__DisplayClass8_0).a.Id, Nullable`1))) AndAlso (c.WaiterId == Convert(value(HotelPOS.Application.Tests.Floor.WaiterTableCardsAfterPaymentTests+<>c__DisplayClass8_0).v.Waiter, Nullable`1))), but 
+{
+    HotelPOS.Contracts.Floor.ChairDto
+    {
+        ActiveOrderId = <null>, 
+        ActiveOrderNumber = <null>, 
+        BillLetter = <null>, 
+        Id = 1, 
+        Label = "T01-C1", 
+        Number = 1, 
+        ReservationId = <null>, 
+        ReservationName = <null>, 
+        RowVersion = "AEqN8Q==", 
+        Status = ChairStatus.PaidSeated {value: 6}, 
+        TableCode = "T01", 
+        TableId = 1, 
+        WaiterId = <null>, 
+        WaiterName = <null>
+    }, 
+    HotelPOS.Contracts.Floor.ChairDto
+    {
+        ActiveOrderId = <null>, 
+        ActiveOrderNumber = <null>, 
+        BillLetter = <null>, 
+        Id = 2, 
+        Label = "T01-C2", 
+        Number = 2, 
+        ReservationId = <null>, 
+        ReservationName = <null>, 
+        RowVersion = "AEqN8Q==", 
+        Status = ChairStatus.PaidSeated {value: 6}, 
+        TableCode = "T01", 
+        TableId = 1, 
+        WaiterId = <null>, 
+        WaiterName = <null>
+    }
+} do(es) not match.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Execution.GivenSelector`1.FailWith(String message, Object[] args)
+   at FluentAssertions.Execution.GivenSelector`1.FailWith(String message, Func`2[] args)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.OnlyContain(Expression`1 predicate, String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Floor.WaiterTableCardsAfterPaymentTests.PaidSeatedChairs_OfTheOwnWaiter_LeadToThePaidOrder_OnTheTableMapAndTheTableDetail() in C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\WaiterTableCardsAfterPaymentTests.cs:line 141
+--- End of stack trace from previous location ---
+
+Failed!  - Failed:     2, Passed:     5, Skipped:     0, Total:     7, Duration: 13 s - HotelPOS.Application.Tests.dll (net10.0)

@@ -96,6 +96,11 @@ internal sealed class GetTableMapHandler : IQueryHandler<GetTableMapQuery, Table
             .Where(x => orderInfoById.ContainsKey(x.OrderId))
             .ToDictionary(x => x.ChairId, x => orderInfoById[x.OrderId]);
 
+        foreach (var (chairId, paid) in await PaidSeatedHolders.LoadAsync(_db, null, cancellationToken))
+        {
+            activeChairLinks.TryAdd(chairId, paid);
+        }
+
         var chairNumbersByOrderId = rawChairLinks
             .GroupBy(x => x.OrderId)
             .ToDictionary(g => g.Key, g => g.Select(x => x.ChairNumber).OrderBy(n => n).ToList());

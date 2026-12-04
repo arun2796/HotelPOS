@@ -1,0 +1,25 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  HotelPOS.Contracts -> C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\src\HotelPOS.Contracts\bin\Debug\net10.0\HotelPOS.Contracts.dll
+  HotelPOS.Desktop -> C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\src\HotelPOS.Desktop\bin\Debug\net10.0-windows\HotelPOS.Desktop.dll
+  HotelPOS.Desktop.Tests -> C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\bin\Debug\net10.0-windows\HotelPOS.Desktop.Tests.dll
+Test run for C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\bin\Debug\net10.0-windows\HotelPOS.Desktop.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:02.84]     HotelPOS.Desktop.Tests.EndToEnd.ConnectionResilienceTests.ServerOutage_ClientReportsIt_ReconnectsAutomatically_AndResyncs [SKIP]
+  Skipped HotelPOS.Desktop.Tests.EndToEnd.ConnectionResilienceTests.ServerOutage_ClientReportsIt_ReconnectsAutomatically_AndResyncs [1 ms]
+[xUnit.net 00:00:03.22]     HotelPOS.Desktop.Tests.Rendering.LiveFlowScreenshots.CashierAndAdminFlow_AgainstTheRunningApi [SKIP]
+  Skipped HotelPOS.Desktop.Tests.Rendering.LiveFlowScreenshots.CashierAndAdminFlow_AgainstTheRunningApi [1 ms]
+[xUnit.net 00:07:52.08]     HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.AllScreens_RenderWithoutXamlOrBindingErrors [FAIL]
+  Failed HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.AllScreens_RenderWithoutXamlOrBindingErrors [3 m]
+  Error Message:
+   System.TimeoutException : Rendering timed out after 180s while executing '23-waiter-my-orders-dark' (phase 'save-png', active 17943ms). Completed 70 pass(es); slowest: [15-admin-menu-items=3930ms, 53-print-templates=3724ms, 15-admin-menu-items-dark=3562ms, 06-admin-settings=3349ms, 21-order-builder-dark=3255ms].
+  Stack Trace:
+     at HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.WpfUiThread.Run(Func`1 body, RenderDiagnostics diagnostics) in C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\Rendering\ScreenRenderingTests.cs:line 1004
+   at HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.RunOnUiThread(Func`1 body, RenderDiagnostics diagnostics) in C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\Rendering\ScreenRenderingTests.cs:line 1015
+   at HotelPOS.Desktop.Tests.Rendering.ScreenRenderingTests.AllScreens_RenderWithoutXamlOrBindingErrors() in C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\Rendering\ScreenRenderingTests.cs:line 117
+   at System.RuntimeMethodHandle.InvokeMethod(ObjectHandleOnStack target, Void** arguments, ObjectHandleOnStack sig, BOOL isConstructor, ObjectHandleOnStack result)
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.RuntimeMethodInfo.Invoke(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+
+Failed!  - Failed:     1, Passed:   723, Skipped:     2, Total:   726, Duration: 7 m 50 s - HotelPOS.Desktop.Tests.dll (net10.0)
+done

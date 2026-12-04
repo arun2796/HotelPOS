@@ -1,0 +1,105 @@
+  Determining projects to restore...
+  Restored C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Api.Tests\HotelPOS.Api.Tests.csproj (in 3.61 sec).
+  Restored C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\src\HotelPOS.Api\HotelPOS.Api.csproj (in 3.61 sec).
+  4 of 6 projects are up-to-date for restore.
+  HotelPOS.Contracts -> C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\src\HotelPOS.Contracts\bin\Debug\net10.0\HotelPOS.Contracts.dll
+  HotelPOS.Domain -> C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\src\HotelPOS.Domain\bin\Debug\net10.0\HotelPOS.Domain.dll
+  HotelPOS.Application -> C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\src\HotelPOS.Application\bin\Debug\net10.0\HotelPOS.Application.dll
+  HotelPOS.Infrastructure -> C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\src\HotelPOS.Infrastructure\bin\Debug\net10.0\HotelPOS.Infrastructure.dll
+  HotelPOS.Api -> C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\src\HotelPOS.Api\bin\Debug\net10.0\HotelPOS.Api.dll
+C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Api.Tests\StaffClientFlowTests.cs(86,94): warning CS8602: Dereference of a possibly null reference. [C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Api.Tests\HotelPOS.Api.Tests.csproj]
+  HotelPOS.Api.Tests -> C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Api.Tests\bin\Debug\net10.0\HotelPOS.Api.Tests.dll
+Test run for C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Api.Tests\bin\Debug\net10.0\HotelPOS.Api.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:56.84]     HotelPOS.Api.Tests.FloorOverviewApiTests.MyTables_IsolatesByAuthenticatedWaiter_UpdatesOnTransfer_AndDisappearsOnSettle [FAIL]
+  Failed HotelPOS.Api.Tests.FloorOverviewApiTests.MyTables_IsolatesByAuthenticatedWaiter_UpdatesOnTransfer_AndDisappearsOnSettle [8 s]
+  Error Message:
+   Expected myAAfterSettle.TableCount to be 0, but found 1 (difference of 1).
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Numeric.NumericAssertions`2.Be(T expected, String because, Object[] becauseArgs)
+   at HotelPOS.Api.Tests.FloorOverviewApiTests.MyTables_IsolatesByAuthenticatedWaiter_UpdatesOnTransfer_AndDisappearsOnSettle() in C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Api.Tests\FloorOverviewApiTests.cs:line 115
+--- End of stack trace from previous location ---
+[xUnit.net 00:02:34.74]     HotelPOS.Api.Tests.OrdersApiTests.CreateSubmitAppendCancel_PublishesEveryEventToOtherTerminals [FAIL]
+  Failed HotelPOS.Api.Tests.OrdersApiTests.CreateSubmitAppendCancel_PublishesEveryEventToOtherTerminals [661 ms]
+  Error Message:
+   Expected events {"Table T02 Preparing", "Created #1005 T02 2", "Created #1005 T02 2", "Updated ItemsAppended", "Updated ItemsAppended"} to contain items {"Table T02 Preparing", "Created #1005 T02 2", "Updated ItemsAppended", "Cancelled Guests left", "Table T02 Available"} in order, but "Cancelled Guests left" (index 3) did not appear (in the right order).
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.ContainInOrder(IEnumerable`1 expected, String because, Object[] becauseArgs)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.ContainInOrder(T[] expected)
+   at HotelPOS.Api.Tests.OrdersApiTests.CreateSubmitAppendCancel_PublishesEveryEventToOtherTerminals() in C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Api.Tests\OrdersApiTests.cs:line 78
+   at HotelPOS.Api.Tests.OrdersApiTests.CreateSubmitAppendCancel_PublishesEveryEventToOtherTerminals() in C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Api.Tests\OrdersApiTests.cs:line 78
+--- End of stack trace from previous location ---
+[xUnit.net 00:05:46.12]     HotelPOS.Api.Tests.FullBusinessDayScenarioTests.ScenarioH_FullBusinessDay_OrderKitchenPickupPreBillMixedPayShiftCloseAndReports [FAIL]
+  Failed HotelPOS.Api.Tests.FullBusinessDayScenarioTests.ScenarioH_FullBusinessDay_OrderKitchenPickupPreBillMixedPayShiftCloseAndReports [4 s]
+  Error Message:
+   Expected myTablesAfter.Tables 
+{
+    HotelPOS.Contracts.Floor.MyTableDto
+    {
+        ActiveOrderCount = 1, 
+        BillRequestStatus = "None", 
+        DisplayTableLabel = "T01", 
+        GuestCount = 2, 
+        HasBillRequested = False, 
+        HasOtherWaiterOrders = False, 
+        LastActivityUtc = <2026-12-04 13:25:17.765>, 
+        MergedTableCodes = {empty}, 
+        OrderAmount = 105.00M, 
+        OtherWaiterOrderCount = 0, 
+        PrimaryOrderId = 1, 
+        PrimaryOrderNumber = 1001, 
+        PrimaryOrderStatus = OrderStatus.Completed {value: 10}, 
+        ReadyItemCount = 0, 
+        ReadyTicketCount = 0, 
+        SectionName = "Ground Floor", 
+        TableCode = "T01", 
+        TableId = 1, 
+        TableName = <null>, 
+        TableStatus = TableStatus.Occupied {value: 2}
+    }
+} to not have any items matching (t.TableId == 1), but found 
+{
+    HotelPOS.Contracts.Floor.MyTableDto
+    {
+        ActiveOrderCount = 1, 
+        BillRequestStatus = "None", 
+        DisplayTableLabel = "T01", 
+        GuestCount = 2, 
+        HasBillRequested = False, 
+        HasOtherWaiterOrders = False, 
+        LastActivityUtc = <2026-12-04 13:25:17.765>, 
+        MergedTableCodes = {empty}, 
+        OrderAmount = 105.00M, 
+        OtherWaiterOrderCount = 0, 
+        PrimaryOrderId = 1, 
+        PrimaryOrderNumber = 1001, 
+        PrimaryOrderStatus = OrderStatus.Completed {value: 10}, 
+        ReadyItemCount = 0, 
+        ReadyTicketCount = 0, 
+        SectionName = "Ground Floor", 
+        TableCode = "T01", 
+        TableId = 1, 
+        TableName = <null>, 
+        TableStatus = TableStatus.Occupied {value: 2}
+    }
+}.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.NotContain(Expression`1 predicate, String because, Object[] becauseArgs)
+   at HotelPOS.Api.Tests.FullBusinessDayScenarioTests.ScenarioH_FullBusinessDay_OrderKitchenPickupPreBillMixedPayShiftCloseAndReports() in C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Api.Tests\FullBusinessDayScenarioTests.cs:line 136
+--- End of stack trace from previous location ---
+
+Failed!  - Failed:     3, Passed:   335, Skipped:     0, Total:   338, Duration: 6 m 40 s - HotelPOS.Api.Tests.dll (net10.0)
+done
