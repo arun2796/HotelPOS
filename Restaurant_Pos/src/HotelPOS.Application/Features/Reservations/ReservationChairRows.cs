@@ -79,8 +79,35 @@ internal static class ReservationChairRows
         }
 
         var labels = targets.Where(c => held.Contains(c.Id)).Select(c => ChairDto.LabelFor(table.Code, c.Number)).ToList();
-        return AppErrors.Duplicate($"{(labels.Count == 1 ? "Chair" : "Chairs")} {string.Join(", ", labels)} {(labels.Count == 1 ? "is" : "are")} already booked during this time slot.");
+        return ChairsTaken(labels);
     }
+
+    // The answer for a booking that lost a race for its chairs (exclusion violation OR deadlock). It names the chairs, like any other
+    // clash (FLR-022): first the chairs the database says are now held; when the database cannot answer — a deadlock can leave the
+    // surrounding transaction aborted — the chairs this booking asked for, one of which the winner took. Found by the Linux CI run,
+    // where the race lost as a deadlock and the earlier fallback said only "Table R12 is already booked".
+    public static async Task<AppError> RaceLostAsync(IAppDbContext db, Table table, IReadOnlyCollection<int> chairNumbers, DateTime startUtc, DateTime endUtc, int? excludeReservationId, CancellationToken ct)
+    {
+        try
+        {
+            if (await ClashAsync(db, table, chairNumbers, startUtc, endUtc, excludeReservationId, ct) is { } clash)
+            {
+                return clash;
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // The transaction is no longer usable after the lost race; name the requested chairs instead.
+        }
+
+        var requested = TargetChairs(table, chairNumbers).Select(c => ChairDto.LabelFor(table.Code, c.Number)).ToList();
+        return requested.Count > 0
+            ? ChairsTaken(requested)
+            : AppErrors.Duplicate($"Table {table.Code} is already booked during this time slot.");
+    }
+
+    private static AppError ChairsTaken(IReadOnlyList<string> labels) =>
+        AppErrors.Duplicate($"{(labels.Count == 1 ? "Chair" : "Chairs")} {string.Join(", ", labels)} {(labels.Count == 1 ? "is" : "are")} already booked during this time slot.");
 
     // Makes the reservation's rows match its table, chairs and window: rows for chairs it still holds are moved to the new window, the
     // others are removed, new chairs get rows. Call after the reservation itself was created or updated (the table needs its chairs loaded).

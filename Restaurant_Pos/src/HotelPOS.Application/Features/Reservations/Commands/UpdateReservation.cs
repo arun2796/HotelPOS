@@ -153,8 +153,7 @@ internal sealed class UpdateReservationHandler : ICommandHandler<UpdateReservati
         catch (DbUpdateException ex) when (ReservationChairRows.IsExclusionViolation(ex))
         {
             _db.ChangeTracker.Clear();
-            return await ReservationChairRows.ClashAsync(_db, table, input.ChairNumbers, input.StartTimeUtc, input.EndTimeUtc, id, cancellationToken)
-                ?? AppErrors.Duplicate($"Table {table.Code} is already booked during this time slot.");
+            return await ReservationChairRows.RaceLostAsync(_db, table, input.ChairNumbers, input.StartTimeUtc, input.EndTimeUtc, id, cancellationToken);
         }
         catch (DbUpdateConcurrencyException)
         {
@@ -166,9 +165,9 @@ internal sealed class UpdateReservationHandler : ICommandHandler<UpdateReservati
         }
         catch (Exception ex) when (ReservationChairRows.IsDeadlock(ex))
         {
-            // Lost a booking race as a database deadlock: answered like a lost race (see CreateReservation).
+            // Lost a booking race as a database deadlock: answered like a lost race, naming the chairs (see CreateReservation).
             _db.ChangeTracker.Clear();
-            return AppErrors.Duplicate($"Table {table.Code} is already booked during this time slot.");
+            return await ReservationChairRows.RaceLostAsync(_db, table, input.ChairNumbers, input.StartTimeUtc, input.EndTimeUtc, id, cancellationToken);
         }
 
         _audit.Add(AuditActions.ReservationUpdated, nameof(Reservation), reservation.Id.ToString(), oldValues,

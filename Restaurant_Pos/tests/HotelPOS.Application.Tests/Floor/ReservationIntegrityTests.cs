@@ -81,6 +81,37 @@ public class ReservationIntegrityTests : DatabaseTestBase
         single.Error!.Message.Should().Contain("R11-C4");
     }
 
+    // The Linux CI run lost the race as a PostgreSQL deadlock, and the answer said only "Table R12 is already booked". A lost race must
+    // name the chairs whether the database can still be asked (only the chairs really held) or not (its transaction is aborted after
+    // the deadlock: the chairs this booking asked for).
+    [Fact]
+    public async Task ALostRace_NamesTheChairs_EvenWhenTheTransactionIsUnusable()
+    {
+        var table = await TableAsync("R13");
+        (await BookAsync(table.Id, 1, 3, 2, 1)).IsSuccess.Should().BeTrue();
+        var start = Clock.UtcNow.AddHours(3);
+        var end = start.AddHours(2);
+
+        var healthy = await QueryAsync(async db =>
+        {
+            var entity = await db.Tables.Include(t => t.Chairs).SingleAsync(t => t.Id == table.Id);
+            return await Features.Reservations.ReservationChairRows.RaceLostAsync(db, entity, new[] { 1, 2 }, start, end, null, CancellationToken.None);
+        });
+        healthy.Code.Should().Be(ErrorCodes.Duplicate);
+        healthy.Message.Should().Contain("R13-C1").And.NotContain("R13-C2", "only the chair the winner holds is named when the database can answer");
+
+        var aborted = await QueryAsync(async db =>
+        {
+            var entity = await db.Tables.Include(t => t.Chairs).SingleAsync(t => t.Id == table.Id);
+            await using var tx = await db.Database.BeginTransactionAsync();
+            var broke = async () => await db.Database.ExecuteSqlRawAsync("SELECT 1/0");
+            await broke.Should().ThrowAsync<Exception>();
+            return await Features.Reservations.ReservationChairRows.RaceLostAsync(db, entity, new[] { 1 }, start, end, null, CancellationToken.None);
+        });
+        aborted.Code.Should().Be(ErrorCodes.Duplicate);
+        aborted.Message.Should().Contain("R13-C1");
+    }
+
     [Fact]
     public async Task ConcurrentBookingsSameChair_OneWins()
     {

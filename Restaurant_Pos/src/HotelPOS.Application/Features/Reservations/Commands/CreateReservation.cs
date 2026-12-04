@@ -130,14 +130,13 @@ internal sealed class CreateReservationHandler : ICommandHandler<CreateReservati
         {
             // Two bookings of the same chair raced: the other one committed first.
             _db.ChangeTracker.Clear();
-            return await ReservationChairRows.ClashAsync(_db, table, input.ChairNumbers, input.StartTimeUtc, input.EndTimeUtc, null, cancellationToken)
-                ?? AppErrors.Duplicate($"Table {table.Code} is already booked during this time slot.");
+            return await ReservationChairRows.RaceLostAsync(_db, table, input.ChairNumbers, input.StartTimeUtc, input.EndTimeUtc, null, cancellationToken);
         }
         catch (Exception ex) when (ReservationChairRows.IsDeadlock(ex))
         {
-            // The other booking won the race and the database rolled this one back: the same answer as a lost race.
+            // The other booking won the race and the database rolled this one back: the same answer as a lost race, naming the chairs.
             _db.ChangeTracker.Clear();
-            return AppErrors.Duplicate($"Table {table.Code} is already booked during this time slot.");
+            return await ReservationChairRows.RaceLostAsync(_db, table, input.ChairNumbers, input.StartTimeUtc, input.EndTimeUtc, null, cancellationToken);
         }
 
         _audit.Add(AuditActions.ReservationCreated, nameof(Reservation), reservation.Id.ToString(), null,
