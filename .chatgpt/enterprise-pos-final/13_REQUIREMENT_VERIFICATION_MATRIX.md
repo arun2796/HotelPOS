@@ -1,7 +1,7 @@
 # 13 Requirement Verification Matrix
 
 Every owner requirement ID of `04_BUSINESS_REQUIREMENTS_MATRIX.md` (the condensed master prompt) mapped to its implementation, the evidence, and a status. Reconciled 2026-12-04
-on `feature/final-production-gap-closure` @ 221e23b; gate: build 0 errors, Domain 813, Application 633, Api 338, Client 485, Desktop 716 (+2 skipped), 0 failed (`evidence/fpg-gate-progress.txt`).
+on `feature/final-production-gap-closure` @ 221e23b, results merged to main @ 9f5c82c; gate: build 0 errors, Domain 813, Application 633, Api 338, Client 485, Desktop 716 (+2 skipped), 0 failed (`evidence/fpg-gate-progress.txt`); later results (wave 2, UI verification, performance, 0.3.0, CI green on 9f5c82c) are merged in the last section.
 
 Status vocabulary is the one of 03: IMPLEMENTED AND VERIFIED (automated test cited), IMPLEMENTED BUT NOT VERIFIED, PARTIALLY IMPLEMENTED (the evidence column says which part is missing:
 built-but-untested parts count as missing evidence), NOT IMPLEMENTED, BLOCKED, OWNER DECISION REQUIRED, NOT APPLICABLE. "VERIFIED" here is automated only: no physical device, printer, multi-device
@@ -49,7 +49,7 @@ Scenario-level proof is in `08_RESTAURANT_SCENARIO_MATRIX.md`; defect-level in 0
 | DR2 | Distinguish local/held/submitted/pending-uncertain | draft statuses | Client `WaiterPendingDraftScreensTests`, Desktop `PendingDraftTests` | IMPLEMENTED AND VERIFIED |
 | DR3 | Drafts survive navigation/restart/network loss; never shown to the next user or party | stores + `OccupancyStamp` | `WaiterStaleDraftScreensTests`, `StaleDraftTests`, `OccupancyStampTests`. Real app kill/restart on a device not run | IMPLEMENTED AND VERIFIED |
 | WT1 | Waiter flow sign-in to bill request | Android + Desktop | piecewise: `WaiterHomeTests`, `WaiterScreensTests*`, `OrderBuilderTests`; Api `StaffClientFlowTests`. No end-to-end UI run on a device | IMPLEMENTED AND VERIFIED |
-| WT2 | Waiter dashboard sections | Desktop waiter home, Android `HomePage` | Desktop `WaiterHomeTests` (groups, kitchen, ready, held, free tables, drafts, pickup history); Client `WaiterHomePageTests`. My-tables cards for paid orders with waiting food: wave 2 pending | IMPLEMENTED AND VERIFIED |
+| WT2 | Waiter dashboard sections | Desktop waiter home, Android `HomePage` | Desktop `WaiterHomeTests` (groups, kitchen, ready, held, free tables, drafts, pickup history); Client `WaiterHomePageTests`. My-tables cards keep a paid order while food is open or chairs are held (Application `WaiterTableCardsAfterPaymentTests` 7; `fpg-wave2-notes.md`) | IMPLEMENTED AND VERIFIED |
 | WT3 | Fast ordering | search, Frequent/Favourites, windowed menu, portions, notes, parcel | Desktop `FrequentChipTests`, `OrderBuilderPortionTests`; Client `FavouritesTests`, `PortionComposerTests`, `WaiterScreensTests.WindowedMenu` | IMPLEMENTED AND VERIFIED |
 | WT4 | Per-ticket pickup; live ready | `PickupPolicy`, per-ticket confirm | `KitchenPickupOwnershipApiTests`, `SettleKitchenMatrixTests`; Client `Details_ConfirmPickup_...`; Desktop `WaiterHomeTests.ConfirmPickup...` | IMPLEMENTED AND VERIFIED |
 | WT5 | Bill request per group; waiter has no payment capability | request-bill, capabilities | `CapabilitiesApiTests`, `PrePaymentBillingAndIdempotencyApiTests` | IMPLEMENTED AND VERIFIED |
@@ -86,26 +86,26 @@ Scenario-level proof is in `08_RESTAURANT_SCENARIO_MATRIX.md`; defect-level in 0
 | RL6 | Enforce at API and domain, not navigation | policies, capabilities | `AuthorizationMatrixTests` (every cell over HTTP), `ControllerAuthorizationAnnotationTests`, `CapabilitiesApiTests`, `ApprovalBindingAndClaimsApiTests`; hub group move on revocation, 30 s cache expiry untested; device enforcement OFF by default (SEC-001) | PARTIALLY IMPLEMENTED |
 | UX1 | Audit every journey | audits 21, 22 | docs 21, 22, p20 visual notes (7 defects found, fixed) | PARTIALLY IMPLEMENTED |
 | UX2 | Desktop sidebar | adaptive 232/68 | `Sidebar_AutoCollapsesBelow1440`, `ShellTests`; p20 rail shots | IMPLEMENTED AND VERIFIED |
-| UX3 | Top bar | breadcrumb, business date, shift | only search-shrink tested | IMPLEMENTED BUT NOT VERIFIED |
+| UX3 | Top bar | breadcrumb, business date, shift | only search-shrink tested; Windows verification eye-checked the top bar (`fpg-uiwin-notes.md`) | IMPLEMENTED BUT NOT VERIFIED |
 | UX4 | Footer/status bar | one status indicator | no test; p20 eyeballed | IMPLEMENTED BUT NOT VERIFIED |
 | UX5 | Content: headers, grids, states | PageHeader, DataPage | partial (03 UIX-009/010/011) | PARTIALLY IMPLEMENTED |
-| UX6 | Android phone | bottom nav, sheets, sticky cart | emulator spot-check 393x852 only (p21-android); no automated layout test | IMPLEMENTED BUT NOT VERIFIED |
-| UX7 | Android tablet | rail, two-pane | emulator spot-check 600x960, 800x1280, 1280x800 builder only | IMPLEMENTED BUT NOT VERIFIED |
+| UX6 | Android phone | bottom nav, sheets, sticky cart | emulator at 360x640, 393x852, 412x915 and 852x393 (`fpg-uiandroid-notes.md`); no automated layout test | IMPLEMENTED BUT NOT VERIFIED |
+| UX7 | Android tablet | rail, two-pane | emulator spot-check 600x960, 800x1280, 1280x800 builder only, then chair-picker compaction at 1280x800 (`fpg-uiandroid-notes.md`) | IMPLEMENTED BUT NOT VERIFIED |
 | UX8 | Kitchen tablet | large cards, high contrast | `KitchenUncollectedAndMotionTests`; no tablet run | IMPLEMENTED BUT NOT VERIFIED |
 | UX9 | Shared design system, 12 states, light + dark | `Tokens.xaml`, `tokens.css`, `StatusChip` | `StatusChipTests` (28), `StatusStatesTests`, `ThemeTokenContractTests` (WCAG contrast), p20 dark shots | IMPLEMENTED AND VERIFIED |
-| UX10 | Windows matrix (7 sizes x 5 scales) | - | 34: 11 of 35 cells automated render-pass (binding + layout audit only); the rest not run; maximize, touch, real monitors not done. Windows UI verification pending | PARTIALLY IMPLEMENTED |
-| UX11 | Android matrix (9 viewports) | - | none automated; 4 viewports spot-checked on one emulator (p21-android). Android UI verification pending | IMPLEMENTED BUT NOT VERIFIED |
+| UX10 | Windows matrix (7 sizes x 5 scales) | - | 34: 11 of 35 cells automated render-pass; the FinalWin harness (real off-screen Window, 7 sizes at 96-192 dpi, `fpg-uiwin-notes.md`) added 1920x1080 at 175 % and 200 %, rail tooltips, focus walk and cashier Finalize/Void/Pay visible at 960x600, 1024x768, 1093x614; D6-D10 open; maximize, touch and real monitors not done | PARTIALLY IMPLEMENTED |
+| UX11 | Android matrix (9 viewports) | - | none automated; 6 viewports plus rotation, keyboard, font scale, dark, notes, notifications, logout, drafts and resume checked on one emulator after 5 fixes (`fpg-uiandroid-notes.md`); open: phone landscape scrolling, Send behind the keyboard; physical devices PENDING | IMPLEMENTED BUT NOT VERIFIED |
 | PF1 | Baseline before optimising | `tools/HotelPOS.LoadTest` | 24, `evidence/perf/baseline-*` | IMPLEMENTED AND VERIFIED |
-| PF2 | Targets | - | 25 section 3: server-side p95 met at realistic pace; NOT met: throughput > 43 bills/s, burst cold < 0.8 s, finalize at 50 flat out; client-side targets not measured | PARTIALLY IMPLEMENTED |
+| PF2 | Targets | - | 25 sections 3 and 8.6: server-side p95 met at realistic pace; NOT met: throughput 27-29 vs 43 bills/s, cold-burst request bill 888 ms, first Excel export 4.5 s; finalize p95 at 50 flat out 741-801 ms borderline; UI-thread and Android targets not measured | PARTIALLY IMPLEMENTED |
 | PF3 | Backend optimisation | settings snapshot, query shape, counter lock | 25 (PERF-001 partly), pcg-secperf | PARTIALLY IMPLEMENTED |
 | PF4 | Desktop performance | coalescing, virtualisation | `TableMapViewModelTests`; UI-thread stalls, start-up not measured | IMPLEMENTED BUT NOT VERIFIED |
 | PF5 | Android performance | windowed menu, cache | `WaiterScreensTests.WindowedMenu` (builds fewer than 200 cards for 600 dishes); device start-up and WebView cost not measured | IMPLEMENTED BUT NOT VERIFIED |
 | PF6 | Realtime: coalesce, gap, convergence | `RefreshCoordinator`, SyncMark | `ReconnectCoordinatorTests`, `TableMapViewModelTests`; multi-device convergence not run | PARTIALLY IMPLEMENTED |
-| PF7 | Load profiles + soak | 4 profiles (5/15/30/50 devices), menus 200/500/1000 | 25; no soak, no 60/30 profile; pending: performance + soak | PARTIALLY IMPLEMENTED |
+| PF7 | Load profiles + soak | 4 profiles (5/15/30/50 devices), menus 200/500/1000 | 25 section 8: 5/15/30/50 profiles re-run on 0.3.0 and a 60-minute soak (24,132 bills, 0 errors, no leak signature, p95 drift +45 %); no multi-hour run, no real LAN, no 60/30 profile | PARTIALLY IMPLEMENTED |
 | RC1 | No internet needed; clear disconnected state; no false confirmation | offline banner, pending identity | Client `OfflineBanner_*`, `Retry_WhenStillOffline_KeepsTheKeyAndTheRequest`; real internet-down / Wi-Fi drop not run | PARTIALLY IMPLEMENTED |
 | RC2 | Failure list (Wi-Fi drop, SignalR down, restarts, lost response, duplicate, session expiry, lock expiry) | - | covered by tests: lost response + retry, host restart (`ScenarioE_ConcurrentBillRequests_AndHostRestart_...`), reconnect catch-up. The two live Desktop E2E tests that kill and restart a real API are SKIPPED by design (manual UAT 35 section K) | PARTIALLY IMPLEMENTED |
 | RC3 | No duplicate order/KOT/stock/bill/invoice/payment/refund | idempotency stores | `PaymentRetryAndReceiptApiTests`, `AdditionalOrderingRecoveryTests`, `PaymentFlowTests` (gap-free, retry), `ScenarioE...` | IMPLEMENTED AND VERIFIED |
-| RS1 | Reservation list | reservations + waitlist | `ReservationIntegrityTests`, `ReservationHoldJobTests`; multi-table bookings not built (BD-31); promotion is manual (BD-32), buttons pending wave 2 | PARTIALLY IMPLEMENTED |
+| RS1 | Reservation list | reservations + waitlist | `ReservationIntegrityTests`, `ReservationHoldJobTests`; multi-table bookings not built (BD-31); promotion is manual (BD-32), the promote button exists on Desktop and Android (`WaitlistPromotionViewModelTests`, `WaiterScreensTests.Waitlist`; `fpg-wave2-notes.md`); no waiting-list list/add screen | PARTIALLY IMPLEMENTED |
 | PR1 | Printing and hardware | ESC/POS, PDF, drawer pulse, test print | `EscPosRendererTests`, `FlowDocumentRendererTests`, `PrintTests`, `PrinterSettingsViewModelTests`; no physical printer or drawer | IMPLEMENTED BUT NOT VERIFIED |
 | PR2 | Print failure handling | queue, print log | `PrintLogTests`, `PrintQueueTests`, `APrinterThatFailsAfterPayment_...`; offline/no-paper/timeout not on hardware | IMPLEMENTED BUT NOT VERIFIED |
 | RP1 | Report list | reports module | most reports tested (`ReportTests`, `GstReportTests`, `MoneyScenarioTests`); chair occupancy and table turnover reports not built | PARTIALLY IMPLEMENTED |
@@ -116,8 +116,9 @@ Scenario-level proof is in `08_RESTAURANT_SCENARIO_MATRIX.md`; defect-level in 0
 | SC2 | Scenario record columns | 08 | per-family tables, automated test name or manual/pending | PARTIALLY IMPLEMENTED |
 | SC3 | Test layers | domain, application, PostgreSQL integration, API authz, concurrency, ViewModel, bUnit, render | missing layers: real MAUI app, device layout, soak, multi-device E2E | PARTIALLY IMPLEMENTED |
 | AC1 | Acceptance gates (functionality, UI/UX, performance, security, release) | 37 | gates met and open listed per verdict in 37 | PARTIALLY IMPLEMENTED |
-| AC2 | Release gates | 36, 37 | installers built (unsigned), APK debug-signed, clean-PC partly in a sandbox, no physical printers/devices, no UAT | PARTIALLY IMPLEMENTED |
+| AC2 | Release gates | 36, 37 | 0.3.0 installers built (unsigned) and debug-signed APK (36 sections 8-11); one fresh install Healthy in a sandbox; CI green on main 9f5c82c; production APK, Authenticode, real PC, upgrade, physical printers/devices, UAT not done | PARTIALLY IMPLEMENTED |
 | AC3 | Final report with separate verdicts | `37_FINAL_PRODUCTION_READINESS_REPORT.md` | four verdicts, no percentage | IMPLEMENTED AND VERIFIED |
 
-## Pending placeholders
-- **pending: wave 2 / UI verification / performance + soak / release builds / CI** - results of these will change WT2, KT2, RS1, UX3-UX8, UX10, UX11, PF2-PF7, AC2 only when merged and cited; they are not assumed here.
+## Results merged after the reconciliation (2026-12-04, main @ 9f5c82c)
+Wave 2, Windows and Android UI verification, performance + soak, 0.3.0 release builds and CI are merged into the rows above with cited evidence. Only WT2, RS1, UX3, UX6, UX7, UX10, UX11, PF2, PF7 and AC2 changed text; no row changed status, because
+emulator, render-harness and sandbox evidence is not an automated test or a physical-device run. Evidence: `fpg-wave2-notes.md`, `fpg-uiwin-notes.md`, `fpg-uiandroid-notes.md`, 25 section 8, 36 sections 8-11, `fpg-cihang-notes.md`, `fpg-dupevents-notes.md`.

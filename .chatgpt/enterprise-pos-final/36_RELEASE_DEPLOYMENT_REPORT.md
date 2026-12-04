@@ -1,6 +1,6 @@
-# 36 Release Deployment Report (installers 0.2.0 / 0.2.1, Android APK 0.2.0)
+# 36 Release Deployment Report (installers 0.2.0 / 0.2.1 / 0.3.0, Android APK 0.2.0 / 0.3.0)
 
-Reconciled 2026-12-04 from `evidence/p21-win-notes.md`, `evidence/p21-android-notes.md`, `evidence/p21-sandbox-0.2.1/` and `evidence/fpg-migration-notes.md`. Binaries are NOT in git (kept under
+Reconciled and extended 2026-12-04 (0.3.0 sections 8-11 at the end, written after the reconciliation) from `evidence/p21-win-notes.md`, `evidence/p21-android-notes.md`, `evidence/p21-sandbox-0.2.1/` and `evidence/fpg-migration-notes.md`. Binaries are NOT in git (kept under
 `C:\a-personal\release-0.2.0\` and `C:\a-personal\release-0.2.1\`; originals in the gitignored `Restaurant_Pos\artifacts\installers\`). Nothing here has been signed by a release certificate or a release keystore.
 
 ## 1. What was built
@@ -17,7 +17,7 @@ Contents of the server installer: self-contained win-x64 API, bundled ASP.NET Co
 (Private profile only), per-install random JWT key, forced admin password change, backup scheduler, signed `updates\latest.json`. 0.2.1 adds a bundled Microsoft-signed `vc_redist.x64.exe` 14.44.35211.0
 (installed only when missing), XML-registered initdb task, cleanup of half-created clusters, next-free-port fallback, last PostgreSQL log lines in error text, and stop-services-before-replace.
 
-## 2. Important: what the installers do NOT contain
+## 2. Important: what the 0.2.0 / 0.2.1 installers do NOT contain (0.3.0 contains the gap-closure work up to b5d554d, sections 8-11)
 The 0.2.0/0.2.1 installers contain Phases 1-20 (main 37dc827). They do **not** contain the gap-closure work on `feature/final-production-gap-closure` (751edf8..221e23b): payment never confirms
 collection (BD-04b), explicit-Departed chair release and chair-based keypad Occupy (BD-29/30), cash over-tender rule (D1), reservation hold job and waitlist promotion (BD-31/32), device secret verified on every HTTP call and the
 credential-readiness endpoint, order-level cooking note on the board card, receipt-printer-throws fix. **A release candidate must be rebuilt from the release commit** (after wave 2) and re-tested; the current files are for the client test only.
@@ -60,9 +60,9 @@ runtime was **not** the reproduced cause (0.2.0 installed fine on a clean Window
 ## 6. Release gate status
 | Gate (AC2) | Status |
 |---|---|
-| Full regression on the release commit | green on 221e23b (5 suites); NOT re-run after wave 2 (pending) |
-| Release builds from the release commit | NOT DONE (current installers predate wave 1); pending: release builds |
-| Windows installers generated and verified | generated (unsigned); clean-PC verified in a sandbox only, not on a real PC |
+| Full regression on the release commit | green on 221e23b (5 suites, 33); after wave 2 the suites were re-run per branch (33 "Final runs") and CI is green on main 9f5c82c and PR #8 (run 47379506968); no single five-suite run on the 0.3.0 commit by an agent; the 0.3.0 installers were built with `-SkipTests` |
+| Release builds from the release commit | DONE for 0.3.0 (section 8: b5d554d + version bump e40c17d, installers and debug-signed APK in `C:-personalelease-0.3.0`); the 0.2.x installers are superseded. Code merged after it (duplicate-event fix 9d4f26d, FLR-022 f9d8d9b, CI changes) is NOT in these files |
+| Windows installers generated and verified | 0.3.0 generated (unsigned); one fresh install verified Healthy in a sandbox, not on a real PC; upgrade, leftover, port-held scenarios not repeated for 0.3.0 |
 | Signed APK | NOT DONE (needs the owner's keystore) |
 | Real Android devices, physical thermal printers, multi-device operation | NOT DONE |
 | Backup + restore, migrations | restore proven on a scratch copy; Windows service upgrade path partly in the sandbox; real client data NOT DONE |
@@ -112,3 +112,7 @@ Only the fresh-install scenario was run (time budget); the 0.2.1 re-run, leftove
 - The client installer (0.3.0) was built and its metadata read, but never run; the desktop app and the APK were not launched from these exact files; no real phone, printer or Wi-Fi.
 - The full test suite was not part of this build (`-SkipTests`); it is verified separately on the source.
 - Sandbox scenarios other than a fresh install (see section 9).
+
+### 12. What 0.3.0 does not contain (added with the final results)
+Built from `b5d554d` + `e40c17d`. Merged to main afterwards and therefore **not in the 0.3.0 files**: the duplicate realtime event fix (9d4f26d, RT-011: every event reaches a connection once; 0.3.0 still delivers an event twice to connections in several target groups), the lost-race chair names (f9d8d9b, FLR-022), and the CI-only fixes (CSV CRLF, SkiaSharp Linux natives, test serialisation, workflow typo; the first two only matter on a Linux server, the installer is Windows). The Windows and Android UI fixes (`fpg/uiwin`, `fpg/uiandroid`) and wave 2 were merged before b5d554d and are in 0.3.0 (the APK-level UI verification itself ran on a 0.2.1 debug build, not on the 0.3.0 APK). Rebuild from main before the next hand-off.
+Verification state at the end of this effort (nothing here is new evidence beyond sections 9 and 11): installers and a debug-signed APK exist in `C:\a-personal\release-0.3.0` (SHA-256 in section 8: Server `1F8112561F6C...44321E`, Client `03C505DCAFC7...6C2775`, APK `854C0C5F07FD...93BE10B`); one fresh sandbox install Healthy. Production (release-signed) APK, Authenticode, a real PC, an upgrade of a real install and battery behaviour are NOT verified.

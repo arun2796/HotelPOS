@@ -1,6 +1,6 @@
 # 32 Implementation State
 
-> **RECONCILED 2026-12-04:** the table below is history (Phase 6 era). Current state: branch `feature/final-production-gap-closure` @ 221e23b, gate Domain 813 / Application 633 / Api 338 / Client 485 / Desktop 716 (+2 skipped) / 0 failed; see the CURRENT STATE block at the top of `39_SESSION_HANDOVER.md` and `37_FINAL_PRODUCTION_READINESS_REPORT.md`. Pending: wave 2, UI verification, performance + soak, release builds, CI.
+> **RECONCILED 2026-12-04:** the table below is history (Phase 6 era). Current state: branch `feature/final-production-gap-closure` @ 221e23b, gate Domain 813 / Application 633 / Api 338 / Client 485 / Desktop 716 (+2 skipped) / 0 failed; see the CURRENT STATE block at the top of `39_SESSION_HANDOVER.md` and `37_FINAL_PRODUCTION_READINESS_REPORT.md`. Since then (2026-12-04): wave 2, UI verification, performance + soak, 0.3.0 builds and CI are done and merged on main @ 9f5c82c (CI green); current counts are in 03 (152 rows) and 33 "Final runs".
 
 | Field | Value |
 |---|---|

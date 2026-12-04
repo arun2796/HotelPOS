@@ -1,41 +1,40 @@
 # 39 Session Handover
 
-# >>> CURRENT STATE (reconciled 2026-12-04; this block supersedes every "STATE" paragraph below, which are kept as history) <<<
+# >>> CURRENT STATE (updated 2026-12-04 after the final results; this block supersedes every "STATE" paragraph below, which are kept as history) <<<
 
-**Branch and code.** `feature/final-production-gap-closure` (descends from main 37dc827), code head 751edf8 + merges of `fpg/floor`, `fpg/kitchen`, `fpg/billing`, `fpg/security`, gate commit 221e23b. Documentation reconciliation is on branch `fpg/docs`
-(worktree `C:\a-personal\Project\HotelPOS-fpg-docs`), docs only, from 221e23b; merge it into the feature branch when the wave-2, UI-verification, performance and release agents have finished and their results are added. Nothing was pushed, merged to main or amended by the documentation agent.
-**Gate on 221e23b:** build 0 errors; Domain 813, Application 633, Api 338, Client 485, Desktop 716 (+2 skipped by design), 0 failed (`evidence/fpg-gate-progress.txt`).
-**All 22 plan phases are code-complete; Phases 19-20 (tests, regression) are done; Phase 21 (release builds) produced unsigned 0.2.0/0.2.1 installers and a debug-signed APK from older commits; Phase 22 (UAT) has not started.**
+**Branch and code.** `main` @ 9f5c82c (PR #8 `feature/final-production-gap-closure` merged; PRs #6 and #7 merged earlier). **CI is green on main (run for 9f5c82c) and on PR #8 (run 47379506968: Linux + PostgreSQL, Windows desktop WPF, Android build, GitGuardian).** Working branch for this docs update: `docs/final-results` (docs only, from 9f5c82c; the owner's session pushes and merges it). Nothing was pushed or changed on GitHub by the documentation agents.
+**Last test runs** (per branch, `33` "Final runs"): Domain 813; Application 640 (+ the FLR-022 test after it); Api 339 three times; Client 490; Desktop 732 + 2 skipped by design; 0 failed. No single five-suite run on 9f5c82c by an agent; CI is that check.
+**All 22 plan phases are code-complete; Phases 19-20 are done; Phase 21 produced the 0.3.0 installers and a debug-signed APK (`C:\a-personal\release-0.3.0`, 36 sections 8-11: Server `1F8112561F6C...44321E`, Client `03C505DCAFC7...6C2775`, APK `854C0C5F07FD...93BE10B`); Phase 22 (UAT) has not started.** The 0.3.0 files predate 9d4f26d (duplicate realtime delivery fix) and f9d8d9b: rebuild from main before the next hand-off.
 
-**Status of the work (honest):** 150 defect rows: 111 IMPLEMENTED AND VERIFIED, 28 IMPLEMENTED BUT NOT VERIFIED, 7 PARTIALLY IMPLEMENTED, 1 BLOCKED, 3 OWNER DECISION REQUIRED (03). 106 requirement IDs mapped in 13. 77 scenarios in 08 (67 automated, 5 partial, 5 manual).
-Readiness (37): Development READY; Controlled client test READY WITH CONDITIONS; UAT NOT YET READY; Production NOT READY. No percentage is used anywhere.
+**Status of the work (honest):** 152 defect rows: 114 IMPLEMENTED AND VERIFIED, 27 IMPLEMENTED BUT NOT VERIFIED, 7 PARTIALLY IMPLEMENTED, 1 BLOCKED, 3 OWNER DECISION REQUIRED (03). 106 requirement IDs mapped in 13. 77 scenarios in 08 (67 automated, 5 partial, 5 manual).
+Readiness (37): Development READY; Controlled client test READY WITH CONDITIONS (0.3.0 files, supervised, test data); UAT NOT YET READY; Production NOT READY. No percentage is used anywhere.
 
-**Pending placeholders (other agents finishing after this docs pass; their results are NOT in these docs yet):**
-1. wave 2 code fixes: waiter "My tables" cards show paid orders with outstanding food; waitlist promote buttons (Desktop/Android) - then re-grade 03 FLR-019, KIT-004 follow-up, 13 WT2/RS1, 06.
-2. Windows UI verification (34 UX10 cells, real DPI/touch/maximize) -> 15 section 2, 34, 03 UIX rows.
-3. Android UI verification (34 UX11, nine viewports, keyboard, Back) -> 15 section 3, 34, 03 AND rows.
-4. performance + soak re-run on the post-wave-2 build -> 25 new section 8 and 37 verdict gates.
-5. release builds from the release commit, release-signed APK (needs keystore), CI result -> 36, 37, 03 SEC-012/SEC-013.
+**Results merged since the reconciliation (each cites its evidence file; none was assumed):**
+1. Wave 2: waiter "My tables" cards keep a paid order while food is open or chairs are held; waitlist promote button on Desktop and Android; no waiting-list list/add screen (`evidence/fpg-wave2-notes.md`).
+2. Windows UI: real off-screen window harness; D1-D5 fixed incl. cashier Finalize/Void/Pay visible at 960x600, 1024x768, 1093x614 (test-asserted); D6-D10 open; touch and real monitors not tried (`fpg-uiwin-notes.md`, `screens-final-win/`).
+3. Android UI: one emulator (API 34), 6 viewports and the rotation/keyboard/font/dark/notes/notifications/logout/drafts/resume pass after 5 fixes; open: phone landscape scrolling, Send behind the keyboard; **physical devices still PENDING** (`fpg-uiandroid-notes.md`, `screens-final-android/`).
+4. Performance + soak (25 section 8): finalize p95 at 50 flat out 741-801 ms; throughput 27-29 vs 43 bills/s NOT met; cold-burst request bill 888 ms NOT met; first Excel export 4.5 s NOT met; 1 h soak 24,132 bills, 0 errors, no leak signature, p95 drift +45 %; UI-thread and Android targets NOT measured.
+5. Release 0.3.0 (36): sandbox fresh install Healthy; production APK, Authenticode, real PCs, upgrade and battery NOT verified.
+6. CI: green; bugs found only by CI and fixed with tests: Linux CSV line endings (RFC 4180 CRLF), SkiaSharp Linux natives, WPF test start-up deadlock (Desktop tests serialised, render watchdog), workflow YAML typo, reservation race lost as a deadlock must name the chairs, **duplicate realtime event delivery since Phase 12** (one copy per connection now). Evidence: `fpg-cihang-notes.md`, `fpg-dupevents-notes.md`, git log; 33 "Final runs".
 
 ## Open OWNER ACTIONS (nothing below was done by an agent; none can be done by one without you)
-1. **Open the pull request yourself** (`gh` is not authenticated here): https://github.com/arun2796/HotelPOS/pull/new/feature/final-production-gap-closure
-2. **Rotate the two leaked developer PostgreSQL passwords** found in reachable git history (items 2 and 4 of `fpg-security-notes.md` section 4; values stay masked there; committed 2026-10-07 and 2026-11-26) on every machine that used them; confirm no venue server runs `ASPNETCORE_ENVIRONMENT=Development` (the committed Development signing key forges tokens only there). Runbook `docs/ops/13-key-rotation-runbook.md`. History purge is optional after rotation.
-3. **Enable GitHub secret scanning and push protection**; optionally add a gitleaks CI step. (Settings > Code security.)
-4. **Apply branch protection** on `main` with the three required checks named in fpg-security-notes section 5 (`API, domain, application, shared client (Linux + PostgreSQL)`, `Windows desktop (WPF)`, `Android app build`).
-5. **Device-enforcement flip** (`Security.DeviceCredentialsEnforced`): only when `GET api/admin/devices/credential-readiness` says `ReadyToEnforce` AND every terminal runs a build that sends the secret on HTTP (older installers do not). Default stays OFF.
-6. **Cash over-tender rule D1:** cash `Amount` above the balance is refused unless the cashier enters the received (tendered) amount. Confirm or reverse (fpg-billing).
-7. **Chartered accountant items:** BD-10 (invoice number at finalize, void keeps number), BD-11 (calendar vs financial-year reset, setting `Billing.InvoiceResetPeriod`), BD-12 (split rounding), BD-14 (inter-state / IGST), BD-15 (packaging charge tax); also refunds after a closed GST period (allowed, posted to refund day).
-8. **Release keystore and password** for the production APK (SEC-013 BLOCKED); decide Authenticode signing for installers; trial length vs a vendor-signed licence.
-9. Other decisions: BD-17 (no Android cashier; closes BIL-010); cash refund larger than the drawer (warn only recommended); clear `Seed.AdminPassword` after first start; installer sets Wi-Fi profile Private or only warns; pending gateway payment auto-failed when another method settles the bill (add a reconcile list before any real gateway).
-10. Provide hardware and people for UAT (35): printers, drawer, phones, tablet, second terminal; run the clean-PC sheet (docs/ops/10) and the two skipped live Desktop E2E tests (35 section K).
+1. **Rotate the two leaked developer PostgreSQL passwords** found in reachable git history (items 2 and 4 of `fpg-security-notes.md` section 4; values stay masked there; committed 2026-10-07 and 2026-11-26) on every machine that used them; confirm no venue server runs `ASPNETCORE_ENVIRONMENT=Development` (the committed Development signing key forges tokens only there). Runbook `docs/ops/13-key-rotation-runbook.md`. History purge is optional after rotation.
+2. **Enable GitHub secret scanning and push protection** (Settings > Code security) and **apply branch protection** on `main` with the three required checks named in fpg-security-notes section 5 (`API, domain, application, shared client (Linux + PostgreSQL)`, `Windows desktop (WPF)`, `Android app build`).
+3. **Dependabot PRs #4 and #5:** rebase and merge them if CI is green (they arrive as pull requests, never merged automatically; `.github/dependabot.yml`).
+4. **Cash over-tender rule D1:** cash `Amount` above the balance is refused unless the cashier enters the received (tendered) amount. Confirm or reverse (fpg-billing).
+5. **Chartered accountant items:** BD-10 (invoice number at finalize, void keeps number), BD-11 (calendar vs financial-year reset, setting `Billing.InvoiceResetPeriod`), BD-12 (split rounding), BD-14 (inter-state / IGST), BD-15 (packaging charge tax); also refunds after a closed GST period (allowed, posted to refund day).
+6. **Release keystore and password** for the production APK (SEC-013 BLOCKED); decide Authenticode signing for installers; trial length vs a vendor-signed licence.
+7. **Device-enforcement flip** (`Security.DeviceCredentialsEnforced`): only when `GET api/admin/devices/credential-readiness` says `ReadyToEnforce` AND every terminal runs a build that sends the secret on HTTP (older installers do not). Default stays OFF.
+8. **Multi-device UAT (35):** provide hardware and people (printers, drawer, phones, tablet, second terminal, Wi-Fi), run the clean-PC sheet (docs/ops/10) and the two skipped live Desktop E2E tests (35 section K). Nothing in 35 has been run.
+9. Other decisions: BD-17 (no Android cashier; closes BIL-010); cash refund larger than the drawer (warn only recommended); clear `Seed.AdminPassword` after first start; installer sets Wi-Fi profile Private or only warns; pending gateway payment auto-failed when another method settles the bill (add a reconcile list before any real gateway); a waiting-list list/add screen (not built on either client).
 
 ## Next steps in order
-1. Wait for / merge the five pending results above into 03, 13, 15, 25, 34, 36, 37 (cite evidence; never assume).
-2. Rebuild installers and APK from the release commit; re-run the full suite once; re-verify the installer in a clean machine.
-3. Owner actions 1-8 above; then UAT (35) on real devices; then re-issue 37.
+1. Merge this docs branch (`docs/final-results`) after the owner's review.
+2. Rebuild installers and APK from main (includes 9d4f26d); re-run the full suite once; re-verify the installer in a clean machine.
+3. Owner actions 1-7 above; then UAT (35) on real devices; then re-issue 37.
 
 ## Where things are (new in this pass)
-`03` reconciled register with counts; `06` module/screen inventory; `13` requirement verification matrix; `08` scenario matrix (77 rows); `15` device matrix; `25` section 7; `35` UAT checklist; `36` release report; `37` readiness report; banners in 31, 32, 33, 34 point here.
+`03` reconciled register with counts (152 rows after the final merge); `06` module/screen inventory; `13` requirement verification matrix; `08` scenario matrix (77 rows); `15` device matrix; `25` section 7; `35` UAT checklist; `36` release report; `37` readiness report; banners in 31, 32, 33, 34 point here.
 Evidence: `evidence/p19-*-notes.md` (test phase), `p20-*` (regression, visual), `p21-*` (installers, APK, sandbox), `fpg-*-notes.md` (gap closure: floor, kitchen, billing, security, migration), `fpg-gate-progress.txt`.
 
 ## Traps worth knowing (learned the hard way)

@@ -1,6 +1,6 @@
 # 33 Automated Test Report
 
-> **RECONCILED 2026-12-04:** latest gate is the gap-closure wave-1 gate on `feature/final-production-gap-closure` @ 221e23b (section at the end of this file). Phase 19 and 20 sections below are the test-phase record; sections "NO TESTS WRITTEN OR RUN" (Phases 7-18, wave) are history: those phases were tested in 19-20 (`evidence/p19-*-notes.md`).
+> **RECONCILED 2026-12-04:** latest results are the "Final runs" section at the end of this file (wave 2, UI verification, CI hang fix, duplicate-event fix, CI green on main @ 9f5c82c); the wave-1 gate on @ 221e23b is the section before it. Phase 19 and 20 sections below are the test-phase record; sections "NO TESTS WRITTEN OR RUN" (Phases 7-18, wave) are history: those phases were tested in 19-20 (`evidence/p19-*-notes.md`).
 
 One section per gate. Test counts are context, not evidence of quality: the evidence is the named tests that failed
 before a fix and pass after it. Logs are in `evidence/`.
@@ -469,3 +469,26 @@ Production fixes in the wave, each with a test written red first (see `fpg-*-not
 cash above the balance needs the tendered figure, receipt-printer exception cannot break a settled payment (billing, owner to confirm D1); device secret verified on every HTTP call and hub handshake, credential-readiness endpoint (security). Existing tests changed because of owner decisions are listed in each notes file; none was only weakened.
 Infrastructure note: during the wave, parallel agents on one PostgreSQL produced `DROP DATABASE` cleanup timeouts that were re-run clean (floor, billing, security notes); the gate itself ran the projects one at a time.
 Still not covered: devices, emulators beyond the spot-check, printers, performance on this build, UAT, the 2 skipped live tests. Wave 2 and the later verification agents will add their own sections.
+
+## Final runs after wave 1 (2026-12-04; main @ 9f5c82c = PR #8 merged, CI green)
+Each line is the last run recorded in the cited evidence file, on the branch named there. There was no single combined gate run on 9f5c82c by an agent on the laptop; the combined check is the CI run below. Counts are context, the named tests are the evidence.
+
+| Step | Result | Evidence |
+|---|---|---|
+| Wave 2 (`fpg/wave2`) | Application 640 run / 640 passed (633 + 7 `WaiterTableCardsAfterPaymentTests`); Client 489 / 489 (485 + 4 `WaiterScreensTests.Waitlist`); Desktop 726: 723 passed, 2 skipped, 1 `AllScreens_RenderWithoutXamlOrBindingErrors` hit its own 180 s timeout on a busy machine and passed alone; Api first full run 338: 335 passed, 3 failed (two tests that encoded the old "settled table leaves My Tables" rule, changed to BD-29, 2/2 green; one realtime timing test green on rerun); Api not re-run in full after those fixes; Domain not run (no change) | `fpg-wave2-notes.md`, `fpg-wave2-*-full.log`, red/green logs |
+| Windows UI (`fpg/uiwin`) | FinalWin 8/8 (opt-in); Desktop 714 passed + 1 skipped in one run, then the test host would not exit (the start-up deadlock below); re-run in partitions: everything except Rendering 700 passed + 1 skipped, Rendering except FinalWin 16 passed + 1 skipped | `fpg-uiwin-notes.md`, `fpg-uiwin-desktop.log` |
+| Android UI (`fpg/uiandroid`) | Client 485 passed, 0 failed after the source fixes; one bUnit test added afterwards, run with the `ShellModeAndBackTests` filter (32 passed), so the suite is 486 | `fpg-uiandroid-client.log` |
+| CI hang fix (`fpg/cihang`) | Desktop (Release, CI command) 732 passed, 2 skipped, 0 failed, three runs (190 s, 280 s, 280 s); Client 490 passed | `fpg-cihang-notes.md`, `fpg-cihang-run{1,2,3}.log` |
+| Duplicate realtime events (`fpg/dupevents`) | Api 339 / 339 three times (2 m 45 s, 2 m 38 s, 4 m 03 s); Client realtime filter 33 passed; Desktop realtime filter 2 passed; RED run showed 8 items instead of 5 and 3 copies of one event | `fpg-dupevents-notes.md`, `fpg-dupevents-*.log` |
+| Reservation race lost as a deadlock (FLR-022) | New `ALostRace_NamesTheChairs_EvenWhenTheTransactionIsUnusable` (healthy and aborted transaction); the Application suite was not re-run in full by an agent after this commit (CI run is the check) | commit f9d8d9b |
+| **CI on GitHub Actions** | Green on main for 9f5c82c and on PR #8, run 47379506968: Linux (PostgreSQL), Windows desktop (WPF), Android build, GitGuardian | owner-reported run ids; `gh` is not authenticated in the agent sessions |
+
+**Bugs that only CI found (all fixed with tests; the local runs on Windows had passed):**
+1. Report CSV used `Environment.NewLine`; now always CRLF (RFC 4180). `ReportTests.Ranges_AreValidated_AndCsvHasABomHeaderAndTotals` failed on Linux (commit 54b8ae8).
+2. SkiaSharp had no native library on Linux: logos, menu pictures and QR codes threw `DllNotFoundException` (4 Application tests); `SkiaSharp.NativeAssets.Linux.NoDependencies` added (54b8ae8).
+3. WPF test start-up deadlock between parallel test classes hung the Windows job at 45 minutes (run 47334379893): Desktop tests are now serialised, the render timeout is a progress watchdog, CI steps have timeouts (aa3456c; `fpg-cihang-notes.md`). It also explains the earlier local "hung once" and 180 s observations.
+4. A typo in the workflow YAML (`run: dotnet test` lost its space, 9297ed7).
+5. A booking race lost as a PostgreSQL deadlock gave the generic "already booked" instead of naming the chairs (`RaceLostAsync`, f9d8d9b, FLR-022).
+6. **Every hub event was delivered twice or more to a connection in several target groups, since Phase 12** (a role group plus permission groups; the Linux run showed every order event twice). One copy per connection now; Api tests assert exactly once (9d4f26d, RT-011). No local run had caught it because the old test waited for a count and compared in order.
+
+Still not covered: physical devices, printers, real LAN, UAT, the 2 skipped live tests, the opt-in live screenshot flow.
