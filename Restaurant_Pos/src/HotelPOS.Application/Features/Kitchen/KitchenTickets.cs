@@ -259,6 +259,7 @@ internal sealed class KitchenTickets
             CustomerName = ticket.Order?.CustomerName,
             CustomerPhone = ticket.Order?.CustomerPhone,
             DeliveryAddress = ticket.Order?.DeliveryAddress,
+            OrderNotes = string.IsNullOrWhiteSpace(ticket.Order?.Notes) ? null : ticket.Order!.Notes,
             WaiterName = waiterName,
             StationId = ticket.PreparationStationId,
             StationCode = stationCode,

@@ -1,0 +1,244 @@
+  Determining projects to restore...
+  Restored C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\src\HotelPOS.Domain\HotelPOS.Domain.csproj (in 124 ms).
+  Restored C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\src\HotelPOS.Contracts\HotelPOS.Contracts.csproj (in 120 ms).
+  Restored C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\src\HotelPOS.Application\HotelPOS.Application.csproj (in 342 ms).
+  Restored C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\tests\HotelPOS.Application.Tests\HotelPOS.Application.Tests.csproj (in 461 ms).
+  Restored C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\src\HotelPOS.Infrastructure\HotelPOS.Infrastructure.csproj (in 485 ms).
+  HotelPOS.Contracts -> C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\src\HotelPOS.Contracts\bin\Debug\net10.0\HotelPOS.Contracts.dll
+  HotelPOS.Domain -> C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\src\HotelPOS.Domain\bin\Debug\net10.0\HotelPOS.Domain.dll
+  HotelPOS.Application -> C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\src\HotelPOS.Application\bin\Debug\net10.0\HotelPOS.Application.dll
+  HotelPOS.Infrastructure -> C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\src\HotelPOS.Infrastructure\bin\Debug\net10.0\HotelPOS.Infrastructure.dll
+C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\tests\HotelPOS.Application.Tests\Print\IndicFontTests.cs(13,9): warning CS0618: 'Settings.CheckIfAllTextGlyphsAreAvailable' is obsolete: 'This setting has been renamed since version 2026.9. Please use the ThrowOnMissingTextGlyphs property.' [C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\tests\HotelPOS.Application.Tests\HotelPOS.Application.Tests.csproj]
+C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\TableGroupPersistenceTests.cs(65,27): warning EF1002: Method 'ExecuteSqlRawAsync' inserts interpolated strings directly into the SQL, without any protection against SQL injection. Consider using 'ExecuteSqlAsync' instead, which protects against SQL injection, or make sure that the value is sanitized and suppress the warning. [C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\tests\HotelPOS.Application.Tests\HotelPOS.Application.Tests.csproj]
+C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\TableGroupPersistenceTests.cs(106,31): warning EF1002: Method 'ExecuteSqlRawAsync' inserts interpolated strings directly into the SQL, without any protection against SQL injection. Consider using 'ExecuteSqlAsync' instead, which protects against SQL injection, or make sure that the value is sanitized and suppress the warning. [C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\tests\HotelPOS.Application.Tests\HotelPOS.Application.Tests.csproj]
+C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\TableGroupPersistenceTests.cs(108,31): warning EF1002: Method 'ExecuteSqlRawAsync' inserts interpolated strings directly into the SQL, without any protection against SQL injection. Consider using 'ExecuteSqlAsync' instead, which protects against SQL injection, or make sure that the value is sanitized and suppress the warning. [C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\tests\HotelPOS.Application.Tests\HotelPOS.Application.Tests.csproj]
+C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\TableGroupPersistenceTests.cs(110,31): warning EF1002: Method 'ExecuteSqlRawAsync' inserts interpolated strings directly into the SQL, without any protection against SQL injection. Consider using 'ExecuteSqlAsync' instead, which protects against SQL injection, or make sure that the value is sanitized and suppress the warning. [C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\tests\HotelPOS.Application.Tests\HotelPOS.Application.Tests.csproj]
+C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\tests\HotelPOS.Application.Tests\Menu\PortionPersistenceTests.cs(74,31): warning EF1002: Method 'ExecuteSqlRawAsync' inserts interpolated strings directly into the SQL, without any protection against SQL injection. Consider using 'ExecuteSqlAsync' instead, which protects against SQL injection, or make sure that the value is sanitized and suppress the warning. [C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\tests\HotelPOS.Application.Tests\HotelPOS.Application.Tests.csproj]
+C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\tests\HotelPOS.Application.Tests\Orders\EqualShareTests.cs(47,31): warning EF1002: Method 'ExecuteSqlRawAsync' inserts interpolated strings directly into the SQL, without any protection against SQL injection. Consider using 'ExecuteSqlAsync' instead, which protects against SQL injection, or make sure that the value is sanitized and suppress the warning. [C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\tests\HotelPOS.Application.Tests\HotelPOS.Application.Tests.csproj]
+C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\JoinedTableOrderTests.cs(211,31): warning EF1002: Method 'ExecuteSqlRawAsync' inserts interpolated strings directly into the SQL, without any protection against SQL injection. Consider using 'ExecuteSqlAsync' instead, which protects against SQL injection, or make sure that the value is sanitized and suppress the warning. [C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\tests\HotelPOS.Application.Tests\HotelPOS.Application.Tests.csproj]
+  HotelPOS.Application.Tests -> C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\tests\HotelPOS.Application.Tests\bin\Debug\net10.0\HotelPOS.Application.Tests.dll
+Test run for C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\tests\HotelPOS.Application.Tests\bin\Debug\net10.0\HotelPOS.Application.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:19.78]     HotelPOS.Application.Tests.Kitchen.KitchenNotesTests.AnAdditionalBatch_KeepsItsItemNotes_AndTheOrderNoteOnItsTicket [FAIL]
+  Failed HotelPOS.Application.Tests.Kitchen.KitchenNotesTests.AnAdditionalBatch_KeepsItsItemNotes_AndTheOrderNoteOnItsTicket [1 s]
+  Error Message:
+   Expected tickets to contain only items matching (t.OrderNotes == "no_ice"), but 
+HotelPOS.Contracts.Kitchen.KitchenTicketDto
+    {
+        AcceptedAtUtc = <null>, 
+        AmendmentCount = 0, 
+        Amendments = {empty}, 
+        BatchNumber = 1, 
+        BillLetter = "A", 
+        CancelledAtUtc = <null>, 
+        ChairNumbers = {1, 2}, 
+        ChairsLabel = "1,2", 
+        CollectedBy = <null>, 
+        CompletedAtUtc = <null>, 
+        CompletedByName = <null>, 
+        CreatedAtUtc = <2026-10-07 06:30:00>, 
+        CustomerName = <null>, 
+        CustomerPhone = <null>, 
+        DeliveryAddress = <null>, 
+        Id = 1, 
+        IsDelayed = False, 
+        {
+        Items = HotelPOS.Contracts.Kitchen.KitchenTicketItemDto
+            {
+                ImageUrl = <null>, 
+                IsCancelled = False, 
+                IsParcel = False, 
+                Modifiers = {empty}, 
+                Name = "Chicken Biryani", 
+                Notes = "less oil", 
+                OrderItemId = 1, 
+                PortionName = <null>, 
+                PortionQuantity = <null>, 
+                PortionUnit = <null>, 
+                Quantity = 1, 
+                SeatCode = <null>, 
+                ServingTableCode = <null>
+                    }
+        }, 
+        KotHeader = "Table T01 - Chairs 1,2 - Order #1002 - waiter1", 
+        LastRecallReason = <null>, 
+        NowAtTableCode = <null>, 
+        OrderId = 1, 
+        OrderNotes = <null>, 
+        OrderNumber = 1002, 
+        OrderType = OrderType.DineIn {value: 1}, 
+        PickupKind = <null>, 
+        PrepSeconds = <null>, 
+        ReadyAtUtc = <null>, 
+        RecallCount = 0, 
+        RowVersion = "AEfGQQ==", 
+        SeatCode = <null>, 
+        StartedAtUtc = <null>, 
+        StationCode = "MAIN", 
+        StationId = 1, 
+        Status = KitchenOrderStatus.New {value: 1}, 
+        TableCode = "T01", 
+        TicketNumber = "1002-1", 
+        WaiterName = "waiter1"
+    }HotelPOS.Contracts.Kitchen.KitchenTicketDto
+    {
+        AcceptedAtUtc = <null>, 
+        AmendmentCount = 0, 
+        Amendments = {empty}, 
+        BatchNumber = 2, 
+        BillLetter = "A", 
+        CancelledAtUtc = <null>, 
+        ChairNumbers = {1, 2}, 
+        ChairsLabel = "1,2", 
+        CollectedBy = <null>, 
+        CompletedAtUtc = <null>, 
+        CompletedByName = <null>, 
+        CreatedAtUtc = <2026-10-07 06:30:00>, 
+        CustomerName = <null>, 
+        CustomerPhone = <null>, 
+        DeliveryAddress = <null>, 
+        Id = 2, 
+        IsDelayed = False, 
+        Items = HotelPOS.Contracts.Kitchen.KitchenTicketItemDto
+        {
+            {
+                ImageUrl = <null>, 
+                IsCancelled = False, 
+                IsParcel = False, 
+                Modifiers = {empty}, 
+                Name = "Chicken Biryani", 
+                Notes = "extra spicy", 
+                OrderItemId = 2, 
+                PortionName = <null>, 
+                PortionQuantity = <null>, 
+                PortionUnit = <null>, 
+                Quantity = 1, 
+                SeatCode = <null>, 
+                ServingTableCode = <null>
+            }
+        }, 
+        KotHeader = "Table T01 - Chairs 1,2 - Order #1002 - waiter1", 
+        LastRecallReason = <null>, 
+        NowAtTableCode = <null>, 
+        OrderId = 1, 
+        OrderNotes = <null>, 
+
+(Output has exceeded the maximum of 100 lines. Increase FormattingOptions.MaxLines on AssertionScope or AssertionOptions to include more lines.)
+        OrderNumber = 1002,  do(es) not match.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Execution.GivenSelector`1.FailWith(String message, Object[] args)
+   at FluentAssertions.Execution.GivenSelector`1.FailWith(String message, Func`2[] args)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.OnlyContain(Expression`1 predicate, String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Kitchen.KitchenNotesTests.AnAdditionalBatch_KeepsItsItemNotes_AndTheOrderNoteOnItsTicket() in C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\tests\HotelPOS.Application.Tests\Kitchen\KitchenNotesTests.cs:line 74
+--- End of stack trace from previous location ---
+[xUnit.net 00:00:22.37]     HotelPOS.Application.Tests.Kitchen.KitchenNotesTests.OrderLevelAndItemLevelNotes_ReachTheBoardTicket_AndTheKot [FAIL]
+  Failed HotelPOS.Application.Tests.Kitchen.KitchenNotesTests.OrderLevelAndItemLevelNotes_ReachTheBoardTicket_AndTheKot [1 s]
+  Error Message:
+   Expected ticket.OrderNotes to be "no_ice", but found <null>.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Primitives.StringValidator.ValidateAgainstNulls()
+   at FluentAssertions.Primitives.StringValidator.Validate()
+   at FluentAssertions.Primitives.StringAssertions`1.Be(String expected, String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Kitchen.KitchenNotesTests.OrderLevelAndItemLevelNotes_ReachTheBoardTicket_AndTheKot() in C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\tests\HotelPOS.Application.Tests\Kitchen\KitchenNotesTests.cs:line 36
+--- End of stack trace from previous location ---
+[xUnit.net 00:00:42.31]     HotelPOS.Application.Tests.Billing.SettleKitchenMatrixTests.DineIn_PaidWhenReady_TicketStaysReadyAndVisible_UntilTheWaiterConfirmsPickup [FAIL]
+  Failed HotelPOS.Application.Tests.Billing.SettleKitchenMatrixTests.DineIn_PaidWhenReady_TicketStaysReadyAndVisible_UntilTheWaiterConfirmsPickup [1 s]
+  Error Message:
+   Expected (OrderStatusAsync(bill.OrderId)) to be OrderStatus.Paid {value: 9} because paying does not carry the food to the table, but found OrderStatus.Completed {value: 10}.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Primitives.EnumAssertions`2.Be(TEnum expected, String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Billing.SettleKitchenMatrixTests.DineIn_PaidWhenReady_TicketStaysReadyAndVisible_UntilTheWaiterConfirmsPickup() in C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\tests\HotelPOS.Application.Tests\Billing\SettleKitchenMatrixTests.cs:line 83
+--- End of stack trace from previous location ---
+[xUnit.net 00:00:49.04]     HotelPOS.Application.Tests.Billing.SettleKitchenMatrixTests.Takeaway_PaidWhenReady_StaysOnTheCounterList_UntilAnAuthorisedCounterHandover [FAIL]
+  Failed HotelPOS.Application.Tests.Billing.SettleKitchenMatrixTests.Takeaway_PaidWhenReady_StaysOnTheCounterList_UntilAnAuthorisedCounterHandover [1 s]
+  Error Message:
+   Expected (OrderStatusAsync(orderId)) to be OrderStatus.Paid {value: 9}, but found OrderStatus.Completed {value: 10}.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Primitives.EnumAssertions`2.Be(TEnum expected, String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Billing.SettleKitchenMatrixTests.Takeaway_PaidWhenReady_StaysOnTheCounterList_UntilAnAuthorisedCounterHandover() in C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\tests\HotelPOS.Application.Tests\Billing\SettleKitchenMatrixTests.cs:line 204
+--- End of stack trace from previous location ---
+[xUnit.net 00:00:52.51]     HotelPOS.Application.Tests.Billing.SettleKitchenMatrixTests.DineIn_PaidAfterPickup_CompletesTheOrderAtPayment [FAIL]
+  Failed HotelPOS.Application.Tests.Billing.SettleKitchenMatrixTests.DineIn_PaidAfterPickup_CompletesTheOrderAtPayment [713 ms]
+  Error Message:
+   Expected (OrderStatusAsync(bill.OrderId)) to be OrderStatus.Served {value: 6}, but found OrderStatus.BillRequested {value: 7}.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Primitives.EnumAssertions`2.Be(TEnum expected, String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Billing.SettleKitchenMatrixTests.DineIn_PaidAfterPickup_CompletesTheOrderAtPayment() in C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\tests\HotelPOS.Application.Tests\Billing\SettleKitchenMatrixTests.cs:line 116
+--- End of stack trace from previous location ---
+[xUnit.net 00:00:54.25]     HotelPOS.Application.Tests.Billing.SettleKitchenMatrixTests.DineInTicket_CannotBeCounterHandedOver_EvenWhenPaid [FAIL]
+  Failed HotelPOS.Application.Tests.Billing.SettleKitchenMatrixTests.DineInTicket_CannotBeCounterHandedOver_EvenWhenPaid [612 ms]
+  Error Message:
+   Expected (OnlyTicketAsync(bill.OrderId)).Status to be KitchenOrderStatus.Ready {value: 4}, but found KitchenOrderStatus.Completed {value: 5}.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Primitives.EnumAssertions`2.Be(TEnum expected, String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Billing.SettleKitchenMatrixTests.DineInTicket_CannotBeCounterHandedOver_EvenWhenPaid() in C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\tests\HotelPOS.Application.Tests\Billing\SettleKitchenMatrixTests.cs:line 269
+--- End of stack trace from previous location ---
+[xUnit.net 00:00:58.91]     HotelPOS.Application.Tests.Billing.SettleKitchenMatrixTests.DineIn_TwoTickets_PaidOrderCompletesOnlyWhenTheLastOneIsPicked [FAIL]
+  Failed HotelPOS.Application.Tests.Billing.SettleKitchenMatrixTests.DineIn_TwoTickets_PaidOrderCompletesOnlyWhenTheLastOneIsPicked [1 s]
+  Error Message:
+   Expected (OrderStatusAsync(secondOrder.OrderId)) to be OrderStatus.Paid {value: 9} because another order's ticket is still on the pass, but found OrderStatus.Completed {value: 10}.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Primitives.EnumAssertions`2.Be(TEnum expected, String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Billing.SettleKitchenMatrixTests.DineIn_TwoTickets_PaidOrderCompletesOnlyWhenTheLastOneIsPicked() in C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\tests\HotelPOS.Application.Tests\Billing\SettleKitchenMatrixTests.cs:line 187
+--- End of stack trace from previous location ---
+[xUnit.net 00:01:01.20]     HotelPOS.Application.Tests.Billing.SettleKitchenMatrixTests.NoSettlementPath_ProducesTheLegacySettledHandoverKind [FAIL]
+  Failed HotelPOS.Application.Tests.Billing.SettleKitchenMatrixTests.NoSettlementPath_ProducesTheLegacySettledHandoverKind [1 s]
+  Error Message:
+   Expected (QueryAsync(db => db.KitchenOrders.CountAsync(k => k.PickupKind == PickupKind.SettledHandover))) to be 0, but found 1 (difference of 1).
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Numeric.NumericAssertions`2.Be(T expected, String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Billing.SettleKitchenMatrixTests.NoSettlementPath_ProducesTheLegacySettledHandoverKind() in C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\tests\HotelPOS.Application.Tests\Billing\SettleKitchenMatrixTests.cs:line 282
+--- End of stack trace from previous location ---
+[xUnit.net 00:01:07.16]     HotelPOS.Application.Tests.Billing.SettleKitchenTests.SettlingADineInWithReadyFood_LeavesTheReadyTicketOpen_AndTheOrderPaid_UntilPickup [FAIL]
+  Failed HotelPOS.Application.Tests.Billing.SettleKitchenTests.SettlingADineInWithReadyFood_LeavesTheReadyTicketOpen_AndTheOrderPaid_UntilPickup [1 s]
+  Error Message:
+   Expected (OrderStatusAsync(orderId)) to be OrderStatus.Paid {value: 9}, but found OrderStatus.Completed {value: 10}.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Primitives.EnumAssertions`2.Be(TEnum expected, String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Billing.SettleKitchenTests.SettlingADineInWithReadyFood_LeavesTheReadyTicketOpen_AndTheOrderPaid_UntilPickup() in C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\tests\HotelPOS.Application.Tests\Billing\SettleKitchenTests.cs:line 75
+--- End of stack trace from previous location ---
+
+Failed!  - Failed:     9, Passed:     9, Skipped:     0, Total:    18, Duration: 1 m 1 s - HotelPOS.Application.Tests.dll (net10.0)
+done
