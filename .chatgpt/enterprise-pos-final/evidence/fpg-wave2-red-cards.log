@@ -1,0 +1,88 @@
+  Determining projects to restore...
+  Restored C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\src\HotelPOS.Contracts\HotelPOS.Contracts.csproj (in 105 ms).
+  Restored C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\src\HotelPOS.Domain\HotelPOS.Domain.csproj (in 107 ms).
+  Restored C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\src\HotelPOS.Application\HotelPOS.Application.csproj (in 1.41 sec).
+  Restored C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Application.Tests\HotelPOS.Application.Tests.csproj (in 1.54 sec).
+  Restored C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\src\HotelPOS.Infrastructure\HotelPOS.Infrastructure.csproj (in 1.55 sec).
+  HotelPOS.Contracts -> C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\src\HotelPOS.Contracts\bin\Debug\net10.0\HotelPOS.Contracts.dll
+  HotelPOS.Domain -> C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\src\HotelPOS.Domain\bin\Debug\net10.0\HotelPOS.Domain.dll
+  HotelPOS.Application -> C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\src\HotelPOS.Application\bin\Debug\net10.0\HotelPOS.Application.dll
+  HotelPOS.Infrastructure -> C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\src\HotelPOS.Infrastructure\bin\Debug\net10.0\HotelPOS.Infrastructure.dll
+C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Application.Tests\Print\IndicFontTests.cs(13,9): warning CS0618: 'Settings.CheckIfAllTextGlyphsAreAvailable' is obsolete: 'This setting has been renamed since version 2026.9. Please use the ThrowOnMissingTextGlyphs property.' [C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Application.Tests\HotelPOS.Application.Tests.csproj]
+C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Application.Tests\Menu\PortionPersistenceTests.cs(74,31): warning EF1002: Method 'ExecuteSqlRawAsync' inserts interpolated strings directly into the SQL, without any protection against SQL injection. Consider using 'ExecuteSqlAsync' instead, which protects against SQL injection, or make sure that the value is sanitized and suppress the warning. [C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Application.Tests\HotelPOS.Application.Tests.csproj]
+C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Application.Tests\Orders\EqualShareTests.cs(47,31): warning EF1002: Method 'ExecuteSqlRawAsync' inserts interpolated strings directly into the SQL, without any protection against SQL injection. Consider using 'ExecuteSqlAsync' instead, which protects against SQL injection, or make sure that the value is sanitized and suppress the warning. [C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Application.Tests\HotelPOS.Application.Tests.csproj]
+C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\TableGroupPersistenceTests.cs(65,27): warning EF1002: Method 'ExecuteSqlRawAsync' inserts interpolated strings directly into the SQL, without any protection against SQL injection. Consider using 'ExecuteSqlAsync' instead, which protects against SQL injection, or make sure that the value is sanitized and suppress the warning. [C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Application.Tests\HotelPOS.Application.Tests.csproj]
+C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\JoinedTableOrderTests.cs(211,31): warning EF1002: Method 'ExecuteSqlRawAsync' inserts interpolated strings directly into the SQL, without any protection against SQL injection. Consider using 'ExecuteSqlAsync' instead, which protects against SQL injection, or make sure that the value is sanitized and suppress the warning. [C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Application.Tests\HotelPOS.Application.Tests.csproj]
+C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\TableGroupPersistenceTests.cs(106,31): warning EF1002: Method 'ExecuteSqlRawAsync' inserts interpolated strings directly into the SQL, without any protection against SQL injection. Consider using 'ExecuteSqlAsync' instead, which protects against SQL injection, or make sure that the value is sanitized and suppress the warning. [C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Application.Tests\HotelPOS.Application.Tests.csproj]
+C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\TableGroupPersistenceTests.cs(108,31): warning EF1002: Method 'ExecuteSqlRawAsync' inserts interpolated strings directly into the SQL, without any protection against SQL injection. Consider using 'ExecuteSqlAsync' instead, which protects against SQL injection, or make sure that the value is sanitized and suppress the warning. [C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Application.Tests\HotelPOS.Application.Tests.csproj]
+C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\TableGroupPersistenceTests.cs(110,31): warning EF1002: Method 'ExecuteSqlRawAsync' inserts interpolated strings directly into the SQL, without any protection against SQL injection. Consider using 'ExecuteSqlAsync' instead, which protects against SQL injection, or make sure that the value is sanitized and suppress the warning. [C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Application.Tests\HotelPOS.Application.Tests.csproj]
+  HotelPOS.Application.Tests -> C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Application.Tests\bin\Debug\net10.0\HotelPOS.Application.Tests.dll
+Test run for C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Application.Tests\bin\Debug\net10.0\HotelPOS.Application.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:13.51]     HotelPOS.Application.Tests.Floor.WaiterTableCardsAfterPaymentTests.APaidPartyBesideAnotherGroupStillBeingServed_ShowsOneCardWithBothOrders [FAIL]
+  Failed HotelPOS.Application.Tests.Floor.WaiterTableCardsAfterPaymentTests.APaidPartyBesideAnotherGroupStillBeingServed_ShowsOneCardWithBothOrders [3 s]
+  Error Message:
+   Expected card.ActiveOrderCount to be 2, but found 1.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Numeric.NumericAssertions`2.Be(T expected, String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Floor.WaiterTableCardsAfterPaymentTests.APaidPartyBesideAnotherGroupStillBeingServed_ShowsOneCardWithBothOrders() in C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\WaiterTableCardsAfterPaymentTests.cs:line 120
+--- End of stack trace from previous location ---
+[xUnit.net 00:00:15.16]     HotelPOS.Application.Tests.Floor.WaiterTableCardsAfterPaymentTests.APaidOrdersCard_IsOnlyForItsOwnWaiter [FAIL]
+  Failed HotelPOS.Application.Tests.Floor.WaiterTableCardsAfterPaymentTests.APaidOrdersCard_IsOnlyForItsOwnWaiter [741 ms]
+  Error Message:
+   Expected (CardsAsync(v.Waiter)).Tables to contain a single item, but the collection is empty.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.ContainSingle(String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Floor.WaiterTableCardsAfterPaymentTests.APaidOrdersCard_IsOnlyForItsOwnWaiter() in C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\WaiterTableCardsAfterPaymentTests.cs:line 106
+--- End of stack trace from previous location ---
+[xUnit.net 00:00:16.86]     HotelPOS.Application.Tests.Floor.WaiterTableCardsAfterPaymentTests.PaidOrderWithReadyFoodStillOnThePass_KeepsItsCard_WithTheReadyItems_AndNoBillChip [FAIL]
+  Failed HotelPOS.Application.Tests.Floor.WaiterTableCardsAfterPaymentTests.PaidOrderWithReadyFoodStillOnThePass_KeepsItsCard_WithTheReadyItems_AndNoBillChip [662 ms]
+  Error Message:
+   Expected var card = cards.Tables to contain a single item, but the collection is empty.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.ContainSingle(String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Floor.WaiterTableCardsAfterPaymentTests.PaidOrderWithReadyFoodStillOnThePass_KeepsItsCard_WithTheReadyItems_AndNoBillChip() in C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\WaiterTableCardsAfterPaymentTests.cs:line 50
+--- End of stack trace from previous location ---
+[xUnit.net 00:00:18.57]     HotelPOS.Application.Tests.Floor.WaiterTableCardsAfterPaymentTests.PaidAndPickedUpParty_StillSeated_KeepsItsCard_UntilDeparted [FAIL]
+  Failed HotelPOS.Application.Tests.Floor.WaiterTableCardsAfterPaymentTests.PaidAndPickedUpParty_StillSeated_KeepsItsCard_UntilDeparted [718 ms]
+  Error Message:
+   Expected var card = seated.Tables to contain a single item because the party paid but still sits on its chairs (BD-29), but the collection is empty.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.ContainSingle(String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Floor.WaiterTableCardsAfterPaymentTests.PaidAndPickedUpParty_StillSeated_KeepsItsCard_UntilDeparted() in C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\WaiterTableCardsAfterPaymentTests.cs:line 69
+--- End of stack trace from previous location ---
+[xUnit.net 00:00:20.16]     HotelPOS.Application.Tests.Floor.WaiterTableCardsAfterPaymentTests.PaidOrderWithFoodStillOut_ThenPickup_ThenDeparted_CardFollowsEachStep [FAIL]
+  Failed HotelPOS.Application.Tests.Floor.WaiterTableCardsAfterPaymentTests.PaidOrderWithFoodStillOut_ThenPickup_ThenDeparted_CardFollowsEachStep [563 ms]
+  Error Message:
+   System.InvalidOperationException : Sequence contains no elements
+  Stack Trace:
+     at System.Linq.ThrowHelper.ThrowNoElementsException()
+   at System.Linq.Enumerable.Single[TSource](IEnumerable`1 source)
+   at HotelPOS.Application.Tests.Floor.WaiterTableCardsAfterPaymentTests.PaidOrderWithFoodStillOut_ThenPickup_ThenDeparted_CardFollowsEachStep() in C:\a-personal\Project\HotelPOS-fpg-wave2\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\WaiterTableCardsAfterPaymentTests.cs:line 86
+--- End of stack trace from previous location ---
+
+Failed!  - Failed:     5, Passed:     0, Skipped:     0, Total:     5, Duration: 10 s - HotelPOS.Application.Tests.dll (net10.0)

@@ -130,6 +130,14 @@ else
         </div>
     }
 
+    @if (ShowPromoteWaitlist)
+    {
+        <div class="row between card" style="margin-top:10px" data-testid="waitlist-promote">
+            <span class="muted small">Free chairs on this table can seat the party that has waited longest and fits.</span>
+            <button class="btn sm" data-action="promote-waitlist" @onclick="PromoteWaitlistAsync" disabled="@_busy">Seat next waiting party</button>
+        </div>
+    }
+
     @if (table is { Status: TableStatus.Available, MergedIntoTableId: null, Chairs.Count: 0 } && CanOperateTables && OrderId is null)
     {
         <div class="card" style="margin-top:10px">
@@ -752,6 +760,10 @@ else
     private bool CanConfirmPickup => CanTakeOrders && Auth.Has(Permissions.KitchenPickup);
     private bool CanOperateTables => Auth.Has(Permissions.TablesOperate);
 
+    // BD-32: the server route needs reservations.manage; offered only while a free chair exists on a table that is its own seat map (not a joined companion).
+    private bool ShowPromoteWaitlist => OrderId is null && Auth.Has(Permissions.ReservationsManage) && _detail?.Table is { MergedIntoTableId: null } t
+        && t.Chairs.Any(c => c.Status == ChairStatus.Free);
+
     private string BackHref => OrderId is null ? "tables" : "my-orders";
 
     private IReadOnlyList<TabItem> DetailTabs => new[]
@@ -1090,6 +1102,21 @@ else
         }
 
         return Task.CompletedTask;
+    }
+
+    private async Task PromoteWaitlistAsync()
+    {
+        if (_detail?.Table is not { } table) return;
+        await RunAsync(async () =>
+        {
+            var result = await Api.PromoteWaitlistAsync(table.Id, CancellationToken.None);
+            if (!result.Success || result.Data is null)
+            {
+                return (false, string.IsNullOrWhiteSpace(result.Message) ? $"No waiting party fits the free chairs of table {table.Code}." : result.Message, null, result.IsConflict);
+            }
+
+            return (true, string.Empty, $"{result.Data.CustomerName} ({TextFormat.Count(result.Data.GuestCount, "guest")}) seated at {table.Code} from the waiting list.", false);
+        });
     }
 
     private async Task SeatReservationAsync()

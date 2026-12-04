@@ -29,6 +29,25 @@ public class MainActivity : MauiAppCompatActivity
         OnBackPressedDispatcher.AddCallback(this, new BackThroughWebHistory(this));
     }
 
+    // The Back key is taken here, before the view tree sees it. The web view answers a Back key itself by walking its own page
+    // history whenever it has any, so on every page but the first the callback above never ran: Back left the page and an open
+    // sheet or menu stayed on screen (AND-007 only worked on the first page). Routing the key to the dispatcher gives the
+    // callback its order: open sheet, then page history, then the background. (The keyboard, if shown, takes Back first.)
+    public override bool DispatchKeyEvent(KeyEvent? e)
+    {
+        if (e is { KeyCode: Keycode.Back })
+        {
+            if (e.Action == KeyEventActions.Up && !e.IsCanceled)
+            {
+                OnBackPressedDispatcher.OnBackPressed();
+            }
+
+            return true;
+        }
+
+        return base.DispatchKeyEvent(e);
+    }
+
     // A tapped system notification carries the page to open; Routes.razor picks it up once the app is in front.
     protected override void OnNewIntent(Intent? intent)
     {

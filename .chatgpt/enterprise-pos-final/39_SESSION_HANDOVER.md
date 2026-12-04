@@ -1,5 +1,51 @@
 # 39 Session Handover
 
+# >>> CURRENT STATE (reconciled 2026-12-04; this block supersedes every "STATE" paragraph below, which are kept as history) <<<
+
+**Branch and code.** `feature/final-production-gap-closure` (descends from main 37dc827), code head 751edf8 + merges of `fpg/floor`, `fpg/kitchen`, `fpg/billing`, `fpg/security`, gate commit 221e23b. Documentation reconciliation is on branch `fpg/docs`
+(worktree `C:\a-personal\Project\HotelPOS-fpg-docs`), docs only, from 221e23b; merge it into the feature branch when the wave-2, UI-verification, performance and release agents have finished and their results are added. Nothing was pushed, merged to main or amended by the documentation agent.
+**Gate on 221e23b:** build 0 errors; Domain 813, Application 633, Api 338, Client 485, Desktop 716 (+2 skipped by design), 0 failed (`evidence/fpg-gate-progress.txt`).
+**All 22 plan phases are code-complete; Phases 19-20 (tests, regression) are done; Phase 21 (release builds) produced unsigned 0.2.0/0.2.1 installers and a debug-signed APK from older commits; Phase 22 (UAT) has not started.**
+
+**Status of the work (honest):** 150 defect rows: 111 IMPLEMENTED AND VERIFIED, 28 IMPLEMENTED BUT NOT VERIFIED, 7 PARTIALLY IMPLEMENTED, 1 BLOCKED, 3 OWNER DECISION REQUIRED (03). 106 requirement IDs mapped in 13. 77 scenarios in 08 (67 automated, 5 partial, 5 manual).
+Readiness (37): Development READY; Controlled client test READY WITH CONDITIONS; UAT NOT YET READY; Production NOT READY. No percentage is used anywhere.
+
+**Pending placeholders (other agents finishing after this docs pass; their results are NOT in these docs yet):**
+1. wave 2 code fixes: waiter "My tables" cards show paid orders with outstanding food; waitlist promote buttons (Desktop/Android) - then re-grade 03 FLR-019, KIT-004 follow-up, 13 WT2/RS1, 06.
+2. Windows UI verification (34 UX10 cells, real DPI/touch/maximize) -> 15 section 2, 34, 03 UIX rows.
+3. Android UI verification (34 UX11, nine viewports, keyboard, Back) -> 15 section 3, 34, 03 AND rows.
+4. performance + soak re-run on the post-wave-2 build -> 25 new section 8 and 37 verdict gates.
+5. release builds from the release commit, release-signed APK (needs keystore), CI result -> 36, 37, 03 SEC-012/SEC-013.
+
+## Open OWNER ACTIONS (nothing below was done by an agent; none can be done by one without you)
+1. **Open the pull request yourself** (`gh` is not authenticated here): https://github.com/arun2796/HotelPOS/pull/new/feature/final-production-gap-closure
+2. **Rotate the two leaked developer PostgreSQL passwords** found in reachable git history (items 2 and 4 of `fpg-security-notes.md` section 4; values stay masked there; committed 2026-10-07 and 2026-11-26) on every machine that used them; confirm no venue server runs `ASPNETCORE_ENVIRONMENT=Development` (the committed Development signing key forges tokens only there). Runbook `docs/ops/13-key-rotation-runbook.md`. History purge is optional after rotation.
+3. **Enable GitHub secret scanning and push protection**; optionally add a gitleaks CI step. (Settings > Code security.)
+4. **Apply branch protection** on `main` with the three required checks named in fpg-security-notes section 5 (`API, domain, application, shared client (Linux + PostgreSQL)`, `Windows desktop (WPF)`, `Android app build`).
+5. **Device-enforcement flip** (`Security.DeviceCredentialsEnforced`): only when `GET api/admin/devices/credential-readiness` says `ReadyToEnforce` AND every terminal runs a build that sends the secret on HTTP (older installers do not). Default stays OFF.
+6. **Cash over-tender rule D1:** cash `Amount` above the balance is refused unless the cashier enters the received (tendered) amount. Confirm or reverse (fpg-billing).
+7. **Chartered accountant items:** BD-10 (invoice number at finalize, void keeps number), BD-11 (calendar vs financial-year reset, setting `Billing.InvoiceResetPeriod`), BD-12 (split rounding), BD-14 (inter-state / IGST), BD-15 (packaging charge tax); also refunds after a closed GST period (allowed, posted to refund day).
+8. **Release keystore and password** for the production APK (SEC-013 BLOCKED); decide Authenticode signing for installers; trial length vs a vendor-signed licence.
+9. Other decisions: BD-17 (no Android cashier; closes BIL-010); cash refund larger than the drawer (warn only recommended); clear `Seed.AdminPassword` after first start; installer sets Wi-Fi profile Private or only warns; pending gateway payment auto-failed when another method settles the bill (add a reconcile list before any real gateway).
+10. Provide hardware and people for UAT (35): printers, drawer, phones, tablet, second terminal; run the clean-PC sheet (docs/ops/10) and the two skipped live Desktop E2E tests (35 section K).
+
+## Next steps in order
+1. Wait for / merge the five pending results above into 03, 13, 15, 25, 34, 36, 37 (cite evidence; never assume).
+2. Rebuild installers and APK from the release commit; re-run the full suite once; re-verify the installer in a clean machine.
+3. Owner actions 1-8 above; then UAT (35) on real devices; then re-issue 37.
+
+## Where things are (new in this pass)
+`03` reconciled register with counts; `06` module/screen inventory; `13` requirement verification matrix; `08` scenario matrix (77 rows); `15` device matrix; `25` section 7; `35` UAT checklist; `36` release report; `37` readiness report; banners in 31, 32, 33, 34 point here.
+Evidence: `evidence/p19-*-notes.md` (test phase), `p20-*` (regression, visual), `p21-*` (installers, APK, sandbox), `fpg-*-notes.md` (gap closure: floor, kitchen, billing, security, migration), `fpg-gate-progress.txt`.
+
+## Traps worth knowing (learned the hard way)
+- Machine habits: run each test project alone with `--no-build`; delete `src/HotelPOS.Desktop/obj/Debug` before a Desktop build (BG1002); a running app locks `bin` (use `-p:OutDir`); but tests that scan the repo (AuthorizationMatrix snapshot, static security, theme token contract) fail when OutDir is outside the repo.
+- Parallel agents sharing one local PostgreSQL cause `DROP DATABASE` / "Timeout during reading attempt" cleanup failures that look like test failures; re-run the failing classes alone before believing them.
+- `ReservationIntegrityTests.ConcurrentBookingsSameChair_OneWins` and `WebUiFixTests.RequestBill_...` have each flaked once (both fixed; the deadlock could not be forced on demand).
+- Never kill dotnet processes; `ScreenRenderingTests` has a 3-minute limit; python hangs in this shell; a started API on :5000 reads `appsettings.Development.json` and writes backups to `C:\ProgramData\HotelPOS\Backups`.
+- Credentials: never write them to a file; the committed-secret findings stay masked.
+
+
 **STATE (2026-12-03, after the code-completion wave; head dd46d8d on `feature/enterprise-restaurant-pos-final`, not pushed):**
 - **ALL CODE PHASES ARE COMPLETE** (Phases 1-18 plus the code-completion wave that closed most gaps left by Phases 7-18), **except the not-reached items listed below.**
 - **Nothing from Phase 7 onward has been tested.** No test was written or run for Phases 7-18 or the wave; no screenshot, no WPF launch, no emulator or device, no printer check, no real database. Whole solution builds (each worktree reported 0 errors; the merged head was not rebuilt by the docs-only consolidation). Issue rows are "Coded (untested)" or "Part-coded" in 03, never Fixed or Verified.

@@ -1,5 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
+using HotelPOS.Desktop.Controls;
 
 namespace HotelPOS.Desktop.Modules.Billing;
 
@@ -56,32 +58,92 @@ public partial class CashierWorkspaceView : UserControl
     /// <summary>Below this page width (a 1280 DIP window with the sidebar open) the layout is stacked: the queue on the left, the bill above the payment panel, which stays pinned at the bottom.</summary>
     public const double StackedBelowWidth = 1104;
 
-    /// <summary>Phase 20: smallest page height of the stacked layout and of the three-pane layout; below it the workspace scrolls instead of squeezing the bill and the queue list.</summary>
-    public const double StackedMinHeight = 960;
+    /// <summary>Phase 20: smallest page height of the stacked layout and of the three-pane layout; below it the workspace scrolls instead of squeezing the bill and the queue list.
+    /// FPG-UIWIN D4: the stacked page no longer holds the payment panel (it is pinned in the Dock), so it needs far less than before.</summary>
+    public const double StackedMinHeight = 560;
     public const double WideMinHeight = 640;
 
     public static bool IsStacked(double width) => width > 0 && width < StackedBelowWidth;
 
+    /// <summary>True while the stacked layout is active; inherited by the templates so the bill card hides its own copy of the Finalize / Reopen / Void strip (the Dock shows it).</summary>
+    public static readonly DependencyProperty IsStackedLayoutProperty = DependencyProperty.RegisterAttached(
+        "IsStackedLayout", typeof(bool), typeof(CashierWorkspaceView), new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.Inherits));
+
+    public static bool GetIsStackedLayout(DependencyObject element) => (bool)element.GetValue(IsStackedLayoutProperty);
+
+    public static void SetIsStackedLayout(DependencyObject element, bool value) => element.SetValue(IsStackedLayoutProperty, value);
+
+    /// <summary>Height of the pinned payment panel in the stacked layout: enough for its Complete payment footer plus part of the form, never more than about 45 % of the view.</summary>
+    public static double PayPanelMaxHeight(double viewHeight) => Math.Max(190, viewHeight * 0.4);
+
+    /// <summary>The shell page host never gives a page less than 520 DIP, so on a short window (960x600 with the licence banner) the whole page scrolls and the pinned Dock would sit below the fold.
+    /// While the stacked layout is active the cashier lowers that minimum so the Dock is really pinned to the bottom of the visible area.</summary>
+    public const double StackedPageHostMinHeight = 380;
+
     private bool _stacked;
+    private MinSizeScrollViewer? _pageHost;
+    private double _pageHostOriginalMinHeight;
+
+    private void SetPageHostMinHeight(bool stacked)
+    {
+        if (_pageHost is null)
+        {
+            for (DependencyObject? p = VisualTreeHelper.GetParent(this); p is not null; p = VisualTreeHelper.GetParent(p))
+            {
+                if (p is MinSizeScrollViewer viewer)
+                {
+                    _pageHost = viewer;
+                    _pageHostOriginalMinHeight = viewer.MinContentHeight;
+                    break;
+                }
+            }
+        }
+
+        if (_pageHost is not null)
+        {
+            _pageHost.MinContentHeight = stacked ? Math.Min(_pageHostOriginalMinHeight, StackedPageHostMinHeight) : _pageHostOriginalMinHeight;
+        }
+    }
+
+    private void OnUnloaded(object sender, RoutedEventArgs e)
+    {
+        if (_pageHost is not null)
+        {
+            _pageHost.MinContentHeight = _pageHostOriginalMinHeight;
+            _pageHost = null;
+        }
+
+        _appliedWidth = -1;
+        _appliedHeight = -1;
+    }
 
     private void ApplyStacked(double height)
     {
         _stacked = true;
+        SetIsStackedLayout(this, true);
         QueueColumn.Width = new GridLength(300);
         GapOneColumn.Width = new GridLength(12);
         BillColumn.MinWidth = 380;
         GapTwoColumn.Width = new GridLength(0);
         PayColumn.Width = new GridLength(0);
         BillHost.SetValue(Grid.ColumnSpanProperty, 3);
+        StackedPayRow.Height = new GridLength(0);
+        // The payment panel moves into the Dock (below the scrolling page), aligned with the bill column: its own footer (Complete payment) stays pinned.
+        if (PayHost.Parent == Root)
+        {
+            Root.Children.Remove(PayHost);
+            Dock.Children.Add(PayHost);
+        }
+
         Grid.SetRow(PayHost, 1);
-        Grid.SetColumn(PayHost, 2);
-        Grid.SetColumnSpan(PayHost, 3);
-        PayHost.Margin = new Thickness(0, 12, 0, 0);
-        StackedPayRow.Height = GridLength.Auto;
-        PayScroll.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
-        // Phase 20: stacked panes need room for the bill lines, totals and actions above the pinned payment panel; shorter windows scroll.
+        Grid.SetColumn(PayHost, 0);
+        Grid.SetColumnSpan(PayHost, 1);
+        PayHost.Margin = new Thickness(0);
+        PayHost.MaxHeight = PayPanelMaxHeight(height);
+        PayScroll.VerticalScrollBarVisibility = ScrollBarVisibility.Disabled;
+        Dock.Margin = new Thickness(16 + 300 + 12, 0, 16, 10);
         Host.MinContentHeight = StackedMinHeight;
-        PayScroll.MaxHeight = Math.Max(260, Math.Max(height, StackedMinHeight) * 0.4);
+        SetPageHostMinHeight(true);
     }
 
     // Phase 14 leftover: the layout is chosen from the width the view is offered, before its first measure, so a stacked width never gets one
@@ -119,14 +181,24 @@ public partial class CashierWorkspaceView : UserControl
         if (_stacked)
         {
             _stacked = false;
+            SetIsStackedLayout(this, false);
             BillHost.SetValue(Grid.ColumnSpanProperty, 1);
+            if (PayHost.Parent == Dock)
+            {
+                Dock.Children.Remove(PayHost);
+                Root.Children.Add(PayHost);
+            }
+
             Grid.SetRow(PayHost, 0);
             Grid.SetColumn(PayHost, 4);
             Grid.SetColumnSpan(PayHost, 1);
             PayHost.Margin = new Thickness(0);
+            PayHost.MaxHeight = double.PositiveInfinity;
             StackedPayRow.Height = new GridLength(0);
             PayScroll.VerticalScrollBarVisibility = ScrollBarVisibility.Disabled;
             PayScroll.MaxHeight = double.PositiveInfinity;
+            Dock.Margin = new Thickness(0);
+            SetPageHostMinHeight(false);
         }
 
         Host.MinContentHeight = WideMinHeight;

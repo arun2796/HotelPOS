@@ -8,7 +8,7 @@
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance billing:CashierWorkspaceViewModel}"
              d:DesignWidth="1300" d:DesignHeight="720"
-             Focusable="True" Loaded="OnLoaded" SizeChanged="OnSizeChanged">
+             Focusable="True" Loaded="OnLoaded" Unloaded="OnUnloaded" SizeChanged="OnSizeChanged">
 
   <!-- Phase 21.3: queue 400 px · bill · payment 340 px. Below 1440 px the shell collapses the sidebar so the three panes fit at
        1366; should the page still be narrower than 1180 px (sidebar expanded by hand) the queue drops to 340 px, never a horizontal scroll. -->
@@ -26,6 +26,10 @@
   </UserControl.InputBindings>
 
   <Grid>
+  <Grid.RowDefinitions>
+    <RowDefinition Height="*" />
+    <RowDefinition Height="Auto" />
+  </Grid.RowDefinitions>
   <!-- Phase 20: the three-pane workspace keeps a minimum height (set in code-behind) and scrolls below it, so the bill lines, the totals and the queue list are never squeezed to nothing on a 768 px screen. -->
   <controls:MinSizeScrollViewer x:Name="Host" MinContentWidth="0" MinContentHeight="640" HorizontalScrollBarVisibility="Disabled" Focusable="False">
   <Border Padding="16,12">
@@ -61,12 +65,12 @@
             <TextBlock Text="{Binding Header}" Style="{StaticResource Text.Caption}" />
             <!-- BIL-011: the other cashier destinations are one tap away, inside this workspace's queue. -->
             <WrapPanel Margin="0,8,0,0">
-              <Button Content="Quick bill" Command="{Binding QuickBillCommand}" Style="{StaticResource Button.Secondary}" MinHeight="36" Margin="0,0,6,6"
+              <Button Content="Quick bill" Command="{Binding QuickBillCommand}" Style="{StaticResource Button.Secondary}" MinHeight="40" Margin="0,0,6,6"
                       ToolTip="Counter sale of items that need no kitchen" AutomationProperties.Name="Quick bill" />
-              <Button Content="New takeaway" Command="{Binding NewTakeawayCommand}" Style="{StaticResource Button.Secondary}" MinHeight="36" Margin="0,0,6,6" />
-              <Button Content="Tables" Command="{Binding OpenTablesCommand}" Style="{StaticResource Button.Secondary}" MinHeight="36" Margin="0,0,6,6" />
+              <Button Content="New takeaway" Command="{Binding NewTakeawayCommand}" Style="{StaticResource Button.Secondary}" MinHeight="40" Margin="0,0,6,6" />
+              <Button Content="Tables" Command="{Binding OpenTablesCommand}" Style="{StaticResource Button.Secondary}" MinHeight="40" Margin="0,0,6,6" />
               <!-- The Refunds and Shift lists are tabs (chips) of this queue now; this button opens the full closed-bills screen with its date filters. -->
-              <Button Content="Closed bills" Command="{Binding OpenClosedBillsCommand}" Style="{StaticResource Button.Secondary}" MinHeight="36" Margin="0,0,6,6" />
+              <Button Content="Closed bills" Command="{Binding OpenClosedBillsCommand}" Style="{StaticResource Button.Secondary}" MinHeight="40" Margin="0,0,6,6" />
             </WrapPanel>
             <Button Content="{Binding CombineText}" Command="{Binding CombineCommand}" Style="{StaticResource Button.Primary}" MinHeight="40" Margin="0,0,0,2"
                     Visibility="{Binding CanCombine, Converter={StaticResource BoolToVisibility}}" AutomationProperties.Name="Combine ticked bills" />
@@ -201,8 +205,37 @@
   </Grid>
   </Border>
   </controls:MinSizeScrollViewer>
+
+    <!-- FPG-UIWIN D4: the stacked layout (page narrower than 1104 DIP: 1024x768, 960x600, 1366x768 at 125 %) pins the primary actions here, outside the
+         scrolling page: Finalize / Reopen / Void on top, the payment panel (its Complete payment footer always in view) below. Hidden in the three-pane layout
+         (the payment panel is then in the right column of Root; code-behind moves it). -->
+    <Grid x:Name="Dock" Grid.Row="1" Background="{DynamicResource Brush.Background}">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+      </Grid.RowDefinitions>
+      <Grid.Style>
+        <Style TargetType="Grid">
+          <Setter Property="Visibility" Value="Collapsed" />
+          <Style.Triggers>
+            <MultiDataTrigger>
+              <MultiDataTrigger.Conditions>
+                <Condition Binding="{Binding Path=(billing:CashierWorkspaceView.IsStackedLayout), RelativeSource={RelativeSource Self}}" Value="True" />
+                <Condition Binding="{Binding HasSelection}" Value="True" />
+              </MultiDataTrigger.Conditions>
+              <Setter Property="Visibility" Value="Visible" />
+            </MultiDataTrigger>
+          </Style.Triggers>
+        </Style>
+      </Grid.Style>
+      <Border BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,1,0,0" Padding="0,8,0,8">
+        <ContentControl x:Name="DockActions" Content="{Binding Detail}" ContentTemplate="{StaticResource Cashier.BillPrimaryActionsTemplate}" Focusable="False" />
+      </Border>
+      <!-- PayHost is moved here by ApplyStacked and back to Root.Column 4 by the three-pane layout. -->
+    </Grid>
+
     <!-- Discount, customer and invoice preview stay overlays; payment and the paid state are inline (right column). -->
-    <Grid Background="{DynamicResource Brush.Overlay}"
+    <Grid Grid.RowSpan="2" Background="{DynamicResource Brush.Overlay}"
           Visibility="{Binding Detail.IsOverlayOpen, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
       <ContentControl Content="{Binding Detail}" ContentTemplate="{StaticResource Cashier.PanelsTemplate}" Focusable="False"
                       HorizontalAlignment="Center" VerticalAlignment="Center" />

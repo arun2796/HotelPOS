@@ -89,15 +89,15 @@
                     Visibility="{Binding HasMyTables, Converter={StaticResource BoolToVisibility}}"
                     AutomationProperties.Name="My tables">
             <DataGrid.Columns>
-              <DataGridTextColumn Header="TABLE" Binding="{Binding TableLabel}" Width="110" FontWeight="SemiBold" />
-              <DataGridTextColumn Header="SECTION" Binding="{Binding SectionName}" Width="120" />
-              <DataGridTextColumn Header="GUESTS" Binding="{Binding GuestsText}" Width="88" />
-              <DataGridTextColumn Header="ORDERS" Binding="{Binding OrdersText}" Width="110" />
-              <controls:StatusChipColumn Header="STATUS" Binding="{Binding OrderDisplay}" Width="135" />
-              <DataGridTextColumn Header="READY ITEMS" Binding="{Binding ReadyText}" Width="96" />
-              <DataGridTextColumn Header="BILL STATUS" Binding="{Binding BillRequestStatus}" Width="120" />
-              <DataGridTextColumn Header="LAST ACTIVITY" Binding="{Binding LastActivityText}" Width="96" />
-              <DataGridTextColumn Header="AMOUNT" Binding="{Binding AmountText}" Width="96" ElementStyle="{StaticResource Text.GridNumber}" HeaderStyle="{StaticResource DataGrid.NumberHeader}" />
+              <DataGridTextColumn Header="TABLE" Binding="{Binding TableLabel}" Width="Auto" MinWidth="80" FontWeight="SemiBold" />
+              <DataGridTextColumn Header="SECTION" Binding="{Binding SectionName}" Width="Auto" MinWidth="100" />
+              <DataGridTextColumn Header="GUESTS" Binding="{Binding GuestsText}" Width="Auto" MinWidth="80" />
+              <DataGridTextColumn Header="ORDERS" Binding="{Binding OrdersText}" Width="Auto" MinWidth="100" />
+              <controls:StatusChipColumn Header="STATUS" Binding="{Binding OrderDisplay}" Width="Auto" MinWidth="116" />
+              <DataGridTextColumn Header="READY ITEMS" Binding="{Binding ReadyText}" Width="Auto" MinWidth="96" />
+              <DataGridTextColumn Header="BILL STATUS" Binding="{Binding BillRequestStatus}" Width="Auto" MinWidth="100" />
+              <DataGridTextColumn Header="LAST ACTIVITY" Binding="{Binding LastActivityText}" Width="Auto" MinWidth="104" />
+              <DataGridTextColumn Header="AMOUNT" Binding="{Binding AmountText}" Width="Auto" MinWidth="90" ElementStyle="{StaticResource Text.GridNumber}" HeaderStyle="{StaticResource DataGrid.NumberHeader}" />
               <DataGridTextColumn Header="NOTES" Binding="{Binding NoteText}" Width="*" MinWidth="90" />
               <DataGridTemplateColumn Header="" Width="72">
                 <DataGridTemplateColumn.CellTemplate>

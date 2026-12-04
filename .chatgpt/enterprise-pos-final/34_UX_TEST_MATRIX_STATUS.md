@@ -1,5 +1,7 @@
 # 34 - UX test matrix status (UX10 Windows, UX11 Android)
 
+> **RECONCILED 2026-12-04:** this grid is still the authoritative cell status for UX10/UX11 (11 of 35 Windows cells automated; no automated Android viewport). Added since it was written: Phase 20 Windows screenshots (35 PNG, about 18 looked at, 7 defects fixed: `evidence/p20-visual-notes.md`) and one Android emulator spot-check (`evidence/p21-android-notes.md`, 4 viewports, builder path only). Device-by-device view: `15_DEVICE_COMPATIBILITY_MATRIX.md`. **pending: Windows UI verification / Android UI verification** results will be added there and here.
+
 Phase 20, 2026-12-03. Source of the matrices: 04_BUSINESS_REQUIREMENTS_MATRIX.md lines UX10 and UX11. Status words, used honestly:
 
 - **Automated-pass** - an automated test in the repository exercises this row and passed in the Phase 20 full run.

@@ -12,7 +12,7 @@
   <UserControl.Resources>
     <DataTemplate x:Key="Line" DataType="{x:Type cash:ReportLine}">
       <Grid Margin="0,4">
-        <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" Margin="0,0,120,0" />
+        <TextBlock Text="{Binding Label}" TextWrapping="Wrap" Margin="0,0,120,0" />
         <TextBlock Text="{Binding Value}" HorizontalAlignment="Right" Style="{StaticResource Text.Amount}" />
       </Grid>
     </DataTemplate>

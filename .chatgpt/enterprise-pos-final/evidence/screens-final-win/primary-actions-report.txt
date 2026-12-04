@@ -1,0 +1,42 @@
+== cashier-overtender-1920x1080 (window 1920x1080)
+  Finalize & print             y=929..973 size=413x44 enabled=True visibleWithoutScroll=True insideScrollableArea=False
+  Reopen for waiter            y=929..973 size=207x44 enabled=True visibleWithoutScroll=True insideScrollableArea=False
+  Void                         y=929..973 size=207x44 enabled=False visibleWithoutScroll=True insideScrollableArea=False
+  Complete payment             y=938..994 size=306x56 enabled=True visibleWithoutScroll=True insideScrollableArea=False
+
+== cashier-overtender-1366x768 (window 1366x768)
+  Finalize & print             y=658..702 size=158x44 enabled=True visibleWithoutScroll=True insideScrollableArea=True
+  Reopen for waiter            y=658..702 size=79x44 enabled=True visibleWithoutScroll=True insideScrollableArea=True
+  Void                         y=658..702 size=79x44 enabled=False visibleWithoutScroll=True insideScrollableArea=True
+  Complete payment             y=667..723 size=306x56 enabled=True visibleWithoutScroll=True insideScrollableArea=True
+
+== cashier-overtender-1366x768-dark (window 1366x768)
+  Finalize & print             y=658..702 size=158x44 enabled=True visibleWithoutScroll=True insideScrollableArea=True
+  Reopen for waiter            y=658..702 size=79x44 enabled=True visibleWithoutScroll=True insideScrollableArea=True
+  Void                         y=658..702 size=79x44 enabled=False visibleWithoutScroll=True insideScrollableArea=True
+  Complete payment             y=667..723 size=306x56 enabled=True visibleWithoutScroll=True insideScrollableArea=True
+
+== cashier-overtender-1093x614 (window 1093x614)
+  Finalize & print             y=582..626 size=295x44 enabled=True visibleWithoutScroll=False insideScrollableArea=True
+  Reopen for waiter            y=582..626 size=147x44 enabled=True visibleWithoutScroll=False insideScrollableArea=True
+  Void                         y=582..626 size=147x44 enabled=False visibleWithoutScroll=False insideScrollableArea=True
+  Complete payment             y=1127..1183 size=605x56 enabled=True visibleWithoutScroll=False insideScrollableArea=True
+
+== cashier-overtender-1024x768 (window 1024x768)
+  Finalize & print             y=582..626 size=269x44 enabled=True visibleWithoutScroll=True insideScrollableArea=True
+  Reopen for waiter            y=582..626 size=134x44 enabled=True visibleWithoutScroll=True insideScrollableArea=True
+  Void                         y=582..626 size=134x44 enabled=False visibleWithoutScroll=True insideScrollableArea=True
+  Complete payment             y=1127..1183 size=553x56 enabled=True visibleWithoutScroll=False insideScrollableArea=True
+
+== cashier-overtender-1024x768-dark (window 1024x768)
+  Finalize & print             y=582..626 size=269x44 enabled=True visibleWithoutScroll=True insideScrollableArea=True
+  Reopen for waiter            y=582..626 size=134x44 enabled=True visibleWithoutScroll=True insideScrollableArea=True
+  Void                         y=582..626 size=134x44 enabled=False visibleWithoutScroll=True insideScrollableArea=True
+  Complete payment             y=1127..1183 size=553x56 enabled=True visibleWithoutScroll=False insideScrollableArea=True
+
+== cashier-overtender-960x600 (window 960x600)
+  Finalize & print             y=582..626 size=231x44 enabled=True visibleWithoutScroll=False insideScrollableArea=True
+  Reopen for waiter            y=582..626 size=115x44 enabled=True visibleWithoutScroll=False insideScrollableArea=True
+  Void                         y=582..626 size=115x44 enabled=False visibleWithoutScroll=False insideScrollableArea=True
+  Complete payment             y=1127..1183 size=477x56 enabled=True visibleWithoutScroll=False insideScrollableArea=True
+

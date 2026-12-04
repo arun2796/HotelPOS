@@ -8,7 +8,7 @@
   <Geometry x:Key="Icon.table">M4 6h16v4H4z M6 10v9 M18 10v9</Geometry>
   <Geometry x:Key="Icon.receipt">M6 3h12v18l-3-2-3 2-3-2-3 2z M9 8h6 M9 12h6</Geometry>
   <Geometry x:Key="Icon.plus">M12 5v14 M5 12h14</Geometry>
-  <Geometry x:Key="Icon.more">M5 12h.01 M12 12h.01 M19 12h.01</Geometry>
+  <Geometry x:Key="Icon.more">M3.75 12a1.25 1.25 0 1 0 2.5 0a1.25 1.25 0 1 0-2.5 0z M10.75 12a1.25 1.25 0 1 0 2.5 0a1.25 1.25 0 1 0-2.5 0z M17.75 12a1.25 1.25 0 1 0 2.5 0a1.25 1.25 0 1 0-2.5 0z</Geometry>
   <Geometry x:Key="Icon.bell">M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z M10 21h4</Geometry>
   <Geometry x:Key="Icon.search">M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14z M20 20l-4.2-4.2</Geometry>
   <Geometry x:Key="Icon.clock">M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M12 7v5l3 2</Geometry>

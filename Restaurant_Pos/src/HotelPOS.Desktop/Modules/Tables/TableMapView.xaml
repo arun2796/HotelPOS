@@ -244,7 +244,7 @@
                   AutomationProperties.Name="My assigned tables">
           <DataGrid.Columns>
             <DataGridTextColumn Header="TABLE" Binding="{Binding TableLabel}" Width="Auto" MinWidth="68" FontWeight="SemiBold" />
-            <DataGridTextColumn Header="SECTION" Binding="{Binding SectionName}" Width="1*" MinWidth="96" />
+            <DataGridTextColumn Header="SECTION" Binding="{Binding SectionName}" Width="Auto" MinWidth="96" />
             <DataGridTextColumn Header="GUESTS" Binding="{Binding GuestsText}" Width="Auto" MinWidth="72" />
             <DataGridTextColumn Header="ORDERS" Binding="{Binding OrdersText}" Width="Auto" MinWidth="92" />
             <controls:StatusChipColumn Header="STATUS" Binding="{Binding OrderDisplay}" Width="Auto" MinWidth="116" />

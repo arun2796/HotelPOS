@@ -42,9 +42,17 @@ internal sealed class GetMyTablesHandler : IQueryHandler<GetMyTablesQuery, Waite
         var activeOrders = await _db.Orders.AsNoTracking()
             // PERF (Phase 16): no Items / Modifiers here; the order amount is summed in SQL below for the waiter's own orders only.
             .Where(o => o.TableId != null
-                && o.Status != OrderStatus.Paid
-                && o.Status != OrderStatus.Completed
-                && o.Status != OrderStatus.Cancelled)
+                && ((o.Status != OrderStatus.Paid
+                        && o.Status != OrderStatus.Completed
+                        && o.Status != OrderStatus.Cancelled)
+                    // FPG wave 2 (BD-04b, BD-29): payment neither collects the food nor sends the party home. The waiter's own paid order
+                    // stays on the card while a kitchen ticket is still open or its party still holds chairs, until picked up / Departed.
+                    || (o.WaiterId == waiterId
+                        && (o.Status == OrderStatus.Paid || o.Status == OrderStatus.Completed)
+                        && (_db.OrderChairs.Any(oc => oc.OrderId == o.Id && oc.IsActive)
+                            || _db.KitchenOrders.Any(k => k.OrderId == o.Id
+                                && (k.Status == KitchenOrderStatus.New || k.Status == KitchenOrderStatus.Accepted
+                                    || k.Status == KitchenOrderStatus.Preparing || k.Status == KitchenOrderStatus.Ready))))))
             .ToListAsync(cancellationToken);
 
         if (activeOrders.Count == 0)
@@ -133,8 +141,11 @@ internal sealed class GetMyTablesHandler : IQueryHandler<GetMyTablesQuery, Waite
             var readyTickets = myTickets.Where(t => t.Status == KitchenOrderStatus.Ready).ToList();
             var readyItemCount = readyTickets.SelectMany(t => t.Items).Where(i => !i.IsCancelled).Sum(i => i.Quantity);
 
+            // A paid order is waiting for pickup / Departed, not for a bill: its settled bill is not a bill request.
+            var billingOrders = myOrders.Where(o => o.Status is not (OrderStatus.Paid or OrderStatus.Completed)).ToList();
             var myBills = myOrders.SelectMany(o => billsByOrder[o.Id]).ToList();
-            var billStatus = ResolveBillRequestStatus(myOrders, myBills);
+            var billingBills = billingOrders.SelectMany(o => billsByOrder[o.Id]).ToList();
+            var billStatus = ResolveBillRequestStatus(billingOrders, billingBills);
             var hasBillRequested = billStatus != "None";
 
             var primaryOrder = myOrders

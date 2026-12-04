@@ -2,6 +2,7 @@ using HotelPOS.Application.Common.Interfaces;
 using HotelPOS.Contracts.Enums;
 using HotelPOS.Contracts.Floor;
 using HotelPOS.Contracts.Security;
+using Microsoft.EntityFrameworkCore;
 
 namespace HotelPOS.Application.Features.Floor;
 
@@ -102,7 +103,7 @@ internal static class BillLetterHelper
 
     public static ChairDto ApplyPrivacy(ChairDto chair, int? viewerUserId, bool isPrivileged)
     {
-        if (chair.Status is not (ChairStatus.Occupied or ChairStatus.AwaitingBill))
+        if (chair.Status is not (ChairStatus.Occupied or ChairStatus.AwaitingBill or ChairStatus.PaidSeated))
         {
             return chair;
         }
@@ -120,5 +121,38 @@ internal static class BillLetterHelper
             WaiterId = null,
             WaiterName = null,
         };
+    }
+}
+
+// FPG wave 2 (BD-29): a paid party keeps its chairs until it is marked Departed. Its order is no longer "active" (no bill letter, no running
+// total) but the chairs still lead to it, so the waiter can open it to confirm pickup or mark the party departed.
+internal static class PaidSeatedHolders
+{
+    public static async Task<Dictionary<int, ActiveTableOrderInfo>> LoadAsync(
+        IAppDbContext db, int? tableId, CancellationToken cancellationToken)
+    {
+        var rows = await (from oc in db.OrderChairs.AsNoTracking()
+                          join o in db.Orders.AsNoTracking() on oc.OrderId equals o.Id
+                          where oc.IsActive
+                              && (tableId == null || oc.Chair!.TableId == tableId)
+                              && (o.Status == OrderStatus.Paid || o.Status == OrderStatus.Completed)
+                          select new
+                          {
+                              oc.ChairId,
+                              o.Id,
+                              o.OrderNumber,
+                              o.WaiterId,
+                              WaiterName = db.Users.Where(u => u.Id == o.WaiterId).Select(u => u.DisplayName).FirstOrDefault() ?? string.Empty,
+                              o.BillLetter,
+                              o.GuestCount,
+                              o.TableId,
+                          }).ToListAsync(cancellationToken);
+        return rows.GroupBy(r => r.ChairId).ToDictionary(
+            g => g.Key,
+            g =>
+            {
+                var r = g.OrderByDescending(x => x.Id).First();
+                return new ActiveTableOrderInfo(r.Id, r.TableId ?? 0, r.OrderNumber, r.WaiterId, r.WaiterName, r.BillLetter, r.GuestCount, 0m);
+            });
     }
 }

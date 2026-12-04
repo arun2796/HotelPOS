@@ -1,5 +1,7 @@
 # 32 Implementation State
 
+> **RECONCILED 2026-12-04:** the table below is history (Phase 6 era). Current state: branch `feature/final-production-gap-closure` @ 221e23b, gate Domain 813 / Application 633 / Api 338 / Client 485 / Desktop 716 (+2 skipped) / 0 failed; see the CURRENT STATE block at the top of `39_SESSION_HANDOVER.md` and `37_FINAL_PRODUCTION_READINESS_REPORT.md`. Pending: wave 2, UI verification, performance + soak, release builds, CI.
+
 | Field | Value |
 |---|---|
 | Branch | `feature/enterprise-restaurant-pos-final` (from `main` 6e770eb; not pushed) |

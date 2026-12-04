@@ -241,6 +241,16 @@ public sealed partial class ReservationsViewModel : ViewModelBase, INavigationAw
 
     public bool CanManage { get; }
 
+    // BD-32: the server route needs reservations.manage, which Admin, Manager, Waiter and Cashier hold (the same set as CanManage).
+    public bool CanPromoteWaitlist => CanManage && SelectedPromoteTable is not null;
+
+    public ObservableCollection<TableChoice> PromoteTableChoices { get; } = new();
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanPromoteWaitlist))]
+    [NotifyCanExecuteChangedFor(nameof(PromoteWaitlistCommand))]
+    private TableChoice? _selectedPromoteTable;
+
     public ObservableCollection<ReservationItemViewModel> Reservations { get; } = new();
 
     public ObservableCollection<ReservationStatusFilter> StatusFilters { get; } = new();
@@ -305,6 +315,12 @@ public sealed partial class ReservationsViewModel : ViewModelBase, INavigationAw
                         {
                             _allTableChoices.Add(new TableChoice(t.Id, $"{t.Code} ({s.Name}, cap {t.Capacity})"));
                         }
+                    }
+
+                    PromoteTableChoices.Clear();
+                    foreach (var choice in _allTableChoices)
+                    {
+                        PromoteTableChoices.Add(choice);
                     }
                 }
             }
@@ -507,6 +523,31 @@ public sealed partial class ReservationsViewModel : ViewModelBase, INavigationAw
             {
                 _notifications.Error(result.Message);
             }
+        });
+    }
+
+    [RelayCommand(CanExecute = nameof(CanPromoteWaitlist))]
+    private async Task PromoteWaitlistAsync()
+    {
+        var table = SelectedPromoteTable;
+        if (table is null || !CanManage) return;
+
+        await ExecuteAsync(async () =>
+        {
+            var result = await _api.PromoteWaitlistAsync(table.Id);
+            if (!result.Success || result.Data is null)
+            {
+                var code = table.Display.Split(' ')[0];
+                _notifications.Error(string.IsNullOrWhiteSpace(result.Message)
+                    ? $"No waiting party fits the free chairs of table {code}."
+                    : result.Message);
+                return;
+            }
+
+            var seated = result.Data;
+            var tableCode = table.Display.Split(' ')[0];
+            _notifications.Success($"{seated.CustomerName} ({seated.GuestCount} guests) seated at table {tableCode} from the waiting list.");
+            await LoadAsync();
         });
     }
 }
