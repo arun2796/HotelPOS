@@ -71,3 +71,44 @@ runtime was **not** the reproduced cause (0.2.0 installed fine on a clean Window
 ## 7. Decisions the owner still has to take
 Run the clean-PC sheet (docs/ops/10, adapted: PostgreSQL is bundled) before the next client file hand-off; buy or skip Authenticode signing; trial length vs a signed licence; clear `Seed.AdminPassword` after first start;
 let the installer set the Wi-Fi profile to Private or keep warning; provide the release keystore; run the migrations on a copy of the client's real data before any real venue upgrade.
+
+---
+
+## 0.3.0 (final gap-closure build, 2026-12-04)
+
+### 8. What was built
+Built from branch `fpg/release`: `b5d554d` (all gap-closure fixes merged: BD-04b, BD-29..BD-32, cash over-tender, device secret on every call, UI/UX fixes) plus `e40c17d` (version bump to 0.3.0 in `build/version.props`, the only change).
+Files are outside the repo in `C:\a-personal\release-0.3.0\` (never committed). Installers: `build\publish.ps1 -SkipTests` (the full suite is verified separately). APK: the `publish-android.ps1` publish arguments minus the keystore options
+(`dotnet publish src\HotelPOS.Android -f net10.0-android -c Release -p:ApplicationDisplayVersion=0.3.0 -p:ApplicationVersion=300 -p:AndroidPackageFormat=apk -p:AndroidSdkDirectory=C:\Android\android-sdk -p:JavaSdkDirectory=<jdk-17>`), so the .NET Android toolchain signed it with its debug key. No release keystore or password was read or used.
+
+| Artefact | Size | SHA-256 |
+|---|---|---|
+| `HotelPOS-Server-Setup-0.3.0.exe` | 169,246,524 | `1F8112561F6C87379D25E98A7D327B13DDD43FADF3EDF5E79AC6A9508D44321E` |
+| `HotelPOS-Client-Setup-0.3.0.exe` | 50,122,959 | `03C505DCAFC75A224361C5EF5C8F2ED35AF0FFEF5E3CB2BC329072A19B6C2775` |
+| `android\HotelPOS-Staff-0.3.0-debugsigned.apk` (`com.hotelpos.staff`, versionCode 300, minSdk 26, targetSdk 36, arm64-v8a/armeabi-v7a/x86_64) | 46,682,936 | `854C0C5F07FDFD84DDE58A442FE2D6F5FAB6BD2B83BF262514BB5B56793BE10B` |
+
+Also in the folder: `CLIENT-TEST-GUIDE.md` (0.3.0 wording and "what is new"), `publish.log`, `android-publish.log`, `version.txt`, `sandbox\` (runner scripts and results).
+Bundled: ASP.NET Core runtime 10.0.8, PostgreSQL 18.6, `vc_redist.x64.exe` 14.44.35211.0 (25,635,768 bytes, SHA-256 `CC0FF0EB1DC3F5188AE6300FAEF32BF5BEEBA4BDD6E8E445A9184072096B713B`).
+`updates\latest.json` inside the server installer: version 0.3.0, client installer SHA-256 as above, signed with the vendor key (publish.ps1 refuses to build without it).
+
+### 9. Verified
+| Check | Result |
+|---|---|
+| vc_redist Authenticode | `Get-AuthenticodeSignature` Status Valid, signer `CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US` (publish.ps1 also refuses to bundle anything else) |
+| Version inside binaries | installer metadata ProductVersion 0.3.0 (both setups); `server\HotelPOS.Api.exe` / `.dll` and `client\HotelPOS.Desktop.exe` FileVersion 0.3.0.0, ProductVersion 0.3.0 |
+| APK (aapt2 / apksigner 36.0.0) | versionName 0.3.0, versionCode 300; APK signature v2 + v3 verify; one signer `CN=Android Debug, O=Android, C=US` (cert SHA-256 `bf059e09...dd4fa`); not `android:debuggable`; `usesCleartextTraffic=true` with a network-security-config whose base-config permits cleartext and trusts system CAs only (`debug-overrides` user-CA trust does not apply to a non-debuggable build); `allowBackup=false` |
+| **Windows Sandbox, one clean install (Windows 11 Enterprise 10.0.22621, battery present, no VC++ runtime, no PostgreSQL):** server installer driven through the wizard | PASS: wizard finished, exit code 0; VC++ 14.44.35211 installed by Setup; `HotelPOSApi` and `HotelPOSDb` Running; cluster created (PG_VERSION and pg_control present); PostgreSQL on 5432; `/health` **Healthy**; `/api/system/info` **apiVersion 0.3.0**, minClientVersion 0.1.2. Evidence: `evidence/fpg-release-0.3.0-sandbox/` (`run.log`, configure-server and initdb logs, PostgreSQL log, end screenshot) |
+
+Only the fresh-install scenario was run (time budget); the 0.2.1 re-run, leftover-folder, port-held and direct-initdb scenarios were NOT repeated, and `server.iss` / `configure-server.ps1` are unchanged since 0.2.1 (`git log` shows the last change in 88d1fbc).
+
+### 10. MinClientVersion ruling
+`appsettings.json` `App:MinClientVersion` stays **0.1.2** (not raised). Why: `28_DATABASE_API_CHANGELOG.md` records every migration as additive and no gap-closure change removes or renames an endpoint or field. The device secret is verified when presented (transition mode, `Security.DeviceCredentialsEnforced=false` by default), so 0.2.x desktop and Android clients without the HTTP secret still connect. Cost: a 0.2.x client lacks the cash-received prompt (the server rejects a cash overpayment sent without a tendered amount, so the cashier gets an error on an overpay) and the UI fixes. Before enabling `DeviceCredentialsEnforced`, every terminal must run 0.3.0 (older builds send the secret only on the hub). Raise MinClientVersion to 0.3.0 only after all terminals are upgraded and the owner wants to force it.
+
+### 11. NOT verified
+- **Production (release-signed) APK**: needs the owner's keystore and password; the 0.3.0 APK is debug-signed (cannot upgrade a release-signed install, and must stay out of customer-facing `/updates`). SEC-013 stays BLOCKED.
+- **Authenticode**: installers and executables are unsigned (SmartScreen warning).
+- **Clean physical PC** and a real client laptop: sandbox only; **battery install on a real laptop** not done (the sandbox reports a battery, which reproduced the 0.2.0 failure class, but is not a laptop).
+- **Upgrade from 0.2.x on a real machine** (and from a 0.2.x installation with data): not run for 0.3.0; migrations Phase32-Phase49 were proven only on a scratch copy.
+- The client installer (0.3.0) was built and its metadata read, but never run; the desktop app and the APK were not launched from these exact files; no real phone, printer or Wi-Fi.
+- The full test suite was not part of this build (`-SkipTests`); it is verified separately on the source.
+- Sandbox scenarios other than a fresh install (see section 9).
