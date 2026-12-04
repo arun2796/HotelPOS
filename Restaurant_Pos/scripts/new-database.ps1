@@ -80,6 +80,17 @@ try {
         Invoke-Sql "CREATE DATABASE $dbIdent OWNER $roleIdent" | Out-Null
         Write-Host "Database $Database created, owned by $DbUser."
     }
+
+    # Phase 40 (reservation seat conflicts) needs the btree_gist extension. It is a trusted extension (PostgreSQL 13+), so the
+    # database owner could create it from the migration too; creating it here, as the superuser, also covers PostgreSQL 12 and
+    # older and turns a missing contrib package into a clear error now instead of a service that cannot start.
+    try {
+        Invoke-Sql 'CREATE EXTENSION IF NOT EXISTS btree_gist' $Database | Out-Null
+        Write-Host "Extension btree_gist is available in $Database."
+    } catch {
+        throw ("The PostgreSQL extension btree_gist (needed by HotelPOS for seat reservations) could not be created in database '$Database': " +
+            "$($_.Exception.Message) The bundled PostgreSQL includes it; on an existing PostgreSQL server install its 'contrib' package (version 13 or later recommended), then run this again.")
+    }
 } finally {
     Remove-Item Env:\PGPASSWORD -ErrorAction SilentlyContinue
 }
