@@ -170,21 +170,9 @@ public sealed class KitchenOrder : BaseEntity, IHasRowVersion
         BatchNumber += batchOffset;
     }
 
-    // A paid bill only closes food that is already cooked (Ready): nobody is going to carry it to the table any more.
-    // New, Accepted and Preparing tickets stay open so paid food that is not cooked yet still reaches the kitchen board
-    // (BIL-001, KIT-002).
-    public void CloseOnSettle(int userId, DateTime nowUtc)
-    {
-        if (Status != KitchenOrderStatus.Ready)
-        {
-            return;
-        }
-
-        Status = KitchenOrderStatus.Completed;
-        CompletedAt = nowUtc;
-        CompletedBy = userId;
-        PickupKind = Contracts.Enums.PickupKind.SettledHandover;
-    }
+    // FPG-KITCHEN (BD-04b): there is no "close on settle" any more. Payment never confirms physical collection, so a ticket leaves the
+    // pass only through Complete (waiter pickup / manager override) or HandOver (counter). PickupKind.SettledHandover stays in the enum
+    // for the rows an earlier version wrote; nothing produces it now.
 
     public void Cancel(DateTime nowUtc)
     {

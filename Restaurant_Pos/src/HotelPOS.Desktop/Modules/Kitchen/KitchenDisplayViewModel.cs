@@ -92,7 +92,7 @@ public sealed partial class TicketCardViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Lines), nameof(ShowAccept), nameof(ShowReady), nameof(ShowDone), nameof(ShowRecall), nameof(ShowHandover), nameof(DetailText), nameof(NowAtText), nameof(HasNowAt), nameof(ShowDelayed),
-        nameof(ShowAmended), nameof(AmendedText), nameof(ShowWaitingForPickup), nameof(WaitingPickupText), nameof(IsAddBatch), nameof(StatusText))]
+        nameof(ShowAmended), nameof(AmendedText), nameof(ShowWaitingForPickup), nameof(WaitingPickupText), nameof(IsAddBatch), nameof(StatusText), nameof(HasOrderNotes), nameof(OrderNotesText))]
     private KitchenTicketDto _ticket;
 
     [ObservableProperty]
@@ -132,6 +132,11 @@ public sealed partial class TicketCardViewModel : ObservableObject
     public string DeliveryAddress => Ticket.DeliveryAddress ?? string.Empty;
 
     public bool IsAddBatch => Ticket.BatchNumber > 1;
+
+    // FPG-KITCHEN: the order-level cooking note (the review sheet's "Order notes") shows on every card of the order, above the items.
+    public bool HasOrderNotes => !string.IsNullOrWhiteSpace(Ticket.OrderNotes);
+
+    public string OrderNotesText => HasOrderNotes ? "Note: " + Ticket.OrderNotes!.Trim() : string.Empty;
 
     public string StatusText => Ticket.Status switch
     {

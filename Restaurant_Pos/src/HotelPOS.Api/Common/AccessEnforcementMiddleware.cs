@@ -72,6 +72,16 @@ public sealed class AccessEnforcementMiddleware
                     "This terminal is not registered. Sign in again from a registered terminal.");
                 return;
             }
+
+            // Final gap closure (SEC-001): the device secret is checked the same way on every API call and on the hub handshake (negotiate and
+            // transport requests both pass here). Transition mode verifies a presented secret and allows a missing one; enforced mode demands it.
+            if (Guid.TryParse(context.User.FindFirst(PosClaimTypes.DeviceId)?.Value, out var credentialDeviceId)
+                && RequiresDeviceClaim(context.Request.Path)
+                && await CheckDeviceCredentialAsync(context, db, credentialDeviceId) is { } refusal)
+            {
+                await ApiResponseWriter.WriteErrorAsync(context, StatusCodes.Status401Unauthorized, refusal.Code, refusal.Message);
+                return;
+            }
         }
 
         await _next(context);
@@ -125,6 +135,41 @@ public sealed class AccessEnforcementMiddleware
         context.Connection.RemoteIpAddress is { } address
         && System.Net.IPAddress.IsLoopback(address)
         && context.User.HasClaim(PosClaimTypes.Permission, Permissions.DevicesManage);
+
+    // The terminal's credential rules (null = pass). The row is read only when it matters: a secret was presented, or enforcement is on.
+    //   enrolled terminal:       wrong secret -> DEVICE_SECRET_INVALID (always); no secret -> DEVICE_SECRET_INVALID (enforced only)
+    //   terminal with no secret: DEVICE_NOT_ENROLLED (enforced only); a legacy row keeps working in transition mode
+    private static async Task<(string Code, string Message)?> CheckDeviceCredentialAsync(HttpContext context, IAppDbContext db, Guid deviceId)
+    {
+        var presented = context.Request.Headers[PosHeaders.DeviceSecret].ToString();
+        var enforced = await db.BoolSettingAsync(SettingKeys.DeviceCredentialsEnforced, false, context.RequestAborted);
+        if (!enforced && presented.Length == 0)
+        {
+            return null;
+        }
+
+        var device = await db.Devices.AsNoTracking().FirstOrDefaultAsync(d => d.Id == deviceId, context.RequestAborted);
+        if (device is null)
+        {
+            return null;
+        }
+
+        if (!device.HasSecret)
+        {
+            return enforced
+                ? (ErrorCodes.DeviceNotEnrolled, "This terminal is not registered. Ask an administrator to register it, then sign in again.")
+                : null;
+        }
+
+        if (presented.Length == 0 && !enforced)
+        {
+            return null;
+        }
+
+        return HotelPOS.Application.Features.Devices.DeviceSecrets.Matches(device, presented)
+            ? null
+            : (ErrorCodes.DeviceSecretInvalid, "This terminal could not prove who it is. Ask an administrator to reset the terminal in Devices, then sign in again.");
+    }
 
     private static async Task<bool> IsDeviceDeactivatedAsync(IAppDbContext db, IDeviceAccessCache cache, Guid deviceId, CancellationToken cancellationToken)
     {

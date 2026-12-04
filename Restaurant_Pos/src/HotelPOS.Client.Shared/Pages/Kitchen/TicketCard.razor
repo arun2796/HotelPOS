@@ -43,6 +43,11 @@
         @if (!string.IsNullOrWhiteSpace(Ticket.ChairsLabel)) { <span data-testid="ticket-chairs"> · Chairs @Ticket.ChairsLabel</span> }
         @if (KitchenRules.PrepText(Ticket) is { } prep) { <span data-testid="ticket-prep"> · @prep</span> }
     </div>
+    @if (!string.IsNullOrWhiteSpace(Ticket.OrderNotes))
+    {
+        @* FPG-KITCHEN: the order-level cooking note ("no_ice") is on the card itself, so the cook never has to open the detail to read it. *@
+        <div class="ticket-note ticket-order-note" data-testid="ticket-order-notes"><Icon Name="edit" Size="16" /> @Ticket.OrderNotes</div>
+    }
     <ul class="ticket-lines">
         @foreach (var line in Ticket.Items)
         {

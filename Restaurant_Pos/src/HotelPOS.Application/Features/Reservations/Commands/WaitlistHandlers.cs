@@ -3,6 +3,7 @@ using HotelPOS.Application.Common;
 using HotelPOS.Application.Common.Cqrs;
 using HotelPOS.Application.Common.Interfaces;
 using HotelPOS.Application.Common.Results;
+using HotelPOS.Contracts.Enums;
 using HotelPOS.Contracts.Floor;
 using HotelPOS.Contracts.Reservations;
 using HotelPOS.Contracts.Security;
@@ -237,4 +238,47 @@ internal sealed class ProcessOverdueReservationsHandler : ICommandHandler<Proces
 
     public async Task<Result<int>> Handle(ProcessOverdueReservationsCommand command, CancellationToken cancellationToken) =>
         await _sync.ProcessOverdueReservationsAsync(cancellationToken);
+}
+
+// Promotion (FLR-019 follow-up): a table or some of its chairs became free, so the party that has waited longest and fits the free chairs
+// is seated there through the one seating path. Nobody is skipped for a smaller party unless the first in line does not fit.
+public sealed record PromoteWaitlistCommand(int TableId)
+    : ICommand<WaitlistEntryDto>, IRequirePermission, IAuditedCommand
+{
+    public string Permission => Permissions.ReservationsManage;
+}
+
+internal sealed class PromoteWaitlistHandler : ICommandHandler<PromoteWaitlistCommand, WaitlistEntryDto>
+{
+    private readonly IAppDbContext _db;
+    private readonly MediatR.ISender _sender;
+
+    public PromoteWaitlistHandler(IAppDbContext db, MediatR.ISender sender)
+    {
+        _db = db;
+        _sender = sender;
+    }
+
+    public async Task<Result<WaitlistEntryDto>> Handle(PromoteWaitlistCommand command, CancellationToken cancellationToken)
+    {
+        var table = await _db.Tables.AsNoTracking().Include(t => t.Chairs)
+            .FirstOrDefaultAsync(t => t.Id == command.TableId && t.IsActive, cancellationToken);
+        if (table is null)
+        {
+            return AppErrors.NotFound("Table", command.TableId);
+        }
+
+        var free = table.Chairs.Count(c => c.IsActive && c.Status == ChairStatus.Free);
+        var next = (await _db.WaitlistEntries.AsNoTracking()
+                .Where(w => w.IsWaiting)
+                .OrderBy(w => w.CreatedAt)
+                .ToListAsync(cancellationToken))
+            .FirstOrDefault(w => w.GuestCount <= free);
+        if (next is null)
+        {
+            return AppErrors.BusinessRule($"No waiting party fits the {free} free chair{(free == 1 ? string.Empty : "s")} of table {table.Code}.");
+        }
+
+        return await _sender.Send(new SeatWaitlistEntryCommand(next.Id, new SeatWaitlistRequest { TableId = table.Id }), cancellationToken);
+    }
 }

@@ -1,0 +1,53 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  HotelPOS.Contracts -> C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\src\HotelPOS.Contracts\bin\Debug\net10.0\HotelPOS.Contracts.dll
+  HotelPOS.Domain -> C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\src\HotelPOS.Domain\bin\Debug\net10.0\HotelPOS.Domain.dll
+  HotelPOS.Application -> C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\src\HotelPOS.Application\bin\Debug\net10.0\HotelPOS.Application.dll
+  HotelPOS.Infrastructure -> C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\src\HotelPOS.Infrastructure\bin\Debug\net10.0\HotelPOS.Infrastructure.dll
+C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\tests\HotelPOS.Application.Tests\Print\IndicFontTests.cs(13,9): warning CS0618: 'Settings.CheckIfAllTextGlyphsAreAvailable' is obsolete: 'This setting has been renamed since version 2026.9. Please use the ThrowOnMissingTextGlyphs property.' [C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\tests\HotelPOS.Application.Tests\HotelPOS.Application.Tests.csproj]
+C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\TableGroupPersistenceTests.cs(65,27): warning EF1002: Method 'ExecuteSqlRawAsync' inserts interpolated strings directly into the SQL, without any protection against SQL injection. Consider using 'ExecuteSqlAsync' instead, which protects against SQL injection, or make sure that the value is sanitized and suppress the warning. [C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\tests\HotelPOS.Application.Tests\HotelPOS.Application.Tests.csproj]
+C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\TableGroupPersistenceTests.cs(106,31): warning EF1002: Method 'ExecuteSqlRawAsync' inserts interpolated strings directly into the SQL, without any protection against SQL injection. Consider using 'ExecuteSqlAsync' instead, which protects against SQL injection, or make sure that the value is sanitized and suppress the warning. [C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\tests\HotelPOS.Application.Tests\HotelPOS.Application.Tests.csproj]
+C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\TableGroupPersistenceTests.cs(108,31): warning EF1002: Method 'ExecuteSqlRawAsync' inserts interpolated strings directly into the SQL, without any protection against SQL injection. Consider using 'ExecuteSqlAsync' instead, which protects against SQL injection, or make sure that the value is sanitized and suppress the warning. [C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\tests\HotelPOS.Application.Tests\HotelPOS.Application.Tests.csproj]
+C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\TableGroupPersistenceTests.cs(110,31): warning EF1002: Method 'ExecuteSqlRawAsync' inserts interpolated strings directly into the SQL, without any protection against SQL injection. Consider using 'ExecuteSqlAsync' instead, which protects against SQL injection, or make sure that the value is sanitized and suppress the warning. [C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\tests\HotelPOS.Application.Tests\HotelPOS.Application.Tests.csproj]
+C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\tests\HotelPOS.Application.Tests\Menu\PortionPersistenceTests.cs(74,31): warning EF1002: Method 'ExecuteSqlRawAsync' inserts interpolated strings directly into the SQL, without any protection against SQL injection. Consider using 'ExecuteSqlAsync' instead, which protects against SQL injection, or make sure that the value is sanitized and suppress the warning. [C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\tests\HotelPOS.Application.Tests\HotelPOS.Application.Tests.csproj]
+C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\JoinedTableOrderTests.cs(211,31): warning EF1002: Method 'ExecuteSqlRawAsync' inserts interpolated strings directly into the SQL, without any protection against SQL injection. Consider using 'ExecuteSqlAsync' instead, which protects against SQL injection, or make sure that the value is sanitized and suppress the warning. [C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\tests\HotelPOS.Application.Tests\HotelPOS.Application.Tests.csproj]
+C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\tests\HotelPOS.Application.Tests\Orders\EqualShareTests.cs(47,31): warning EF1002: Method 'ExecuteSqlRawAsync' inserts interpolated strings directly into the SQL, without any protection against SQL injection. Consider using 'ExecuteSqlAsync' instead, which protects against SQL injection, or make sure that the value is sanitized and suppress the warning. [C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\tests\HotelPOS.Application.Tests\HotelPOS.Application.Tests.csproj]
+  HotelPOS.Application.Tests -> C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\tests\HotelPOS.Application.Tests\bin\Debug\net10.0\HotelPOS.Application.Tests.dll
+Test run for C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\tests\HotelPOS.Application.Tests\bin\Debug\net10.0\HotelPOS.Application.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:01:19.50]     HotelPOS.Application.Tests.Reports.ReportTests.Dashboard_SummarisesTheDay_AndWaitersSeeTheirOwnFigures [FAIL]
+  Failed HotelPOS.Application.Tests.Reports.ReportTests.Dashboard_SummarisesTheDay_AndWaitersSeeTheirOwnFigures [1 s]
+  Error Message:
+   Expected dashboard.PendingKitchenTickets to be 1 because the open order's ticket is still New, but found 2.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Numeric.NumericAssertions`2.Be(T expected, String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Reports.ReportTests.Dashboard_SummarisesTheDay_AndWaitersSeeTheirOwnFigures() in C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\tests\HotelPOS.Application.Tests\Reports\ReportTests.cs:line 361
+--- End of stack trace from previous location ---
+[xUnit.net 00:15:28.21]     HotelPOS.Application.Tests.Cash.DayEndTests.Run_WhenTheBackupFails_LeavesTheDayOpen [FAIL]
+  Failed HotelPOS.Application.Tests.Cash.DayEndTests.Run_WhenTheBackupFails_LeavesTheDayOpen [2 s]
+  Error Message:
+   Expected result.Error.Message "Day End is blocked by 1 kitchen tickets not completed. Settle them, or override each with a reason." to contain "still open".
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.StringAssertions`1.Contain(String expected, String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Cash.DayEndTests.Run_WhenTheBackupFails_LeavesTheDayOpen() in C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\tests\HotelPOS.Application.Tests\Cash\DayEndTests.cs:line 140
+--- End of stack trace from previous location ---
+[xUnit.net 00:15:46.23]     HotelPOS.Application.Tests.Cash.DayEndTests.Run_TakesAVerifiedBackupFirst_ThenLocksTheDay_AndWritesThePack [FAIL]
+  Failed HotelPOS.Application.Tests.Cash.DayEndTests.Run_TakesAVerifiedBackupFirst_ThenLocksTheDay_AndWritesThePack [3 s]
+  Error Message:
+   Expected result.IsSuccess to be True because Day End is blocked by 1 kitchen tickets not completed. Settle them, or override each with a reason., but found False.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.BooleanAssertions`1.BeTrue(String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Cash.DayEndTests.Run_TakesAVerifiedBackupFirst_ThenLocksTheDay_AndWritesThePack() in C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\tests\HotelPOS.Application.Tests\Cash\DayEndTests.cs:line 89
+--- End of stack trace from previous location ---
+
+Failed!  - Failed:     3, Passed:   585, Skipped:     0, Total:   588, Duration: 22 m 18 s - HotelPOS.Application.Tests.dll (net10.0)

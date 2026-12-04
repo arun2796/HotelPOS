@@ -181,36 +181,47 @@ public class ChairLifecycleTests : FloorGroupTestBase
     }
 
     [Fact]
-    public async Task PaidSeatedGroup_IsAutoDepartedAfterTheConfiguredMinutes()
+    // Owner decision (final gap closure, BD-29): a paid party's chairs are released ONLY by an explicit "Departed". The Phase 4
+    // 60-second auto-depart sweep is gone; no timer, however long the party sits, frees chairs of a party that has ordered or paid.
+    public async Task PaidSeatedGroup_IsNeverAutoDeparted_ByAnyTimer()
     {
         var v = await VenueAsync(1);
         var tableId = v.Tables[0];
         var a = await GroupAsync(v, tableId, new[] { 1, 2 }, guests: 2, submit: true);
         await PayAsync(v, a.Id);
 
-        Clock.Advance(TimeSpan.FromMinutes(14));
-        (await SendAsync(new ReleasePaidSeatedGroupsCommand())).Value.Should().Be(0);
+        Clock.Advance(TimeSpan.FromDays(3));
+        (await SendAsync(new ExpireDraftHoldsCommand())).Value.Should().Be(0, "the draft-hold timer only ever touches unsent drafts");
+
         (await ChairStatusesAsync(tableId)).Should().Equal(ChairStatus.PaidSeated, ChairStatus.PaidSeated, ChairStatus.Free, ChairStatus.Free);
+        (await LinksAsync(a.Id)).Should().OnlyContain(l => l.IsActive);
+        (await TableAsync(tableId)).Status.Should().NotBe(TableStatus.Available);
 
-        Clock.Advance(TimeSpan.FromMinutes(2));
-        (await SendAsync(new ReleasePaidSeatedGroupsCommand())).Value.Should().Be(1);
-
+        CurrentUser.SignIn(v.Waiter, "waiter1", Roles.Waiter);
+        (await SendAsync(new MarkGroupDepartedCommand(a.Id))).IsSuccess.Should().BeTrue();
         (await ChairStatusesAsync(tableId)).Should().OnlyContain(s => s == ChairStatus.Free);
-        (await LinksAsync(a.Id)).Should().OnlyContain(l => !l.IsActive && l.ReleaseReason == ChairReleaseReason.Departed);
-        (await TableAsync(tableId)).Status.Should().Be(TableStatus.Available);
     }
 
     [Fact]
-    public async Task AutoDeparture_FollowsTheSettingAndNeverTouchesGroupsStillBeingServed()
+    public void TheAutoDepartSweep_NoLongerExists()
+    {
+        typeof(MarkGroupDepartedCommand).Assembly.GetTypes()
+            .Where(t => t.Name.Contains("ReleasePaidSeated", StringComparison.Ordinal))
+            .Should().BeEmpty("chairs of a paid party are released only by an explicit Departed (owner decision)");
+    }
+
+    [Fact]
+    public async Task LongSittingGroups_KeepTheirChairs_WhateverTheLegacyReleaseSettingSays()
     {
         var (v, tableId, a, b, c) = await ThreeGroupsAsync();
         await SetSettingAsync(SettingKeys.FloorPaidSeatedReleaseMinutes, "5");
         await PayAsync(v, a);
 
-        Clock.Advance(TimeSpan.FromMinutes(6));
-        (await SendAsync(new ReleasePaidSeatedGroupsCommand())).Value.Should().Be(1);
+        Clock.Advance(TimeSpan.FromHours(6));
+        await SendAsync(new ExpireDraftHoldsCommand());
 
-        (await ChairStatusesAsync(tableId)).Should().Equal(ChairStatus.Free, ChairStatus.Free, ChairStatus.Occupied, ChairStatus.Occupied);
+        (await ChairStatusesAsync(tableId)).Should().Equal(ChairStatus.PaidSeated, ChairStatus.PaidSeated, ChairStatus.Occupied, ChairStatus.Occupied);
+        (await LinksAsync(a)).Should().OnlyContain(l => l.IsActive);
         (await LinksAsync(b)).Should().ContainSingle(l => l.IsActive);
         (await LinksAsync(c)).Should().ContainSingle(l => l.IsActive);
     }

@@ -17,11 +17,15 @@ public sealed class AuthDelegatingHandler : DelegatingHandler
     private readonly IClientSettingsService _settings;
     private readonly IAuthSession _session;
 
-    public AuthDelegatingHandler(ITokenRefresher refresher, IClientSettingsService settings, IAuthSession session)
+    private readonly ISecureStore? _secureStore;
+
+    // secureStore: where the sign-in kept this terminal's enrolled device secret (DPAPI). Optional so a caller without one still compiles.
+    public AuthDelegatingHandler(ITokenRefresher refresher, IClientSettingsService settings, IAuthSession session, ISecureStore? secureStore = null)
     {
         _refresher = refresher;
         _settings = settings;
         _session = session;
+        _secureStore = secureStore;
     }
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
@@ -93,6 +97,13 @@ public sealed class AuthDelegatingHandler : DelegatingHandler
         if (settings.DeviceId is { } deviceId && !request.Headers.Contains(PosHeaders.DeviceId))
         {
             request.Headers.Add(PosHeaders.DeviceId, deviceId.ToString());
+        }
+
+        // SEC-001: the enrolled secret goes with the id on every call, as on the hub handshake (RealtimeClient); the server verifies it on both.
+        if (_secureStore?.Load(HotelPOS.Desktop.Modules.Auth.LoginViewModel.DeviceSecretKey) is { Length: > 0 } secret
+            && !request.Headers.Contains(PosHeaders.DeviceSecret))
+        {
+            request.Headers.Add(PosHeaders.DeviceSecret, secret);
         }
 
         if (!request.Headers.Contains(PosHeaders.MachineName))

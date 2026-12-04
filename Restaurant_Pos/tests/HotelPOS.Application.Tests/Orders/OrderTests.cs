@@ -344,8 +344,11 @@ public class OrderTests : DatabaseTestBase
         withReason.Value.CancelReason.Should().Be("Guest allergy");
     }
 
+    // Was "Cancel_LeavesGuestsSeated_WhenTheTableWasOccupiedBeforeTheOrder": a keypad Occupy on a table with chairs now seats the party
+    // as its own empty order that the first order takes over (FLR-002), so cancelling that order sends the party away and frees the
+    // table. The old "occupied without an order" state only remains on a table with no chairs at all.
     [Fact]
-    public async Task Cancel_LeavesGuestsSeated_WhenTheTableWasOccupiedBeforeTheOrder()
+    public async Task Cancel_AfterAKeypadOccupy_FreesThePartysChairsAndTheTable()
     {
         var s = await SetupAsync();
         await AsWaiterAsync(s.WaiterA);
@@ -360,10 +363,10 @@ public class OrderTests : DatabaseTestBase
         await SendAsync(new CancelOrderCommand(order.Id, new CancelOrderRequest()));
 
         var after = await TableAsync(s.TableId);
-        after.Status.Should().Be(TableStatus.Occupied);
+        after.Status.Should().Be(TableStatus.Available);
         after.CurrentOrderId.Should().BeNull();
-        after.GuestCount.Should().Be(2);
-        after.OccupiedAt.Should().NotBeNull();
+        after.GuestCount.Should().BeNull();
+        after.OccupiedAt.Should().BeNull();
     }
 
     [Fact]

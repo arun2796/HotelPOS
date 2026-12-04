@@ -58,8 +58,10 @@ public class SettleKitchenTests : CashTestBase
         (await OrderStatusAsync(order.Id)).Should().Be(OrderStatus.Completed);
     }
 
+    // FPG-KITCHEN (owner decision BD-04b, replaces the Phase 2B rule "payment closes Ready tickets"): payment never confirms physical
+    // collection, so a paid dine-in order with Ready food stays Paid and the ticket stays Ready until the waiter picks it up.
     [Fact]
-    public async Task SettlingADineInWithReadyFood_ClosesTheOrderAndTheReadyTickets()
+    public async Task SettlingADineInWithReadyFood_LeavesTheReadyTicketOpen_AndTheOrderPaid_UntilPickup()
     {
         var v = await VenueAsync();
         var bill = await BillAsync(v, v.Tables[0], quantity: 1);
@@ -70,12 +72,13 @@ public class SettleKitchenTests : CashTestBase
         var paid = await SendAsync(new AddPaymentCommand(bill.Id, Card(bill, bill.GrandTotal), Guid.NewGuid()));
         paid.IsSuccess.Should().BeTrue(paid.Error?.Message);
 
-        (await OrderStatusAsync(orderId)).Should().Be(OrderStatus.Completed);
+        (await OrderStatusAsync(orderId)).Should().Be(OrderStatus.Paid);
         (await QueryAsync(db => db.KitchenOrders.Where(k => k.OrderId == orderId).Select(k => k.Status).ToListAsync()))
-            .Should().OnlyContain(s => s == KitchenOrderStatus.Completed);
+            .Should().OnlyContain(s => s == KitchenOrderStatus.Ready);
     }
 
-    // KIT-004: a ticket the cashier's payment closed is not something a waiter picked up, even when the same person did both.
+    // KIT-004: only a real waiter pickup is "picked by me". Payment no longer closes tickets, so SettledHandover rows only exist from
+    // before the owner decision (BD-04b); they stay excluded from the history of a waiter who happens to have settled the bill.
     [Fact]
     public async Task PickedHistoryForWaiter_ExcludesSettledHandovers()
     {
@@ -92,6 +95,9 @@ public class SettleKitchenTests : CashTestBase
         (await SendAsync(new CompleteKitchenTicketCommand(pickedTicket))).IsSuccess.Should().BeTrue();
         AsCashierA(v);
         (await SendAsync(new AddPaymentCommand(settled.Id, Card(settled, settled.GrandTotal), Guid.NewGuid()))).IsSuccess.Should().BeTrue();
+        // A pre-decision row: payment used to close the Ready ticket as SettledHandover (such history rows are untouched, append-only).
+        await QueryAsync(db => db.Database.ExecuteSqlInterpolatedAsync(
+            $"""UPDATE "KitchenOrders" SET "Status" = {(int)KitchenOrderStatus.Completed}, "CompletedAt" = {Clock.UtcNow}, "PickupKind" = {(int)PickupKind.SettledHandover} WHERE "Id" = {settledTicket}"""));
         // The worst case for the filter: the very same waiter settled that bill.
         await QueryAsync(db => db.Database.ExecuteSqlInterpolatedAsync($"""UPDATE "KitchenOrders" SET "CompletedBy" = {v.Waiter} WHERE "Id" = {settledTicket}"""));
 

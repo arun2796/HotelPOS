@@ -89,6 +89,19 @@ public sealed class KitchenDisplayViewModelTests : IDisposable
         new TicketCardViewModel(ticket).Lines.Select(l => l.Text).Should().Equal("T01 · 4 × Dosa", "T02 · 6 × Idli", "1 × Tea");
     }
 
+    // FPG-KITCHEN: the order-level cooking note ("no_ice") is on the card of the board; no note, no row.
+    [Fact]
+    public void ACardShowsTheOrderLevelCookingNote_AndNothingWhenThereIsNone()
+    {
+        var noted = new TicketCardViewModel(Ticket(1, KitchenOrderStatus.New) with { OrderNotes = "  no_ice " });
+        var plain = new TicketCardViewModel(Ticket(2, KitchenOrderStatus.New));
+
+        noted.HasOrderNotes.Should().BeTrue();
+        noted.OrderNotesText.Should().Be("Note: no_ice");
+        plain.HasOrderNotes.Should().BeFalse();
+        plain.OrderNotesText.Should().BeEmpty();
+    }
+
     [Fact]
     public void TimerColour_FollowsTheWarnAndLateThresholds()
     {

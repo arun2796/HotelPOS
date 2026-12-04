@@ -276,6 +276,50 @@ public class AuthDelegatingHandlerTests
         (await response.Content.ReadAsStringAsync()).Should().Be(body, "the caller must still be able to read the envelope");
     }
 
+    // Final gap closure (SEC-001): the desktop API client presents the terminal's id and enrolled secret on every call (the hub handshake already
+    // did), so the server can verify the secret on HTTP too. No enrolled secret (not enrolled yet, store empty) = neither header is invented.
+    [Fact]
+    public async Task EveryCall_CarriesTheDeviceIdAndTheEnrolledSecret_WhenTheTerminalIsEnrolled()
+    {
+        var id = Guid.NewGuid();
+        _store.Save(LoginViewModel.DeviceSecretKey, "enrolled-secret-for-test");
+        var settings = new InMemorySettings(new ClientSettings { ApiBaseUrl = "http://pos.local:5000", DeviceName = "WAITER-01", DeviceId = id });
+        var capture = new CapturingHandler();
+        using var client = new HttpClient(new AuthDelegatingHandler(_refresher, settings, _session, _store) { InnerHandler = capture });
+
+        await client.GetAsync("http://pos.local/api/tables");
+        await client.PostAsync("http://pos.local/api/orders", new StringContent("{}"));
+
+        capture.Requests.Should().HaveCount(2);
+        foreach (var request in capture.Requests)
+        {
+            request.Headers.GetValues(PosHeaders.DeviceId).Should().ContainSingle().Which.Should().Be(id.ToString());
+            request.Headers.GetValues(PosHeaders.DeviceSecret).Should().ContainSingle().Which.Should().Be("enrolled-secret-for-test");
+        }
+    }
+
+    [Fact]
+    public async Task ATerminalWithNoEnrolledSecret_SendsNoSecretHeader()
+    {
+        var capture = new CapturingHandler();
+        using var client = new HttpClient(new AuthDelegatingHandler(_refresher, InMemorySettings.Configured(), _session, _store) { InnerHandler = capture });
+
+        await client.GetAsync("http://pos.local/api/tables");
+
+        capture.Requests.Single().Headers.Contains(PosHeaders.DeviceSecret).Should().BeFalse();
+    }
+
+    private sealed class CapturingHandler : HttpMessageHandler
+    {
+        public List<HttpRequestMessage> Requests { get; } = new();
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Requests.Add(request);
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK));
+        }
+    }
+
     private sealed class StubHandler : HttpMessageHandler
     {
         private readonly HttpStatusCode _status;

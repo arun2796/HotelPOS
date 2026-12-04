@@ -63,8 +63,11 @@ internal sealed class GetWaiterHomeHandler : IQueryHandler<GetWaiterHomeQuery, W
         var held = await _orders.SummariesAsync(
             mine.Where(o => o.Status == OrderStatus.Draft).OrderByDescending(o => o.CreatedAt).Take(MaxRows), cancellationToken);
 
+        // FPG-KITCHEN (BD-04b): a PAID order's food that is still being cooked or waiting on the pass belongs on the waiter's lists until it is
+        // picked up, so the tickets are read from every order of mine that is not cancelled or completed (Paid included).
+        var withFood = _db.Orders.AsNoTracking().Where(o => o.WaiterId == me && o.Status != OrderStatus.Completed && o.Status != OrderStatus.Cancelled);
         var tickets = await _db.KitchenOrders.AsNoTracking()
-            .Where(k => mine.Any(o => o.Id == k.OrderId)
+            .Where(k => withFood.Any(o => o.Id == k.OrderId)
                 && (k.Status == KitchenOrderStatus.New || k.Status == KitchenOrderStatus.Accepted
                     || k.Status == KitchenOrderStatus.Preparing || k.Status == KitchenOrderStatus.Ready))
             .OrderBy(k => k.ReadyAt ?? k.CreatedAt)

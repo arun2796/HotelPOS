@@ -1,0 +1,41 @@
+Output format is unaligned.
+Field separator is "|".
+== BILLS_BY_DAY_STATUS
+d|Status|PaymentStatus|n|sub|disc|tax|ro|gt|paid|refunded
+2026-11-25|1|1|1|220.00|0.00|11.00|0.00|231.00|0.00|0.00
+2026-11-25|3|3|2|800.00|0.00|40.00|0.00|840.00|840.00|0.00
+(2 rows)
+== PAYMENTS_BY_METHOD_STATUS
+d|PaymentMethodId|Status|n|amt|tend|chg|refund_rows
+2026-11-25|5|1|2|840.00|900.00|60.00|0
+(1 row)
+== INVOICE_SEQ
+Period|LastNumber
+2026|2
+(1 row)
+bills_with_invoice|distinct_inv|dup_inv|distinct_billno|min_inv|max_inv
+2|2|0|2|INV-202611-000001|INV-202611-000002
+(1 row)
+== INVOICE_LIST
+Id|BillNumber|InvoiceNumber|GrandTotal|fin|settled
+1|1|INV-202611-000001|609.00|t|t
+2|2|INV-202611-000002|231.00|t|t
+3|3||231.00|f|f
+(3 rows)
+== STATUS_COUNTS
+?column?|Status|count
+cashshift|1|1
+kitchen|1|1
+kitchen|5|2
+orders|7|1
+orders|10|2
+tables|1|4
+(6 rows)
+== SHIFTS
+Id|Status|ExpectedCash|CountedCash|Variance|FloatAmount
+1|1||||0.00
+(1 row)
+== BILLITEM_TOTALS
+count|sum
+4|1071.00
+(1 row)

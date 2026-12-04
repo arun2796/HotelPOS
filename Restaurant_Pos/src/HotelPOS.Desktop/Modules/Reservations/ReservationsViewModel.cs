@@ -445,27 +445,6 @@ public sealed partial class ReservationsViewModel : ViewModelBase, INavigationAw
                 return;
             }
 
-            // Also attempt to occupy table if currently available
-            var map = await _floor.GetMapAsync();
-            if (map.Success && map.Data is not null)
-            {
-                var table = map.Data.Sections.SelectMany(s => s.Tables).FirstOrDefault(t => t.Id == target.TableId);
-                if (table is { Status: TableStatus.Available })
-                {
-                    var occupy = await _floor.OccupyAsync(table.Id, new OccupyTableRequest
-                    {
-                        GuestCount = target.PartySize,
-                        RowVersion = table.RowVersion,
-                    });
-                    if (occupy.Success)
-                    {
-                        _notifications.Success($"Reservation for {target.CustomerName} seated; table {target.TableCode} occupied.");
-                        await LoadAsync();
-                        return;
-                    }
-                }
-            }
-
             // The server occupies the table in the same step as it seats the party.
             _notifications.Success($"Reservation for {target.CustomerName} seated; table {target.TableCode} occupied.");
             await LoadAsync();

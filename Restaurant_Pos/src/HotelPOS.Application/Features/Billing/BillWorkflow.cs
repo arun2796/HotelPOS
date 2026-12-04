@@ -257,15 +257,10 @@ internal sealed class BillWorkflow
         }
 
         order.MarkPaid();
-        // Only cooked (Ready) tickets are closed by payment. Tickets still New/Preparing stay on the kitchen board and
-        // the order stays Paid until the kitchen hands them over; KitchenSync then closes the order (BIL-001, KIT-002).
+        // FPG-KITCHEN (owner decision BD-04b): payment NEVER confirms physical food collection. No ticket is touched here: New,
+        // Preparing and Ready tickets all stay on the kitchen board and the pickup lists until a waiter confirms pickup or the
+        // counter hands the food over; the order stays Paid until then, and KitchenSync completes it when the last ticket leaves.
         var tickets = await _kitchen.LoadTicketsAsync(order.Id, cancellationToken);
-        var closed = tickets.Where(t => t.Status == KitchenOrderStatus.Ready).ToList();
-        foreach (var ticket in closed)
-        {
-            ticket.CloseOnSettle(_bills.UserId, now);
-        }
-
         if (await _kitchen.AutoCloseEnabledAsync(cancellationToken) && !tickets.Any(t => t.IsOpen))
         {
             order.Close(now);
@@ -289,6 +284,5 @@ internal sealed class BillWorkflow
             _afterCommit.Enqueue(() => _tableEvents.PublishStatusAsync(table));
         }
         _afterCommit.Enqueue(() => _events.PublishOrderUpdatedAsync(order, order.Status == OrderStatus.Completed ? OrderChangeTypes.Completed : OrderChangeTypes.Paid));
-        _afterCommit.Enqueue(() => _events.PublishTicketsAsync(order, table, closed));
     }
 }

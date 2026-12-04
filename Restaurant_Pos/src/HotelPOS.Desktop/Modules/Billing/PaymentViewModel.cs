@@ -337,6 +337,12 @@ public sealed partial class PaymentViewModel : ObservableObject
 
         if (IsCash)
         {
+            // Cash above the balance is only confirmed with the cash received typed in, so the change is a stated figure.
+            if (amount > Balance && TenderedText.Length == 0)
+            {
+                return $"Enter the cash received to give change; the amount is more than the balance of {BalanceText}.";
+            }
+
             if (TenderedText.Length > 0 && (!Money.TryParse(TenderedText, out var tendered) || tendered < amount))
             {
                 return "The cash received is less than the amount.";

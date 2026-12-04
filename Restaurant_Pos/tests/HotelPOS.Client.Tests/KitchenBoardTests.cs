@@ -194,6 +194,22 @@ public class KitchenBoardTests : TestContext
         await Services.GetRequiredService<WebRealtimeClient>().StopAsync();
     }
 
+    // FPG-KITCHEN: the order-level cooking note ("no_ice", typed in the Android review sheet) is on the card of the board itself, not only in
+    // the detail pane the cook has to open; a ticket of an order without a note shows no empty note row.
+    [Fact]
+    public async Task OrderLevelCookingNote_IsOnTheBoardCard_WithoutOpeningTheDetail()
+    {
+        var handler = Board();
+        handler.Tickets[0] = handler.Tickets[0] with { OrderNotes = "no_ice" };
+        var page = await RenderBoardAsync(handler);
+
+        var note = page.Find("[data-ticket='1'] [data-testid=ticket-order-notes]");
+        note.TextContent.Should().Contain("no_ice");
+        page.FindAll("[data-testid=ticket-order-notes]").Should().ContainSingle("only the order that has a note shows one");
+        page.Find("[data-ticket='2'] .ticket-note").TextContent.Should().Contain("No onion", "item-level notes keep showing on their line");
+        await Services.GetRequiredService<WebRealtimeClient>().StopAsync();
+    }
+
     [Fact]
     public async Task OldestFirst_IsTheDefault_AndTheToggleFlipsIt()
     {

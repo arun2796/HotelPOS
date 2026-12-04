@@ -165,13 +165,22 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         return client;
     }
 
-    public HubConnection CreateHubConnection(string? accessToken) =>
+    public HubConnection CreateHubConnection(string? accessToken, Guid? deviceId = null, string? deviceSecret = null) =>
         new HubConnectionBuilder()
             .WithUrl(new Uri(Server.BaseAddress, HubRoutes.Restaurant.TrimStart('/')), options =>
             {
                 options.HttpMessageHandlerFactory = _ => Server.CreateHandler();
                 options.Transports = HttpTransportType.LongPolling;
                 options.AccessTokenProvider = () => Task.FromResult(accessToken);
+                if (deviceId is { } id)
+                {
+                    options.Headers[HotelPOS.Contracts.Common.PosHeaders.DeviceId] = id.ToString();
+                }
+
+                if (deviceSecret is not null)
+                {
+                    options.Headers[HotelPOS.Contracts.Common.PosHeaders.DeviceSecret] = deviceSecret;
+                }
             })
             .AddJsonProtocol(o => PosJson.Apply(o.PayloadSerializerOptions))
             .Build();

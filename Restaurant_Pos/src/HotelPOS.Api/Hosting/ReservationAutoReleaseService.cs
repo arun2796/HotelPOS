@@ -25,9 +25,14 @@ public sealed class ReservationAutoReleaseService : BackgroundService
             try
             {
                 await using var scope = _scopes.CreateAsyncScope();
-                var released = await scope.ServiceProvider
-                    .GetRequiredService<ChairReservationSync>()
-                    .ProcessOverdueReservationsAsync(stoppingToken, immediatePublish: true);
+                var sync = scope.ServiceProvider.GetRequiredService<ChairReservationSync>();
+                var released = await sync.ProcessOverdueReservationsAsync(stoppingToken, immediatePublish: true);
+                var held = await sync.ReserveOpeningReservationsAsync(stoppingToken, immediatePublish: true);
+                if (held > 0)
+                {
+                    _logger.LogInformation("Marked {Count} chairs Reserved for bookings whose window opened", held);
+                }
+
                 if (released > 0)
                 {
                     _logger.LogInformation("Auto-released {Count} overdue reservations", released);

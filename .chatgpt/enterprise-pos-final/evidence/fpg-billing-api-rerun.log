@@ -1,0 +1,490 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  HotelPOS.Contracts -> C:\a-personal\Project\HotelPOS-fpg-billing\Restaurant_Pos\src\HotelPOS.Contracts\bin\Debug\net10.0\HotelPOS.Contracts.dll
+  HotelPOS.Domain -> C:\a-personal\Project\HotelPOS-fpg-billing\Restaurant_Pos\src\HotelPOS.Domain\bin\Debug\net10.0\HotelPOS.Domain.dll
+  HotelPOS.Application -> C:\a-personal\Project\HotelPOS-fpg-billing\Restaurant_Pos\src\HotelPOS.Application\bin\Debug\net10.0\HotelPOS.Application.dll
+  HotelPOS.Infrastructure -> C:\a-personal\Project\HotelPOS-fpg-billing\Restaurant_Pos\src\HotelPOS.Infrastructure\bin\Debug\net10.0\HotelPOS.Infrastructure.dll
+  HotelPOS.Api -> C:\a-personal\Project\HotelPOS-fpg-billing\Restaurant_Pos\src\HotelPOS.Api\bin\Debug\net10.0\HotelPOS.Api.dll
+  HotelPOS.Api.Tests -> C:\a-personal\Project\HotelPOS-fpg-billing\Restaurant_Pos\tests\HotelPOS.Api.Tests\bin\Debug\net10.0\HotelPOS.Api.Tests.dll
+Test run for C:\a-personal\Project\HotelPOS-fpg-billing\Restaurant_Pos\tests\HotelPOS.Api.Tests\bin\Debug\net10.0\HotelPOS.Api.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.8.2+699d445a1a (64-bit .NET 10.0.8)
+[xUnit.net 00:00:00.24]   Discovering: HotelPOS.Api.Tests
+[xUnit.net 00:00:00.39]   Discovered:  HotelPOS.Api.Tests
+[xUnit.net 00:00:00.40]   Starting:    HotelPOS.Api.Tests
+[16:48:58 WRN] The 'OrderType' property 'OrderType' on entity type 'Order' is configured with a database-generated default, but has no configured sentinel value. The database-generated default will always be used for inserts when the property has the value '0', since this is the CLR default for the 'OrderType' type. Consider using a nullable type, using a nullable backing field, or setting the sentinel value for the property to ensure the database default is used when, and only when, appropriate. See https://aka.ms/efcore-docs-default-values for more information.
+[16:48:58 INF] Database 'hotelpos_apitests_91e9cd32e80a4fd395fc35ed99f1dd0d' on localhost:5432 does not exist yet; the migration will create it
+[16:48:58 ERR] An error occurred using the connection to database 'hotelpos_apitests_91e9cd32e80a4fd395fc35ed99f1dd0d' on server 'tcp://localhost:5432'.
+[16:48:58 ERR] An error occurred using the connection to database 'hotelpos_apitests_91e9cd32e80a4fd395fc35ed99f1dd0d' on server 'tcp://localhost:5432'.
+[16:48:58 INF] Applying 42 database migration(s): 20261007085305_Phase01_Initial, 20261007090024_Phase02_Tables, 20261007093333_Phase03_Menu, 20261007101048_Phase04_Orders, 20261007104040_Phase05_Kitchen, 20261007151238_Phase06_Billing, 20261008074101_Phase09_Security, 20261014084311_Phase10_Ops, 20261014155844_Phase13_CashAndDayEnd, 20261014170000_Phase14_Templates, 20261014190304_Phase15_Gst, 20261014195834_Phase16_LicensingImport, 20261018045137_Phase22_Channels, 20261018110531_Phase22_Reservations, 20261018145646_Phase22_Expenses, 20261018181647_Phase22_FloorLayout, 20261018185618_Phase22_ExpensePermissions, 20261022060316_Phase23_OrderRequestKeys, 20261124101031_Phase27_StockParcelSeatsMerge, 20261124105508_Phase28_SplitBillBySeat, 20261124173837_Phase29_StockLedger, 20261124180736_Phase30_StockReorderLevel, 20261124184559_Phase31_SeatGroupTickets, 20261125074217_Phase32_ItemPortions, 20261130100859_Phase33_BillRequestKeys, 20261130164239_Phase34_ShiftReconciliationAndTableChairs, 20261201054819_Phase35_TableBillLetterChairSeating, 20261201065313_Phase36_BillSeatingLabel, 20261202035944_Phase37_OrderBatchKeys, 20261202073854_Phase38_KitchenPickupKind, 20261202091059_Phase39_ChairLifecycle, 20261202111231_Phase40_ReservationChairs, 20261202112248_Phase40_OrderChairsRestrict, 20261202122200_Phase41_TableGroups, 20261202131801_Phase41_ServingTable, 20261202133630_Phase41_Consolidations, 20261202140630_Phase41_ShareLines, 20261202151717_Phase42_SupplementalOrders, 20261203072655_Phase43_Phases7to11, 20261203085127_Phase47_PerfRealtimeReports, 20261203090057_Phase48_DeviceSecrets, 20261203100652_Phase49_CodeGaps
+[16:48:58 ERR] An error occurred using the connection to database 'hotelpos_apitests_91e9cd32e80a4fd395fc35ed99f1dd0d' on server 'tcp://localhost:5432'.
+[16:48:59 WRN] Slow query 423 ms: CREATE DATABASE hotelpos_apitests_91e9cd32e80a4fd395fc35ed99f1dd0d;
+[16:49:02 WRN] Slow query 122 ms: CREATE EXTENSION IF NOT EXISTS btree_gist;
+[16:49:04 INF] Seeded administrator account 'admin'
+[16:49:05 INF] Seeded demo floor: 4 sections
+[16:49:06 INF] Seeded demo menu: 5 categories, 19 items
+[16:49:06 INF] Reference data verified
+[16:49:06 INF] HotelPOS API 0.2.1 starting (Testing)
+[16:49:06 INF] Now listening on: http://0.0.0.0:5000
+[16:49:06 INF] Application started. Press Ctrl+C to shut down.
+[16:49:06 INF] Hosting environment: Testing
+[16:49:06 INF] Content root path: C:\a-personal\Project\HotelPOS-fpg-billing\Restaurant_Pos\src\HotelPOS.Api
+[16:49:06 INF] Database 'hotelpos_apitests_f66d311383cb4096af55e69de23f82f8' on localhost:5432 does not exist yet; the migration will create it
+[16:49:06 ERR] An error occurred using the connection to database 'hotelpos_apitests_f66d311383cb4096af55e69de23f82f8' on server 'tcp://localhost:5432'.
+[16:49:06 ERR] An error occurred using the connection to database 'hotelpos_apitests_f66d311383cb4096af55e69de23f82f8' on server 'tcp://localhost:5432'.
+[16:49:06 INF] Applying 42 database migration(s): 20261007085305_Phase01_Initial, 20261007090024_Phase02_Tables, 20261007093333_Phase03_Menu, 20261007101048_Phase04_Orders, 20261007104040_Phase05_Kitchen, 20261007151238_Phase06_Billing, 20261008074101_Phase09_Security, 20261014084311_Phase10_Ops, 20261014155844_Phase13_CashAndDayEnd, 20261014170000_Phase14_Templates, 20261014190304_Phase15_Gst, 20261014195834_Phase16_LicensingImport, 20261018045137_Phase22_Channels, 20261018110531_Phase22_Reservations, 20261018145646_Phase22_Expenses, 20261018181647_Phase22_FloorLayout, 20261018185618_Phase22_ExpensePermissions, 20261022060316_Phase23_OrderRequestKeys, 20261124101031_Phase27_StockParcelSeatsMerge, 20261124105508_Phase28_SplitBillBySeat, 20261124173837_Phase29_StockLedger, 20261124180736_Phase30_StockReorderLevel, 20261124184559_Phase31_SeatGroupTickets, 20261125074217_Phase32_ItemPortions, 20261130100859_Phase33_BillRequestKeys, 20261130164239_Phase34_ShiftReconciliationAndTableChairs, 20261201054819_Phase35_TableBillLetterChairSeating, 20261201065313_Phase36_BillSeatingLabel, 20261202035944_Phase37_OrderBatchKeys, 20261202073854_Phase38_KitchenPickupKind, 20261202091059_Phase39_ChairLifecycle, 20261202111231_Phase40_ReservationChairs, 20261202112248_Phase40_OrderChairsRestrict, 20261202122200_Phase41_TableGroups, 20261202131801_Phase41_ServingTable, 20261202133630_Phase41_Consolidations, 20261202140630_Phase41_ShareLines, 20261202151717_Phase42_SupplementalOrders, 20261203072655_Phase43_Phases7to11, 20261203085127_Phase47_PerfRealtimeReports, 20261203090057_Phase48_DeviceSecrets, 20261203100652_Phase49_CodeGaps
+[16:49:06 ERR] An error occurred using the connection to database 'hotelpos_apitests_f66d311383cb4096af55e69de23f82f8' on server 'tcp://localhost:5432'.
+[16:49:07 WRN] Slow query 102 ms: SELECT r0."Name" AS "Role", r."Permission"
+FROM "RolePermissions" AS r
+INNER JOIN "Roles" AS r0 ON r."RoleId" = r0."Id"
+WHERE r0."Name" = ANY (@roleList)
+[16:49:07 WRN] The query uses the 'First'/'FirstOrDefault' operator without 'OrderBy' and filter operators. This may lead to unpredictable results.
+[16:49:07 INF] User admin logged in on device (none)
+[16:49:07 WRN] Slow request LoginCommand for anonymous: 585 ms (OK)
+[16:49:07 WRN] Slow query 455 ms: CREATE DATABASE hotelpos_apitests_f66d311383cb4096af55e69de23f82f8;
+[16:49:07 WRN] Compiling a query which loads related collections for more than one collection navigation, either via 'Include' or through projection, but no 'QuerySplittingBehavior' has been configured. By default, Entity Framework will use 'QuerySplittingBehavior.SingleQuery', which can potentially result in slow query performance. See https://go.microsoft.com/fwlink/?linkid=2134277 for more information. To identify the query that's triggering this warning call 'ConfigureWarnings(w => w.Throw(RelationalEventId.MultipleCollectionIncludeWarning))'.
+[16:49:07 INF] User manager1 logged in on device (none)
+[16:49:07 INF] User waiter1 logged in on device (none)
+[16:49:08 INF] User kitchen1 logged in on device (none)
+[16:49:08 INF] User cashier1 logged in on device (none)
+  Passed HotelPOS.Api.Tests.CapabilitiesApiTests.OrderWithAnUnknownId_Is404_ForEveryRole [1 s]
+[16:49:08 WRN] Compiling a query which loads related collections for more than one collection navigation, either via 'Include' or through projection, but no 'QuerySplittingBehavior' has been configured. By default, Entity Framework will use 'QuerySplittingBehavior.SingleQuery', which can potentially result in slow query performance. See https://go.microsoft.com/fwlink/?linkid=2134277 for more information. To identify the query that's triggering this warning call 'ConfigureWarnings(w => w.Throw(RelationalEventId.MultipleCollectionIncludeWarning))'.
+[16:49:09 WRN] Slow query 134 ms: CREATE EXTENSION IF NOT EXISTS btree_gist;
+[16:49:09 WRN] Compiling a query which loads related collections for more than one collection navigation, either via 'Include' or through projection, but no 'QuerySplittingBehavior' has been configured. By default, Entity Framework will use 'QuerySplittingBehavior.SingleQuery', which can potentially result in slow query performance. See https://go.microsoft.com/fwlink/?linkid=2134277 for more information. To identify the query that's triggering this warning call 'ConfigureWarnings(w => w.Throw(RelationalEventId.MultipleCollectionIncludeWarning))'.
+  Passed HotelPOS.Api.Tests.CapabilitiesApiTests.Capabilities_RequireASignedInUser [16 ms]
+[16:49:09 INF] Seeded administrator account 'admin'
+[16:49:10 WRN] Slow request CreateOrderCommand for waiter1: 1134 ms (OK)
+[16:49:10 INF] Seeded demo floor: 4 sections
+[16:49:10 INF] Seeded demo menu: 5 categories, 19 items
+[16:49:10 INF] Reference data verified
+[16:49:10 WRN] Compiling a query which loads related collections for more than one collection navigation, either via 'Include' or through projection, but no 'QuerySplittingBehavior' has been configured. By default, Entity Framework will use 'QuerySplittingBehavior.SingleQuery', which can potentially result in slow query performance. See https://go.microsoft.com/fwlink/?linkid=2134277 for more information. To identify the query that's triggering this warning call 'ConfigureWarnings(w => w.Throw(RelationalEventId.MultipleCollectionIncludeWarning))'.
+[16:49:10 INF] HotelPOS API 0.2.1 starting (Testing)
+[16:49:10 INF] Now listening on: http://0.0.0.0:5000
+[16:49:10 INF] Application started. Press Ctrl+C to shut down.
+[16:49:10 INF] Hosting environment: Testing
+[16:49:10 INF] Content root path: C:\a-personal\Project\HotelPOS-fpg-billing\Restaurant_Pos\src\HotelPOS.Api
+[16:49:10 INF] User waiter1 logged in on device (none)
+[16:49:10 INF] Database 'hotelpos_apitests_44bc475c9d4a4fb69e79d8e055caa363' on localhost:5432 does not exist yet; the migration will create it
+[16:49:10 ERR] An error occurred using the connection to database 'hotelpos_apitests_44bc475c9d4a4fb69e79d8e055caa363' on server 'tcp://localhost:5432'.
+[16:49:10 ERR] An error occurred using the connection to database 'hotelpos_apitests_44bc475c9d4a4fb69e79d8e055caa363' on server 'tcp://localhost:5432'.
+[16:49:10 INF] Applying 42 database migration(s): 20261007085305_Phase01_Initial, 20261007090024_Phase02_Tables, 20261007093333_Phase03_Menu, 20261007101048_Phase04_Orders, 20261007104040_Phase05_Kitchen, 20261007151238_Phase06_Billing, 20261008074101_Phase09_Security, 20261014084311_Phase10_Ops, 20261014155844_Phase13_CashAndDayEnd, 20261014170000_Phase14_Templates, 20261014190304_Phase15_Gst, 20261014195834_Phase16_LicensingImport, 20261018045137_Phase22_Channels, 20261018110531_Phase22_Reservations, 20261018145646_Phase22_Expenses, 20261018181647_Phase22_FloorLayout, 20261018185618_Phase22_ExpensePermissions, 20261022060316_Phase23_OrderRequestKeys, 20261124101031_Phase27_StockParcelSeatsMerge, 20261124105508_Phase28_SplitBillBySeat, 20261124173837_Phase29_StockLedger, 20261124180736_Phase30_StockReorderLevel, 20261124184559_Phase31_SeatGroupTickets, 20261125074217_Phase32_ItemPortions, 20261130100859_Phase33_BillRequestKeys, 20261130164239_Phase34_ShiftReconciliationAndTableChairs, 20261201054819_Phase35_TableBillLetterChairSeating, 20261201065313_Phase36_BillSeatingLabel, 20261202035944_Phase37_OrderBatchKeys, 20261202073854_Phase38_KitchenPickupKind, 20261202091059_Phase39_ChairLifecycle, 20261202111231_Phase40_ReservationChairs, 20261202112248_Phase40_OrderChairsRestrict, 20261202122200_Phase41_TableGroups, 20261202131801_Phase41_ServingTable, 20261202133630_Phase41_Consolidations, 20261202140630_Phase41_ShareLines, 20261202151717_Phase42_SupplementalOrders, 20261203072655_Phase43_Phases7to11, 20261203085127_Phase47_PerfRealtimeReports, 20261203090057_Phase48_DeviceSecrets, 20261203100652_Phase49_CodeGaps
+[16:49:11 ERR] An error occurred using the connection to database 'hotelpos_apitests_44bc475c9d4a4fb69e79d8e055caa363' on server 'tcp://localhost:5432'.
+  Passed HotelPOS.Api.Tests.CapabilitiesApiTests.ReadyOrder_OnlyThePickupHoldersMayServe_AndAdminCashierAndKitchenMayNot [2 s]
+[16:49:11 WRN] Compiling a query which loads related collections for more than one collection navigation, either via 'Include' or through projection, but no 'QuerySplittingBehavior' has been configured. By default, Entity Framework will use 'QuerySplittingBehavior.SingleQuery', which can potentially result in slow query performance. See https://go.microsoft.com/fwlink/?linkid=2134277 for more information. To identify the query that's triggering this warning call 'ConfigureWarnings(w => w.Throw(RelationalEventId.MultipleCollectionIncludeWarning))'.
+[16:49:11 WRN] Compiling a query which loads related collections for more than one collection navigation, either via 'Include' or through projection, but no 'QuerySplittingBehavior' has been configured. By default, Entity Framework will use 'QuerySplittingBehavior.SingleQuery', which can potentially result in slow query performance. See https://go.microsoft.com/fwlink/?linkid=2134277 for more information. To identify the query that's triggering this warning call 'ConfigureWarnings(w => w.Throw(RelationalEventId.MultipleCollectionIncludeWarning))'.
+[16:49:11 WRN] Compiling a query which loads related collections for more than one collection navigation, either via 'Include' or through projection, but no 'QuerySplittingBehavior' has been configured. By default, Entity Framework will use 'QuerySplittingBehavior.SingleQuery', which can potentially result in slow query performance. See https://go.microsoft.com/fwlink/?linkid=2134277 for more information. To identify the query that's triggering this warning call 'ConfigureWarnings(w => w.Throw(RelationalEventId.MultipleCollectionIncludeWarning))'.
+[16:49:11 WRN] Compiling a query which loads related collections for more than one collection navigation, either via 'Include' or through projection, but no 'QuerySplittingBehavior' has been configured. By default, Entity Framework will use 'QuerySplittingBehavior.SingleQuery', which can potentially result in slow query performance. See https://go.microsoft.com/fwlink/?linkid=2134277 for more information. To identify the query that's triggering this warning call 'ConfigureWarnings(w => w.Throw(RelationalEventId.MultipleCollectionIncludeWarning))'.
+[16:49:11 INF] User kitchen1 logged in on device (none)
+[16:49:11 WRN] Slow query 441 ms: CREATE DATABASE hotelpos_apitests_44bc475c9d4a4fb69e79d8e055caa363;
+[16:49:12 INF] User cashier1 logged in on device (none)
+[16:49:12 WRN] Compiling a query which loads related collections for more than one collection navigation, either via 'Include' or through projection, but no 'QuerySplittingBehavior' has been configured. By default, Entity Framework will use 'QuerySplittingBehavior.SingleQuery', which can potentially result in slow query performance. See https://go.microsoft.com/fwlink/?linkid=2134277 for more information. To identify the query that's triggering this warning call 'ConfigureWarnings(w => w.Throw(RelationalEventId.MultipleCollectionIncludeWarning))'.
+[16:49:12 WRN] Slow request RequestBillCommand for waiter1: 716 ms (OK)
+  Passed HotelPOS.Api.Tests.OrdersApiTests.AStateDependentConflict_IsNotReplayedOnceTheStateChanged_SoTheSameKeyCanSucceed [1 s]
+  Passed HotelPOS.Api.Tests.OrdersApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "kitchen1", method: "GET", url: "/api/orders/active", expected: OK) [190 ms]
+  Passed HotelPOS.Api.Tests.OrdersApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "kitchen1", method: "POST", url: "/api/orders/1/items", expected: Forbidden) [9 ms]
+  Passed HotelPOS.Api.Tests.OrdersApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "cashier1", method: "GET", url: "/api/orders", expected: OK) [225 ms]
+  Passed HotelPOS.Api.Tests.OrdersApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "kitchen1", method: "POST", url: "/api/orders", expected: Forbidden) [5 ms]
+  Passed HotelPOS.Api.Tests.OrdersApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "kitchen1", method: "POST", url: "/api/orders/1/cancel", expected: Forbidden) [5 ms]
+  Passed HotelPOS.Api.Tests.OrdersApiTests.Cancel_OfAnOrderBeingPrepared_IsForbiddenForTheWaiter [165 ms]
+  Passed HotelPOS.Api.Tests.CapabilitiesApiTests.Bill_CapabilitiesDifferForCashierManagerWaiterAndAdmin_AndTheKitchenMayNotAsk [1 s]
+[16:49:12 INF] Replaying stored response for idempotency key 99a5016e-6e25-429a-bb74-d2bab7abfacb
+[16:49:12 INF] User manager1 logged in on device ADMIN-04
+[16:49:13 INF] User waiter2 logged in on device (none)
+[16:49:13 INF] Hub connected: user 2 device ADMIN-04 (OwMBE7IK_YUcOV0w0qW5mQ); 1 connection(s) online
+[16:49:13 WRN] Slow query 173 ms: CREATE EXTENSION IF NOT EXISTS btree_gist;
+[16:49:13 INF] Hub disconnected: OwMBE7IK_YUcOV0w0qW5mQ
+  Passed HotelPOS.Api.Tests.OrdersApiTests.Create_RetriedWithTheSameKey_ReturnsTheSameOrder_AndStoresOneRow [266 ms]
+  Passed HotelPOS.Api.Tests.CapabilitiesApiTests.ServedOrder_CapabilitiesFollowRoleAndOwnership [630 ms]
+  Passed HotelPOS.Api.Tests.OrdersApiTests.CreateSubmitAppendCancel_PublishesEveryEventToOtherTerminals [1 s]
+  Passed HotelPOS.Api.Tests.OrdersApiTests.Create_WithoutAnIdempotencyKey_Returns400 [44 ms]
+[16:49:14 INF] Seeded administrator account 'admin'
+[16:49:14 INF] Seeded demo floor: 4 sections
+[16:49:15 INF] Seeded demo menu: 5 categories, 19 items
+[16:49:15 INF] Reference data verified
+[16:49:15 INF] HotelPOS API 0.2.1 starting (Testing)
+[16:49:15 INF] Now listening on: http://0.0.0.0:5000
+[16:49:15 INF] Application started. Press Ctrl+C to shut down.
+[16:49:15 INF] Hosting environment: Testing
+[16:49:15 INF] Content root path: C:\a-personal\Project\HotelPOS-fpg-billing\Restaurant_Pos\src\HotelPOS.Api
+[16:49:15 INF] User waiter1 logged in on device (none)
+[16:49:15 INF] Database 'hotelpos_apitests_b32b08126b984fe997013e3d855e6273' on localhost:5432 does not exist yet; the migration will create it
+[16:49:15 INF] User kitchen1 logged in on device (none)
+[16:49:15 ERR] An error occurred using the connection to database 'hotelpos_apitests_b32b08126b984fe997013e3d855e6273' on server 'tcp://localhost:5432'.
+[16:49:15 ERR] An error occurred using the connection to database 'hotelpos_apitests_b32b08126b984fe997013e3d855e6273' on server 'tcp://localhost:5432'.
+[16:49:15 INF] Applying 42 database migration(s): 20261007085305_Phase01_Initial, 20261007090024_Phase02_Tables, 20261007093333_Phase03_Menu, 20261007101048_Phase04_Orders, 20261007104040_Phase05_Kitchen, 20261007151238_Phase06_Billing, 20261008074101_Phase09_Security, 20261014084311_Phase10_Ops, 20261014155844_Phase13_CashAndDayEnd, 20261014170000_Phase14_Templates, 20261014190304_Phase15_Gst, 20261014195834_Phase16_LicensingImport, 20261018045137_Phase22_Channels, 20261018110531_Phase22_Reservations, 20261018145646_Phase22_Expenses, 20261018181647_Phase22_FloorLayout, 20261018185618_Phase22_ExpensePermissions, 20261022060316_Phase23_OrderRequestKeys, 20261124101031_Phase27_StockParcelSeatsMerge, 20261124105508_Phase28_SplitBillBySeat, 20261124173837_Phase29_StockLedger, 20261124180736_Phase30_StockReorderLevel, 20261124184559_Phase31_SeatGroupTickets, 20261125074217_Phase32_ItemPortions, 20261130100859_Phase33_BillRequestKeys, 20261130164239_Phase34_ShiftReconciliationAndTableChairs, 20261201054819_Phase35_TableBillLetterChairSeating, 20261201065313_Phase36_BillSeatingLabel, 20261202035944_Phase37_OrderBatchKeys, 20261202073854_Phase38_KitchenPickupKind, 20261202091059_Phase39_ChairLifecycle, 20261202111231_Phase40_ReservationChairs, 20261202112248_Phase40_OrderChairsRestrict, 20261202122200_Phase41_TableGroups, 20261202131801_Phase41_ServingTable, 20261202133630_Phase41_Consolidations, 20261202140630_Phase41_ShareLines, 20261202151717_Phase42_SupplementalOrders, 20261203072655_Phase43_Phases7to11, 20261203085127_Phase47_PerfRealtimeReports, 20261203090057_Phase48_DeviceSecrets, 20261203100652_Phase49_CodeGaps
+[16:49:15 ERR] An error occurred using the connection to database 'hotelpos_apitests_b32b08126b984fe997013e3d855e6273' on server 'tcp://localhost:5432'.
+[16:49:15 INF] User manager1 logged in on device (none)
+[16:49:16 WRN] Slow query 482 ms: CREATE DATABASE hotelpos_apitests_b32b08126b984fe997013e3d855e6273;
+[16:49:16 INF] User manager1 logged in on device SEATGROUP-MGR
+[16:49:16 WRN] Compiling a query which loads related collections for more than one collection navigation, either via 'Include' or through projection, but no 'QuerySplittingBehavior' has been configured. By default, Entity Framework will use 'QuerySplittingBehavior.SingleQuery', which can potentially result in slow query performance. See https://go.microsoft.com/fwlink/?linkid=2134277 for more information. To identify the query that's triggering this warning call 'ConfigureWarnings(w => w.Throw(RelationalEventId.MultipleCollectionIncludeWarning))'.
+[16:49:16 WRN] Compiling a query which loads related collections for more than one collection navigation, either via 'Include' or through projection, but no 'QuerySplittingBehavior' has been configured. By default, Entity Framework will use 'QuerySplittingBehavior.SingleQuery', which can potentially result in slow query performance. See https://go.microsoft.com/fwlink/?linkid=2134277 for more information. To identify the query that's triggering this warning call 'ConfigureWarnings(w => w.Throw(RelationalEventId.MultipleCollectionIncludeWarning))'.
+  Passed HotelPOS.Api.Tests.SeatGroupApiTests.RequestingTheBillBySeatGroup_MakesOneBillPerGroup_WithEveryDishOnceAndTheTableStaysTaken [2 s]
+[16:49:17 WRN] Compiling a query which loads related collections for more than one collection navigation, either via 'Include' or through projection, but no 'QuerySplittingBehavior' has been configured. By default, Entity Framework will use 'QuerySplittingBehavior.SingleQuery', which can potentially result in slow query performance. See https://go.microsoft.com/fwlink/?linkid=2134277 for more information. To identify the query that's triggering this warning call 'ConfigureWarnings(w => w.Throw(RelationalEventId.MultipleCollectionIncludeWarning))'.
+[16:49:17 WRN] Compiling a query which loads related collections for more than one collection navigation, either via 'Include' or through projection, but no 'QuerySplittingBehavior' has been configured. By default, Entity Framework will use 'QuerySplittingBehavior.SingleQuery', which can potentially result in slow query performance. See https://go.microsoft.com/fwlink/?linkid=2134277 for more information. To identify the query that's triggering this warning call 'ConfigureWarnings(w => w.Throw(RelationalEventId.MultipleCollectionIncludeWarning))'.
+[16:49:17 WRN] Slow query 153 ms: CREATE EXTENSION IF NOT EXISTS btree_gist;
+[16:49:17 WRN] Compiling a query which loads related collections for more than one collection navigation, either via 'Include' or through projection, but no 'QuerySplittingBehavior' has been configured. By default, Entity Framework will use 'QuerySplittingBehavior.SingleQuery', which can potentially result in slow query performance. See https://go.microsoft.com/fwlink/?linkid=2134277 for more information. To identify the query that's triggering this warning call 'ConfigureWarnings(w => w.Throw(RelationalEventId.MultipleCollectionIncludeWarning))'.
+[16:49:18 WRN] Compiling a query which loads related collections for more than one collection navigation, either via 'Include' or through projection, but no 'QuerySplittingBehavior' has been configured. By default, Entity Framework will use 'QuerySplittingBehavior.SingleQuery', which can potentially result in slow query performance. See https://go.microsoft.com/fwlink/?linkid=2134277 for more information. To identify the query that's triggering this warning call 'ConfigureWarnings(w => w.Throw(RelationalEventId.MultipleCollectionIncludeWarning))'.
+[16:49:18 INF] Seeded administrator account 'admin'
+[16:49:18 INF] Seeded demo floor: 4 sections
+  Passed HotelPOS.Api.Tests.SeatGroupApiTests.SeatsOfAMergedTable_CannotBeGivenBackWhileTheOrderUsesThem [940 ms]
+  Passed HotelPOS.Api.Tests.SeatGroupApiTests.ASeatCannotBelongToTwoSeatGroups_OfTheSameOrder [301 ms]
+[16:49:18 WRN] Compiling a query which loads related collections for more than one collection navigation, either via 'Include' or through projection, but no 'QuerySplittingBehavior' has been configured. By default, Entity Framework will use 'QuerySplittingBehavior.SingleQuery', which can potentially result in slow query performance. See https://go.microsoft.com/fwlink/?linkid=2134277 for more information. To identify the query that's triggering this warning call 'ConfigureWarnings(w => w.Throw(RelationalEventId.MultipleCollectionIncludeWarning))'.
+[16:49:18 INF] Seeded demo menu: 5 categories, 19 items
+[16:49:18 INF] Reference data verified
+[16:49:18 INF] HotelPOS API 0.2.1 starting (Testing)
+[16:49:19 INF] Now listening on: http://0.0.0.0:5000
+[16:49:19 INF] Application started. Press Ctrl+C to shut down.
+[16:49:19 INF] Hosting environment: Testing
+[16:49:19 INF] Content root path: C:\a-personal\Project\HotelPOS-fpg-billing\Restaurant_Pos\src\HotelPOS.Api
+[16:49:19 INF] User admin logged in on device (none)
+[16:49:19 INF] User waiter1 logged in on device (none)
+[16:49:19 INF] User waiter_b_f001 logged in on device (none)
+[16:49:19 ERR] Failed executing DbCommand (14ms) [Parameters=[@p0='?' (DbType = DateTime), @p1='?' (DbType = Int32), @p2='?' (DbType = Int32), @p3='?' (DbType = DateTime), @p4='?', @p5='?', @p6='?' (DbType = DateTime), @p7='?' (DbType = Int32), @p8='?' (DbType = DateTime), @p9='?' (DbType = Int32), @p10='?', @p11='?' (DbType = DateTime), @p12='?' (DbType = Int32), @p13='?' (DbType = Int32), @p14='?' (DbType = Int32), @p15='?' (DbType = Int32), @p16='?' (DbType = DateTime), @p17='?' (DbType = Int32), @p18='?', @p19='?' (DbType = DateTime), @p20='?' (DbType = Int32), @p21='?', @p22='?', @p23='?' (DbType = DateTime), @p24='?' (DbType = DateTime), @p25='?' (DbType = Int32), @p26='?', @p27='?' (DbType = Guid), @p28='?' (DbType = Int32), @p29='?' (DbType = DateTime), @p30='?' (DbType = Int32), @p31='?' (DbType = Int32), @p32='?', @p33='?' (DbType = Int32), @p34='?' (DbType = Int32), @p35='?' (DbType = DateTime), @p36='?' (DbType = Int32), @p37='?' (DbType = Boolean), @p38='?', @p39='?' (DbType = Int32), @p40='?', @p41='?' (DbType = Int32), @p42='?' (DbType = Decimal), @p43='?' (DbType = Int32), @p44='?', @p45='?' (DbType = Decimal), @p46='?', @p47='?' (DbType = Int32), @p48='?' (DbType = Int32), @p49='?', @p50='?', @p51='?' (DbType = Int32), @p52='?' (DbType = Int32), @p53='?' (DbType = Int32), @p54='?' (DbType = Decimal), @p55='?' (DbType = Decimal), @p56='?' (DbType = DateTime), @p57='?' (DbType = Int32), @p88='?' (DbType = Int32), @p58='?', @p59='?' (DbType = DateTime), @p60='?', @p61='?' (DbType = DateTime), @p62='?' (DbType = Int32), @p63='?' (DbType = DateTime), @p64='?' (DbType = Int32), @p65='?', @p66='?', @p67='?', @p68='?', @p69='?' (DbType = Int32), @p70='?' (DbType = Guid), @p71='?' (DbType = Guid), @p72='?' (DbType = DateTime), @p73='?' (DbType = Int32), @p74='?', @p75='?', @p76='?' (DbType = Boolean), @p77='?' (DbType = Int32), @p78='?' (DbType = Int32), @p79='?' (DbType = Int32), @p89='?' (DbType = Object), @p80='?' (DbType = DateTime), @p81='?' (DbType = Int32), @p82='?' (DbType = DateTime), @p83='?' (DbType = Int32), @p84='?' (DbType = Int32), @p85='?' (DbType = DateTime), @p86='?' (DbType = Int32), @p87='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+INSERT INTO "KitchenOrders" ("AcceptedAt", "AcceptedBy", "BatchNumber", "CancelledAt", "ChairsLabelAtCreate", "CollectedBy", "CompletedAt", "CompletedBy", "CreatedAt", "CreatedBy", "LastRecallReason", "LastRecalledAt", "MergedFromOrderId", "OrderId", "PickupKind", "PreparationStationId", "ReadyAt", "RecallCount", "SeatCode", "StartedAt", "Status", "TableLabelAtCreate", "TicketNumber", "UncollectedNotifiedAt", "UpdatedAt", "UpdatedBy", "WaiterNameAtCreate")
+VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19, @p20, @p21, @p22, @p23, @p24, @p25, @p26)
+RETURNING "Id", xmin;
+INSERT INTO "OrderBatchKeys" ("IdempotencyKey", "BatchNumber", "CreatedAtUtc", "OrderId")
+VALUES (@p27, @p28, @p29, @p30);
+INSERT INTO "OrderItems" ("BatchNumber", "CancelReason", "CancelledBy", "ChairId", "CreatedAt", "CreatedBy", "IsParcel", "ItemName", "MenuItemId", "Notes", "OrderId", "PackagingCharge", "PortionId", "PortionName", "PortionQuantity", "PortionUnit", "PreparationStationId", "Quantity", "SeatCode", "ServingTableCode", "ServingTableId", "Status", "TaxId", "TaxRatePercent", "UnitPrice", "UpdatedAt", "UpdatedBy")
+VALUES (@p31, @p32, @p33, @p34, @p35, @p36, @p37, @p38, @p39, @p40, @p41, @p42, @p43, @p44, @p45, @p46, @p47, @p48, @p49, @p50, @p51, @p52, @p53, @p54, @p55, @p56, @p57)
+RETURNING "Id", "IsShareLine";
+UPDATE "Orders" SET "BillLetter" = @p58, "BillRequestedAt" = @p59, "CancelReason" = @p60, "CancelledAt" = @p61, "CancelledBy" = @p62, "ClosedAt" = @p63, "ConsolidatedIntoOrderId" = @p64, "CustomerName" = @p65, "CustomerPhone" = @p66, "DeliveryAddress" = @p67, "DeliveryNotes" = @p68, "GuestCount" = @p69, "IdempotencyKey" = @p70, "LastAppendKey" = @p71, "LockedAtUtc" = @p72, "LockedByUserId" = @p73, "LockedByWaiterName" = @p74, "Notes" = @p75, "OpenedOnOccupiedTable" = @p76, "OrderNumber" = @p77, "OrderType" = @p78, "ParentOrderId" = @p79, "ServedAt" = @p80, "Status" = @p81, "SubmittedAt" = @p82, "TableGroupId" = @p83, "TableId" = @p84, "UpdatedAt" = @p85, "UpdatedBy" = @p86, "WaiterId" = @p87
+WHERE "Id" = @p88 AND xmin = @p89
+RETURNING xmin;
+[16:49:19 ERR] An exception occurred in the database while saving changes for context type 'HotelPOS.Infrastructure.Persistence.AppDbContext'.
+Microsoft.EntityFrameworkCore.DbUpdateException: An error occurred while saving the entity changes. See the inner exception for details.
+ ---> Npgsql.PostgresException (0x80004005): 23505: duplicate key value violates unique constraint "IX_KitchenOrders_TicketNumber"
+DETAIL: Detail redacted as it may contain sensitive data. Specify 'Include Error Detail' in the connection string to include this information.
+   at Npgsql.Internal.NpgsqlConnector.ReadMessageLong(Boolean async, DataRowLoadingMode dataRowLoadingMode, Boolean readingNotifications, Boolean isReadingPrependedMessage)
+   at System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder`1.StateMachineBox`1.System.Threading.Tasks.Sources.IValueTaskSource<TResult>.GetResult(Int16 token)
+   at Npgsql.NpgsqlDataReader.NextResult(Boolean async, Boolean isConsuming, CancellationToken cancellationToken)
+   at Npgsql.NpgsqlDataReader.NextResult(Boolean async, Boolean isConsuming, CancellationToken cancellationToken)
+   at Npgsql.NpgsqlCommand.ExecuteReader(Boolean async, CommandBehavior behavior, CancellationToken cancellationToken)
+   at Npgsql.NpgsqlCommand.ExecuteReader(Boolean async, CommandBehavior behavior, CancellationToken cancellationToken)
+   at Npgsql.NpgsqlCommand.ExecuteDbDataReaderAsync(CommandBehavior behavior, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.ReaderModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
+  Exception data:
+    Severity: ERROR
+    SqlState: 23505
+    MessageText: duplicate key value violates unique constraint "IX_KitchenOrders_TicketNumber"
+    Detail: Detail redacted as it may contain sensitive data. Specify 'Include Error Detail' in the connection string to include this information.
+    SchemaName: public
+    TableName: KitchenOrders
+    ConstraintName: IX_KitchenOrders_TicketNumber
+    File: nbtinsert.c
+    Line: 673
+    Routine: _bt_check_unique
+   --- End of inner exception stack trace ---
+   at Microsoft.EntityFrameworkCore.Update.ReaderModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalDatabase.SaveChangesAsync(IList`1 entries, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.ChangeTracking.Internal.StateManager.SaveChangesAsync(IList`1 entriesToSave, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.ChangeTracking.Internal.StateManager.SaveChangesAsync(StateManager stateManager, Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)
+   at Npgsql.EntityFrameworkCore.PostgreSQL.Storage.Internal.NpgsqlExecutionStrategy.ExecuteAsync[TState,TResult](TState state, Func`4 operation, Func`4 verifySucceeded, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.DbContext.SaveChangesAsync(Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)
+Microsoft.EntityFrameworkCore.DbUpdateException: An error occurred while saving the entity changes. See the inner exception for details.
+ ---> Npgsql.PostgresException (0x80004005): 23505: duplicate key value violates unique constraint "IX_KitchenOrders_TicketNumber"
+DETAIL: Detail redacted as it may contain sensitive data. Specify 'Include Error Detail' in the connection string to include this information.
+   at Npgsql.Internal.NpgsqlConnector.ReadMessageLong(Boolean async, DataRowLoadingMode dataRowLoadingMode, Boolean readingNotifications, Boolean isReadingPrependedMessage)
+   at System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder`1.StateMachineBox`1.System.Threading.Tasks.Sources.IValueTaskSource<TResult>.GetResult(Int16 token)
+   at Npgsql.NpgsqlDataReader.NextResult(Boolean async, Boolean isConsuming, CancellationToken cancellationToken)
+   at Npgsql.NpgsqlDataReader.NextResult(Boolean async, Boolean isConsuming, CancellationToken cancellationToken)
+   at Npgsql.NpgsqlCommand.ExecuteReader(Boolean async, CommandBehavior behavior, CancellationToken cancellationToken)
+   at Npgsql.NpgsqlCommand.ExecuteReader(Boolean async, CommandBehavior behavior, CancellationToken cancellationToken)
+   at Npgsql.NpgsqlCommand.ExecuteDbDataReaderAsync(CommandBehavior behavior, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.ReaderModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
+  Exception data:
+    Severity: ERROR
+    SqlState: 23505
+    MessageText: duplicate key value violates unique constraint "IX_KitchenOrders_TicketNumber"
+    Detail: Detail redacted as it may contain sensitive data. Specify 'Include Error Detail' in the connection string to include this information.
+    SchemaName: public
+    TableName: KitchenOrders
+    ConstraintName: IX_KitchenOrders_TicketNumber
+    File: nbtinsert.c
+    Line: 673
+    Routine: _bt_check_unique
+   --- End of inner exception stack trace ---
+   at Microsoft.EntityFrameworkCore.Update.ReaderModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalDatabase.SaveChangesAsync(IList`1 entries, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.ChangeTracking.Internal.StateManager.SaveChangesAsync(IList`1 entriesToSave, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.ChangeTracking.Internal.StateManager.SaveChangesAsync(StateManager stateManager, Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)
+   at Npgsql.EntityFrameworkCore.PostgreSQL.Storage.Internal.NpgsqlExecutionStrategy.ExecuteAsync[TState,TResult](TState state, Func`4 operation, Func`4 verifySucceeded, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.DbContext.SaveChangesAsync(Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)
+[16:49:19 INF] User kitchen1 logged in on device (none)
+[16:49:19 INF] User cashier1 logged in on device BILL-F001
+[16:49:19 ERR] Failed executing DbCommand (17ms) [Parameters=[@p0='?' (DbType = DateTime), @p1='?' (DbType = Int32), @p2='?' (DbType = Int32), @p3='?' (DbType = DateTime), @p4='?', @p5='?', @p6='?' (DbType = DateTime), @p7='?' (DbType = Int32), @p8='?' (DbType = DateTime), @p9='?' (DbType = Int32), @p10='?', @p11='?' (DbType = DateTime), @p12='?' (DbType = Int32), @p13='?' (DbType = Int32), @p14='?' (DbType = Int32), @p15='?' (DbType = Int32), @p16='?' (DbType = DateTime), @p17='?' (DbType = Int32), @p18='?', @p19='?' (DbType = DateTime), @p20='?' (DbType = Int32), @p21='?', @p22='?', @p23='?' (DbType = DateTime), @p24='?' (DbType = DateTime), @p25='?' (DbType = Int32), @p26='?', @p27='?' (DbType = Guid), @p28='?' (DbType = Int32), @p29='?' (DbType = DateTime), @p30='?' (DbType = Int32), @p31='?' (DbType = Int32), @p32='?', @p33='?' (DbType = Int32), @p34='?' (DbType = Int32), @p35='?' (DbType = DateTime), @p36='?' (DbType = Int32), @p37='?' (DbType = Boolean), @p38='?', @p39='?' (DbType = Int32), @p40='?', @p41='?' (DbType = Int32), @p42='?' (DbType = Decimal), @p43='?' (DbType = Int32), @p44='?', @p45='?' (DbType = Decimal), @p46='?', @p47='?' (DbType = Int32), @p48='?' (DbType = Int32), @p49='?', @p50='?', @p51='?' (DbType = Int32), @p52='?' (DbType = Int32), @p53='?' (DbType = Int32), @p54='?' (DbType = Decimal), @p55='?' (DbType = Decimal), @p56='?' (DbType = DateTime), @p57='?' (DbType = Int32), @p88='?' (DbType = Int32), @p58='?', @p59='?' (DbType = DateTime), @p60='?', @p61='?' (DbType = DateTime), @p62='?' (DbType = Int32), @p63='?' (DbType = DateTime), @p64='?' (DbType = Int32), @p65='?', @p66='?', @p67='?', @p68='?', @p69='?' (DbType = Int32), @p70='?' (DbType = Guid), @p71='?' (DbType = Guid), @p72='?' (DbType = DateTime), @p73='?' (DbType = Int32), @p74='?', @p75='?', @p76='?' (DbType = Boolean), @p77='?' (DbType = Int32), @p78='?' (DbType = Int32), @p79='?' (DbType = Int32), @p89='?' (DbType = Object), @p80='?' (DbType = DateTime), @p81='?' (DbType = Int32), @p82='?' (DbType = DateTime), @p83='?' (DbType = Int32), @p84='?' (DbType = Int32), @p85='?' (DbType = DateTime), @p86='?' (DbType = Int32), @p87='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+INSERT INTO "KitchenOrders" ("AcceptedAt", "AcceptedBy", "BatchNumber", "CancelledAt", "ChairsLabelAtCreate", "CollectedBy", "CompletedAt", "CompletedBy", "CreatedAt", "CreatedBy", "LastRecallReason", "LastRecalledAt", "MergedFromOrderId", "OrderId", "PickupKind", "PreparationStationId", "ReadyAt", "RecallCount", "SeatCode", "StartedAt", "Status", "TableLabelAtCreate", "TicketNumber", "UncollectedNotifiedAt", "UpdatedAt", "UpdatedBy", "WaiterNameAtCreate")
+VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19, @p20, @p21, @p22, @p23, @p24, @p25, @p26)
+RETURNING "Id", xmin;
+INSERT INTO "OrderBatchKeys" ("IdempotencyKey", "BatchNumber", "CreatedAtUtc", "OrderId")
+VALUES (@p27, @p28, @p29, @p30);
+INSERT INTO "OrderItems" ("BatchNumber", "CancelReason", "CancelledBy", "ChairId", "CreatedAt", "CreatedBy", "IsParcel", "ItemName", "MenuItemId", "Notes", "OrderId", "PackagingCharge", "PortionId", "PortionName", "PortionQuantity", "PortionUnit", "PreparationStationId", "Quantity", "SeatCode", "ServingTableCode", "ServingTableId", "Status", "TaxId", "TaxRatePercent", "UnitPrice", "UpdatedAt", "UpdatedBy")
+VALUES (@p31, @p32, @p33, @p34, @p35, @p36, @p37, @p38, @p39, @p40, @p41, @p42, @p43, @p44, @p45, @p46, @p47, @p48, @p49, @p50, @p51, @p52, @p53, @p54, @p55, @p56, @p57)
+RETURNING "Id", "IsShareLine";
+UPDATE "Orders" SET "BillLetter" = @p58, "BillRequestedAt" = @p59, "CancelReason" = @p60, "CancelledAt" = @p61, "CancelledBy" = @p62, "ClosedAt" = @p63, "ConsolidatedIntoOrderId" = @p64, "CustomerName" = @p65, "CustomerPhone" = @p66, "DeliveryAddress" = @p67, "DeliveryNotes" = @p68, "GuestCount" = @p69, "IdempotencyKey" = @p70, "LastAppendKey" = @p71, "LockedAtUtc" = @p72, "LockedByUserId" = @p73, "LockedByWaiterName" = @p74, "Notes" = @p75, "OpenedOnOccupiedTable" = @p76, "OrderNumber" = @p77, "OrderType" = @p78, "ParentOrderId" = @p79, "ServedAt" = @p80, "Status" = @p81, "SubmittedAt" = @p82, "TableGroupId" = @p83, "TableId" = @p84, "UpdatedAt" = @p85, "UpdatedBy" = @p86, "WaiterId" = @p87
+WHERE "Id" = @p88 AND xmin = @p89
+RETURNING xmin;
+[16:49:19 ERR] An exception occurred in the database while saving changes for context type 'HotelPOS.Infrastructure.Persistence.AppDbContext'.
+Microsoft.EntityFrameworkCore.DbUpdateException: An error occurred while saving the entity changes. See the inner exception for details.
+ ---> Npgsql.PostgresException (0x80004005): 23505: duplicate key value violates unique constraint "IX_KitchenOrders_TicketNumber"
+DETAIL: Detail redacted as it may contain sensitive data. Specify 'Include Error Detail' in the connection string to include this information.
+   at Npgsql.Internal.NpgsqlConnector.ReadMessageLong(Boolean async, DataRowLoadingMode dataRowLoadingMode, Boolean readingNotifications, Boolean isReadingPrependedMessage)
+   at System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder`1.StateMachineBox`1.System.Threading.Tasks.Sources.IValueTaskSource<TResult>.GetResult(Int16 token)
+   at Npgsql.NpgsqlDataReader.NextResult(Boolean async, Boolean isConsuming, CancellationToken cancellationToken)
+   at Npgsql.NpgsqlDataReader.NextResult(Boolean async, Boolean isConsuming, CancellationToken cancellationToken)
+   at Npgsql.NpgsqlCommand.ExecuteReader(Boolean async, CommandBehavior behavior, CancellationToken cancellationToken)
+   at Npgsql.NpgsqlCommand.ExecuteReader(Boolean async, CommandBehavior behavior, CancellationToken cancellationToken)
+   at Npgsql.NpgsqlCommand.ExecuteDbDataReaderAsync(CommandBehavior behavior, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.ReaderModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
+  Exception data:
+    Severity: ERROR
+    SqlState: 23505
+    MessageText: duplicate key value violates unique constraint "IX_KitchenOrders_TicketNumber"
+    Detail: Detail redacted as it may contain sensitive data. Specify 'Include Error Detail' in the connection string to include this information.
+    SchemaName: public
+    TableName: KitchenOrders
+    ConstraintName: IX_KitchenOrders_TicketNumber
+    File: nbtinsert.c
+    Line: 673
+    Routine: _bt_check_unique
+   --- End of inner exception stack trace ---
+   at Microsoft.EntityFrameworkCore.Update.ReaderModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalDatabase.SaveChangesAsync(IList`1 entries, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.ChangeTracking.Internal.StateManager.SaveChangesAsync(IList`1 entriesToSave, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.ChangeTracking.Internal.StateManager.SaveChangesAsync(StateManager stateManager, Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)
+   at Npgsql.EntityFrameworkCore.PostgreSQL.Storage.Internal.NpgsqlExecutionStrategy.ExecuteAsync[TState,TResult](TState state, Func`4 operation, Func`4 verifySucceeded, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.DbContext.SaveChangesAsync(Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)
+Microsoft.EntityFrameworkCore.DbUpdateException: An error occurred while saving the entity changes. See the inner exception for details.
+ ---> Npgsql.PostgresException (0x80004005): 23505: duplicate key value violates unique constraint "IX_KitchenOrders_TicketNumber"
+DETAIL: Detail redacted as it may contain sensitive data. Specify 'Include Error Detail' in the connection string to include this information.
+   at Npgsql.Internal.NpgsqlConnector.ReadMessageLong(Boolean async, DataRowLoadingMode dataRowLoadingMode, Boolean readingNotifications, Boolean isReadingPrependedMessage)
+   at System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder`1.StateMachineBox`1.System.Threading.Tasks.Sources.IValueTaskSource<TResult>.GetResult(Int16 token)
+   at Npgsql.NpgsqlDataReader.NextResult(Boolean async, Boolean isConsuming, CancellationToken cancellationToken)
+   at Npgsql.NpgsqlDataReader.NextResult(Boolean async, Boolean isConsuming, CancellationToken cancellationToken)
+   at Npgsql.NpgsqlCommand.ExecuteReader(Boolean async, CommandBehavior behavior, CancellationToken cancellationToken)
+   at Npgsql.NpgsqlCommand.ExecuteReader(Boolean async, CommandBehavior behavior, CancellationToken cancellationToken)
+   at Npgsql.NpgsqlCommand.ExecuteDbDataReaderAsync(CommandBehavior behavior, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.ReaderModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
+  Exception data:
+    Severity: ERROR
+    SqlState: 23505
+    MessageText: duplicate key value violates unique constraint "IX_KitchenOrders_TicketNumber"
+    Detail: Detail redacted as it may contain sensitive data. Specify 'Include Error Detail' in the connection string to include this information.
+    SchemaName: public
+    TableName: KitchenOrders
+    ConstraintName: IX_KitchenOrders_TicketNumber
+    File: nbtinsert.c
+    Line: 673
+    Routine: _bt_check_unique
+   --- End of inner exception stack trace ---
+   at Microsoft.EntityFrameworkCore.Update.ReaderModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalDatabase.SaveChangesAsync(IList`1 entries, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.ChangeTracking.Internal.StateManager.SaveChangesAsync(IList`1 entriesToSave, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.ChangeTracking.Internal.StateManager.SaveChangesAsync(StateManager stateManager, Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)
+   at Npgsql.EntityFrameworkCore.PostgreSQL.Storage.Internal.NpgsqlExecutionStrategy.ExecuteAsync[TState,TResult](TState state, Func`4 operation, Func`4 verifySucceeded, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.DbContext.SaveChangesAsync(Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)
+[16:49:20 ERR] Failed executing DbCommand (20ms) [Parameters=[@p0='?' (DbType = DateTime), @p1='?' (DbType = Int32), @p2='?' (DbType = Int32), @p3='?' (DbType = DateTime), @p4='?', @p5='?', @p6='?' (DbType = DateTime), @p7='?' (DbType = Int32), @p8='?' (DbType = DateTime), @p9='?' (DbType = Int32), @p10='?', @p11='?' (DbType = DateTime), @p12='?' (DbType = Int32), @p13='?' (DbType = Int32), @p14='?' (DbType = Int32), @p15='?' (DbType = Int32), @p16='?' (DbType = DateTime), @p17='?' (DbType = Int32), @p18='?', @p19='?' (DbType = DateTime), @p20='?' (DbType = Int32), @p21='?', @p22='?', @p23='?' (DbType = DateTime), @p24='?' (DbType = DateTime), @p25='?' (DbType = Int32), @p26='?', @p27='?' (DbType = Guid), @p28='?' (DbType = Int32), @p29='?' (DbType = DateTime), @p30='?' (DbType = Int32), @p31='?' (DbType = Int32), @p32='?', @p33='?' (DbType = Int32), @p34='?' (DbType = Int32), @p35='?' (DbType = DateTime), @p36='?' (DbType = Int32), @p37='?' (DbType = Boolean), @p38='?', @p39='?' (DbType = Int32), @p40='?', @p41='?' (DbType = Int32), @p42='?' (DbType = Decimal), @p43='?' (DbType = Int32), @p44='?', @p45='?' (DbType = Decimal), @p46='?', @p47='?' (DbType = Int32), @p48='?' (DbType = Int32), @p49='?', @p50='?', @p51='?' (DbType = Int32), @p52='?' (DbType = Int32), @p53='?' (DbType = Int32), @p54='?' (DbType = Decimal), @p55='?' (DbType = Decimal), @p56='?' (DbType = DateTime), @p57='?' (DbType = Int32), @p88='?' (DbType = Int32), @p58='?', @p59='?' (DbType = DateTime), @p60='?', @p61='?' (DbType = DateTime), @p62='?' (DbType = Int32), @p63='?' (DbType = DateTime), @p64='?' (DbType = Int32), @p65='?', @p66='?', @p67='?', @p68='?', @p69='?' (DbType = Int32), @p70='?' (DbType = Guid), @p71='?' (DbType = Guid), @p72='?' (DbType = DateTime), @p73='?' (DbType = Int32), @p74='?', @p75='?', @p76='?' (DbType = Boolean), @p77='?' (DbType = Int32), @p78='?' (DbType = Int32), @p79='?' (DbType = Int32), @p89='?' (DbType = Object), @p80='?' (DbType = DateTime), @p81='?' (DbType = Int32), @p82='?' (DbType = DateTime), @p83='?' (DbType = Int32), @p84='?' (DbType = Int32), @p85='?' (DbType = DateTime), @p86='?' (DbType = Int32), @p87='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+INSERT INTO "KitchenOrders" ("AcceptedAt", "AcceptedBy", "BatchNumber", "CancelledAt", "ChairsLabelAtCreate", "CollectedBy", "CompletedAt", "CompletedBy", "CreatedAt", "CreatedBy", "LastRecallReason", "LastRecalledAt", "MergedFromOrderId", "OrderId", "PickupKind", "PreparationStationId", "ReadyAt", "RecallCount", "SeatCode", "StartedAt", "Status", "TableLabelAtCreate", "TicketNumber", "UncollectedNotifiedAt", "UpdatedAt", "UpdatedBy", "WaiterNameAtCreate")
+VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19, @p20, @p21, @p22, @p23, @p24, @p25, @p26)
+RETURNING "Id", xmin;
+INSERT INTO "OrderBatchKeys" ("IdempotencyKey", "BatchNumber", "CreatedAtUtc", "OrderId")
+VALUES (@p27, @p28, @p29, @p30);
+INSERT INTO "OrderItems" ("BatchNumber", "CancelReason", "CancelledBy", "ChairId", "CreatedAt", "CreatedBy", "IsParcel", "ItemName", "MenuItemId", "Notes", "OrderId", "PackagingCharge", "PortionId", "PortionName", "PortionQuantity", "PortionUnit", "PreparationStationId", "Quantity", "SeatCode", "ServingTableCode", "ServingTableId", "Status", "TaxId", "TaxRatePercent", "UnitPrice", "UpdatedAt", "UpdatedBy")
+VALUES (@p31, @p32, @p33, @p34, @p35, @p36, @p37, @p38, @p39, @p40, @p41, @p42, @p43, @p44, @p45, @p46, @p47, @p48, @p49, @p50, @p51, @p52, @p53, @p54, @p55, @p56, @p57)
+RETURNING "Id", "IsShareLine";
+UPDATE "Orders" SET "BillLetter" = @p58, "BillRequestedAt" = @p59, "CancelReason" = @p60, "CancelledAt" = @p61, "CancelledBy" = @p62, "ClosedAt" = @p63, "ConsolidatedIntoOrderId" = @p64, "CustomerName" = @p65, "CustomerPhone" = @p66, "DeliveryAddress" = @p67, "DeliveryNotes" = @p68, "GuestCount" = @p69, "IdempotencyKey" = @p70, "LastAppendKey" = @p71, "LockedAtUtc" = @p72, "LockedByUserId" = @p73, "LockedByWaiterName" = @p74, "Notes" = @p75, "OpenedOnOccupiedTable" = @p76, "OrderNumber" = @p77, "OrderType" = @p78, "ParentOrderId" = @p79, "ServedAt" = @p80, "Status" = @p81, "SubmittedAt" = @p82, "TableGroupId" = @p83, "TableId" = @p84, "UpdatedAt" = @p85, "UpdatedBy" = @p86, "WaiterId" = @p87
+WHERE "Id" = @p88 AND xmin = @p89
+RETURNING xmin;
+[16:49:20 ERR] An exception occurred in the database while saving changes for context type 'HotelPOS.Infrastructure.Persistence.AppDbContext'.
+Microsoft.EntityFrameworkCore.DbUpdateException: An error occurred while saving the entity changes. See the inner exception for details.
+ ---> Npgsql.PostgresException (0x80004005): 23505: duplicate key value violates unique constraint "IX_KitchenOrders_TicketNumber"
+DETAIL: Detail redacted as it may contain sensitive data. Specify 'Include Error Detail' in the connection string to include this information.
+   at Npgsql.Internal.NpgsqlConnector.ReadMessageLong(Boolean async, DataRowLoadingMode dataRowLoadingMode, Boolean readingNotifications, Boolean isReadingPrependedMessage)
+   at System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder`1.StateMachineBox`1.System.Threading.Tasks.Sources.IValueTaskSource<TResult>.GetResult(Int16 token)
+   at Npgsql.NpgsqlDataReader.NextResult(Boolean async, Boolean isConsuming, CancellationToken cancellationToken)
+   at Npgsql.NpgsqlDataReader.NextResult(Boolean async, Boolean isConsuming, CancellationToken cancellationToken)
+   at Npgsql.NpgsqlCommand.ExecuteReader(Boolean async, CommandBehavior behavior, CancellationToken cancellationToken)
+   at Npgsql.NpgsqlCommand.ExecuteReader(Boolean async, CommandBehavior behavior, CancellationToken cancellationToken)
+   at Npgsql.NpgsqlCommand.ExecuteDbDataReaderAsync(CommandBehavior behavior, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.ReaderModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
+  Exception data:
+    Severity: ERROR
+    SqlState: 23505
+    MessageText: duplicate key value violates unique constraint "IX_KitchenOrders_TicketNumber"
+    Detail: Detail redacted as it may contain sensitive data. Specify 'Include Error Detail' in the connection string to include this information.
+    SchemaName: public
+    TableName: KitchenOrders
+    ConstraintName: IX_KitchenOrders_TicketNumber
+    File: nbtinsert.c
+    Line: 673
+    Routine: _bt_check_unique
+   --- End of inner exception stack trace ---
+   at Microsoft.EntityFrameworkCore.Update.ReaderModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalDatabase.SaveChangesAsync(IList`1 entries, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.ChangeTracking.Internal.StateManager.SaveChangesAsync(IList`1 entriesToSave, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.ChangeTracking.Internal.StateManager.SaveChangesAsync(StateManager stateManager, Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)
+   at Npgsql.EntityFrameworkCore.PostgreSQL.Storage.Internal.NpgsqlExecutionStrategy.ExecuteAsync[TState,TResult](TState state, Func`4 operation, Func`4 verifySucceeded, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.DbContext.SaveChangesAsync(Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)
+Microsoft.EntityFrameworkCore.DbUpdateException: An error occurred while saving the entity changes. See the inner exception for details.
+ ---> Npgsql.PostgresException (0x80004005): 23505: duplicate key value violates unique constraint "IX_KitchenOrders_TicketNumber"
+DETAIL: Detail redacted as it may contain sensitive data. Specify 'Include Error Detail' in the connection string to include this information.
+   at Npgsql.Internal.NpgsqlConnector.ReadMessageLong(Boolean async, DataRowLoadingMode dataRowLoadingMode, Boolean readingNotifications, Boolean isReadingPrependedMessage)
+   at System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder`1.StateMachineBox`1.System.Threading.Tasks.Sources.IValueTaskSource<TResult>.GetResult(Int16 token)
+   at Npgsql.NpgsqlDataReader.NextResult(Boolean async, Boolean isConsuming, CancellationToken cancellationToken)
+   at Npgsql.NpgsqlDataReader.NextResult(Boolean async, Boolean isConsuming, CancellationToken cancellationToken)
+   at Npgsql.NpgsqlCommand.ExecuteReader(Boolean async, CommandBehavior behavior, CancellationToken cancellationToken)
+   at Npgsql.NpgsqlCommand.ExecuteReader(Boolean async, CommandBehavior behavior, CancellationToken cancellationToken)
+   at Npgsql.NpgsqlCommand.ExecuteDbDataReaderAsync(CommandBehavior behavior, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.ReaderModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
+  Exception data:
+    Severity: ERROR
+    SqlState: 23505
+    MessageText: duplicate key value violates unique constraint "IX_KitchenOrders_TicketNumber"
+    Detail: Detail redacted as it may contain sensitive data. Specify 'Include Error Detail' in the connection string to include this information.
+    SchemaName: public
+    TableName: KitchenOrders
+    ConstraintName: IX_KitchenOrders_TicketNumber
+    File: nbtinsert.c
+    Line: 673
+    Routine: _bt_check_unique
+   --- End of inner exception stack trace ---
+   at Microsoft.EntityFrameworkCore.Update.ReaderModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalDatabase.SaveChangesAsync(IList`1 entries, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.ChangeTracking.Internal.StateManager.SaveChangesAsync(IList`1 entriesToSave, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.ChangeTracking.Internal.StateManager.SaveChangesAsync(StateManager stateManager, Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)
+   at Npgsql.EntityFrameworkCore.PostgreSQL.Storage.Internal.NpgsqlExecutionStrategy.ExecuteAsync[TState,TResult](TState state, Func`4 operation, Func`4 verifySucceeded, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.DbContext.SaveChangesAsync(Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)
+[16:49:20 ERR] Failed executing DbCommand (27ms) [Parameters=[@p0='?' (DbType = DateTime), @p1='?' (DbType = Int32), @p2='?' (DbType = Int32), @p3='?' (DbType = DateTime), @p4='?', @p5='?', @p6='?' (DbType = DateTime), @p7='?' (DbType = Int32), @p8='?' (DbType = DateTime), @p9='?' (DbType = Int32), @p10='?', @p11='?' (DbType = DateTime), @p12='?' (DbType = Int32), @p13='?' (DbType = Int32), @p14='?' (DbType = Int32), @p15='?' (DbType = Int32), @p16='?' (DbType = DateTime), @p17='?' (DbType = Int32), @p18='?', @p19='?' (DbType = DateTime), @p20='?' (DbType = Int32), @p21='?', @p22='?', @p23='?' (DbType = DateTime), @p24='?' (DbType = DateTime), @p25='?' (DbType = Int32), @p26='?', @p27='?' (DbType = Guid), @p28='?' (DbType = Int32), @p29='?' (DbType = DateTime), @p30='?' (DbType = Int32), @p31='?' (DbType = Int32), @p32='?', @p33='?' (DbType = Int32), @p34='?' (DbType = Int32), @p35='?' (DbType = DateTime), @p36='?' (DbType = Int32), @p37='?' (DbType = Boolean), @p38='?', @p39='?' (DbType = Int32), @p40='?', @p41='?' (DbType = Int32), @p42='?' (DbType = Decimal), @p43='?' (DbType = Int32), @p44='?', @p45='?' (DbType = Decimal), @p46='?', @p47='?' (DbType = Int32), @p48='?' (DbType = Int32), @p49='?', @p50='?', @p51='?' (DbType = Int32), @p52='?' (DbType = Int32), @p53='?' (DbType = Int32), @p54='?' (DbType = Decimal), @p55='?' (DbType = Decimal), @p56='?' (DbType = DateTime), @p57='?' (DbType = Int32), @p88='?' (DbType = Int32), @p58='?', @p59='?' (DbType = DateTime), @p60='?', @p61='?' (DbType = DateTime), @p62='?' (DbType = Int32), @p63='?' (DbType = DateTime), @p64='?' (DbType = Int32), @p65='?', @p66='?', @p67='?', @p68='?', @p69='?' (DbType = Int32), @p70='?' (DbType = Guid), @p71='?' (DbType = Guid), @p72='?' (DbType = DateTime), @p73='?' (DbType = Int32), @p74='?', @p75='?', @p76='?' (DbType = Boolean), @p77='?' (DbType = Int32), @p78='?' (DbType = Int32), @p79='?' (DbType = Int32), @p89='?' (DbType = Object), @p80='?' (DbType = DateTime), @p81='?' (DbType = Int32), @p82='?' (DbType = DateTime), @p83='?' (DbType = Int32), @p84='?' (DbType = Int32), @p85='?' (DbType = DateTime), @p86='?' (DbType = Int32), @p87='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+INSERT INTO "KitchenOrders" ("AcceptedAt", "AcceptedBy", "BatchNumber", "CancelledAt", "ChairsLabelAtCreate", "CollectedBy", "CompletedAt", "CompletedBy", "CreatedAt", "CreatedBy", "LastRecallReason", "LastRecalledAt", "MergedFromOrderId", "OrderId", "PickupKind", "PreparationStationId", "ReadyAt", "RecallCount", "SeatCode", "StartedAt", "Status", "TableLabelAtCreate", "TicketNumber", "UncollectedNotifiedAt", "UpdatedAt", "UpdatedBy", "WaiterNameAtCreate")
+VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19, @p20, @p21, @p22, @p23, @p24, @p25, @p26)
+RETURNING "Id", xmin;
+INSERT INTO "OrderBatchKeys" ("IdempotencyKey", "BatchNumber", "CreatedAtUtc", "OrderId")
+VALUES (@p27, @p28, @p29, @p30);
+INSERT INTO "OrderItems" ("BatchNumber", "CancelReason", "CancelledBy", "ChairId", "CreatedAt", "CreatedBy", "IsParcel", "ItemName", "MenuItemId", "Notes", "OrderId", "PackagingCharge", "PortionId", "PortionName", "PortionQuantity", "PortionUnit", "PreparationStationId", "Quantity", "SeatCode", "ServingTableCode", "ServingTableId", "Status", "TaxId", "TaxRatePercent", "UnitPrice", "UpdatedAt", "UpdatedBy")
+VALUES (@p31, @p32, @p33, @p34, @p35, @p36, @p37, @p38, @p39, @p40, @p41, @p42, @p43, @p44, @p45, @p46, @p47, @p48, @p49, @p50, @p51, @p52, @p53, @p54, @p55, @p56, @p57)
+RETURNING "Id", "IsShareLine";
+UPDATE "Orders" SET "BillLetter" = @p58, "BillRequestedAt" = @p59, "CancelReason" = @p60, "CancelledAt" = @p61, "CancelledBy" = @p62, "ClosedAt" = @p63, "ConsolidatedIntoOrderId" = @p64, "CustomerName" = @p65, "CustomerPhone" = @p66, "DeliveryAddress" = @p67, "DeliveryNotes" = @p68, "GuestCount" = @p69, "IdempotencyKey" = @p70, "LastAppendKey" = @p71, "LockedAtUtc" = @p72, "LockedByUserId" = @p73, "LockedByWaiterName" = @p74, "Notes" = @p75, "OpenedOnOccupiedTable" = @p76, "OrderNumber" = @p77, "OrderType" = @p78, "ParentOrderId" = @p79, "ServedAt" = @p80, "Status" = @p81, "SubmittedAt" = @p82, "TableGroupId" = @p83, "TableId" = @p84, "UpdatedAt" = @p85, "UpdatedBy" = @p86, "WaiterId" = @p87
+WHERE "Id" = @p88 AND xmin = @p89
+RETURNING xmin;
+[16:49:20 ERR] An exception occurred in the database while saving changes for context type 'HotelPOS.Infrastructure.Persistence.AppDbContext'.
+Microsoft.EntityFrameworkCore.DbUpdateException: An error occurred while saving the entity changes. See the inner exception for details.
+ ---> Npgsql.PostgresException (0x80004005): 23505: duplicate key value violates unique constraint "IX_KitchenOrders_TicketNumber"
+DETAIL: Detail redacted as it may contain sensitive data. Specify 'Include Error Detail' in the connection string to include this information.
+   at Npgsql.Internal.NpgsqlConnector.ReadMessageLong(Boolean async, DataRowLoadingMode dataRowLoadingMode, Boolean readingNotifications, Boolean isReadingPrependedMessage)
+   at System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder`1.StateMachineBox`1.System.Threading.Tasks.Sources.IValueTaskSource<TResult>.GetResult(Int16 token)
+   at Npgsql.NpgsqlDataReader.NextResult(Boolean async, Boolean isConsuming, CancellationToken cancellationToken)
+   at Npgsql.NpgsqlDataReader.NextResult(Boolean async, Boolean isConsuming, CancellationToken cancellationToken)
+   at Npgsql.NpgsqlCommand.ExecuteReader(Boolean async, CommandBehavior behavior, CancellationToken cancellationToken)
+   at Npgsql.NpgsqlCommand.ExecuteReader(Boolean async, CommandBehavior behavior, CancellationToken cancellationToken)
+   at Npgsql.NpgsqlCommand.ExecuteDbDataReaderAsync(CommandBehavior behavior, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.ReaderModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
+  Exception data:
+    Severity: ERROR
+    SqlState: 23505
+    MessageText: duplicate key value violates unique constraint "IX_KitchenOrders_TicketNumber"
+    Detail: Detail redacted as it may contain sensitive data. Specify 'Include Error Detail' in the connection string to include this information.
+    SchemaName: public
+    TableName: KitchenOrders
+    ConstraintName: IX_KitchenOrders_TicketNumber
+    File: nbtinsert.c
+    Line: 673
+    Routine: _bt_check_unique
+   --- End of inner exception stack trace ---
+   at Microsoft.EntityFrameworkCore.Update.ReaderModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalDatabase.SaveChangesAsync(IList`1 entries, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.ChangeTracking.Internal.StateManager.SaveChangesAsync(IList`1 entriesToSave, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.ChangeTracking.Internal.StateManager.SaveChangesAsync(StateManager stateManager, Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)
+   at Npgsql.EntityFrameworkCore.PostgreSQL.Storage.Internal.NpgsqlExecutionStrategy.ExecuteAsync[TState,TResult](TState state, Func`4 operation, Func`4 verifySucceeded, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.DbContext.SaveChangesAsync(Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)
+Microsoft.EntityFrameworkCore.DbUpdateException: An error occurred while saving the entity changes. See the inner exception for details.
+ ---> Npgsql.PostgresException (0x80004005): 23505: duplicate key value violates unique constraint "IX_KitchenOrders_TicketNumber"
+DETAIL: Detail redacted as it may contain sensitive data. Specify 'Include Error Detail' in the connection string to include this information.
+   at Npgsql.Internal.NpgsqlConnector.ReadMessageLong(Boolean async, DataRowLoadingMode dataRowLoadingMode, Boolean readingNotifications, Boolean isReadingPrependedMessage)
+   at System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder`1.StateMachineBox`1.System.Threading.Tasks.Sources.IValueTaskSource<TResult>.GetResult(Int16 token)
+   at Npgsql.NpgsqlDataReader.NextResult(Boolean async, Boolean isConsuming, CancellationToken cancellationToken)
+   at Npgsql.NpgsqlDataReader.NextResult(Boolean async, Boolean isConsuming, CancellationToken cancellationToken)
+   at Npgsql.NpgsqlCommand.ExecuteReader(Boolean async, CommandBehavior behavior, CancellationToken cancellationToken)
+   at Npgsql.NpgsqlCommand.ExecuteReader(Boolean async, CommandBehavior behavior, CancellationToken cancellationToken)
+   at Npgsql.NpgsqlCommand.ExecuteDbDataReaderAsync(CommandBehavior behavior, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.ReaderModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
+  Exception data:
+    Severity: ERROR
+    SqlState: 23505
+    MessageText: duplicate key value violates unique constraint "IX_KitchenOrders_TicketNumber"
+    Detail: Detail redacted as it may contain sensitive data. Specify 'Include Error Detail' in the connection string to include this information.
+    SchemaName: public
+    TableName: KitchenOrders
+    ConstraintName: IX_KitchenOrders_TicketNumber
+    File: nbtinsert.c
+    Line: 673
+    Routine: _bt_check_unique
+   --- End of inner exception stack trace ---
+   at Microsoft.EntityFrameworkCore.Update.ReaderModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalDatabase.SaveChangesAsync(IList`1 entries, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.ChangeTracking.Internal.StateManager.SaveChangesAsync(IList`1 entriesToSave, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.ChangeTracking.Internal.StateManager.SaveChangesAsync(StateManager stateManager, Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)
+   at Npgsql.EntityFrameworkCore.PostgreSQL.Storage.Internal.NpgsqlExecutionStrategy.ExecuteAsync[TState,TResult](TState state, Func`4 operation, Func`4 verifySucceeded, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.DbContext.SaveChangesAsync(Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)
+  Passed HotelPOS.Api.Tests.SeatGroupApiTests.EachSeatGroupHasItsOwnTicket_AndItsOwnKitchenStatus [391 ms]
+  Passed HotelPOS.Api.Tests.SeatGroupApiTests.TwoWaitersAppendingOverlappingSeatGroupsAtTheSameTime_OnlyOneSucceeds_AndTheLoserCanRetrySafely [1 s]
+[16:49:21 WRN] Compiling a query which loads related collections for more than one collection navigation, either via 'Include' or through projection, but no 'QuerySplittingBehavior' has been configured. By default, Entity Framework will use 'QuerySplittingBehavior.SingleQuery', which can potentially result in slow query performance. See https://go.microsoft.com/fwlink/?linkid=2134277 for more information. To identify the query that's triggering this warning call 'ConfigureWarnings(w => w.Throw(RelationalEventId.MultipleCollectionIncludeWarning))'.
+[16:49:21 WRN] Compiling a query which loads related collections for more than one collection navigation, either via 'Include' or through projection, but no 'QuerySplittingBehavior' has been configured. By default, Entity Framework will use 'QuerySplittingBehavior.SingleQuery', which can potentially result in slow query performance. See https://go.microsoft.com/fwlink/?linkid=2134277 for more information. To identify the query that's triggering this warning call 'ConfigureWarnings(w => w.Throw(RelationalEventId.MultipleCollectionIncludeWarning))'.
+[16:49:21 INF] User manager1 logged in on device BILL-OV-MGR
+  Passed HotelPOS.Api.Tests.FloorOverviewApiTests.MyTables_IsolatesByAuthenticatedWaiter_UpdatesOnTransfer_AndDisappearsOnSettle [2 s]
+[16:49:22 WRN] Compiling a query which loads related collections for more than one collection navigation, either via 'Include' or through projection, but no 'QuerySplittingBehavior' has been configured. By default, Entity Framework will use 'QuerySplittingBehavior.SingleQuery', which can potentially result in slow query performance. See https://go.microsoft.com/fwlink/?linkid=2134277 for more information. To identify the query that's triggering this warning call 'ConfigureWarnings(w => w.Throw(RelationalEventId.MultipleCollectionIncludeWarning))'.
+[16:49:22 WRN] Compiling a query which loads related collections for more than one collection navigation, either via 'Include' or through projection, but no 'QuerySplittingBehavior' has been configured. By default, Entity Framework will use 'QuerySplittingBehavior.SingleQuery', which can potentially result in slow query performance. See https://go.microsoft.com/fwlink/?linkid=2134277 for more information. To identify the query that's triggering this warning call 'ConfigureWarnings(w => w.Throw(RelationalEventId.MultipleCollectionIncludeWarning))'.
+  Passed HotelPOS.Api.Tests.FloorOverviewApiTests.OrderOverview_CalculatesServerTotalsWithoutDoubleCounting_MergedSplitPartialAndVoidBills [1 s]
+[16:49:26 WRN] Slow query 13388 ms: DROP DATABASE hotelpos_apitests_91e9cd32e80a4fd395fc35ed99f1dd0d WITH (FORCE);
+[16:49:26 INF] Application is shutting down...
+[16:49:26 WRN] Slow query 12644 ms: DROP DATABASE hotelpos_apitests_f66d311383cb4096af55e69de23f82f8 WITH (FORCE);
+[16:49:26 WRN] Slow query 3973 ms: DROP DATABASE hotelpos_apitests_b32b08126b984fe997013e3d855e6273 WITH (FORCE);
+[16:49:26 WRN] Slow query 6216 ms: DROP DATABASE hotelpos_apitests_44bc475c9d4a4fb69e79d8e055caa363 WITH (FORCE);
+[16:49:26 INF] Application is shutting down...
+[16:49:26 INF] Application is shutting down...
+[16:49:26 INF] Application is shutting down...
+[xUnit.net 00:00:31.32]   Finished:    HotelPOS.Api.Tests
+
+Test Run Successful.
+Total tests: 22
+     Passed: 22
+ Total time: 32.3557 Seconds

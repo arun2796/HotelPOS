@@ -131,11 +131,36 @@ public class BillTests
     {
         var bill = Finalized();
 
-        var payment = Pay(bill, _cash, 700m);
+        var payment = Pay(bill, _cash, 700m, tendered: 700m);
 
         payment.Amount.Should().Be(630m);
         payment.TenderedAmount.Should().Be(700m);
         payment.ChangeAmount.Should().Be(70m);
+        bill.Status.Should().Be(BillStatus.Settled);
+    }
+
+    // Final gap closure: cash above the balance must say how much cash was handed over (owner decision flagged in the notes).
+    [Fact]
+    public void CashAboveTheBalance_WithoutTheTenderedFigure_IsRejected_AndNothingIsRecorded()
+    {
+        var bill = Finalized();
+
+        var act = () => Pay(bill, _cash, 99999m);
+
+        act.Should().Throw<DomainException>().Where(e => e.Code == ErrorCodes.ValidationError);
+        bill.Payments.Should().BeEmpty();
+        bill.PaidAmount.Should().Be(0m);
+    }
+
+    [Fact]
+    public void CashEqualToOrBelowTheBalance_NeedsNoTenderedFigure()
+    {
+        var bill = Finalized();
+
+        Pay(bill, _cash, 100m).ChangeAmount.Should().Be(0m);
+        var rest = Pay(bill, _cash, 530m);
+
+        rest.TenderedAmount.Should().Be(530m);
         bill.Status.Should().Be(BillStatus.Settled);
     }
 

@@ -6,6 +6,7 @@ public enum PickupKind
 {
     WaiterPickup = 1,
     CounterHandover = 2,
+    // Legacy (BD-04b): payment used to close a Ready ticket with this kind. Nothing produces it any more; old rows keep it and are still displayed.
     SettledHandover = 3,
     ManagerOverride = 4,
 }

@@ -239,6 +239,7 @@ public class DeviceSecretApiTests : IClassFixture<ApiFactory>
 
             using var withTerminal = _factory.CreateClient();
             withTerminal.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminLogin.AccessToken);
+            withTerminal.DefaultRequestHeaders.Add(PosHeaders.DeviceSecret, adminLogin.DeviceSecret); // enforced mode: an enrolled terminal presents its secret on every call
             (await withTerminal.GetAsync("/api/tables")).StatusCode.Should().Be(HttpStatusCode.OK);
         }
         finally
