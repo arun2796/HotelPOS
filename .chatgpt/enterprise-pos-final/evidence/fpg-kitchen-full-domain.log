@@ -1,0 +1,10 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  HotelPOS.Contracts -> C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\src\HotelPOS.Contracts\bin\Debug\net10.0\HotelPOS.Contracts.dll
+  HotelPOS.Domain -> C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\src\HotelPOS.Domain\bin\Debug\net10.0\HotelPOS.Domain.dll
+  HotelPOS.LicenseGenerator -> C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\tools\HotelPOS.LicenseGenerator\bin\Debug\net10.0\HotelPOS.LicenseGenerator.dll
+  HotelPOS.Domain.Tests -> C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\tests\HotelPOS.Domain.Tests\bin\Debug\net10.0\HotelPOS.Domain.Tests.dll
+Test run for C:\a-personal\Project\HotelPOS-fpg-kitchen\Restaurant_Pos\tests\HotelPOS.Domain.Tests\bin\Debug\net10.0\HotelPOS.Domain.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:   811, Skipped:     0, Total:   811, Duration: 10 s - HotelPOS.Domain.Tests.dll (net10.0)

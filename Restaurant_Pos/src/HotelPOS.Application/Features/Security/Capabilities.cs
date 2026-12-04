@@ -47,7 +47,9 @@ internal static class Capabilities
             actions.Add(OrderActions.ReleaseChair);
         }
 
-        if (takesOrders && user.HasPermission(Permissions.KitchenPickup) && order.CanModify && order.Tickets.Any(t => t.Status == KitchenOrderStatus.Ready))
+        // FPG-KITCHEN (BD-04b): pickup is not an order edit. It follows PickupPolicy (the owner or a manager, ServeOrder enforces the same), so a
+        // PAID order whose food is still on the pass (not CanModify any more) still offers Serve.
+        if (takesOrders && user.HasPermission(Permissions.KitchenPickup)&& (owner || mayEditAny) && order.Tickets.Any(t => t.Status == KitchenOrderStatus.Ready))
         {
             actions.Add(OrderActions.Serve);
         }

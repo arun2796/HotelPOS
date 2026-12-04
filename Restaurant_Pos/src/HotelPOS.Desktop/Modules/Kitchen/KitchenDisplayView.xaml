@@ -76,6 +76,8 @@
             <Run Text="·" />
             <Run Text="{Binding StatusText, Mode=OneWay}" />
           </TextBlock>
+          <TextBlock x:Name="OrderNote" Text="{Binding OrderNotesText, Mode=OneWay}" Margin="0,0,0,6" FontSize="15" FontWeight="SemiBold" FontStyle="Italic"
+                     Foreground="{DynamicResource Brush.WarningText}" TextWrapping="Wrap" Visibility="{Binding HasOrderNotes, Converter={StaticResource BoolToVisibility}}" />
           <ItemsControl ItemsSource="{Binding Lines}" Focusable="False">
             <ItemsControl.ItemTemplate>
               <DataTemplate DataType="{x:Type kitchen:TicketLine}">

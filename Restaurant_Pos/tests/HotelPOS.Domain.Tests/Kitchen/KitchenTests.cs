@@ -105,12 +105,13 @@ public class KitchenTicketTests
         ticket.Invoking(t => t.Recall()).Should().Throw<DomainException>();
     }
 
-    // BIL-001 / KIT-002: paying never decides that food nobody has cooked was served.
+    // FPG-KITCHEN (BD-04b): payment never confirms collection. The old CloseOnSettle (Ready -> Completed as SettledHandover) is gone: a
+    // ticket that is not Ready cannot be picked up or handed over, and a Ready one only by Complete (waiter) or HandOver (counter).
     [Theory]
     [InlineData(KitchenOrderStatus.New)]
     [InlineData(KitchenOrderStatus.Accepted)]
     [InlineData(KitchenOrderStatus.Preparing)]
-    public void CloseOnSettle_LeavesNewAcceptedAndPreparingTicketsOpen(KitchenOrderStatus status)
+    public void ANotReadyTicket_CannotBePickedUpOrHandedOver(KitchenOrderStatus status)
     {
         var ticket = NewTicket(out _);
         if (status == KitchenOrderStatus.Accepted)
@@ -123,11 +124,28 @@ public class KitchenTicketTests
             ticket.Start(5, Now);
         }
 
-        ticket.CloseOnSettle(9, Now.AddMinutes(30));
-
+        ticket.Invoking(t => t.Complete(9, Now.AddMinutes(30))).Should().Throw<DomainException>();
+        ticket.Invoking(t => t.HandOver(9, Now.AddMinutes(30))).Should().Throw<DomainException>();
         ticket.Status.Should().Be(status);
         ticket.CompletedAt.Should().BeNull();
         ticket.IsOpen.Should().BeTrue();
+    }
+
+    [Fact]
+    public void AKitchenTicketHasNoSettlementClose_OnlyPickupOrHandoverCompletesIt()
+    {
+        typeof(KitchenOrder).GetMethod("CloseOnSettle").Should().BeNull("payment never confirms physical food collection");
+        var picked = NewTicket(out _);
+        picked.Start(5, Now);
+        picked.MarkReady(Now.AddMinutes(9));
+        picked.Complete(9, Now.AddMinutes(30));
+        var handed = NewTicket(out _);
+        handed.Start(5, Now);
+        handed.MarkReady(Now.AddMinutes(9));
+        handed.HandOver(9, Now.AddMinutes(30));
+
+        picked.PickupKind.Should().Be(PickupKind.WaiterPickup);
+        handed.PickupKind.Should().Be(PickupKind.CounterHandover);
     }
 
     [Fact]
@@ -186,38 +204,12 @@ public class KitchenTicketTests
     }
 
     [Fact]
-    public void CloseOnSettle_RecordsSettledHandover()
-    {
-        var ticket = NewTicket(out _);
-        ticket.Start(5, Now);
-        ticket.MarkReady(Now.AddMinutes(9));
-
-        ticket.CloseOnSettle(9, Now.AddMinutes(30));
-
-        ticket.PickupKind.Should().Be(PickupKind.SettledHandover);
-    }
-
-    [Fact]
     public void ATicketThatWasNeverCompleted_HasNoPickupKind()
     {
         var ticket = NewTicket(out _);
         ticket.Start(5, Now);
 
         ticket.PickupKind.Should().BeNull();
-    }
-
-    [Fact]
-    public void CloseOnSettle_ClosesAReadyTicketAsHandedOver()
-    {
-        var ticket = NewTicket(out _);
-        ticket.Start(5, Now);
-        ticket.MarkReady(Now.AddMinutes(9));
-
-        ticket.CloseOnSettle(9, Now.AddMinutes(30));
-
-        ticket.Status.Should().Be(KitchenOrderStatus.Completed);
-        ticket.CompletedBy.Should().Be(9);
-        ticket.CompletedAt.Should().Be(Now.AddMinutes(30));
     }
 
     [Fact]

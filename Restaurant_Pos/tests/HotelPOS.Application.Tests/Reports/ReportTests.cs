@@ -338,6 +338,13 @@ public class ReportTests : DatabaseTestBase
             await SendAsync(new MarkKitchenTicketReadyCommand(ticket.Id));
         }
 
+        // FPG-KITCHEN (BD-04b): payment no longer closes Ready tickets; the waiter picks the food up so only the open order's ticket is pending.
+        AsWaiter(s);
+        foreach (var ticket in first.Tickets)
+        {
+            (await SendAsync(new CompleteKitchenTicketCommand(ticket.Id))).IsSuccess.Should().BeTrue();
+        }
+
         await SettleAsync(s, first.Id);
         // The paid party leaves (BD-01: paying is not leaving), so its table is no longer busy.
         (await SendAsAdminAsync(new MarkGroupDepartedCommand(first.Id))).IsSuccess.Should().BeTrue();

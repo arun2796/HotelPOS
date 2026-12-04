@@ -14,6 +14,9 @@ public sealed record KitchenTicketDto
     public string? CustomerName { get; init; }
     public string? CustomerPhone { get; init; }
     public string? DeliveryAddress { get; init; }
+
+    // FPG-KITCHEN: the order-level cooking note ("no_ice") the waiter typed in the review sheet; shown on the board and the KOT with every ticket of the order.
+    public string? OrderNotes { get; init; }
     public string WaiterName { get; init; } = string.Empty;
     public int StationId { get; init; }
     public string StationCode { get; init; } = string.Empty;
