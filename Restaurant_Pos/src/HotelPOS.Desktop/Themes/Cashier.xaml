@@ -191,6 +191,33 @@
     </DataTemplate.Triggers>
   </DataTemplate>
 
+  <!-- Finalize / Reopen / Void: the bill's primary actions. In the bill card, and pinned in the dock of the stacked layout (FPG-UIWIN D4). -->
+  <DataTemplate x:Key="Cashier.BillPrimaryActionsTemplate" DataType="{x:Type billing:BillDetailViewModel}">
+    <Grid>
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="2*" />
+        <ColumnDefinition Width="8" />
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="8" />
+        <ColumnDefinition Width="*" />
+      </Grid.ColumnDefinitions>
+      <Button Content="{Binding FinalizeText}" Command="{Binding FinalizeCommand}" Style="{StaticResource Button.PrimaryOutline}" MinHeight="44"
+              IsEnabled="{Binding CanFinalize}" />
+      <!-- Phase 20: the caption wraps to two lines in a narrow bill pane instead of being cut ("Reopen for wai"). -->
+      <Button Grid.Column="2" Content="Reopen for waiter" Command="{Binding ReopenCommand}" Style="{StaticResource Button.Secondary}" MinHeight="44"
+              IsEnabled="{Binding CanReopen}" Padding="6,4">
+        <Button.ContentTemplate>
+          <DataTemplate>
+            <TextBlock Text="{Binding}" TextWrapping="Wrap" TextAlignment="Center" />
+          </DataTemplate>
+        </Button.ContentTemplate>
+      </Button>
+      <Button Grid.Column="4" Content="Void" Command="{Binding VoidCommand}" Style="{StaticResource Button.Secondary}" MinHeight="44"
+              Foreground="{DynamicResource Brush.DangerText}" BorderBrush="{DynamicResource Brush.Danger}"
+              IsEnabled="{Binding CanVoid}" />
+    </Grid>
+  </DataTemplate>
+
   <!-- ============================ Centre: the bill ============================ -->
   <DataTemplate x:Key="Cashier.BillTemplate" DataType="{x:Type billing:BillDetailViewModel}">
     <Border Style="{StaticResource Card}" Padding="0">
@@ -344,29 +371,19 @@
               </StackPanel>
               <Button Content="Customer…" Command="{Binding ShowCustomerCommand}" Style="{StaticResource Button.Secondary}" HorizontalAlignment="Right" />
             </Grid>
-            <Grid Margin="0,10,0,0">
-              <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="2*" />
-                <ColumnDefinition Width="8" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="8" />
-                <ColumnDefinition Width="*" />
-              </Grid.ColumnDefinitions>
-              <Button Content="{Binding FinalizeText}" Command="{Binding FinalizeCommand}" Style="{StaticResource Button.PrimaryOutline}" MinHeight="44"
-                      IsEnabled="{Binding CanFinalize}" />
-              <!-- Phase 20: the caption wraps to two lines in a narrow bill pane instead of being cut ("Reopen for wai"). -->
-              <Button Grid.Column="2" Content="Reopen for waiter" Command="{Binding ReopenCommand}" Style="{StaticResource Button.Secondary}" MinHeight="44"
-                      IsEnabled="{Binding CanReopen}" Padding="6,4">
-                <Button.ContentTemplate>
-                  <DataTemplate>
-                    <TextBlock Text="{Binding}" TextWrapping="Wrap" TextAlignment="Center" />
-                  </DataTemplate>
-                </Button.ContentTemplate>
-              </Button>
-              <Button Grid.Column="4" Content="Void" Command="{Binding VoidCommand}" Style="{StaticResource Button.Secondary}" MinHeight="44"
-                      Foreground="{DynamicResource Brush.DangerText}" BorderBrush="{DynamicResource Brush.Danger}"
-                      IsEnabled="{Binding CanVoid}" />
-            </Grid>
+            <!-- FPG-UIWIN D4: the same strip is hosted pinned at the bottom of the page in the stacked layout (CashierWorkspaceView.DockActions);
+                 here it is hidden then, so there is only ever one visible copy. -->
+            <ContentControl Content="{Binding}" ContentTemplate="{StaticResource Cashier.BillPrimaryActionsTemplate}" Focusable="False" Margin="0,10,0,0">
+              <ContentControl.Style>
+                <Style TargetType="ContentControl">
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding Path=(billing:CashierWorkspaceView.IsStackedLayout), RelativeSource={RelativeSource Self}}" Value="True">
+                      <Setter Property="Visibility" Value="Collapsed" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </ContentControl.Style>
+            </ContentControl>
             <Button Content="Split bill by seat…" Command="{Binding ShowSplitCommand}" Style="{StaticResource Button.Secondary}" MinHeight="44"
                     Margin="0,8,0,0" IsEnabled="{Binding CanSplit}"
                     ToolTip="Separate bills for the guests of one table; each seat group pays on its own" />

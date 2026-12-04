@@ -1,0 +1,36 @@
+shell-admin-1920x1080-light: "Sri Venkateswara Pure Vegetari…" needs 252px, has 159px
+shell-admin-1920x1080-light: "Venkataraghavan Subramanian Iy…" needs 277px, has 155px
+shell-admin-1366x768-light: "Sri Venkateswara Pure Vegetari…" needs 252px, has 159px
+shell-admin-1366x768-light: "Venkataraghavan Subramanian Iy…" needs 277px, has 155px
+shell-admin-1366x768-light: "Arun (Waiter)" needs 88px, has 55px
+shell-admin-1366x768-dark: "Sri Venkateswara Pure Vegetari…" needs 252px, has 159px
+shell-admin-1366x768-dark: "Venkataraghavan Subramanian Iy…" needs 277px, has 155px
+shell-admin-1366x768-dark: "Arun (Waiter)" needs 88px, has 55px
+shell-admin-1920x1080-dpi144-light: "Sri Venkateswara Pure Vegetari…" needs 252px, has 159px
+shell-admin-1920x1080-dpi144-light: "Venkataraghavan Subramanian Iy…" needs 277px, has 155px
+shell-admin-1097x617-dpi168-dark: "Arun (Waiter)" needs 88px, has 42px
+shell-admin-1024x768-light: "Arun (Waiter)" needs 88px, has 42px
+shell-admin-1024x768-dark: "Arun (Waiter)" needs 88px, has 42px
+shell-admin-960x600-dpi192-light: "Arun (Waiter)" needs 88px, has 42px
+shell-admin-960x600-dpi192-dark: "Arun (Waiter)" needs 88px, has 42px
+shell-overflow-menu-probe: "Sri Venkateswara Pure Vegetari…" needs 252px, has 159px
+shell-overflow-menu-probe: "Venkataraghavan Subramanian Iy…" needs 277px, has 155px
+shell-overflow-menu-probe: "Arun (Waiter)" needs 88px, has 55px
+users-editor-drawer-1366x768-light: "Sri Venkateswara Pure Vegetari…" needs 252px, has 159px
+users-editor-drawer-1366x768-light: "Venkataraghavan Subramanian Iy…" needs 277px, has 155px
+devices-credentials-1366x768-light: "Sri Venkateswara Pure Vegetari…" needs 252px, has 159px
+devices-credentials-1366x768-light: "Venkataraghavan Subramanian Iy…" needs 277px, has 155px
+kitchen-order-notes-1366x768-light: "Sri Venkateswara Pure Vegetari…" needs 252px, has 159px
+kitchen-order-notes-1366x768-light: "Venkataraghavan Subramanian Iy…" needs 277px, has 155px
+dayend-exceptions-1366x768-light: "Sri Venkateswara Pure Vegetari…" needs 252px, has 159px
+dayend-exceptions-1366x768-light: "Venkataraghavan Subramanian Iy…" needs 277px, has 155px
+waiter-dashboard-paid-tables-1366x768-light: "Sri Venkateswara Pure Vegetari…" needs 252px, has 159px
+waiter-dashboard-paid-tables-1366x768-light: "Venkataraghavan Subramanian Iy…" needs 277px, has 155px
+waiter-my-tables-paid-1366x768-dark: "Sri Venkateswara Pure Vegetari…" needs 252px, has 159px
+waiter-my-tables-paid-1366x768-dark: "Venkataraghavan Subramanian Iy…" needs 277px, has 155px
+cashier-overtender-1920x1080-light: "Sri Venkateswara Pure Vegetari…" needs 252px, has 159px
+cashier-overtender-1920x1080-light: "Venkataraghavan Subramanian Iy…" needs 277px, has 155px
+cashier-overtender-1366x768-light: "Sri Venkateswara Pure Vegetari…" needs 252px, has 159px
+cashier-overtender-1366x768-light: "Venkataraghavan Subramanian Iy…" needs 277px, has 155px
+cashier-overtender-1366x768-dark: "Sri Venkateswara Pure Vegetari…" needs 252px, has 159px
+cashier-overtender-1366x768-dark: "Venkataraghavan Subramanian Iy…" needs 277px, has 155px

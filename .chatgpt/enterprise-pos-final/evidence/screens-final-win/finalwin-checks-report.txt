@@ -1,0 +1,133 @@
+Rail: 12 visible nav items, without tooltip: []
+Drawer @1024: columnSpan=2 editor x=620..1000 y=188..716
+Drawer @1920: columnSpan=1
+Focus walk cashier @1366: 57 tab stops; primary actions reached: [ConfirmPayment, Customer, Finalize, Reopen, Split bill]
+  Buttons with no FocusVisualStyle and no self-drawn focus: []
+    Button "Icon" [name=Collapse or expand the sidebar] [id=SidebarToggle]
+    ListBoxItem [name=Billing]
+    Button "Icon" [name=Notifications…] [id=NotificationPreferencesButton]
+    Button "Icon" [name=Change my password]
+    Button "Icon" [name=Sign out] [id=SignOutButton]
+    Button "Icon" [name=Dismiss notes]
+    Button "" [name=Cash shift] [id=ShiftChip]
+    SearchBox [name=Search (Ctrl+K)] [id=TopBarSearch] text=""
+    Button "Grid" [name=Notices from the server]
+    Button "Icon" [name=More] [id=TopBarOverflow]
+    Button "Quick bill" [name=Quick bill]
+    Button "New takeaway"
+    Button "Tables"
+    Button "Closed bills"
+    Button "Icon" [name=Reload bills]
+    SearchBox [name=Search bills] text=""
+    ToggleButton "TextBlock" [name=All]
+    ToggleButton "TextBlock" [name=Dine-In]
+    ToggleButton "TextBlock" [name=Takeaway]
+    ToggleButton "TextBlock" [name=Delivery]
+    ToggleButton "StackPanel" [name=All]
+    ToggleButton "StackPanel" [name=Waiting]
+    ToggleButton "StackPanel" [name=Invoiced]
+    ToggleButton "StackPanel" [name=Partly paid]
+    ToggleButton "StackPanel" [name=Paid]
+    ToggleButton "StackPanel" [name=Active orders]
+    ToggleButton "StackPanel" [name=Held]
+    ToggleButton "StackPanel" [name=Hand over]
+    ToggleButton "StackPanel" [name=Refunds]
+    ToggleButton "StackPanel" [name=Shift]
+    ListBoxItem
+    ListBoxItem
+    CheckBox "Combine" [name=Tick to combine this bill]
+    Button "Icon" [name=Back to the queue]
+    Button "Line discount"
+    Button "Line discount"
+    Button "Line discount"
+    Button "Line discount"
+    Button "Add discount"
+    Button "Customer…"
+    Button "Finalize & print"
+    Button "Reopen for waiter"
+    Button "Split bill by seat…"
+    ToggleButton "StackPanel" [name=Cash]
+    ToggleButton "StackPanel" [name=Card]
+    ToggleButton "StackPanel" [name=UPI]
+    ToggleButton "StackPanel" [name=Split payment]
+    TextBox [name=Amount to pay] text="1,134.00"
+    Button "Viewbox" [name=Exact]
+    Button "Viewbox" [name=1,150.00]
+    Button "Viewbox" [name=1,200.00]
+    Button "Viewbox" [name=1,500.00]
+    Button "Viewbox" [name=2,000.00]
+    TextBox [name=Amount received] text=""
+    Button "Complete payment" [name=Complete payment]
+    Button "Retry"
+    Button "Discard"
+Touch targets < 40 DIP on cashier @1366 (compact density): 3
+    Button "Icon" [name=Dismiss notes] 28x28 (primary-style=False)
+    Button "Retry" 38x20 (primary-style=False)
+    Button "Discard" 51x20 (primary-style=False)
+Focus walk cashier @1024: 57 tab stops; primary actions reached: [ConfirmPayment, Customer, Finalize, Reopen, Split bill]
+  Buttons with no FocusVisualStyle and no self-drawn focus: []
+    Button "Icon" [name=Collapse or expand the sidebar] [id=SidebarToggle]
+    ListBoxItem [name=Billing]
+    Button "Icon" [name=Notifications…] [id=NotificationPreferencesButton]
+    Button "Icon" [name=Change my password]
+    Button "Icon" [name=Sign out] [id=SignOutButton]
+    Button "Icon" [name=Dismiss notes]
+    Button "" [name=Cash shift] [id=ShiftChip]
+    Button "Icon" [name=Search (Ctrl+K)] [id=TopBarSearchIcon]
+    Button "Grid" [name=Notices from the server]
+    Button "Icon" [name=More] [id=TopBarOverflow]
+    Button "Quick bill" [name=Quick bill]
+    Button "New takeaway"
+    Button "Tables"
+    Button "Closed bills"
+    Button "Icon" [name=Reload bills]
+    SearchBox [name=Search bills] text=""
+    ToggleButton "TextBlock" [name=All]
+    ToggleButton "TextBlock" [name=Dine-In]
+    ToggleButton "TextBlock" [name=Takeaway]
+    ToggleButton "TextBlock" [name=Delivery]
+    ToggleButton "StackPanel" [name=All]
+    ToggleButton "StackPanel" [name=Waiting]
+    ToggleButton "StackPanel" [name=Invoiced]
+    ToggleButton "StackPanel" [name=Partly paid]
+    ToggleButton "StackPanel" [name=Paid]
+    ToggleButton "StackPanel" [name=Active orders]
+    ToggleButton "StackPanel" [name=Held]
+    ToggleButton "StackPanel" [name=Hand over]
+    ToggleButton "StackPanel" [name=Refunds]
+    ToggleButton "StackPanel" [name=Shift]
+    ListBoxItem
+    ListBoxItem
+    CheckBox "Combine" [name=Tick to combine this bill]
+    Button "Icon" [name=Back to the queue]
+    Button "Line discount"
+    Button "Line discount"
+    Button "Line discount"
+    Button "Line discount"
+    Button "Add discount"
+    Button "Customer…"
+    Button "Finalize & print"
+    Button "Reopen for waiter"
+    Button "Split bill by seat…"
+    ToggleButton "StackPanel" [name=Cash]
+    ToggleButton "StackPanel" [name=Card]
+    ToggleButton "StackPanel" [name=UPI]
+    ToggleButton "StackPanel" [name=Split payment]
+    TextBox [name=Amount to pay] text="1,134.00"
+    Button "Viewbox" [name=Exact]
+    Button "Viewbox" [name=1,150.00]
+    Button "Viewbox" [name=1,200.00]
+    Button "Viewbox" [name=1,500.00]
+    Button "Viewbox" [name=2,000.00]
+    TextBox [name=Amount received] text=""
+    Button "Complete payment" [name=Complete payment]
+    Button "Retry"
+    Button "Discard"
+Touch targets < 40 DIP on cashier @1024 (compact density): 3
+    Button "Icon" [name=Dismiss notes] 28x28 (primary-style=False)
+    Button "Retry" 38x20 (primary-style=False)
+    Button "Discard" 51x20 (primary-style=False)
+Touch targets < 40 DIP on waiter home @1024 (comfort density): 3 of 14 buttons
+    Button "Icon" [name=Dismiss notes] 28x28 (primary-style=False)
+    Button "Retry" 38x20 (primary-style=False)
+    Button "Discard" 51x20 (primary-style=False)

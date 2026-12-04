@@ -75,7 +75,7 @@
             </StackPanel>
           </Grid>
           <!-- UIX-002: the toggle (remembered on this terminal). -->
-          <Button Command="{Binding ToggleSidebarCommand}" Style="{StaticResource Button.Icon}" Width="36" Height="32" MinWidth="36" MinHeight="32"
+          <Button Command="{Binding ToggleSidebarCommand}" Style="{StaticResource Button.Icon}" Width="40" Height="40" MinWidth="40" MinHeight="40"
                   Margin="14,0,12,4" HorizontalAlignment="Left" Foreground="{DynamicResource Brush.SidebarText}"
                   ToolTip="Collapse or expand the sidebar" AutomationProperties.Name="Collapse or expand the sidebar"
                   AutomationProperties.AutomationId="SidebarToggle">
@@ -150,16 +150,16 @@
                          TextTrimming="CharacterEllipsis" ToolTip="This terminal" AutomationProperties.AutomationId="TerminalName" />
             </StackPanel>
             <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Style="{StaticResource Shell.FooterActions}">
-              <Button Style="{StaticResource Button.Icon}" Width="36" Height="36" MinWidth="36" MinHeight="36"
+              <Button Style="{StaticResource Button.Icon}" Width="40" Height="40" MinWidth="40" MinHeight="40"
                       Foreground="{DynamicResource Brush.SidebarText}" Command="{Binding OpenNotificationPreferencesCommand}"
                       ToolTip="Notification settings…" AutomationProperties.Name="Notifications…" AutomationProperties.AutomationId="NotificationPreferencesButton">
                 <controls:Icon Kind="settings" Width="16" Height="16" Foreground="{DynamicResource Brush.SidebarText}" />
               </Button>
-              <Button Style="{StaticResource Button.Icon}" Width="36" Height="36" MinWidth="36" MinHeight="36"
+              <Button Style="{StaticResource Button.Icon}" Width="40" Height="40" MinWidth="40" MinHeight="40"
                       Foreground="{DynamicResource Brush.SidebarText}" Command="{Binding ChangePasswordCommand}" ToolTip="Change my password">
                 <controls:Icon Kind="lock" Width="16" Height="16" Foreground="{DynamicResource Brush.SidebarText}" />
               </Button>
-              <Button Style="{StaticResource Button.Icon}" Width="36" Height="36" MinWidth="36" MinHeight="36"
+              <Button Style="{StaticResource Button.Icon}" Width="40" Height="40" MinWidth="40" MinHeight="40"
                       Foreground="{DynamicResource Brush.SidebarText}" Command="{Binding LogoutCommand}" ToolTip="Sign out"
                       AutomationProperties.AutomationId="SignOutButton">
                 <controls:Icon Kind="logout" Width="16" Height="16" Foreground="{DynamicResource Brush.SidebarText}" />

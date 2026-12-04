@@ -1,0 +1,28 @@
+FPG-UIWIN Desktop test project, branch fpg/uiwin, 2026-12-04. Build: 0 errors.
+Single full run (attempt 1): 714 passed, 2 skipped, 0 failed in 3 m 5 s, then the testhost did not exit; it was stopped by hand (only the one started here) and 10 of 726 cases had not reported. The rest was re-run in three partitions (same build):
+
+A) FinalWin tests (incl. new FinalWin_CashierPrimaryActions_AreInsideTheWindow_AndNotCovered x5): Passed 8, Failed 0, Skipped 0, Total 8
+B) everything except namespace Rendering: Passed 700, Failed 0, Skipped 1, Total 701
+C) Rendering except FinalWin (AllScreens 81 s, 12-combination matrix, ...): Passed 16, Failed 0, Skipped 1, Total 17
+
+TOTAL 726 listed cases: Passed 724, Skipped 2 (ConnectionResilience outage test, LiveFlowScreenshots need a running API), Failed 0.
+Raw attempt-1 output follows.
+
+Test run for C:\a-personal\Project\HotelPOS-fpg-uiwin\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\bin\Debug\net10.0-windows\HotelPOS.Desktop.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:01.61]     HotelPOS.Desktop.Tests.EndToEnd.ConnectionResilienceTests.ServerOutage_ClientReportsIt_ReconnectsAutomatically_AndResyncs [SKIP]
+  Skipped HotelPOS.Desktop.Tests.EndToEnd.ConnectionResilienceTests.ServerOutage_ClientReportsIt_ReconnectsAutomatically_AndResyncs [1 ms]
+[xUnit.net 00:00:02.71]     HotelPOS.Desktop.Tests.Rendering.LiveFlowScreenshots.CashierAndAdminFlow_AgainstTheRunningApi [SKIP]
+  Skipped HotelPOS.Desktop.Tests.Rendering.LiveFlowScreenshots.CashierAndAdminFlow_AgainstTheRunningApi [1 ms]
+The active test run was aborted. Reason: Test host process crashed
+
+Passed!  - Failed:     0, Passed:   714, Skipped:     2, Total:   716, Duration: 3 m 5 s - HotelPOS.Desktop.Tests.dll (net10.0)
+Test Run Aborted.
+exit 1
+
+--- partition C raw tail
+Test Run Successful.
+Total tests: 17
+     Passed: 16
+    Skipped: 1
+ Total time: 3.0046 Minutes
