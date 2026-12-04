@@ -1457,3 +1457,1419 @@ DETAIL: Detail redacted as it may contain sensitive data. Specify 'Include Error
 [16:52:58 INF] Seeded administrator account 'admin'
 [16:52:58 INF] Seeded demo floor: 4 sections
   Passed HotelPOS.Api.Tests.SeatingLabelDocumentsTests.SeatingLabel_58mmWrap_NeverCutsOffAndTakeawayIsEmpty [6 ms]
+[16:52:59 INF] Seeded demo menu: 5 categories, 19 items
+[16:52:59 INF] Reference data verified
+[16:52:59 INF] HotelPOS API 0.2.1 starting (Testing)
+[16:52:59 INF] Now listening on: http://0.0.0.0:5000
+[16:52:59 INF] Application started. Press Ctrl+C to shut down.
+[16:52:59 INF] Hosting environment: Testing
+[16:52:59 INF] Content root path: C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Api
+[16:52:59 INF] User waiter1 logged in on device (none)
+[16:52:59 INF] Database 'hotelpos_apitests_53da8a20288f4d1a8b68c25fcd753987' on localhost:5432 does not exist yet; the migration will create it
+[16:52:59 ERR] An error occurred using the connection to database 'hotelpos_apitests_53da8a20288f4d1a8b68c25fcd753987' on server 'tcp://localhost:5432'.
+[16:52:59 INF] User kitchen1 logged in on device (none)
+[16:52:59 ERR] An error occurred using the connection to database 'hotelpos_apitests_53da8a20288f4d1a8b68c25fcd753987' on server 'tcp://localhost:5432'.
+[16:52:59 INF] Applying 42 database migration(s): 20261007085305_Phase01_Initial, 20261007090024_Phase02_Tables, 20261007093333_Phase03_Menu, 20261007101048_Phase04_Orders, 20261007104040_Phase05_Kitchen, 20261007151238_Phase06_Billing, 20261008074101_Phase09_Security, 20261014084311_Phase10_Ops, 20261014155844_Phase13_CashAndDayEnd, 20261014170000_Phase14_Templates, 20261014190304_Phase15_Gst, 20261014195834_Phase16_LicensingImport, 20261018045137_Phase22_Channels, 20261018110531_Phase22_Reservations, 20261018145646_Phase22_Expenses, 20261018181647_Phase22_FloorLayout, 20261018185618_Phase22_ExpensePermissions, 20261022060316_Phase23_OrderRequestKeys, 20261124101031_Phase27_StockParcelSeatsMerge, 20261124105508_Phase28_SplitBillBySeat, 20261124173837_Phase29_StockLedger, 20261124180736_Phase30_StockReorderLevel, 20261124184559_Phase31_SeatGroupTickets, 20261125074217_Phase32_ItemPortions, 20261130100859_Phase33_BillRequestKeys, 20261130164239_Phase34_ShiftReconciliationAndTableChairs, 20261201054819_Phase35_TableBillLetterChairSeating, 20261201065313_Phase36_BillSeatingLabel, 20261202035944_Phase37_OrderBatchKeys, 20261202073854_Phase38_KitchenPickupKind, 20261202091059_Phase39_ChairLifecycle, 20261202111231_Phase40_ReservationChairs, 20261202112248_Phase40_OrderChairsRestrict, 20261202122200_Phase41_TableGroups, 20261202131801_Phase41_ServingTable, 20261202133630_Phase41_Consolidations, 20261202140630_Phase41_ShareLines, 20261202151717_Phase42_SupplementalOrders, 20261203072655_Phase43_Phases7to11, 20261203085127_Phase47_PerfRealtimeReports, 20261203090057_Phase48_DeviceSecrets, 20261203100652_Phase49_CodeGaps
+[16:52:59 ERR] An error occurred using the connection to database 'hotelpos_apitests_53da8a20288f4d1a8b68c25fcd753987' on server 'tcp://localhost:5432'.
+[16:53:00 WRN] Slow query 596 ms: CREATE DATABASE hotelpos_apitests_53da8a20288f4d1a8b68c25fcd753987;
+[16:53:00 WRN] Slow request CreateOrderCommand for waiter1: 528 ms (BUSINESS_RULE)
+[16:53:00 WRN] Slow request CreateOrderCommand for waiter1: 537 ms (OK)
+[16:53:00 WRN] Slow request CreateOrderCommand for waiter1: 588 ms (BUSINESS_RULE)
+[16:53:00 WRN] Slow request CreateOrderCommand for waiter1: 564 ms (BUSINESS_RULE)
+[16:53:00 WRN] Slow request CreateOrderCommand for waiter1: 630 ms (BUSINESS_RULE)
+[16:53:00 WRN] Slow request CreateOrderCommand for waiter1: 568 ms (BUSINESS_RULE)
+[16:53:00 WRN] Slow request CreateOrderCommand for waiter1: 616 ms (BUSINESS_RULE)
+[16:53:00 WRN] Slow request CreateOrderCommand for waiter1: 555 ms (BUSINESS_RULE)
+[16:53:01 WRN] Slow query 10348 ms: DROP DATABASE hotelpos_apitests_a191c60dfab94fd589e1a3e83d44951d WITH (FORCE);
+[16:53:01 INF] Application is shutting down...
+  Passed HotelPOS.Api.Tests.StockRaceApiTests.FourteenCaptainsRacingForNinePortions_NeverOversell_AndTheLedgerMatches [1 s]
+[16:53:01 WRN] Slow query 267 ms: CREATE EXTENSION IF NOT EXISTS btree_gist;
+[16:53:02 INF] Seeded administrator account 'admin'
+[16:53:03 INF] Seeded demo floor: 4 sections
+[16:53:03 INF] Seeded demo menu: 5 categories, 19 items
+[16:53:03 INF] Reference data verified
+[16:53:03 INF] HotelPOS API 0.2.1 starting (Testing)
+[16:53:03 INF] Now listening on: http://0.0.0.0:5000
+[16:53:03 INF] Application started. Press Ctrl+C to shut down.
+[16:53:03 INF] Hosting environment: Testing
+[16:53:03 INF] Content root path: C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Api
+[16:53:03 INF] User waiter1 logged in on device (none)
+[16:53:03 INF] Database 'hotelpos_apitests_5ef71b986d6544588007f50973e65e44' on localhost:5432 does not exist yet; the migration will create it
+[16:53:03 ERR] An error occurred using the connection to database 'hotelpos_apitests_5ef71b986d6544588007f50973e65e44' on server 'tcp://localhost:5432'.
+[16:53:03 ERR] An error occurred using the connection to database 'hotelpos_apitests_5ef71b986d6544588007f50973e65e44' on server 'tcp://localhost:5432'.
+[16:53:03 INF] Applying 42 database migration(s): 20261007085305_Phase01_Initial, 20261007090024_Phase02_Tables, 20261007093333_Phase03_Menu, 20261007101048_Phase04_Orders, 20261007104040_Phase05_Kitchen, 20261007151238_Phase06_Billing, 20261008074101_Phase09_Security, 20261014084311_Phase10_Ops, 20261014155844_Phase13_CashAndDayEnd, 20261014170000_Phase14_Templates, 20261014190304_Phase15_Gst, 20261014195834_Phase16_LicensingImport, 20261018045137_Phase22_Channels, 20261018110531_Phase22_Reservations, 20261018145646_Phase22_Expenses, 20261018181647_Phase22_FloorLayout, 20261018185618_Phase22_ExpensePermissions, 20261022060316_Phase23_OrderRequestKeys, 20261124101031_Phase27_StockParcelSeatsMerge, 20261124105508_Phase28_SplitBillBySeat, 20261124173837_Phase29_StockLedger, 20261124180736_Phase30_StockReorderLevel, 20261124184559_Phase31_SeatGroupTickets, 20261125074217_Phase32_ItemPortions, 20261130100859_Phase33_BillRequestKeys, 20261130164239_Phase34_ShiftReconciliationAndTableChairs, 20261201054819_Phase35_TableBillLetterChairSeating, 20261201065313_Phase36_BillSeatingLabel, 20261202035944_Phase37_OrderBatchKeys, 20261202073854_Phase38_KitchenPickupKind, 20261202091059_Phase39_ChairLifecycle, 20261202111231_Phase40_ReservationChairs, 20261202112248_Phase40_OrderChairsRestrict, 20261202122200_Phase41_TableGroups, 20261202131801_Phase41_ServingTable, 20261202133630_Phase41_Consolidations, 20261202140630_Phase41_ShareLines, 20261202151717_Phase42_SupplementalOrders, 20261203072655_Phase43_Phases7to11, 20261203085127_Phase47_PerfRealtimeReports, 20261203090057_Phase48_DeviceSecrets, 20261203100652_Phase49_CodeGaps
+[16:53:03 INF] User manager1 logged in on device (none)
+[16:53:03 ERR] An error occurred using the connection to database 'hotelpos_apitests_5ef71b986d6544588007f50973e65e44' on server 'tcp://localhost:5432'.
+[16:53:04 INF] User kitchen1 logged in on device (none)
+[16:53:04 WRN] Slow query 479 ms: CREATE DATABASE hotelpos_apitests_5ef71b986d6544588007f50973e65e44;
+[16:53:04 WRN] Compiling a query which loads related collections for more than one collection navigation, either via 'Include' or through projection, but no 'QuerySplittingBehavior' has been configured. By default, Entity Framework will use 'QuerySplittingBehavior.SingleQuery', which can potentially result in slow query performance. See https://go.microsoft.com/fwlink/?linkid=2134277 for more information. To identify the query that's triggering this warning call 'ConfigureWarnings(w => w.Throw(RelationalEventId.MultipleCollectionIncludeWarning))'.
+  Passed HotelPOS.Api.Tests.OrderAppendRulesApiTests.AppendWhileBillRequested_Is409WithdrawBillFirst_AndAfterTheWithdrawTheSameKeyAppends [1 s]
+[16:53:05 WRN] Slow query 8137 ms: DROP DATABASE hotelpos_apitests_bf62207e97ae4e279e399c93e3ae3450 WITH (FORCE);
+[16:53:05 INF] Application is shutting down...
+[16:53:06 INF] Replaying stored response for idempotency key ae4d6794-e484-4df8-a59b-70687da41f70
+[16:53:06 WRN] Slow query 268 ms: CREATE EXTENSION IF NOT EXISTS btree_gist;
+  Passed HotelPOS.Api.Tests.OrderAppendRulesApiTests.Submit_WithoutAKey_StillWorks [211 ms]
+  Passed HotelPOS.Api.Tests.OrderAppendRulesApiTests.Supplemental_NeedsAKey_AndAnUnknownOrderIs404_AndAnOpenOrderIsRefused [750 ms]
+  Passed HotelPOS.Api.Tests.OrderAppendRulesApiTests.Submit_RetriedWithSameKey_ReplaysSuccess [213 ms]
+[16:53:06 INF] Seeded administrator account 'admin'
+[16:53:07 INF] Seeded demo floor: 4 sections
+[16:53:07 INF] Seeded demo menu: 5 categories, 19 items
+[16:53:07 INF] Reference data verified
+[16:53:07 INF] HotelPOS API 0.2.1 starting (Testing)
+[16:53:07 INF] Now listening on: http://0.0.0.0:5000
+[16:53:07 INF] Application started. Press Ctrl+C to shut down.
+[16:53:07 INF] Hosting environment: Testing
+[16:53:07 INF] Content root path: C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Api
+[16:53:07 INF] Database 'hotelpos_apitests_7f8c4b7dcbfd4e78af0eadc6dda1c522' on localhost:5432 does not exist yet; the migration will create it
+[16:53:07 ERR] An error occurred using the connection to database 'hotelpos_apitests_7f8c4b7dcbfd4e78af0eadc6dda1c522' on server 'tcp://localhost:5432'.
+[16:53:08 ERR] An error occurred using the connection to database 'hotelpos_apitests_7f8c4b7dcbfd4e78af0eadc6dda1c522' on server 'tcp://localhost:5432'.
+[16:53:08 INF] Applying 42 database migration(s): 20261007085305_Phase01_Initial, 20261007090024_Phase02_Tables, 20261007093333_Phase03_Menu, 20261007101048_Phase04_Orders, 20261007104040_Phase05_Kitchen, 20261007151238_Phase06_Billing, 20261008074101_Phase09_Security, 20261014084311_Phase10_Ops, 20261014155844_Phase13_CashAndDayEnd, 20261014170000_Phase14_Templates, 20261014190304_Phase15_Gst, 20261014195834_Phase16_LicensingImport, 20261018045137_Phase22_Channels, 20261018110531_Phase22_Reservations, 20261018145646_Phase22_Expenses, 20261018181647_Phase22_FloorLayout, 20261018185618_Phase22_ExpensePermissions, 20261022060316_Phase23_OrderRequestKeys, 20261124101031_Phase27_StockParcelSeatsMerge, 20261124105508_Phase28_SplitBillBySeat, 20261124173837_Phase29_StockLedger, 20261124180736_Phase30_StockReorderLevel, 20261124184559_Phase31_SeatGroupTickets, 20261125074217_Phase32_ItemPortions, 20261130100859_Phase33_BillRequestKeys, 20261130164239_Phase34_ShiftReconciliationAndTableChairs, 20261201054819_Phase35_TableBillLetterChairSeating, 20261201065313_Phase36_BillSeatingLabel, 20261202035944_Phase37_OrderBatchKeys, 20261202073854_Phase38_KitchenPickupKind, 20261202091059_Phase39_ChairLifecycle, 20261202111231_Phase40_ReservationChairs, 20261202112248_Phase40_OrderChairsRestrict, 20261202122200_Phase41_TableGroups, 20261202131801_Phase41_ServingTable, 20261202133630_Phase41_Consolidations, 20261202140630_Phase41_ShareLines, 20261202151717_Phase42_SupplementalOrders, 20261203072655_Phase43_Phases7to11, 20261203085127_Phase47_PerfRealtimeReports, 20261203090057_Phase48_DeviceSecrets, 20261203100652_Phase49_CodeGaps
+[16:53:08 ERR] An error occurred using the connection to database 'hotelpos_apitests_7f8c4b7dcbfd4e78af0eadc6dda1c522' on server 'tcp://localhost:5432'.
+[16:53:08 WRN] Slow query 565 ms: CREATE DATABASE hotelpos_apitests_7f8c4b7dcbfd4e78af0eadc6dda1c522;
+[16:53:09 WRN] Slow query 9271 ms: DROP DATABASE hotelpos_apitests_4dfa3cb0c1e045a8b855d1c1cc4342ab WITH (FORCE);
+[16:53:09 INF] Application is shutting down...
+[16:53:10 WRN] Slow query 276 ms: CREATE EXTENSION IF NOT EXISTS btree_gist;
+[16:53:11 INF] Seeded administrator account 'admin'
+[16:53:12 INF] Seeded demo floor: 4 sections
+[16:53:12 INF] Seeded demo menu: 5 categories, 19 items
+[16:53:12 INF] Reference data verified
+[16:53:12 INF] HotelPOS API 0.2.1 starting (Testing)
+[16:53:12 INF] Now listening on: http://0.0.0.0:5000
+[16:53:12 INF] Application started. Press Ctrl+C to shut down.
+[16:53:12 INF] Hosting environment: Testing
+[16:53:12 INF] Content root path: C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Api
+[16:53:12 INF] User waiter1 logged in on device (none)
+[16:53:12 INF] Database schema is up to date
+[16:53:12 INF] Reference data verified
+[16:53:12 INF] HotelPOS API 0.2.1 starting (Testing)
+[16:53:12 INF] Now listening on: http://0.0.0.0:5000
+[16:53:12 INF] Application started. Press Ctrl+C to shut down.
+[16:53:12 INF] Hosting environment: Testing
+[16:53:12 INF] Content root path: C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Api
+[16:53:12 WRN] Login failed for unknown user ratelimit_slash_c84f1bb0
+[16:53:12 INF] Database 'hotelpos_apitests_a7a8902f334e4bb5a8b09c7715580f35' on localhost:5432 does not exist yet; the migration will create it
+[16:53:12 INF] User kitchen1 logged in on device (none)
+[16:53:12 ERR] An error occurred using the connection to database 'hotelpos_apitests_a7a8902f334e4bb5a8b09c7715580f35' on server 'tcp://localhost:5432'.
+[16:53:12 WRN] Login failed for unknown user ratelimit_slash_c84f1bb0
+[16:53:12 ERR] An error occurred using the connection to database 'hotelpos_apitests_a7a8902f334e4bb5a8b09c7715580f35' on server 'tcp://localhost:5432'.
+[16:53:12 INF] Applying 42 database migration(s): 20261007085305_Phase01_Initial, 20261007090024_Phase02_Tables, 20261007093333_Phase03_Menu, 20261007101048_Phase04_Orders, 20261007104040_Phase05_Kitchen, 20261007151238_Phase06_Billing, 20261008074101_Phase09_Security, 20261014084311_Phase10_Ops, 20261014155844_Phase13_CashAndDayEnd, 20261014170000_Phase14_Templates, 20261014190304_Phase15_Gst, 20261014195834_Phase16_LicensingImport, 20261018045137_Phase22_Channels, 20261018110531_Phase22_Reservations, 20261018145646_Phase22_Expenses, 20261018181647_Phase22_FloorLayout, 20261018185618_Phase22_ExpensePermissions, 20261022060316_Phase23_OrderRequestKeys, 20261124101031_Phase27_StockParcelSeatsMerge, 20261124105508_Phase28_SplitBillBySeat, 20261124173837_Phase29_StockLedger, 20261124180736_Phase30_StockReorderLevel, 20261124184559_Phase31_SeatGroupTickets, 20261125074217_Phase32_ItemPortions, 20261130100859_Phase33_BillRequestKeys, 20261130164239_Phase34_ShiftReconciliationAndTableChairs, 20261201054819_Phase35_TableBillLetterChairSeating, 20261201065313_Phase36_BillSeatingLabel, 20261202035944_Phase37_OrderBatchKeys, 20261202073854_Phase38_KitchenPickupKind, 20261202091059_Phase39_ChairLifecycle, 20261202111231_Phase40_ReservationChairs, 20261202112248_Phase40_OrderChairsRestrict, 20261202122200_Phase41_TableGroups, 20261202131801_Phase41_ServingTable, 20261202133630_Phase41_Consolidations, 20261202140630_Phase41_ShareLines, 20261202151717_Phase42_SupplementalOrders, 20261203072655_Phase43_Phases7to11, 20261203085127_Phase47_PerfRealtimeReports, 20261203090057_Phase48_DeviceSecrets, 20261203100652_Phase49_CodeGaps
+[16:53:12 INF] Application is shutting down...
+[16:53:12 ERR] An error occurred using the connection to database 'hotelpos_apitests_a7a8902f334e4bb5a8b09c7715580f35' on server 'tcp://localhost:5432'.
+[16:53:13 INF] User cashier1 logged in on device BILLING-SPLIT
+  Passed HotelPOS.Api.Tests.SecurityApiTests.RateLimiter_CoversTrailingSlashAndApprovalEndpoint [39 s]
+[16:53:13 WRN] Slow query 716 ms: CREATE DATABASE hotelpos_apitests_a7a8902f334e4bb5a8b09c7715580f35;
+[16:53:14 INF] User cashier1 logged in on device BILLING-SPLIT
+  Passed HotelPOS.Api.Tests.SplitBillApiTests.Reopen_UndoesTheWholeSplit_AndAFinalizedOrPaidSplitCannotBeReopened [1 s]
+[16:53:16 WRN] Slow query 153 ms: CREATE INDEX "IX_Orders_TableId_Active" ON "Orders" ("TableId") WHERE "TableId" IS NOT NULL AND "Status" NOT IN (9, 10, 11);
+  Passed HotelPOS.Api.Tests.SplitBillApiTests.Split_IsRefused_WhenItWouldEmptyTheBill_OrWhenTheBillIsAlreadyFinalized [1 s]
+[16:53:16 INF] User manager1 logged in on device BILLING-SPLIT-2
+[16:53:16 WRN] Slow request LoginCommand for anonymous: 523 ms (OK)
+[16:53:17 WRN] Slow query 747 ms: CREATE EXTENSION IF NOT EXISTS btree_gist;
+[16:53:17 INF] User cashier1 logged in on device BILLING-SPLIT
+[16:53:18 INF] Seeded administrator account 'admin'
+  Passed HotelPOS.Api.Tests.SplitBillApiTests.FixedDiscount_IsSharedBetweenTheParts_AndAddsUpToTheOriginal [2 s]
+[16:53:18 INF] User manager1 logged in on device (none)
+[16:53:18 INF] Seeded demo floor: 4 sections
+[16:53:19 INF] Seeded demo menu: 5 categories, 19 items
+[16:53:19 INF] Reference data verified
+[16:53:19 INF] HotelPOS API 0.2.1 starting (Testing)
+[16:53:19 INF] Now listening on: http://0.0.0.0:5000
+[16:53:19 INF] Application started. Press Ctrl+C to shut down.
+[16:53:19 INF] Hosting environment: Testing
+[16:53:19 INF] Content root path: C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Api
+[16:53:19 INF] User waiter1 logged in on device (none)
+[16:53:19 INF] Database 'hotelpos_apitests_22dfa49592724cd8abbf7042527e86c1' on localhost:5432 does not exist yet; the migration will create it
+[16:53:19 ERR] An error occurred using the connection to database 'hotelpos_apitests_22dfa49592724cd8abbf7042527e86c1' on server 'tcp://localhost:5432'.
+[16:53:19 ERR] An error occurred using the connection to database 'hotelpos_apitests_22dfa49592724cd8abbf7042527e86c1' on server 'tcp://localhost:5432'.
+[16:53:19 INF] Applying 42 database migration(s): 20261007085305_Phase01_Initial, 20261007090024_Phase02_Tables, 20261007093333_Phase03_Menu, 20261007101048_Phase04_Orders, 20261007104040_Phase05_Kitchen, 20261007151238_Phase06_Billing, 20261008074101_Phase09_Security, 20261014084311_Phase10_Ops, 20261014155844_Phase13_CashAndDayEnd, 20261014170000_Phase14_Templates, 20261014190304_Phase15_Gst, 20261014195834_Phase16_LicensingImport, 20261018045137_Phase22_Channels, 20261018110531_Phase22_Reservations, 20261018145646_Phase22_Expenses, 20261018181647_Phase22_FloorLayout, 20261018185618_Phase22_ExpensePermissions, 20261022060316_Phase23_OrderRequestKeys, 20261124101031_Phase27_StockParcelSeatsMerge, 20261124105508_Phase28_SplitBillBySeat, 20261124173837_Phase29_StockLedger, 20261124180736_Phase30_StockReorderLevel, 20261124184559_Phase31_SeatGroupTickets, 20261125074217_Phase32_ItemPortions, 20261130100859_Phase33_BillRequestKeys, 20261130164239_Phase34_ShiftReconciliationAndTableChairs, 20261201054819_Phase35_TableBillLetterChairSeating, 20261201065313_Phase36_BillSeatingLabel, 20261202035944_Phase37_OrderBatchKeys, 20261202073854_Phase38_KitchenPickupKind, 20261202091059_Phase39_ChairLifecycle, 20261202111231_Phase40_ReservationChairs, 20261202112248_Phase40_OrderChairsRestrict, 20261202122200_Phase41_TableGroups, 20261202131801_Phase41_ServingTable, 20261202133630_Phase41_Consolidations, 20261202140630_Phase41_ShareLines, 20261202151717_Phase42_SupplementalOrders, 20261203072655_Phase43_Phases7to11, 20261203085127_Phase47_PerfRealtimeReports, 20261203090057_Phase48_DeviceSecrets, 20261203100652_Phase49_CodeGaps
+  Passed HotelPOS.Api.Tests.SplitBillApiTests.SplitBySeat_GivesEveryPartItsOwnInvoice_AndFreesTheTableOnlyWhenTheLastPartIsPaid [1 s]
+[16:53:19 ERR] An error occurred using the connection to database 'hotelpos_apitests_22dfa49592724cd8abbf7042527e86c1' on server 'tcp://localhost:5432'.
+[16:53:20 WRN] Slow request CreateOrderCommand for waiter1: 604 ms (OK)
+[16:53:20 INF] User kitchen1 logged in on device (none)
+[16:53:21 WRN] Slow query 15707 ms: DROP DATABASE hotelpos_apitests_53da8a20288f4d1a8b68c25fcd753987 WITH (FORCE);
+[16:53:21 INF] Application is shutting down...
+[16:53:21 INF] User cashier1 logged in on device ROUTES-CASH
+[16:53:21 WRN] Slow query 1187 ms: CREATE DATABASE hotelpos_apitests_22dfa49592724cd8abbf7042527e86c1;
+  Passed HotelPOS.Api.Tests.OrderAndBillingRoutesApiTests.ItemDiscount_WithinTheCashierCap_IsAppliedToTheLine_AndAboveItNeedsAnApproval_AndAWaiterMayNotCall [3 s]
+[16:53:22 WRN] Slow query 346 ms: CREATE TABLE IF NOT EXISTS "__EFMigrationsHistory" (
+    "MigrationId" character varying(150) NOT NULL,
+    "ProductVersion" character varying(32) NOT NULL,
+    CONSTRAINT "PK___EFMigrationsHistory" PRIMARY KEY ("MigrationId")
+);
+[16:53:22 ERR] An error occurred using the connection to database 'hotelpos_apitests_c9243199721c46b29ed2da14e2e858b0' on server 'tcp://localhost:5432'.
+[16:53:22 WRN] Slow query 9558 ms: DROP DATABASE hotelpos_apitests_c9243199721c46b29ed2da14e2e858b0 WITH (FORCE);
+[16:53:22 INF] Application is shutting down...
+[16:53:22 ERR] An exception occurred while iterating over the results of a query for context type 'HotelPOS.Infrastructure.Persistence.AppDbContext'.
+Npgsql.PostgresException (0x80004005): 3D000: database "hotelpos_apitests_c9243199721c46b29ed2da14e2e858b0" does not exist
+DETAIL: Detail redacted as it may contain sensitive data. Specify 'Include Error Detail' in the connection string to include this information.
+   at Npgsql.Internal.NpgsqlConnector.ReadMessageLong(Boolean async, DataRowLoadingMode dataRowLoadingMode, Boolean readingNotifications, Boolean isReadingPrependedMessage)
+   at System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder`1.StateMachineBox`1.System.Threading.Tasks.Sources.IValueTaskSource<TResult>.GetResult(Int16 token)
+   at Npgsql.Internal.NpgsqlConnector.<Open>g__OpenCore|209_0(NpgsqlConnector conn, String username, SslMode sslMode, GssEncryptionMode gssEncMode, NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)
+   at Npgsql.Internal.NpgsqlConnector.Open(NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)
+   at Npgsql.PoolingDataSource.OpenNewConnector(NpgsqlConnection conn, NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)
+   at Npgsql.PoolingDataSource.<Get>g__RentAsync|33_0(NpgsqlConnection conn, NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)
+   at Npgsql.NpgsqlConnection.<Open>g__OpenAsync|42_0(Boolean async, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalConnection.OpenInternalAsync(Boolean errorsExpected, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalConnection.OpenInternalAsync(Boolean errorsExpected, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalConnection.OpenAsync(CancellationToken cancellationToken, Boolean errorsExpected)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.Internal.SingleQueryingEnumerable`1.AsyncEnumerator.InitializeReaderAsync(AsyncEnumerator enumerator, CancellationToken cancellationToken)
+   at Npgsql.EntityFrameworkCore.PostgreSQL.Storage.Internal.NpgsqlExecutionStrategy.ExecuteAsync[TState,TResult](TState state, Func`4 operation, Func`4 verifySucceeded, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.Internal.SingleQueryingEnumerable`1.AsyncEnumerator.MoveNextAsync()
+  Exception data:
+    Severity: FATAL
+    SqlState: 3D000
+    MessageText: database "hotelpos_apitests_c9243199721c46b29ed2da14e2e858b0" does not exist
+    Detail: Detail redacted as it may contain sensitive data. Specify 'Include Error Detail' in the connection string to include this information.
+    File: postinit.c
+    Line: 1081
+    Routine: InitPostgres
+Npgsql.PostgresException (0x80004005): 3D000: database "hotelpos_apitests_c9243199721c46b29ed2da14e2e858b0" does not exist
+DETAIL: Detail redacted as it may contain sensitive data. Specify 'Include Error Detail' in the connection string to include this information.
+   at Npgsql.Internal.NpgsqlConnector.ReadMessageLong(Boolean async, DataRowLoadingMode dataRowLoadingMode, Boolean readingNotifications, Boolean isReadingPrependedMessage)
+   at System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder`1.StateMachineBox`1.System.Threading.Tasks.Sources.IValueTaskSource<TResult>.GetResult(Int16 token)
+   at Npgsql.Internal.NpgsqlConnector.<Open>g__OpenCore|209_0(NpgsqlConnector conn, String username, SslMode sslMode, GssEncryptionMode gssEncMode, NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)
+   at Npgsql.Internal.NpgsqlConnector.Open(NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)
+   at Npgsql.PoolingDataSource.OpenNewConnector(NpgsqlConnection conn, NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)
+   at Npgsql.PoolingDataSource.<Get>g__RentAsync|33_0(NpgsqlConnection conn, NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)
+   at Npgsql.NpgsqlConnection.<Open>g__OpenAsync|42_0(Boolean async, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalConnection.OpenInternalAsync(Boolean errorsExpected, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalConnection.OpenInternalAsync(Boolean errorsExpected, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalConnection.OpenAsync(CancellationToken cancellationToken, Boolean errorsExpected)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.Internal.SingleQueryingEnumerable`1.AsyncEnumerator.InitializeReaderAsync(AsyncEnumerator enumerator, CancellationToken cancellationToken)
+   at Npgsql.EntityFrameworkCore.PostgreSQL.Storage.Internal.NpgsqlExecutionStrategy.ExecuteAsync[TState,TResult](TState state, Func`4 operation, Func`4 verifySucceeded, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.Internal.SingleQueryingEnumerable`1.AsyncEnumerator.MoveNextAsync()
+  Exception data:
+    Severity: FATAL
+    SqlState: 3D000
+    MessageText: database "hotelpos_apitests_c9243199721c46b29ed2da14e2e858b0" does not exist
+    Detail: Detail redacted as it may contain sensitive data. Specify 'Include Error Detail' in the connection string to include this information.
+    File: postinit.c
+    Line: 1081
+    Routine: InitPostgres
+[16:53:22 WRN] Reservation grace-time auto-release check failed; will retry on next tick
+Npgsql.PostgresException (0x80004005): 3D000: database "hotelpos_apitests_c9243199721c46b29ed2da14e2e858b0" does not exist
+DETAIL: Detail redacted as it may contain sensitive data. Specify 'Include Error Detail' in the connection string to include this information.
+   at Npgsql.Internal.NpgsqlConnector.ReadMessageLong(Boolean async, DataRowLoadingMode dataRowLoadingMode, Boolean readingNotifications, Boolean isReadingPrependedMessage)
+   at System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder`1.StateMachineBox`1.System.Threading.Tasks.Sources.IValueTaskSource<TResult>.GetResult(Int16 token)
+   at Npgsql.Internal.NpgsqlConnector.<Open>g__OpenCore|209_0(NpgsqlConnector conn, String username, SslMode sslMode, GssEncryptionMode gssEncMode, NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)
+   at Npgsql.Internal.NpgsqlConnector.Open(NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)
+   at Npgsql.PoolingDataSource.OpenNewConnector(NpgsqlConnection conn, NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)
+   at Npgsql.PoolingDataSource.<Get>g__RentAsync|33_0(NpgsqlConnection conn, NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)
+   at Npgsql.NpgsqlConnection.<Open>g__OpenAsync|42_0(Boolean async, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalConnection.OpenInternalAsync(Boolean errorsExpected, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalConnection.OpenInternalAsync(Boolean errorsExpected, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalConnection.OpenAsync(CancellationToken cancellationToken, Boolean errorsExpected)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.Internal.SingleQueryingEnumerable`1.AsyncEnumerator.InitializeReaderAsync(AsyncEnumerator enumerator, CancellationToken cancellationToken)
+   at Npgsql.EntityFrameworkCore.PostgreSQL.Storage.Internal.NpgsqlExecutionStrategy.ExecuteAsync[TState,TResult](TState state, Func`4 operation, Func`4 verifySucceeded, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.Internal.SingleQueryingEnumerable`1.AsyncEnumerator.MoveNextAsync()
+   at Microsoft.EntityFrameworkCore.Query.ShapedQueryCompilingExpressionVisitor.SingleOrDefaultAsync[TSource](IAsyncEnumerable`1 asyncEnumerable, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.ShapedQueryCompilingExpressionVisitor.SingleOrDefaultAsync[TSource](IAsyncEnumerable`1 asyncEnumerable, CancellationToken cancellationToken)
+   at HotelPOS.Application.Features.Reservations.ChairReservationSync.GraceMinutesAsync(CancellationToken ct) in C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Application\Features\Reservations\ChairReservationSync.cs:line 184
+   at HotelPOS.Application.Features.Reservations.ChairReservationSync.ProcessOverdueReservationsAsync(CancellationToken ct, Boolean immediatePublish) in C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Application\Features\Reservations\ChairReservationSync.cs:line 195
+   at HotelPOS.Api.Hosting.ReservationAutoReleaseService.ExecuteAsync(CancellationToken stoppingToken) in C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Api\Hosting\ReservationAutoReleaseService.cs:line 29
+   at HotelPOS.Api.Hosting.ReservationAutoReleaseService.ExecuteAsync(CancellationToken stoppingToken) in C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Api\Hosting\ReservationAutoReleaseService.cs:line 39
+  Exception data:
+    Severity: FATAL
+    SqlState: 3D000
+    MessageText: database "hotelpos_apitests_c9243199721c46b29ed2da14e2e858b0" does not exist
+    Detail: Detail redacted as it may contain sensitive data. Specify 'Include Error Detail' in the connection string to include this information.
+    File: postinit.c
+    Line: 1081
+    Routine: InitPostgres
+[16:53:22 INF] User manager1 logged in on device ROUTES-MGR
+  Passed HotelPOS.Api.Tests.OrderAndBillingRoutesApiTests.Append_ToAFinalizedInvoice_Is409InvoiceFinalized [803 ms]
+[16:53:23 INF] User manager1 logged in on device ROUTES-MGR
+[16:53:24 INF] Replaying stored response for idempotency key 666a6f9d-23b9-4998-9ae6-33fc9fae17db
+[16:53:24 WRN] Slow query 241 ms: CREATE EXTENSION IF NOT EXISTS btree_gist;
+[16:53:24 INF] User waiter2 logged in on device (none)
+[16:53:24 INF] User admin logged in on device (none)
+[16:53:24 INF] Seeded administrator account 'admin'
+[16:53:25 INF] User manager1 logged in on device ROUTES-MGR
+  Passed HotelPOS.Api.Tests.OrderAndBillingRoutesApiTests.Append_ToAnOrderThatIsPaid_Is409OrderPaid_AndTheSupplementalRouteTakesTheItems [1 s]
+  Passed HotelPOS.Api.Tests.OrderAndBillingRoutesApiTests.CreateOrder_WithoutAnIdempotencyKey_Is400_AndWithoutOrdersCreateIs403 [52 ms]
+  Passed HotelPOS.Api.Tests.OrderAndBillingRoutesApiTests.ByKey_AnswersWithTheOrderThatKeyCreatedOrAppendedTo_AndUnknownKeysAre404 [438 ms]
+[16:53:26 INF] Seeded demo floor: 4 sections
+[16:53:26 INF] Seeded demo menu: 5 categories, 19 items
+[16:53:26 INF] Reference data verified
+[16:53:26 INF] HotelPOS API 0.2.1 starting (Testing)
+[16:53:26 INF] Now listening on: http://0.0.0.0:5000
+[16:53:26 INF] Application started. Press Ctrl+C to shut down.
+[16:53:26 INF] Hosting environment: Testing
+[16:53:26 INF] Content root path: C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Api
+[16:53:26 INF] User waiter1 logged in on device LEGACY-49D224D1
+[16:53:26 INF] Database 'hotelpos_apitests_dec8962567f542b78d36d657ff80fd30' on localhost:5432 does not exist yet; the migration will create it
+  Passed HotelPOS.Api.Tests.OrderAndBillingRoutesApiTests.VerifyPayment_ASettlementThroughAGatewayMethod_WaitsUntilConfirmed_AndARejectionNeverCounts [2 s]
+[16:53:26 INF] Replaying stored response for idempotency key 66c0cabb-5736-4901-b090-1faf4170b73c
+[16:53:26 INF] User waiter1 logged in on device LEGACY-49D224D1
+[16:53:26 ERR] An error occurred using the connection to database 'hotelpos_apitests_dec8962567f542b78d36d657ff80fd30' on server 'tcp://localhost:5432'.
+[16:53:26 ERR] An error occurred using the connection to database 'hotelpos_apitests_dec8962567f542b78d36d657ff80fd30' on server 'tcp://localhost:5432'.
+[16:53:26 INF] Applying 42 database migration(s): 20261007085305_Phase01_Initial, 20261007090024_Phase02_Tables, 20261007093333_Phase03_Menu, 20261007101048_Phase04_Orders, 20261007104040_Phase05_Kitchen, 20261007151238_Phase06_Billing, 20261008074101_Phase09_Security, 20261014084311_Phase10_Ops, 20261014155844_Phase13_CashAndDayEnd, 20261014170000_Phase14_Templates, 20261014190304_Phase15_Gst, 20261014195834_Phase16_LicensingImport, 20261018045137_Phase22_Channels, 20261018110531_Phase22_Reservations, 20261018145646_Phase22_Expenses, 20261018181647_Phase22_FloorLayout, 20261018185618_Phase22_ExpensePermissions, 20261022060316_Phase23_OrderRequestKeys, 20261124101031_Phase27_StockParcelSeatsMerge, 20261124105508_Phase28_SplitBillBySeat, 20261124173837_Phase29_StockLedger, 20261124180736_Phase30_StockReorderLevel, 20261124184559_Phase31_SeatGroupTickets, 20261125074217_Phase32_ItemPortions, 20261130100859_Phase33_BillRequestKeys, 20261130164239_Phase34_ShiftReconciliationAndTableChairs, 20261201054819_Phase35_TableBillLetterChairSeating, 20261201065313_Phase36_BillSeatingLabel, 20261202035944_Phase37_OrderBatchKeys, 20261202073854_Phase38_KitchenPickupKind, 20261202091059_Phase39_ChairLifecycle, 20261202111231_Phase40_ReservationChairs, 20261202112248_Phase40_OrderChairsRestrict, 20261202122200_Phase41_TableGroups, 20261202131801_Phase41_ServingTable, 20261202133630_Phase41_Consolidations, 20261202140630_Phase41_ShareLines, 20261202151717_Phase42_SupplementalOrders, 20261203072655_Phase43_Phases7to11, 20261203085127_Phase47_PerfRealtimeReports, 20261203090057_Phase48_DeviceSecrets, 20261203100652_Phase49_CodeGaps
+[16:53:27 ERR] An error occurred using the connection to database 'hotelpos_apitests_dec8962567f542b78d36d657ff80fd30' on server 'tcp://localhost:5432'.
+[16:53:27 INF] User waiter1 logged in on device NAMEONLY-AB1AD95C
+[16:53:27 INF] User waiter1 logged in on device NAMEONLY-AB1AD95C
+[16:53:27 WRN] Slow query 575 ms: CREATE DATABASE hotelpos_apitests_dec8962567f542b78d36d657ff80fd30;
+[16:53:27 INF] User manager1 logged in on device (none)
+[16:53:27 INF] User admin logged in on device (none)
+[16:53:28 INF] User cashier1 logged in on device (none)
+[16:53:28 INF] User waiter1 logged in on device (none)
+  Passed HotelPOS.Api.Tests.OrderAndBillingRoutesApiTests.CreateOrder_RetriedWithTheSameKey_IsTheSameOrder_AndTheReplayIsMarked [197 ms]
+  Passed HotelPOS.Api.Tests.DeviceSecretApiTests.AnOlderClient_ThatDoesNotAskToEnrol_GetsNoSecret_WhileEnforcementIsOff [463 ms]
+  Passed HotelPOS.Api.Tests.OrderAndBillingRoutesApiTests.Append_ToACancelledOrder_Is409OrderLockedWithReasonClosed_AndToAnUnknownOrderIs404 [233 ms]
+  Passed HotelPOS.Api.Tests.OrderAndBillingRoutesApiTests.WithdrawBill_OnAnOrderWithoutARequestedBill_IsRefused_AndBeforeTheWithdrawTheCapabilityListOffersIt [171 ms]
+  Passed HotelPOS.Api.Tests.DeviceSecretApiTests.AnEnrolledTerminal_SignedInByNameAlone_OrWithAWrongSecret_Gets401 [854 ms]
+  Passed HotelPOS.Api.Tests.OrderAndBillingRoutesApiTests.AmendingALine_LeavesASlipThatTheKitchenAndWaitersCanReadButTheCashierCannot [736 ms]
+  Passed HotelPOS.Api.Tests.DeviceSecretApiTests.EnforcementIsOffByDefault_AndASignInWithoutATerminalStillWorks [339 ms]
+  Passed HotelPOS.Api.Tests.DeviceSecretApiTests.ResetOfAnUnknownDevice_Is404 [32 ms]
+[16:53:28 INF] User waiter1 logged in on device RESET-0B7D1A55
+[16:53:28 INF] User manager1 logged in on device ROUTES-MGR
+[16:53:28 INF] User manager1 logged in on device (none)
+[16:53:28 INF] User cashier1 logged in on device ROUTES-CASH
+[16:53:28 INF] User waiter1 logged in on device RESET-0B7D1A55
+[16:53:28 INF] Replaying stored response for idempotency key 07846526-4410-4aa0-b0cd-7b49a9e12243
+[16:53:29 INF] User waiter1 logged in on device RESET-0B7D1A55
+[16:53:29 INF] User admin logged in on device ADMINPC-F817CF74
+[16:53:29 INF] User waiter2 logged in on device (none)
+  Passed HotelPOS.Api.Tests.OrderAndBillingRoutesApiTests.ReversePayment_NeedsKeyAndReason_ReopensTheBalance_ReplaysByKey_AndASettledBillIsNotReversible [887 ms]
+  Passed HotelPOS.Api.Tests.DeviceSecretApiTests.AdminReset_ClearsTheSecret_RevokesItsSessions_AndTheTerminalEnrolsAgainWithANewSecret [895 ms]
+  Passed HotelPOS.Api.Tests.OrderAndBillingRoutesApiTests.KitchenMonitoring_IsTheManagersViewOnly_AndAnswersWithTheDelayThresholdsAndStations [223 ms]
+[16:53:29 WRN] Slow query 339 ms: CREATE EXTENSION IF NOT EXISTS btree_gist;
+[16:53:29 WRN] Slow query 11140 ms: DROP DATABASE hotelpos_apitests_7f8c4b7dcbfd4e78af0eadc6dda1c522 WITH (FORCE);
+[16:53:29 INF] Application is shutting down...
+[16:53:30 INF] User admin logged in on device NEWPOS-E5694183
+[16:53:30 INF] User waiter1 logged in on device NEWPOS-E5694183
+[16:53:30 INF] User waiter1 logged in on device DISABLED-88593F6C
+[16:53:30 INF] Device 'DISABLED-88593F6C' (6f78050f-0228-4ada-a48d-e0bb1a7801f6) was deactivated; 0 connection(s) closed
+[16:53:30 INF] Seeded administrator account 'admin'
+[16:53:30 INF] User waiter1 logged in on device ENROL-B669FAFF
+[16:53:30 INF] User waiter1 logged in on device ENROL-B669FAFF
+[16:53:31 INF] User waiter1 logged in on device RACE-562C64BD
+  Passed HotelPOS.Api.Tests.DeviceSecretApiTests.EnforcedMode_RefusesASignInWithoutATerminal_AndLetsOnlyAnAdministratorEnrol [1 s]
+  Passed HotelPOS.Api.Tests.DeviceSecretApiTests.ADeactivatedDevice_IsRefusedWithDeviceDisabled403_EvenWithItsSecret [297 ms]
+  Passed HotelPOS.Api.Tests.DeviceSecretApiTests.FirstSignIn_OfAClientThatCanStoreASecret_EnrolsTheTerminal_AndTheSecretIsShownOnce [266 ms]
+[16:53:31 INF] User waiter1 logged in on device RACE-562C64BD
+[16:53:31 INF] Seeded demo floor: 4 sections
+[16:53:31 INF] Seeded demo menu: 5 categories, 19 items
+[16:53:31 INF] Reference data verified
+[16:53:31 INF] HotelPOS API 0.2.1 starting (Testing)
+[16:53:31 INF] Now listening on: http://0.0.0.0:5000
+[16:53:31 INF] Application started. Press Ctrl+C to shut down.
+[16:53:31 INF] Hosting environment: Testing
+[16:53:31 INF] Content root path: C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Api
+[16:53:31 INF] User cashier1 logged in on device (none)
+[16:53:31 INF] Database 'hotelpos_apitests_9f2315f85ae746e4ac6319b2145aa669' on localhost:5432 does not exist yet; the migration will create it
+[16:53:31 ERR] An error occurred using the connection to database 'hotelpos_apitests_9f2315f85ae746e4ac6319b2145aa669' on server 'tcp://localhost:5432'.
+[16:53:31 ERR] An error occurred using the connection to database 'hotelpos_apitests_9f2315f85ae746e4ac6319b2145aa669' on server 'tcp://localhost:5432'.
+[16:53:31 INF] Applying 42 database migration(s): 20261007085305_Phase01_Initial, 20261007090024_Phase02_Tables, 20261007093333_Phase03_Menu, 20261007101048_Phase04_Orders, 20261007104040_Phase05_Kitchen, 20261007151238_Phase06_Billing, 20261008074101_Phase09_Security, 20261014084311_Phase10_Ops, 20261014155844_Phase13_CashAndDayEnd, 20261014170000_Phase14_Templates, 20261014190304_Phase15_Gst, 20261014195834_Phase16_LicensingImport, 20261018045137_Phase22_Channels, 20261018110531_Phase22_Reservations, 20261018145646_Phase22_Expenses, 20261018181647_Phase22_FloorLayout, 20261018185618_Phase22_ExpensePermissions, 20261022060316_Phase23_OrderRequestKeys, 20261124101031_Phase27_StockParcelSeatsMerge, 20261124105508_Phase28_SplitBillBySeat, 20261124173837_Phase29_StockLedger, 20261124180736_Phase30_StockReorderLevel, 20261124184559_Phase31_SeatGroupTickets, 20261125074217_Phase32_ItemPortions, 20261130100859_Phase33_BillRequestKeys, 20261130164239_Phase34_ShiftReconciliationAndTableChairs, 20261201054819_Phase35_TableBillLetterChairSeating, 20261201065313_Phase36_BillSeatingLabel, 20261202035944_Phase37_OrderBatchKeys, 20261202073854_Phase38_KitchenPickupKind, 20261202091059_Phase39_ChairLifecycle, 20261202111231_Phase40_ReservationChairs, 20261202112248_Phase40_OrderChairsRestrict, 20261202122200_Phase41_TableGroups, 20261202131801_Phase41_ServingTable, 20261202133630_Phase41_Consolidations, 20261202140630_Phase41_ShareLines, 20261202151717_Phase42_SupplementalOrders, 20261203072655_Phase43_Phases7to11, 20261203085127_Phase47_PerfRealtimeReports, 20261203090057_Phase48_DeviceSecrets, 20261203100652_Phase49_CodeGaps
+[16:53:31 INF] User waiter1 logged in on device (none)
+[16:53:31 ERR] An error occurred using the connection to database 'hotelpos_apitests_9f2315f85ae746e4ac6319b2145aa669' on server 'tcp://localhost:5432'.
+[16:53:32 WRN] Login failed for user waiter1: wrong password
+[16:53:32 INF] User waiter1 logged in on device (none)
+  Passed HotelPOS.Api.Tests.DeviceSecretApiTests.TwoFirstSignIns_OnOneLegacyRow_EnrolExactlyOne_AndTheOtherIsRefusedNot500 [349 ms]
+  Passed HotelPOS.Api.Tests.AuthAndPipelineTests.Me_ReturnsTheCurrentUser [210 ms]
+  Passed HotelPOS.Api.Tests.AuthAndPipelineTests.ProtectedEndpoint_WithTamperedToken_Returns401 [176 ms]
+  Passed HotelPOS.Api.Tests.AuthAndPipelineTests.SystemInfo_IsAnonymous_AndReturnsRestaurantName [29 ms]
+  Passed HotelPOS.Api.Tests.AuthAndPipelineTests.Login_WithWrongPassword_Returns401Envelope [157 ms]
+  Passed HotelPOS.Api.Tests.AuthAndPipelineTests.UnknownRoute_WhenAuthenticated_Returns404Envelope [134 ms]
+  Passed HotelPOS.Api.Tests.AuthAndPipelineTests.Health_IsAnonymous_AndReportsTheDatabase [56 ms]
+  Passed HotelPOS.Api.Tests.AuthAndPipelineTests.ProtectedEndpoint_WithoutToken_Returns401Envelope [4 ms]
+[16:53:32 WRN] Slow query 549 ms: CREATE DATABASE hotelpos_apitests_9f2315f85ae746e4ac6319b2145aa669;
+[16:53:34 WRN] Slow query 5003 ms: DROP DATABASE hotelpos_apitests_a7a8902f334e4bb5a8b09c7715580f35 WITH (FORCE);
+[16:53:34 INF] Application is shutting down...
+[16:53:34 WRN] Slow query 247 ms: CREATE EXTENSION IF NOT EXISTS btree_gist;
+[16:53:35 INF] Seeded administrator account 'admin'
+[16:53:35 INF] Seeded demo floor: 4 sections
+[16:53:35 INF] Seeded demo menu: 5 categories, 19 items
+[16:53:35 INF] Reference data verified
+[16:53:35 INF] HotelPOS API 0.2.1 starting (Testing)
+[16:53:35 INF] Now listening on: http://0.0.0.0:5000
+[16:53:35 INF] Application started. Press Ctrl+C to shut down.
+[16:53:35 INF] Hosting environment: Testing
+[16:53:35 INF] Content root path: C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Api
+[16:53:36 INF] User waiter1 logged in on device (none)
+[16:53:36 INF] Database 'hotelpos_apitests_7be2f4ffe92043f39a50826d176a817a' on localhost:5432 does not exist yet; the migration will create it
+[16:53:36 INF] User manager1 logged in on device (none)
+[16:53:36 ERR] An error occurred using the connection to database 'hotelpos_apitests_7be2f4ffe92043f39a50826d176a817a' on server 'tcp://localhost:5432'.
+[16:53:36 ERR] An error occurred using the connection to database 'hotelpos_apitests_7be2f4ffe92043f39a50826d176a817a' on server 'tcp://localhost:5432'.
+[16:53:36 INF] Applying 42 database migration(s): 20261007085305_Phase01_Initial, 20261007090024_Phase02_Tables, 20261007093333_Phase03_Menu, 20261007101048_Phase04_Orders, 20261007104040_Phase05_Kitchen, 20261007151238_Phase06_Billing, 20261008074101_Phase09_Security, 20261014084311_Phase10_Ops, 20261014155844_Phase13_CashAndDayEnd, 20261014170000_Phase14_Templates, 20261014190304_Phase15_Gst, 20261014195834_Phase16_LicensingImport, 20261018045137_Phase22_Channels, 20261018110531_Phase22_Reservations, 20261018145646_Phase22_Expenses, 20261018181647_Phase22_FloorLayout, 20261018185618_Phase22_ExpensePermissions, 20261022060316_Phase23_OrderRequestKeys, 20261124101031_Phase27_StockParcelSeatsMerge, 20261124105508_Phase28_SplitBillBySeat, 20261124173837_Phase29_StockLedger, 20261124180736_Phase30_StockReorderLevel, 20261124184559_Phase31_SeatGroupTickets, 20261125074217_Phase32_ItemPortions, 20261130100859_Phase33_BillRequestKeys, 20261130164239_Phase34_ShiftReconciliationAndTableChairs, 20261201054819_Phase35_TableBillLetterChairSeating, 20261201065313_Phase36_BillSeatingLabel, 20261202035944_Phase37_OrderBatchKeys, 20261202073854_Phase38_KitchenPickupKind, 20261202091059_Phase39_ChairLifecycle, 20261202111231_Phase40_ReservationChairs, 20261202112248_Phase40_OrderChairsRestrict, 20261202122200_Phase41_TableGroups, 20261202131801_Phase41_ServingTable, 20261202133630_Phase41_Consolidations, 20261202140630_Phase41_ShareLines, 20261202151717_Phase42_SupplementalOrders, 20261203072655_Phase43_Phases7to11, 20261203085127_Phase47_PerfRealtimeReports, 20261203090057_Phase48_DeviceSecrets, 20261203100652_Phase49_CodeGaps
+[16:53:36 ERR] An error occurred using the connection to database 'hotelpos_apitests_7be2f4ffe92043f39a50826d176a817a' on server 'tcp://localhost:5432'.
+[16:53:37 WRN] Slow query 515 ms: CREATE DATABASE hotelpos_apitests_7be2f4ffe92043f39a50826d176a817a;
+  Passed HotelPOS.Api.Tests.TableGroupApiTests.Join_OfATableWithOtherGuests_Is409WithTheNamedCode_AndOfTwoFreeTablesIs200 [990 ms]
+  Passed HotelPOS.Api.Tests.TableGroupApiTests.OverridingABookingNeedsAManager_AndAWaiterAsking_IsForbidden [90 ms]
+[16:53:38 WRN] Slow query 6835 ms: DROP DATABASE hotelpos_apitests_22dfa49592724cd8abbf7042527e86c1 WITH (FORCE);
+[16:53:38 INF] Application is shutting down...
+  Passed HotelPOS.Api.Tests.TableGroupApiTests.JoinedTables_PrimaryOrder_CanLockChairsOnBothTables_AndOccupancyIsPerTable [468 ms]
+[16:53:39 WRN] Slow query 282 ms: CREATE EXTENSION IF NOT EXISTS btree_gist;
+[16:53:39 INF] Seeded administrator account 'admin'
+[16:53:40 INF] Seeded demo floor: 4 sections
+[16:53:40 INF] Seeded demo menu: 5 categories, 19 items
+[16:53:40 INF] Reference data verified
+[16:53:40 INF] HotelPOS API 0.2.1 starting (Testing)
+[16:53:40 INF] Now listening on: http://0.0.0.0:5000
+[16:53:40 INF] Application started. Press Ctrl+C to shut down.
+[16:53:40 INF] Hosting environment: Testing
+[16:53:40 INF] Content root path: C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Api
+[16:53:41 INF] User manager1 logged in on device (none)
+[16:53:41 INF] Database 'hotelpos_apitests_0b9fa6b2146840c490a2bf6a38c71117' on localhost:5432 does not exist yet; the migration will create it
+[16:53:41 ERR] An error occurred using the connection to database 'hotelpos_apitests_0b9fa6b2146840c490a2bf6a38c71117' on server 'tcp://localhost:5432'.
+[16:53:41 ERR] An error occurred using the connection to database 'hotelpos_apitests_0b9fa6b2146840c490a2bf6a38c71117' on server 'tcp://localhost:5432'.
+[16:53:41 INF] Applying 42 database migration(s): 20261007085305_Phase01_Initial, 20261007090024_Phase02_Tables, 20261007093333_Phase03_Menu, 20261007101048_Phase04_Orders, 20261007104040_Phase05_Kitchen, 20261007151238_Phase06_Billing, 20261008074101_Phase09_Security, 20261014084311_Phase10_Ops, 20261014155844_Phase13_CashAndDayEnd, 20261014170000_Phase14_Templates, 20261014190304_Phase15_Gst, 20261014195834_Phase16_LicensingImport, 20261018045137_Phase22_Channels, 20261018110531_Phase22_Reservations, 20261018145646_Phase22_Expenses, 20261018181647_Phase22_FloorLayout, 20261018185618_Phase22_ExpensePermissions, 20261022060316_Phase23_OrderRequestKeys, 20261124101031_Phase27_StockParcelSeatsMerge, 20261124105508_Phase28_SplitBillBySeat, 20261124173837_Phase29_StockLedger, 20261124180736_Phase30_StockReorderLevel, 20261124184559_Phase31_SeatGroupTickets, 20261125074217_Phase32_ItemPortions, 20261130100859_Phase33_BillRequestKeys, 20261130164239_Phase34_ShiftReconciliationAndTableChairs, 20261201054819_Phase35_TableBillLetterChairSeating, 20261201065313_Phase36_BillSeatingLabel, 20261202035944_Phase37_OrderBatchKeys, 20261202073854_Phase38_KitchenPickupKind, 20261202091059_Phase39_ChairLifecycle, 20261202111231_Phase40_ReservationChairs, 20261202112248_Phase40_OrderChairsRestrict, 20261202122200_Phase41_TableGroups, 20261202131801_Phase41_ServingTable, 20261202133630_Phase41_Consolidations, 20261202140630_Phase41_ShareLines, 20261202151717_Phase42_SupplementalOrders, 20261203072655_Phase43_Phases7to11, 20261203085127_Phase47_PerfRealtimeReports, 20261203090057_Phase48_DeviceSecrets, 20261203100652_Phase49_CodeGaps
+[16:53:41 INF] User waiter1 logged in on device (none)
+[16:53:41 ERR] An error occurred using the connection to database 'hotelpos_apitests_0b9fa6b2146840c490a2bf6a38c71117' on server 'tcp://localhost:5432'.
+[16:53:41 INF] User kitchen1 logged in on device (none)
+[16:53:41 WRN] A request body size limit could not be applied. This server does not support the IHttpMaxRequestBodySizeFeature.
+[16:53:41 INF] User cashier1 logged in on device (none)
+  Passed HotelPOS.Api.Tests.MenuApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "manager1", method: "POST", url: "/api/taxes", expected: Forbidden) [203 ms]
+  Passed HotelPOS.Api.Tests.MenuApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "waiter1", method: "GET", url: "/api/categories", expected: OK) [204 ms]
+  Passed HotelPOS.Api.Tests.MenuApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "waiter1", method: "POST", url: "/api/categories", expected: Forbidden) [4 ms]
+  Passed HotelPOS.Api.Tests.MenuApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "kitchen1", method: "POST", url: "/api/modifier-groups", expected: Forbidden) [219 ms]
+  Passed HotelPOS.Api.Tests.MenuApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "kitchen1", method: "POST", url: "/api/menu-items/1/image", expected: Forbidden) [5 ms]
+  Passed HotelPOS.Api.Tests.MenuApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "waiter1", method: "PATCH", url: "/api/menu-items/1/availability", expected: Forbidden) [8 ms]
+  Passed HotelPOS.Api.Tests.MenuApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "kitchen1", method: "GET", url: "/api/menu", expected: OK) [48 ms]
+  Passed HotelPOS.Api.Tests.MenuApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "cashier1", method: "GET", url: "/api/menu-items", expected: OK) [187 ms]
+  Passed HotelPOS.Api.Tests.MenuApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "cashier1", method: "PUT", url: "/api/menu-items/1", expected: Forbidden) [3 ms]
+[16:53:42 INF] User manager1 logged in on device ADMIN-03
+[16:53:42 INF] Hub connected: user 2 device ADMIN-03 (KrYSZtPvt8zjFQLZnWTtwA); 1 connection(s) online
+[16:53:42 INF] Hub disconnected: KrYSZtPvt8zjFQLZnWTtwA
+[16:53:42 WRN] Slow query 595 ms: CREATE DATABASE hotelpos_apitests_0b9fa6b2146840c490a2bf6a38c71117;
+[16:53:42 WRN] A request body size limit could not be applied. This server does not support the IHttpMaxRequestBodySizeFeature.
+[16:53:42 WRN] A request body size limit could not be applied. This server does not support the IHttpRequestBodySizeFeature.
+[16:53:42 WRN] A request body size limit could not be applied. This server does not support the IHttpMaxRequestBodySizeFeature.
+[16:53:42 WRN] A request body size limit could not be applied. This server does not support the IHttpRequestBodySizeFeature.
+[16:53:42 WRN] Slow query 137 ms: CREATE TABLE IF NOT EXISTS "__EFMigrationsHistory" (
+    "MigrationId" character varying(150) NOT NULL,
+    "ProductVersion" character varying(32) NOT NULL,
+    CONSTRAINT "PK___EFMigrationsHistory" PRIMARY KEY ("MigrationId")
+);
+[16:53:42 INF] Stored picture 16-50895f27.jpg (512x512) for menu item 16
+[16:53:42 WRN] Compiling a query which loads related collections for more than one collection navigation, either via 'Include' or through projection, but no 'QuerySplittingBehavior' has been configured. By default, Entity Framework will use 'QuerySplittingBehavior.SingleQuery', which can potentially result in slow query performance. See https://go.microsoft.com/fwlink/?linkid=2134277 for more information. To identify the query that's triggering this warning call 'ConfigureWarnings(w => w.Throw(RelationalEventId.MultipleCollectionIncludeWarning))'.
+  Passed HotelPOS.Api.Tests.MenuApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "manager1", method: "PUT", url: "/api/stations/1", expected: Forbidden) [4 ms]
+  Passed HotelPOS.Api.Tests.MenuApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "waiter1", method: "GET", url: "/api/taxes", expected: OK) [35 ms]
+  Passed HotelPOS.Api.Tests.MenuApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "waiter1", method: "GET", url: "/api/menu-items?includeInactive=true", expected: Forbidden) [11 ms]
+  Passed HotelPOS.Api.Tests.MenuApiTests.Kitchen_CanMarkAnItemSoldOut_AndEveryTerminalIsNotified [280 ms]
+  Passed HotelPOS.Api.Tests.MenuApiTests.ImageUpload_OfFiveMegabytes_IsRejected [180 ms]
+  Passed HotelPOS.Api.Tests.MenuApiTests.ImageUpload_StoresAResizedJpeg_ServedWithoutSignIn [336 ms]
+  Passed HotelPOS.Api.Tests.MenuApiTests.PriceChange_ByManager_IsVisibleInTheNextMenu [276 ms]
+  Passed HotelPOS.Api.Tests.MenuApiTests.Menu_ReturnsTheDemoMenu_ThenNotModifiedForTheSameVersion [28 ms]
+[16:53:44 WRN] Slow query 390 ms: CREATE EXTENSION IF NOT EXISTS btree_gist;
+[16:53:44 INF] Seeded administrator account 'admin'
+[16:53:45 INF] Seeded demo floor: 4 sections
+[16:53:45 INF] Seeded demo menu: 5 categories, 19 items
+[16:53:45 INF] Reference data verified
+[16:53:45 INF] HotelPOS API 0.2.1 starting (Testing)
+[16:53:45 INF] Now listening on: http://0.0.0.0:5000
+[16:53:45 INF] Application started. Press Ctrl+C to shut down.
+[16:53:45 INF] Hosting environment: Testing
+[16:53:45 INF] Content root path: C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Api
+[16:53:45 INF] User kitchen1 logged in on device (none)
+[16:53:46 INF] Database 'hotelpos_apitests_5b21346e5c254fa08e145ff12794fcc1' on localhost:5432 does not exist yet; the migration will create it
+[16:53:46 INF] User waiter1 logged in on device (none)
+[16:53:46 ERR] An error occurred using the connection to database 'hotelpos_apitests_5b21346e5c254fa08e145ff12794fcc1' on server 'tcp://localhost:5432'.
+[16:53:46 ERR] An error occurred using the connection to database 'hotelpos_apitests_5b21346e5c254fa08e145ff12794fcc1' on server 'tcp://localhost:5432'.
+[16:53:46 INF] Applying 42 database migration(s): 20261007085305_Phase01_Initial, 20261007090024_Phase02_Tables, 20261007093333_Phase03_Menu, 20261007101048_Phase04_Orders, 20261007104040_Phase05_Kitchen, 20261007151238_Phase06_Billing, 20261008074101_Phase09_Security, 20261014084311_Phase10_Ops, 20261014155844_Phase13_CashAndDayEnd, 20261014170000_Phase14_Templates, 20261014190304_Phase15_Gst, 20261014195834_Phase16_LicensingImport, 20261018045137_Phase22_Channels, 20261018110531_Phase22_Reservations, 20261018145646_Phase22_Expenses, 20261018181647_Phase22_FloorLayout, 20261018185618_Phase22_ExpensePermissions, 20261022060316_Phase23_OrderRequestKeys, 20261124101031_Phase27_StockParcelSeatsMerge, 20261124105508_Phase28_SplitBillBySeat, 20261124173837_Phase29_StockLedger, 20261124180736_Phase30_StockReorderLevel, 20261124184559_Phase31_SeatGroupTickets, 20261125074217_Phase32_ItemPortions, 20261130100859_Phase33_BillRequestKeys, 20261130164239_Phase34_ShiftReconciliationAndTableChairs, 20261201054819_Phase35_TableBillLetterChairSeating, 20261201065313_Phase36_BillSeatingLabel, 20261202035944_Phase37_OrderBatchKeys, 20261202073854_Phase38_KitchenPickupKind, 20261202091059_Phase39_ChairLifecycle, 20261202111231_Phase40_ReservationChairs, 20261202112248_Phase40_OrderChairsRestrict, 20261202122200_Phase41_TableGroups, 20261202131801_Phase41_ServingTable, 20261202133630_Phase41_Consolidations, 20261202140630_Phase41_ShareLines, 20261202151717_Phase42_SupplementalOrders, 20261203072655_Phase43_Phases7to11, 20261203085127_Phase47_PerfRealtimeReports, 20261203090057_Phase48_DeviceSecrets, 20261203100652_Phase49_CodeGaps
+[16:53:46 ERR] An error occurred using the connection to database 'hotelpos_apitests_5b21346e5c254fa08e145ff12794fcc1' on server 'tcp://localhost:5432'.
+[16:53:46 INF] User manager1 logged in on device (none)
+[16:53:46 INF] User cashier1 logged in on device (none)
+  Passed HotelPOS.Api.Tests.ReportsApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "kitchen1", url: "/api/reports/kitchen", expected: Forbidden) [238 ms]
+  Passed HotelPOS.Api.Tests.ReportsApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "waiter1", url: "/api/reports/my-day", expected: OK) [219 ms]
+  Passed HotelPOS.Api.Tests.ReportsApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "manager1", url: "/api/reports/sales/daily?from=2025-01-01&to=2026-0"···, expected: BadRequest) [221 ms]
+  Passed HotelPOS.Api.Tests.ReportsApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "manager1", url: "/api/reports/sales/monthly?year=2026", expected: OK) [29 ms]
+  Passed HotelPOS.Api.Tests.ReportsApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "waiter1", url: "/api/reports/dashboard", expected: Forbidden) [3 ms]
+  Passed HotelPOS.Api.Tests.ReportsApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "manager1", url: "/api/reports/sales/daily?from=2026-01-01&to=2026-0"···, expected: OK) [55 ms]
+  Passed HotelPOS.Api.Tests.ReportsApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "waiter1", url: "/api/reports/sales/daily", expected: Forbidden) [4 ms]
+  Passed HotelPOS.Api.Tests.ReportsApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "cashier1", url: "/api/reports/payments", expected: Forbidden) [157 ms]
+  Passed HotelPOS.Api.Tests.ReportsApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "manager1", url: "/api/reports/sales/daily?format=xml", expected: BadRequest) [8 ms]
+[16:53:46 INF] User admin logged in on device (none)
+[16:53:47 WRN] Slow query 565 ms: CREATE DATABASE hotelpos_apitests_5b21346e5c254fa08e145ff12794fcc1;
+  Passed HotelPOS.Api.Tests.ReportsApiTests.Csv_IsAnAttachmentWithAUtf8Bom [169 ms]
+  Passed HotelPOS.Api.Tests.ReportsApiTests.Dashboard_HasTheExpectedShape [203 ms]
+[16:53:48 WRN] Slow query 10970 ms: DROP DATABASE hotelpos_apitests_9f2315f85ae746e4ac6319b2145aa669 WITH (FORCE);
+[16:53:48 INF] Application is shutting down...
+[16:53:48 WRN] Slow query 5342 ms: DROP DATABASE hotelpos_apitests_7be2f4ffe92043f39a50826d176a817a WITH (FORCE);
+[16:53:48 INF] Application is shutting down...
+[xUnit.net 00:03:10.27]     HotelPOS.Api.Tests.StaticSecurityChecksTests.Repository_ContainsNoConnectionStringPasswords [FAIL]
+[xUnit.net 00:03:10.27]       Expected directory not to be <null> because the tests run inside the repository.
+[xUnit.net 00:03:10.27]       Stack Trace:
+[xUnit.net 00:03:10.27]            at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+[xUnit.net 00:03:10.27]            at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+[xUnit.net 00:03:10.27]            at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+[xUnit.net 00:03:10.27]            at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+[xUnit.net 00:03:10.27]            at FluentAssertions.Primitives.ReferenceTypeAssertions`2.NotBeNull(String because, Object[] becauseArgs)
+[xUnit.net 00:03:10.27]         C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\tests\HotelPOS.Api.Tests\StaticSecurityChecksTests.cs(134,0): at HotelPOS.Api.Tests.StaticSecurityChecksTests.RepositoryRoot()
+[xUnit.net 00:03:10.27]         C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\tests\HotelPOS.Api.Tests\StaticSecurityChecksTests.cs(47,0): at HotelPOS.Api.Tests.StaticSecurityChecksTests.Repository_ContainsNoConnectionStringPasswords()
+[xUnit.net 00:03:10.27]            at System.RuntimeMethodHandle.InvokeMethod(ObjectHandleOnStack target, Void** arguments, ObjectHandleOnStack sig, BOOL isConstructor, ObjectHandleOnStack result)
+[xUnit.net 00:03:10.27]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+[xUnit.net 00:03:10.27]            at System.Reflection.RuntimeMethodInfo.Invoke(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+[xUnit.net 00:03:10.28]     HotelPOS.Api.Tests.StaticSecurityChecksTests.TrackedFiles_AreNotCredentialStores_AndContainNoJwt [FAIL]
+[xUnit.net 00:03:10.28]       Expected directory not to be <null> because the tests run inside the repository.
+[xUnit.net 00:03:10.28]       Stack Trace:
+[xUnit.net 00:03:10.28]            at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+[xUnit.net 00:03:10.28]            at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+[xUnit.net 00:03:10.28]            at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+[xUnit.net 00:03:10.28]            at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+[xUnit.net 00:03:10.28]            at FluentAssertions.Primitives.ReferenceTypeAssertions`2.NotBeNull(String because, Object[] becauseArgs)
+[xUnit.net 00:03:10.28]         C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\tests\HotelPOS.Api.Tests\StaticSecurityChecksTests.cs(134,0): at HotelPOS.Api.Tests.StaticSecurityChecksTests.RepositoryRoot()
+[xUnit.net 00:03:10.28]         C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\tests\HotelPOS.Api.Tests\StaticSecurityChecksTests.cs(92,0): at HotelPOS.Api.Tests.StaticSecurityChecksTests.TrackedFiles()
+[xUnit.net 00:03:10.28]         C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\tests\HotelPOS.Api.Tests\StaticSecurityChecksTests.cs(69,0): at HotelPOS.Api.Tests.StaticSecurityChecksTests.TrackedFiles_AreNotCredentialStores_AndContainNoJwt()
+[xUnit.net 00:03:10.28]            at System.RuntimeMethodHandle.InvokeMethod(ObjectHandleOnStack target, Void** arguments, ObjectHandleOnStack sig, BOOL isConstructor, ObjectHandleOnStack result)
+[xUnit.net 00:03:10.28]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+[xUnit.net 00:03:10.28]            at System.Reflection.RuntimeMethodInfo.Invoke(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+[xUnit.net 00:03:10.28]     HotelPOS.Api.Tests.StaticSecurityChecksTests.SourceCode_NeverBuildsSqlFromStrings [FAIL]
+[xUnit.net 00:03:10.28]       Expected directory not to be <null> because the tests run inside the repository.
+[xUnit.net 00:03:10.28]       Stack Trace:
+[xUnit.net 00:03:10.28]            at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+[xUnit.net 00:03:10.28]            at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+[xUnit.net 00:03:10.28]            at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+[xUnit.net 00:03:10.28]            at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+[xUnit.net 00:03:10.28]            at FluentAssertions.Primitives.ReferenceTypeAssertions`2.NotBeNull(String because, Object[] becauseArgs)
+[xUnit.net 00:03:10.28]         C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\tests\HotelPOS.Api.Tests\StaticSecurityChecksTests.cs(134,0): at HotelPOS.Api.Tests.StaticSecurityChecksTests.RepositoryRoot()
+[xUnit.net 00:03:10.28]         C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\tests\HotelPOS.Api.Tests\StaticSecurityChecksTests.cs(118,0): at HotelPOS.Api.Tests.StaticSecurityChecksTests.SourceFiles()
+[xUnit.net 00:03:10.28]         C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\tests\HotelPOS.Api.Tests\StaticSecurityChecksTests.cs(20,0): at HotelPOS.Api.Tests.StaticSecurityChecksTests.SourceCode_NeverBuildsSqlFromStrings()
+[xUnit.net 00:03:10.28]            at System.RuntimeMethodHandle.InvokeMethod(ObjectHandleOnStack target, Void** arguments, ObjectHandleOnStack sig, BOOL isConstructor, ObjectHandleOnStack result)
+[xUnit.net 00:03:10.28]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+[xUnit.net 00:03:10.28]            at System.Reflection.RuntimeMethodInfo.Invoke(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+[16:53:49 WRN] Slow query 320 ms: CREATE EXTENSION IF NOT EXISTS btree_gist;
+  Failed HotelPOS.Api.Tests.StaticSecurityChecksTests.Repository_ContainsNoConnectionStringPasswords [7 ms]
+  Error Message:
+   Expected directory not to be <null> because the tests run inside the repository.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Primitives.ReferenceTypeAssertions`2.NotBeNull(String because, Object[] becauseArgs)
+   at HotelPOS.Api.Tests.StaticSecurityChecksTests.RepositoryRoot() in C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\tests\HotelPOS.Api.Tests\StaticSecurityChecksTests.cs:line 134
+   at HotelPOS.Api.Tests.StaticSecurityChecksTests.Repository_ContainsNoConnectionStringPasswords() in C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\tests\HotelPOS.Api.Tests\StaticSecurityChecksTests.cs:line 47
+   at System.RuntimeMethodHandle.InvokeMethod(ObjectHandleOnStack target, Void** arguments, ObjectHandleOnStack sig, BOOL isConstructor, ObjectHandleOnStack result)
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.RuntimeMethodInfo.Invoke(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+  Failed HotelPOS.Api.Tests.StaticSecurityChecksTests.TrackedFiles_AreNotCredentialStores_AndContainNoJwt [6 ms]
+  Error Message:
+   Expected directory not to be <null> because the tests run inside the repository.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Primitives.ReferenceTypeAssertions`2.NotBeNull(String because, Object[] becauseArgs)
+   at HotelPOS.Api.Tests.StaticSecurityChecksTests.RepositoryRoot() in C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\tests\HotelPOS.Api.Tests\StaticSecurityChecksTests.cs:line 134
+   at HotelPOS.Api.Tests.StaticSecurityChecksTests.TrackedFiles() in C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\tests\HotelPOS.Api.Tests\StaticSecurityChecksTests.cs:line 92
+   at HotelPOS.Api.Tests.StaticSecurityChecksTests.TrackedFiles_AreNotCredentialStores_AndContainNoJwt() in C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\tests\HotelPOS.Api.Tests\StaticSecurityChecksTests.cs:line 69
+   at System.RuntimeMethodHandle.InvokeMethod(ObjectHandleOnStack target, Void** arguments, ObjectHandleOnStack sig, BOOL isConstructor, ObjectHandleOnStack result)
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.RuntimeMethodInfo.Invoke(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+  Failed HotelPOS.Api.Tests.StaticSecurityChecksTests.SourceCode_NeverBuildsSqlFromStrings [4 ms]
+  Error Message:
+   Expected directory not to be <null> because the tests run inside the repository.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Primitives.ReferenceTypeAssertions`2.NotBeNull(String because, Object[] becauseArgs)
+   at HotelPOS.Api.Tests.StaticSecurityChecksTests.RepositoryRoot() in C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\tests\HotelPOS.Api.Tests\StaticSecurityChecksTests.cs:line 134
+   at HotelPOS.Api.Tests.StaticSecurityChecksTests.SourceFiles() in C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\tests\HotelPOS.Api.Tests\StaticSecurityChecksTests.cs:line 118
+   at HotelPOS.Api.Tests.StaticSecurityChecksTests.SourceCode_NeverBuildsSqlFromStrings() in C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\tests\HotelPOS.Api.Tests\StaticSecurityChecksTests.cs:line 20
+   at System.RuntimeMethodHandle.InvokeMethod(ObjectHandleOnStack target, Void** arguments, ObjectHandleOnStack sig, BOOL isConstructor, ObjectHandleOnStack result)
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.RuntimeMethodInfo.Invoke(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+[16:53:50 INF] Seeded administrator account 'admin'
+[16:53:50 INF] Seeded demo floor: 4 sections
+[16:53:50 INF] Seeded demo menu: 5 categories, 19 items
+[16:53:50 INF] Reference data verified
+[16:53:50 INF] HotelPOS API 0.2.1 starting (Testing)
+[16:53:50 INF] Now listening on: http://0.0.0.0:5000
+[16:53:50 INF] Application started. Press Ctrl+C to shut down.
+[16:53:50 INF] Hosting environment: Testing
+[16:53:50 INF] Content root path: C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Api
+[16:53:51 INF] User cashier1 logged in on device (none)
+  Passed HotelPOS.Api.Tests.CashApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "cashier1", method: "POST", url: "/api/day-end", expected: Forbidden) [241 ms]
+  Passed HotelPOS.Api.Tests.CashApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "cashier1", method: "POST", url: "/api/shifts/1/reopen", expected: Forbidden) [49 ms]
+[16:53:51 INF] User manager1 logged in on device (none)
+[16:53:51 INF] Database schema is up to date
+[16:53:51 INF] Reference data verified
+[16:53:51 INF] HotelPOS API 0.2.1 starting (Testing)
+[16:53:51 INF] Now listening on: http://0.0.0.0:5000
+[16:53:51 INF] Application started. Press Ctrl+C to shut down.
+[16:53:51 INF] Hosting environment: Testing
+[16:53:51 INF] Content root path: C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Api
+[16:53:51 INF] Application is shutting down...
+[16:53:51 INF] User kitchen1 logged in on device (none)
+[16:53:51 INF] Database 'hotelpos_apitests_c79bd29f434349ebbde3d101b69ffd64' on localhost:5432 does not exist yet; the migration will create it
+[16:53:51 ERR] An error occurred using the connection to database 'hotelpos_apitests_c79bd29f434349ebbde3d101b69ffd64' on server 'tcp://localhost:5432'.
+[16:53:51 INF] User waiter1 logged in on device (none)
+[16:53:51 ERR] An error occurred using the connection to database 'hotelpos_apitests_c79bd29f434349ebbde3d101b69ffd64' on server 'tcp://localhost:5432'.
+[16:53:51 INF] Applying 42 database migration(s): 20261007085305_Phase01_Initial, 20261007090024_Phase02_Tables, 20261007093333_Phase03_Menu, 20261007101048_Phase04_Orders, 20261007104040_Phase05_Kitchen, 20261007151238_Phase06_Billing, 20261008074101_Phase09_Security, 20261014084311_Phase10_Ops, 20261014155844_Phase13_CashAndDayEnd, 20261014170000_Phase14_Templates, 20261014190304_Phase15_Gst, 20261014195834_Phase16_LicensingImport, 20261018045137_Phase22_Channels, 20261018110531_Phase22_Reservations, 20261018145646_Phase22_Expenses, 20261018181647_Phase22_FloorLayout, 20261018185618_Phase22_ExpensePermissions, 20261022060316_Phase23_OrderRequestKeys, 20261124101031_Phase27_StockParcelSeatsMerge, 20261124105508_Phase28_SplitBillBySeat, 20261124173837_Phase29_StockLedger, 20261124180736_Phase30_StockReorderLevel, 20261124184559_Phase31_SeatGroupTickets, 20261125074217_Phase32_ItemPortions, 20261130100859_Phase33_BillRequestKeys, 20261130164239_Phase34_ShiftReconciliationAndTableChairs, 20261201054819_Phase35_TableBillLetterChairSeating, 20261201065313_Phase36_BillSeatingLabel, 20261202035944_Phase37_OrderBatchKeys, 20261202073854_Phase38_KitchenPickupKind, 20261202091059_Phase39_ChairLifecycle, 20261202111231_Phase40_ReservationChairs, 20261202112248_Phase40_OrderChairsRestrict, 20261202122200_Phase41_TableGroups, 20261202131801_Phase41_ServingTable, 20261202133630_Phase41_Consolidations, 20261202140630_Phase41_ShareLines, 20261202151717_Phase42_SupplementalOrders, 20261203072655_Phase43_Phases7to11, 20261203085127_Phase47_PerfRealtimeReports, 20261203090057_Phase48_DeviceSecrets, 20261203100652_Phase49_CodeGaps
+[16:53:51 WRN] Compiling a query which loads related collections for more than one collection navigation, either via 'Include' or through projection, but no 'QuerySplittingBehavior' has been configured. By default, Entity Framework will use 'QuerySplittingBehavior.SingleQuery', which can potentially result in slow query performance. See https://go.microsoft.com/fwlink/?linkid=2134277 for more information. To identify the query that's triggering this warning call 'ConfigureWarnings(w => w.Throw(RelationalEventId.MultipleCollectionIncludeWarning))'.
+[16:53:51 ERR] An error occurred using the connection to database 'hotelpos_apitests_c79bd29f434349ebbde3d101b69ffd64' on server 'tcp://localhost:5432'.
+  Passed HotelPOS.Api.Tests.CashApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "manager1", method: "PUT", url: "/api/denominations", expected: Forbidden) [191 ms]
+  Passed HotelPOS.Api.Tests.CashApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "cashier1", method: "GET", url: "/api/shifts/current", expected: OK) [26 ms]
+  Passed HotelPOS.Api.Tests.CashApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "manager1", method: "GET", url: "/api/day-end/history", expected: OK) [84 ms]
+  Passed HotelPOS.Api.Tests.HstsTests.Hsts_IsNotSent_InTheTestingEnvironmentByDefault [43 s]
+  Passed HotelPOS.Api.Tests.CashApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "kitchen1", method: "GET", url: "/api/shifts/current", expected: Forbidden) [165 ms]
+  Passed HotelPOS.Api.Tests.CashApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "cashier1", method: "GET", url: "/api/day-end/precheck", expected: Forbidden) [6 ms]
+  Passed HotelPOS.Api.Tests.CashApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "waiter1", method: "POST", url: "/api/day-end/2026-10-14/reopen", expected: Forbidden) [146 ms]
+  Passed HotelPOS.Api.Tests.CashApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "manager1", method: "GET", url: "/api/shifts", expected: OK) [119 ms]
+[16:53:52 INF] User cashier1 logged in on device BILLING-05
+[16:53:52 INF] User manager1 logged in on device ADMIN-05
+[16:53:52 INF] Hub connected: user 6 device BILLING-05 (gWnuM7CMcdNrACpggW4UgA); 1 connection(s) online
+[16:53:52 INF] Hub connected: user 2 device ADMIN-05 (T8x08PQ1DwSpX8sd1sN9Qw); 2 connection(s) online
+[16:53:52 WRN] Slow query 546 ms: CREATE DATABASE hotelpos_apitests_c79bd29f434349ebbde3d101b69ffd64;
+[16:53:52 WRN] Slow query 111 ms: CREATE TABLE IF NOT EXISTS "__EFMigrationsHistory" (
+    "MigrationId" character varying(150) NOT NULL,
+    "ProductVersion" character varying(32) NOT NULL,
+    CONSTRAINT "PK___EFMigrationsHistory" PRIMARY KEY ("MigrationId")
+);
+[16:53:53 INF] Hub disconnected: T8x08PQ1DwSpX8sd1sN9Qw
+  Passed HotelPOS.Api.Tests.CashApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "cashier1", method: "GET", url: "/api/denominations", expected: OK) [24 ms]
+  Passed HotelPOS.Api.Tests.CashApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "waiter1", method: "POST", url: "/api/shifts", expected: Forbidden) [3 ms]
+  Passed HotelPOS.Api.Tests.CashApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "waiter1", method: "GET", url: "/api/denominations", expected: Forbidden) [9 ms]
+  Passed HotelPOS.Api.Tests.CashApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "cashier1", method: "GET", url: "/api/shifts", expected: Forbidden) [3 ms]
+  Passed HotelPOS.Api.Tests.CashApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "cashier1", method: "POST", url: "/api/shifts/1/force-close", expected: Forbidden) [5 ms]
+  Passed HotelPOS.Api.Tests.CashApiTests.AShiftDay_OverHttp_OpenTakeCashXReportClose_WithShiftChangedEvents [1 s]
+[16:53:53 WRN] Slow query 6713 ms: DROP DATABASE hotelpos_apitests_0b9fa6b2146840c490a2bf6a38c71117 WITH (FORCE);
+[16:53:53 INF] Application is shutting down...
+[16:53:54 WRN] Slow query 279 ms: CREATE EXTENSION IF NOT EXISTS btree_gist;
+[16:53:55 INF] Seeded administrator account 'admin'
+[16:53:55 INF] Seeded demo floor: 4 sections
+[16:53:55 INF] Seeded demo menu: 5 categories, 19 items
+[16:53:55 INF] Reference data verified
+[16:53:55 INF] HotelPOS API 0.2.1 starting (Testing)
+[16:53:55 INF] Now listening on: http://0.0.0.0:5000
+[16:53:55 INF] Application started. Press Ctrl+C to shut down.
+[16:53:55 INF] Hosting environment: Testing
+[16:53:55 INF] Content root path: C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Api
+[16:53:56 INF] User cashier1 logged in on device APPR-ENTITY
+[16:53:56 INF] Database 'hotelpos_apitests_7d9dd9b5993b4cb1953fc83796c07b85' on localhost:5432 does not exist yet; the migration will create it
+[16:53:56 ERR] An error occurred using the connection to database 'hotelpos_apitests_7d9dd9b5993b4cb1953fc83796c07b85' on server 'tcp://localhost:5432'.
+[16:53:56 INF] User waiter1 logged in on device (none)
+[16:53:56 ERR] An error occurred using the connection to database 'hotelpos_apitests_7d9dd9b5993b4cb1953fc83796c07b85' on server 'tcp://localhost:5432'.
+[16:53:56 INF] Applying 42 database migration(s): 20261007085305_Phase01_Initial, 20261007090024_Phase02_Tables, 20261007093333_Phase03_Menu, 20261007101048_Phase04_Orders, 20261007104040_Phase05_Kitchen, 20261007151238_Phase06_Billing, 20261008074101_Phase09_Security, 20261014084311_Phase10_Ops, 20261014155844_Phase13_CashAndDayEnd, 20261014170000_Phase14_Templates, 20261014190304_Phase15_Gst, 20261014195834_Phase16_LicensingImport, 20261018045137_Phase22_Channels, 20261018110531_Phase22_Reservations, 20261018145646_Phase22_Expenses, 20261018181647_Phase22_FloorLayout, 20261018185618_Phase22_ExpensePermissions, 20261022060316_Phase23_OrderRequestKeys, 20261124101031_Phase27_StockParcelSeatsMerge, 20261124105508_Phase28_SplitBillBySeat, 20261124173837_Phase29_StockLedger, 20261124180736_Phase30_StockReorderLevel, 20261124184559_Phase31_SeatGroupTickets, 20261125074217_Phase32_ItemPortions, 20261130100859_Phase33_BillRequestKeys, 20261130164239_Phase34_ShiftReconciliationAndTableChairs, 20261201054819_Phase35_TableBillLetterChairSeating, 20261201065313_Phase36_BillSeatingLabel, 20261202035944_Phase37_OrderBatchKeys, 20261202073854_Phase38_KitchenPickupKind, 20261202091059_Phase39_ChairLifecycle, 20261202111231_Phase40_ReservationChairs, 20261202112248_Phase40_OrderChairsRestrict, 20261202122200_Phase41_TableGroups, 20261202131801_Phase41_ServingTable, 20261202133630_Phase41_Consolidations, 20261202140630_Phase41_ShareLines, 20261202151717_Phase42_SupplementalOrders, 20261203072655_Phase43_Phases7to11, 20261203085127_Phase47_PerfRealtimeReports, 20261203090057_Phase48_DeviceSecrets, 20261203100652_Phase49_CodeGaps
+[16:53:56 ERR] An error occurred using the connection to database 'hotelpos_apitests_7d9dd9b5993b4cb1953fc83796c07b85' on server 'tcp://localhost:5432'.
+[16:53:56 INF] User kitchen1 logged in on device (none)
+[16:53:57 WRN] Slow query 456 ms: CREATE DATABASE hotelpos_apitests_7d9dd9b5993b4cb1953fc83796c07b85;
+[16:53:57 INF] Issued approval token for manager 'manager1' for action 'discount' valid until 12/04/2026 11:25:57
+  Passed HotelPOS.Api.Tests.ApprovalBindingAndClaimsApiTests.ATokenBoundToBillA_IsRefusedOnBillB_WithoutBeingSpent_AndStillWorksOnBillA [1 s]
+[16:53:57 INF] User admin logged in on device (none)
+[16:53:58 INF] User claims_21750a logged in on device (none)
+[16:53:58 INF] User cashier1 logged in on device APPR-USER
+[16:53:58 WRN] Slow query 304 ms: CREATE EXTENSION IF NOT EXISTS btree_gist;
+[16:53:58 INF] Issued approval token for manager 'manager1' for action 'discount' valid until 12/04/2026 11:25:58
+  Passed HotelPOS.Api.Tests.ApprovalBindingAndClaimsApiTests.ARolePermissionChange_AppliesToTheNextCall_OfAUserAlreadySignedIn_AndIsTakenBackTheSameWay [630 ms]
+[16:53:59 INF] User cashier_x82a63 logged in on device APPR-USER
+[16:53:59 INF] User cashier1 logged in on device APPR-TERM-1
+[16:53:59 INF] Seeded administrator account 'admin'
+[16:53:59 INF] User cashier1 logged in on device APPR-TERM-2
+[16:53:59 INF] Issued approval token for manager 'manager1' for action 'discount' valid until 12/04/2026 11:25:59
+[16:53:59 INF] Seeded demo floor: 4 sections
+[16:54:00 INF] Seeded demo menu: 5 categories, 19 items
+[16:54:00 INF] Reference data verified
+[16:54:00 INF] HotelPOS API 0.2.1 starting (Testing)
+[16:54:00 INF] Now listening on: http://0.0.0.0:5000
+[16:54:00 INF] Application started. Press Ctrl+C to shut down.
+[16:54:00 INF] Hosting environment: Testing
+[16:54:00 INF] Content root path: C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Api
+[16:54:00 INF] User cashier1 logged in on device (none)
+[16:54:00 INF] Database 'hotelpos_apitests_6ae1a1eff6c741a4a097afef1b489d89' on localhost:5432 does not exist yet; the migration will create it
+[16:54:00 WRN] Approval token rejected for approver 'approver_071e00' on action 'discount'
+[16:54:00 ERR] An error occurred using the connection to database 'hotelpos_apitests_6ae1a1eff6c741a4a097afef1b489d89' on server 'tcp://localhost:5432'.
+[16:54:00 ERR] An error occurred using the connection to database 'hotelpos_apitests_6ae1a1eff6c741a4a097afef1b489d89' on server 'tcp://localhost:5432'.
+[16:54:00 INF] Applying 42 database migration(s): 20261007085305_Phase01_Initial, 20261007090024_Phase02_Tables, 20261007093333_Phase03_Menu, 20261007101048_Phase04_Orders, 20261007104040_Phase05_Kitchen, 20261007151238_Phase06_Billing, 20261008074101_Phase09_Security, 20261014084311_Phase10_Ops, 20261014155844_Phase13_CashAndDayEnd, 20261014170000_Phase14_Templates, 20261014190304_Phase15_Gst, 20261014195834_Phase16_LicensingImport, 20261018045137_Phase22_Channels, 20261018110531_Phase22_Reservations, 20261018145646_Phase22_Expenses, 20261018181647_Phase22_FloorLayout, 20261018185618_Phase22_ExpensePermissions, 20261022060316_Phase23_OrderRequestKeys, 20261124101031_Phase27_StockParcelSeatsMerge, 20261124105508_Phase28_SplitBillBySeat, 20261124173837_Phase29_StockLedger, 20261124180736_Phase30_StockReorderLevel, 20261124184559_Phase31_SeatGroupTickets, 20261125074217_Phase32_ItemPortions, 20261130100859_Phase33_BillRequestKeys, 20261130164239_Phase34_ShiftReconciliationAndTableChairs, 20261201054819_Phase35_TableBillLetterChairSeating, 20261201065313_Phase36_BillSeatingLabel, 20261202035944_Phase37_OrderBatchKeys, 20261202073854_Phase38_KitchenPickupKind, 20261202091059_Phase39_ChairLifecycle, 20261202111231_Phase40_ReservationChairs, 20261202112248_Phase40_OrderChairsRestrict, 20261202122200_Phase41_TableGroups, 20261202131801_Phase41_ServingTable, 20261202133630_Phase41_Consolidations, 20261202140630_Phase41_ShareLines, 20261202151717_Phase42_SupplementalOrders, 20261203072655_Phase43_Phases7to11, 20261203085127_Phase47_PerfRealtimeReports, 20261203090057_Phase48_DeviceSecrets, 20261203100652_Phase49_CodeGaps
+[16:54:00 WRN] Approval token rejected for approver 'approver_071e00' on action 'discount'
+[16:54:00 ERR] An error occurred using the connection to database 'hotelpos_apitests_6ae1a1eff6c741a4a097afef1b489d89' on server 'tcp://localhost:5432'.
+[16:54:00 WRN] Approval token rejected for approver 'approver_071e00' on action 'discount'
+  Passed HotelPOS.Api.Tests.ApprovalBindingAndClaimsApiTests.ATokenWithoutAnEntity_StillFollowsTheRequester_AndAnotherUserCannotSpendIt [998 ms]
+  Passed HotelPOS.Api.Tests.ApprovalBindingAndClaimsApiTests.ATokenIssuedOnOneTerminal_IsRefusedFromAnotherTerminalOfTheSameUser [597 ms]
+  Passed HotelPOS.Api.Tests.ApprovalBindingAndClaimsApiTests.IssuingAnApprovalToken_NeedsASignedInRequester [3 ms]
+  Passed HotelPOS.Api.Tests.ControllerAuthorizationAnnotationTests.EveryRoutedAction_IsEitherAnonymousOnPurpose_OrAuthorizedByAttribute [2 ms]
+  Passed HotelPOS.Api.Tests.ControllerAuthorizationAnnotationTests.TheAnonymousEndpoints_AreExactlyTheReviewedOnes [4 ms]
+  Passed HotelPOS.Api.Tests.ControllerAuthorizationAnnotationTests.NoControllerOrActionIsGatedByARoleName [7 ms]
+  Passed HotelPOS.Api.Tests.ControllerAuthorizationAnnotationTests.EveryMutatingAction_RequiresMoreThanBeingSignedIn_ExceptTheReviewedSelfServiceOnes [4 ms]
+[16:54:00 WRN] Approval token rejected for approver 'approver_071e00' on action 'discount'
+[16:54:01 ERR] An error occurred using the connection to database 'hotelpos_apitests_5b21346e5c254fa08e145ff12794fcc1' on server 'tcp://localhost:5432'.
+[16:54:01 WRN] Slow query 7442 ms: DROP DATABASE hotelpos_apitests_5b21346e5c254fa08e145ff12794fcc1 WITH (FORCE);
+[16:54:01 INF] Application is shutting down...
+[16:54:01 ERR] An exception occurred while iterating over the results of a query for context type 'HotelPOS.Infrastructure.Persistence.AppDbContext'.
+Npgsql.PostgresException (0x80004005): 3D000: database "hotelpos_apitests_5b21346e5c254fa08e145ff12794fcc1" does not exist
+DETAIL: Detail redacted as it may contain sensitive data. Specify 'Include Error Detail' in the connection string to include this information.
+   at Npgsql.Internal.NpgsqlConnector.ReadMessageLong(Boolean async, DataRowLoadingMode dataRowLoadingMode, Boolean readingNotifications, Boolean isReadingPrependedMessage)
+   at System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder`1.StateMachineBox`1.System.Threading.Tasks.Sources.IValueTaskSource<TResult>.GetResult(Int16 token)
+   at Npgsql.Internal.NpgsqlConnector.<Open>g__OpenCore|209_0(NpgsqlConnector conn, String username, SslMode sslMode, GssEncryptionMode gssEncMode, NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)
+   at Npgsql.Internal.NpgsqlConnector.Open(NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)
+   at Npgsql.PoolingDataSource.OpenNewConnector(NpgsqlConnection conn, NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)
+   at Npgsql.PoolingDataSource.<Get>g__RentAsync|33_0(NpgsqlConnection conn, NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)
+   at Npgsql.NpgsqlConnection.<Open>g__OpenAsync|42_0(Boolean async, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalConnection.OpenInternalAsync(Boolean errorsExpected, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalConnection.OpenInternalAsync(Boolean errorsExpected, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalConnection.OpenAsync(CancellationToken cancellationToken, Boolean errorsExpected)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.Internal.SingleQueryingEnumerable`1.AsyncEnumerator.InitializeReaderAsync(AsyncEnumerator enumerator, CancellationToken cancellationToken)
+   at Npgsql.EntityFrameworkCore.PostgreSQL.Storage.Internal.NpgsqlExecutionStrategy.ExecuteAsync[TState,TResult](TState state, Func`4 operation, Func`4 verifySucceeded, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.Internal.SingleQueryingEnumerable`1.AsyncEnumerator.MoveNextAsync()
+  Exception data:
+    Severity: FATAL
+    SqlState: 3D000
+    MessageText: database "hotelpos_apitests_5b21346e5c254fa08e145ff12794fcc1" does not exist
+    Detail: Detail redacted as it may contain sensitive data. Specify 'Include Error Detail' in the connection string to include this information.
+    File: postinit.c
+    Line: 1081
+    Routine: InitPostgres
+Npgsql.PostgresException (0x80004005): 3D000: database "hotelpos_apitests_5b21346e5c254fa08e145ff12794fcc1" does not exist
+DETAIL: Detail redacted as it may contain sensitive data. Specify 'Include Error Detail' in the connection string to include this information.
+   at Npgsql.Internal.NpgsqlConnector.ReadMessageLong(Boolean async, DataRowLoadingMode dataRowLoadingMode, Boolean readingNotifications, Boolean isReadingPrependedMessage)
+   at System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder`1.StateMachineBox`1.System.Threading.Tasks.Sources.IValueTaskSource<TResult>.GetResult(Int16 token)
+   at Npgsql.Internal.NpgsqlConnector.<Open>g__OpenCore|209_0(NpgsqlConnector conn, String username, SslMode sslMode, GssEncryptionMode gssEncMode, NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)
+   at Npgsql.Internal.NpgsqlConnector.Open(NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)
+   at Npgsql.PoolingDataSource.OpenNewConnector(NpgsqlConnection conn, NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)
+   at Npgsql.PoolingDataSource.<Get>g__RentAsync|33_0(NpgsqlConnection conn, NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)
+   at Npgsql.NpgsqlConnection.<Open>g__OpenAsync|42_0(Boolean async, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalConnection.OpenInternalAsync(Boolean errorsExpected, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalConnection.OpenInternalAsync(Boolean errorsExpected, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalConnection.OpenAsync(CancellationToken cancellationToken, Boolean errorsExpected)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.Internal.SingleQueryingEnumerable`1.AsyncEnumerator.InitializeReaderAsync(AsyncEnumerator enumerator, CancellationToken cancellationToken)
+   at Npgsql.EntityFrameworkCore.PostgreSQL.Storage.Internal.NpgsqlExecutionStrategy.ExecuteAsync[TState,TResult](TState state, Func`4 operation, Func`4 verifySucceeded, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.Internal.SingleQueryingEnumerable`1.AsyncEnumerator.MoveNextAsync()
+  Exception data:
+    Severity: FATAL
+    SqlState: 3D000
+    MessageText: database "hotelpos_apitests_5b21346e5c254fa08e145ff12794fcc1" does not exist
+    Detail: Detail redacted as it may contain sensitive data. Specify 'Include Error Detail' in the connection string to include this information.
+    File: postinit.c
+    Line: 1081
+    Routine: InitPostgres
+[16:54:01 WRN] Approval token rejected for approver 'approver_071e00' on action 'discount'
+[16:54:01 WRN] Could not record presence of device 634e025a-31de-4afd-96af-32e9838fe55e
+Npgsql.PostgresException (0x80004005): 3D000: database "hotelpos_apitests_5b21346e5c254fa08e145ff12794fcc1" does not exist
+DETAIL: Detail redacted as it may contain sensitive data. Specify 'Include Error Detail' in the connection string to include this information.
+   at Npgsql.Internal.NpgsqlConnector.ReadMessageLong(Boolean async, DataRowLoadingMode dataRowLoadingMode, Boolean readingNotifications, Boolean isReadingPrependedMessage)
+   at System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder`1.StateMachineBox`1.System.Threading.Tasks.Sources.IValueTaskSource<TResult>.GetResult(Int16 token)
+   at Npgsql.Internal.NpgsqlConnector.<Open>g__OpenCore|209_0(NpgsqlConnector conn, String username, SslMode sslMode, GssEncryptionMode gssEncMode, NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)
+   at Npgsql.Internal.NpgsqlConnector.Open(NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)
+   at Npgsql.PoolingDataSource.OpenNewConnector(NpgsqlConnection conn, NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)
+   at Npgsql.PoolingDataSource.<Get>g__RentAsync|33_0(NpgsqlConnection conn, NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)
+   at Npgsql.NpgsqlConnection.<Open>g__OpenAsync|42_0(Boolean async, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalConnection.OpenInternalAsync(Boolean errorsExpected, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalConnection.OpenInternalAsync(Boolean errorsExpected, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalConnection.OpenAsync(CancellationToken cancellationToken, Boolean errorsExpected)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.Internal.SingleQueryingEnumerable`1.AsyncEnumerator.InitializeReaderAsync(AsyncEnumerator enumerator, CancellationToken cancellationToken)
+   at Npgsql.EntityFrameworkCore.PostgreSQL.Storage.Internal.NpgsqlExecutionStrategy.ExecuteAsync[TState,TResult](TState state, Func`4 operation, Func`4 verifySucceeded, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.Internal.SingleQueryingEnumerable`1.AsyncEnumerator.MoveNextAsync()
+   at Microsoft.EntityFrameworkCore.Query.ShapedQueryCompilingExpressionVisitor.SingleOrDefaultAsync[TSource](IAsyncEnumerable`1 asyncEnumerable, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.ShapedQueryCompilingExpressionVisitor.SingleOrDefaultAsync[TSource](IAsyncEnumerable`1 asyncEnumerable, CancellationToken cancellationToken)
+   at HotelPOS.Api.Hubs.RestaurantHub.DevicePresenceChangedAsync(Guid deviceId, String deviceName, Boolean isOnline, Boolean announce) in C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Api\Hubs\RestaurantHub.cs:line 247
+  Exception data:
+    Severity: FATAL
+    SqlState: 3D000
+    MessageText: database "hotelpos_apitests_5b21346e5c254fa08e145ff12794fcc1" does not exist
+    Detail: Detail redacted as it may contain sensitive data. Specify 'Include Error Detail' in the connection string to include this information.
+    File: postinit.c
+    Line: 1081
+    Routine: InitPostgres
+[16:54:01 INF] Hub disconnected: gWnuM7CMcdNrACpggW4UgA
+[16:54:01 INF] User approver_071e00 logged in on device (none)
+[16:54:01 WRN] Slow query 572 ms: CREATE DATABASE hotelpos_apitests_6ae1a1eff6c741a4a097afef1b489d89;
+[16:54:01 INF] User rolechg_ad189f logged in on device (none)
+  Passed HotelPOS.Api.Tests.ApprovalBindingAndClaimsApiTests.WrongApprovalPasswords_PauseApprovalsForThatUser_ButNeverTheirLogin [1 s]
+  Passed HotelPOS.Api.Tests.ApprovalBindingAndClaimsApiTests.AUsersRoleChange_AppliesToTheNextCall_AndRevokesWhatTheOldRoleAllowed [388 ms]
+[16:54:02 WRN] Slow query 281 ms: CREATE EXTENSION IF NOT EXISTS btree_gist;
+[16:54:03 INF] Seeded administrator account 'admin'
+[16:54:03 INF] Seeded demo floor: 4 sections
+[16:54:03 WRN] Slow query 1971 ms: DROP DATABASE hotelpos_apitests_c79bd29f434349ebbde3d101b69ffd64 WITH (FORCE);
+[16:54:03 INF] Application is shutting down...
+[16:54:03 WRN] Slow query 3457 ms: DROP DATABASE hotelpos_apitests_7d9dd9b5993b4cb1953fc83796c07b85 WITH (FORCE);
+[16:54:03 INF] Application is shutting down...
+[16:54:03 INF] Seeded demo menu: 5 categories, 19 items
+[16:54:03 INF] Reference data verified
+[16:54:03 INF] HotelPOS API 0.2.1 starting (Testing)
+[16:54:03 INF] Now listening on: http://0.0.0.0:5000
+[16:54:03 INF] Application started. Press Ctrl+C to shut down.
+[16:54:03 INF] Hosting environment: Testing
+[16:54:03 INF] Content root path: C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Api
+[16:54:03 INF] User waiter1 logged in on device (none)
+[16:54:03 INF] Database 'hotelpos_apitests_0d7d24601a994902a19669e25ecd14d8' on localhost:5432 does not exist yet; the migration will create it
+[16:54:03 ERR] An error occurred using the connection to database 'hotelpos_apitests_0d7d24601a994902a19669e25ecd14d8' on server 'tcp://localhost:5432'.
+[16:54:04 ERR] An error occurred using the connection to database 'hotelpos_apitests_0d7d24601a994902a19669e25ecd14d8' on server 'tcp://localhost:5432'.
+[16:54:04 INF] Applying 42 database migration(s): 20261007085305_Phase01_Initial, 20261007090024_Phase02_Tables, 20261007093333_Phase03_Menu, 20261007101048_Phase04_Orders, 20261007104040_Phase05_Kitchen, 20261007151238_Phase06_Billing, 20261008074101_Phase09_Security, 20261014084311_Phase10_Ops, 20261014155844_Phase13_CashAndDayEnd, 20261014170000_Phase14_Templates, 20261014190304_Phase15_Gst, 20261014195834_Phase16_LicensingImport, 20261018045137_Phase22_Channels, 20261018110531_Phase22_Reservations, 20261018145646_Phase22_Expenses, 20261018181647_Phase22_FloorLayout, 20261018185618_Phase22_ExpensePermissions, 20261022060316_Phase23_OrderRequestKeys, 20261124101031_Phase27_StockParcelSeatsMerge, 20261124105508_Phase28_SplitBillBySeat, 20261124173837_Phase29_StockLedger, 20261124180736_Phase30_StockReorderLevel, 20261124184559_Phase31_SeatGroupTickets, 20261125074217_Phase32_ItemPortions, 20261130100859_Phase33_BillRequestKeys, 20261130164239_Phase34_ShiftReconciliationAndTableChairs, 20261201054819_Phase35_TableBillLetterChairSeating, 20261201065313_Phase36_BillSeatingLabel, 20261202035944_Phase37_OrderBatchKeys, 20261202073854_Phase38_KitchenPickupKind, 20261202091059_Phase39_ChairLifecycle, 20261202111231_Phase40_ReservationChairs, 20261202112248_Phase40_OrderChairsRestrict, 20261202122200_Phase41_TableGroups, 20261202131801_Phase41_ServingTable, 20261202133630_Phase41_Consolidations, 20261202140630_Phase41_ShareLines, 20261202151717_Phase42_SupplementalOrders, 20261203072655_Phase43_Phases7to11, 20261203085127_Phase47_PerfRealtimeReports, 20261203090057_Phase48_DeviceSecrets, 20261203100652_Phase49_CodeGaps
+[16:54:04 INF] User admin logged in on device (none)
+[16:54:04 ERR] An error occurred using the connection to database 'hotelpos_apitests_0d7d24601a994902a19669e25ecd14d8' on server 'tcp://localhost:5432'.
+[16:54:04 WRN] Slow query 410 ms: CREATE DATABASE hotelpos_apitests_0d7d24601a994902a19669e25ecd14d8;
+  Passed HotelPOS.Api.Tests.ExpensesApiTests.Expenses_AreForbiddenToWaiters [207 ms]
+  Passed HotelPOS.Api.Tests.ExpensesApiTests.Expenses_OverHttp_FullLifecycle [648 ms]
+[16:54:05 WRN] Slow query 128 ms: CREATE EXTENSION IF NOT EXISTS btree_gist;
+[16:54:06 INF] Seeded administrator account 'admin'
+[16:54:06 INF] Seeded demo floor: 4 sections
+[16:54:06 INF] Seeded demo menu: 5 categories, 19 items
+[16:54:06 INF] Reference data verified
+[16:54:06 INF] HotelPOS API 0.2.1 starting (Testing)
+[16:54:06 INF] Now listening on: http://0.0.0.0:5000
+[16:54:06 INF] Application started. Press Ctrl+C to shut down.
+[16:54:06 INF] Hosting environment: Testing
+[16:54:06 INF] Content root path: C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Api
+[16:54:07 INF] User kitchen1 logged in on device (none)
+[16:54:07 INF] Database schema is up to date
+[16:54:07 INF] Reference data verified
+[16:54:07 INF] HotelPOS API 0.2.1 starting (Testing)
+[16:54:07 INF] Now listening on: http://0.0.0.0:5000
+[16:54:07 INF] Application started. Press Ctrl+C to shut down.
+[16:54:07 INF] User manager1 logged in on device (none)
+[16:54:07 INF] Hosting environment: Testing
+[16:54:07 INF] Content root path: C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Api
+[16:54:07 ERR] Unhandled exception on GET /api/system/info
+System.InvalidOperationException: secret internal detail
+   at HotelPOS.Application.Common.Behaviors.AuditBehavior`2.Handle(TRequest request, RequestHandlerDelegate`1 next, CancellationToken cancellationToken) in C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Application\Common\Behaviors\AuditBehavior.cs:line 29
+   at HotelPOS.Application.Common.Behaviors.BusinessDayLockBehavior`2.Handle(TRequest request, RequestHandlerDelegate`1 next, CancellationToken cancellationToken) in C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Application\Common\Behaviors\BusinessDayLockBehavior.cs:line 27
+   at HotelPOS.Application.Common.Behaviors.TransactionBehavior`2.Handle(TRequest request, RequestHandlerDelegate`1 next, CancellationToken cancellationToken) in C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Application\Common\Behaviors\TransactionBehavior.cs:line 28
+   at HotelPOS.Application.Common.Behaviors.ConflictRetryBehavior`2.Handle(TRequest request, RequestHandlerDelegate`1 next, CancellationToken cancellationToken) in C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Application\Common\Behaviors\ConflictRetryBehavior.cs:line 28
+   at HotelPOS.Application.Common.Behaviors.ValidationBehavior`2.Handle(TRequest request, RequestHandlerDelegate`1 next, CancellationToken cancellationToken) in C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Application\Common\Behaviors\ValidationBehavior.cs:line 30
+   at HotelPOS.Application.Common.Behaviors.AuthorizationBehavior`2.Handle(TRequest request, RequestHandlerDelegate`1 next, CancellationToken cancellationToken) in C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Application\Common\Behaviors\AuthorizationBehavior.cs:line 27
+   at HotelPOS.Application.Common.Behaviors.LoggingBehavior`2.Handle(TRequest request, RequestHandlerDelegate`1 next, CancellationToken cancellationToken) in C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Application\Common\Behaviors\LoggingBehavior.cs:line 27
+   at HotelPOS.Api.Controllers.SystemController.Info(CancellationToken cancellationToken) in C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Api\Controllers\SystemControllers.cs:line 20
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ActionMethodExecutor.TaskOfIActionResultExecutor.Execute(ActionContext actionContext, IActionResultTypeMapper mapper, ObjectMethodExecutor executor, Object controller, Object[] arguments)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.<InvokeActionMethodAsync>g__Awaited|12_0(ControllerActionInvoker invoker, ValueTask`1 actionResultValueTask)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.<InvokeNextActionFilterAsync>g__Awaited|10_0(ControllerActionInvoker invoker, Task lastTask, State next, Scope scope, Object state, Boolean isCompleted)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.Rethrow(ActionExecutedContextSealed context)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.InvokeInnerFilterAsync()
+--- End of stack trace from previous location ---
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeFilterPipelineAsync>g__Awaited|20_0(ResourceInvoker invoker, Task lastTask, State next, Scope scope, Object state, Boolean isCompleted)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeAsync>g__Awaited|17_0(ResourceInvoker invoker, Task task, IDisposable scope)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeAsync>g__Awaited|17_0(ResourceInvoker invoker, Task task, IDisposable scope)
+   at HotelPOS.Api.Common.IdempotencyMiddleware.InvokeAsync(HttpContext context, IIdempotencyStore store, ICurrentUser currentUser) in C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Api\Common\IdempotencyMiddleware.cs:line 35
+   at HotelPOS.Api.Common.LicenseEnforcementMiddleware.InvokeAsync(HttpContext context, ILicenseService licenses) in C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Api\Common\LicenseEnforcementMiddleware.cs:line 41
+   at Microsoft.AspNetCore.Authorization.AuthorizationMiddleware.Invoke(HttpContext context)
+   at HotelPOS.Api.Common.RequestContextLoggingMiddleware.InvokeAsync(HttpContext context, ICurrentUser currentUser, IDiagnosticContext diagnosticContext) in C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Api\Common\RequestContextLoggingMiddleware.cs:line 23
+   at HotelPOS.Api.Common.AccessEnforcementMiddleware.InvokeAsync(HttpContext context, IAppDbContext db, IDeviceAccessCache devices, IUserAccessResolver users) in C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Api\Common\AccessEnforcementMiddleware.cs:line 77
+   at Microsoft.AspNetCore.Authentication.AuthenticationMiddleware.Invoke(HttpContext context)
+   at HotelPOS.Api.Common.LoginRateLimitingMiddleware.InvokeAsync(HttpContext context) in C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Api\Common\LoginRateLimitingMiddleware.cs:line 161
+   at Microsoft.AspNetCore.Diagnostics.StatusCodePagesMiddleware.Invoke(HttpContext context)
+   at HotelPOS.Api.Common.ExceptionHandlingMiddleware.InvokeAsync(HttpContext context) in C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Api\Common\ExceptionHandlingMiddleware.cs:line 23
+[16:54:07 INF] Application is shutting down...
+[16:54:07 WRN] Compiling a query which loads related collections for more than one collection navigation, either via 'Include' or through projection, but no 'QuerySplittingBehavior' has been configured. By default, Entity Framework will use 'QuerySplittingBehavior.SingleQuery', which can potentially result in slow query performance. See https://go.microsoft.com/fwlink/?linkid=2134277 for more information. To identify the query that's triggering this warning call 'ConfigureWarnings(w => w.Throw(RelationalEventId.MultipleCollectionIncludeWarning))'.
+[16:54:07 INF] User waiter1 logged in on device WAITER-01
+[16:54:07 WRN] Slow query 3084 ms: DROP DATABASE hotelpos_apitests_6ae1a1eff6c741a4a097afef1b489d89 WITH (FORCE);
+[16:54:07 INF] Application is shutting down...
+[16:54:07 INF] User kitchen1 logged in on device (none)
+[16:54:07 INF] User waiter1 logged in on device (none)
+[16:54:07 INF] Database 'hotelpos_apitests_fe20a7fc426c49b4ae023f9b6298c57a' on localhost:5432 does not exist yet; the migration will create it
+[16:54:07 ERR] An error occurred using the connection to database 'hotelpos_apitests_fe20a7fc426c49b4ae023f9b6298c57a' on server 'tcp://localhost:5432'.
+[16:54:07 WRN] Refresh token reuse detected for user 5; all sessions revoked
+  Passed HotelPOS.Api.Tests.KitchenApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "kitchen1", method: "GET", url: "/api/kitchen/orders", expected: OK) [214 ms]
+  Passed HotelPOS.Api.Tests.AuthAndPipelineTests.UnhandledException_Returns500EnvelopeWithCorrelationId_AndNoDetails [35 s]
+  Passed HotelPOS.Api.Tests.AuthAndPipelineTests.Login_WithEmptyFields_Returns400WithFieldErrors [6 ms]
+  Passed HotelPOS.Api.Tests.KitchenApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "manager1", method: "GET", url: "/api/kitchen/orders/completed", expected: OK) [396 ms]
+  Passed HotelPOS.Api.Tests.AuthAndPipelineTests.Login_WithValidCredentials_ReturnsTokens [191 ms]
+  Passed HotelPOS.Api.Tests.KitchenApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "waiter1", method: "POST", url: "/api/kitchen/orders/1/start", expected: Forbidden) [223 ms]
+  Passed HotelPOS.Api.Tests.KitchenApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "waiter1", method: "GET", url: "/api/kitchen/orders", expected: Forbidden) [4 ms]
+  Passed HotelPOS.Api.Tests.AuthAndPipelineTests.Refresh_ReturnsANewTokenPair_AndOldRefreshTokenIsRejected [280 ms]
+[16:54:07 ERR] An error occurred using the connection to database 'hotelpos_apitests_fe20a7fc426c49b4ae023f9b6298c57a' on server 'tcp://localhost:5432'.
+[16:54:07 INF] Applying 42 database migration(s): 20261007085305_Phase01_Initial, 20261007090024_Phase02_Tables, 20261007093333_Phase03_Menu, 20261007101048_Phase04_Orders, 20261007104040_Phase05_Kitchen, 20261007151238_Phase06_Billing, 20261008074101_Phase09_Security, 20261014084311_Phase10_Ops, 20261014155844_Phase13_CashAndDayEnd, 20261014170000_Phase14_Templates, 20261014190304_Phase15_Gst, 20261014195834_Phase16_LicensingImport, 20261018045137_Phase22_Channels, 20261018110531_Phase22_Reservations, 20261018145646_Phase22_Expenses, 20261018181647_Phase22_FloorLayout, 20261018185618_Phase22_ExpensePermissions, 20261022060316_Phase23_OrderRequestKeys, 20261124101031_Phase27_StockParcelSeatsMerge, 20261124105508_Phase28_SplitBillBySeat, 20261124173837_Phase29_StockLedger, 20261124180736_Phase30_StockReorderLevel, 20261124184559_Phase31_SeatGroupTickets, 20261125074217_Phase32_ItemPortions, 20261130100859_Phase33_BillRequestKeys, 20261130164239_Phase34_ShiftReconciliationAndTableChairs, 20261201054819_Phase35_TableBillLetterChairSeating, 20261201065313_Phase36_BillSeatingLabel, 20261202035944_Phase37_OrderBatchKeys, 20261202073854_Phase38_KitchenPickupKind, 20261202091059_Phase39_ChairLifecycle, 20261202111231_Phase40_ReservationChairs, 20261202112248_Phase40_OrderChairsRestrict, 20261202122200_Phase41_TableGroups, 20261202131801_Phase41_ServingTable, 20261202133630_Phase41_Consolidations, 20261202140630_Phase41_ShareLines, 20261202151717_Phase42_SupplementalOrders, 20261203072655_Phase43_Phases7to11, 20261203085127_Phase47_PerfRealtimeReports, 20261203090057_Phase48_DeviceSecrets, 20261203100652_Phase49_CodeGaps
+[16:54:07 INF] User cashier1 logged in on device (none)
+[16:54:07 ERR] An error occurred using the connection to database 'hotelpos_apitests_fe20a7fc426c49b4ae023f9b6298c57a' on server 'tcp://localhost:5432'.
+[16:54:08 INF] User admin logged in on device (none)
+[16:54:08 INF] User waiter1 logged in on device WAITER-07
+[16:54:08 INF] Hub connected: user 3 device WAITER-07 (-ToB7RYWt7W0nTDEI8YpDA); 1 connection(s) online
+[16:54:08 INF] User pwchange logged in on device (none)
+[16:54:08 INF] Hub disconnected: -ToB7RYWt7W0nTDEI8YpDA
+[16:54:08 WRN] Slow query 483 ms: CREATE DATABASE hotelpos_apitests_fe20a7fc426c49b4ae023f9b6298c57a;
+[16:54:08 INF] User kitchen1 logged in on device KITCHEN-01
+[16:54:08 INF] User pwchange logged in on device (none)
+[16:54:08 INF] Hub connected: user 5 device KITCHEN-01 (s02auFGiSrRNfM1bWAiLiA); 1 connection(s) online
+[16:54:08 INF] Hub connected: user 5 device KITCHEN-01 (1RTzWiYOb8lMiiguZ5w9Og); 2 connection(s) online
+  Passed HotelPOS.Api.Tests.AuthAndPipelineTests.CorrelationId_FromTheClient_IsEchoedInHeaderAndBody [8 ms]
+  Passed HotelPOS.Api.Tests.AuthAndPipelineTests.Login_WithMalformedJson_Returns400Envelope [5 ms]
+  Passed HotelPOS.Api.Tests.KitchenApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "cashier1", method: "POST", url: "/api/kitchen/orders/1/ready", expected: Forbidden) [133 ms]
+  Passed HotelPOS.Api.Tests.KitchenApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "kitchen1", method: "POST", url: "/api/orders/1/serve", expected: Forbidden) [3 ms]
+  Passed HotelPOS.Api.Tests.KitchenApiTests.ReadyTicket_NotifiesTheWaiter_AndTurnsTheTableReady [542 ms]
+  Passed HotelPOS.Api.Tests.AuthAndPipelineTests.ChangePassword_ThenLoginWithTheNewPassword [765 ms]
+[16:54:09 INF] Hub disconnected: 1RTzWiYOb8lMiiguZ5w9Og
+[16:54:09 ERR] Failed executing DbCommand (1ms) [Parameters=[@command_DeviceId='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']
+SELECT d."Id", d."AppVersion", d."CreatedAt", d."CreatedBy", d."DeactivatedAt", d."IsActive", d."LastSeenAt", d."MachineName", d."Name", d."RegisteredAt", d."SecretHash", d."SecretIssuedAt", d."StationId", d."Type", d."UpdatedAt", d."UpdatedBy"
+FROM "Devices" AS d
+WHERE d."Id" = @command_DeviceId
+LIMIT 1
+[16:54:09 ERR] An exception occurred while iterating over the results of a query for context type 'HotelPOS.Infrastructure.Persistence.AppDbContext'.
+System.InvalidOperationException: An exception has been raised that is likely due to a transient failure.
+ ---> Npgsql.PostgresException (0x80004005): 57P01: terminating connection due to administrator command
+   at Npgsql.Internal.NpgsqlConnector.ReadMessageLong(Boolean async, DataRowLoadingMode dataRowLoadingMode, Boolean readingNotifications, Boolean isReadingPrependedMessage)
+   at System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder`1.StateMachineBox`1.System.Threading.Tasks.Sources.IValueTaskSource<TResult>.GetResult(Int16 token)
+   at Npgsql.Internal.NpgsqlConnector.ReadMessageLong(Boolean async, DataRowLoadingMode dataRowLoadingMode, Boolean readingNotifications, Boolean isReadingPrependedMessage)
+   at System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder`1.StateMachineBox`1.System.Threading.Tasks.Sources.IValueTaskSource<TResult>.GetResult(Int16 token)
+   at Npgsql.NpgsqlDataReader.NextResult(Boolean async, Boolean isConsuming, CancellationToken cancellationToken)
+   at Npgsql.NpgsqlDataReader.NextResult(Boolean async, Boolean isConsuming, CancellationToken cancellationToken)
+   at Npgsql.NpgsqlCommand.ExecuteReader(Boolean async, CommandBehavior behavior, CancellationToken cancellationToken)
+   at Npgsql.NpgsqlCommand.ExecuteReader(Boolean async, CommandBehavior behavior, CancellationToken cancellationToken)
+   at Npgsql.NpgsqlCommand.ExecuteDbDataReaderAsync(CommandBehavior behavior, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.Internal.SingleQueryingEnumerable`1.AsyncEnumerator.InitializeReaderAsync(AsyncEnumerator enumerator, CancellationToken cancellationToken)
+   at Npgsql.EntityFrameworkCore.PostgreSQL.Storage.Internal.NpgsqlExecutionStrategy.ExecuteAsync[TState,TResult](TState state, Func`4 operation, Func`4 verifySucceeded, CancellationToken cancellationToken)
+  Exception data:
+    Severity: FATAL
+    SqlState: 57P01
+    MessageText: terminating connection due to administrator command
+    File: postgres.c
+    Line: 3356
+    Routine: ProcessInterrupts
+   --- End of inner exception stack trace ---
+   at Npgsql.EntityFrameworkCore.PostgreSQL.Storage.Internal.NpgsqlExecutionStrategy.ExecuteAsync[TState,TResult](TState state, Func`4 operation, Func`4 verifySucceeded, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.Internal.SingleQueryingEnumerable`1.AsyncEnumerator.MoveNextAsync()
+System.InvalidOperationException: An exception has been raised that is likely due to a transient failure.
+ ---> Npgsql.PostgresException (0x80004005): 57P01: terminating connection due to administrator command
+   at Npgsql.Internal.NpgsqlConnector.ReadMessageLong(Boolean async, DataRowLoadingMode dataRowLoadingMode, Boolean readingNotifications, Boolean isReadingPrependedMessage)
+   at System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder`1.StateMachineBox`1.System.Threading.Tasks.Sources.IValueTaskSource<TResult>.GetResult(Int16 token)
+   at Npgsql.Internal.NpgsqlConnector.ReadMessageLong(Boolean async, DataRowLoadingMode dataRowLoadingMode, Boolean readingNotifications, Boolean isReadingPrependedMessage)
+   at System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder`1.StateMachineBox`1.System.Threading.Tasks.Sources.IValueTaskSource<TResult>.GetResult(Int16 token)
+   at Npgsql.NpgsqlDataReader.NextResult(Boolean async, Boolean isConsuming, CancellationToken cancellationToken)
+   at Npgsql.NpgsqlDataReader.NextResult(Boolean async, Boolean isConsuming, CancellationToken cancellationToken)
+   at Npgsql.NpgsqlCommand.ExecuteReader(Boolean async, CommandBehavior behavior, CancellationToken cancellationToken)
+   at Npgsql.NpgsqlCommand.ExecuteReader(Boolean async, CommandBehavior behavior, CancellationToken cancellationToken)
+   at Npgsql.NpgsqlCommand.ExecuteDbDataReaderAsync(CommandBehavior behavior, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.Internal.SingleQueryingEnumerable`1.AsyncEnumerator.InitializeReaderAsync(AsyncEnumerator enumerator, CancellationToken cancellationToken)
+   at Npgsql.EntityFrameworkCore.PostgreSQL.Storage.Internal.NpgsqlExecutionStrategy.ExecuteAsync[TState,TResult](TState state, Func`4 operation, Func`4 verifySucceeded, CancellationToken cancellationToken)
+  Exception data:
+    Severity: FATAL
+    SqlState: 57P01
+    MessageText: terminating connection due to administrator command
+    File: postgres.c
+    Line: 3356
+    Routine: ProcessInterrupts
+   --- End of inner exception stack trace ---
+   at Npgsql.EntityFrameworkCore.PostgreSQL.Storage.Internal.NpgsqlExecutionStrategy.ExecuteAsync[TState,TResult](TState state, Func`4 operation, Func`4 verifySucceeded, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.Internal.SingleQueryingEnumerable`1.AsyncEnumerator.MoveNextAsync()
+[16:54:09 ERR] An error occurred using a transaction.
+[16:54:09 WRN] Could not record presence of device e1a04390-89f2-4913-aa53-a465c8eff3d0
+System.ObjectDisposedException: NpgsqlTransaction
+ ---> Npgsql.PostgresException (0x80004005): 57P01: terminating connection due to administrator command
+   at Npgsql.Internal.NpgsqlConnector.ReadMessageLong(Boolean async, DataRowLoadingMode dataRowLoadingMode, Boolean readingNotifications, Boolean isReadingPrependedMessage)
+   at System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder`1.StateMachineBox`1.System.Threading.Tasks.Sources.IValueTaskSource<TResult>.GetResult(Int16 token)
+   at Npgsql.Internal.NpgsqlConnector.ReadMessageLong(Boolean async, DataRowLoadingMode dataRowLoadingMode, Boolean readingNotifications, Boolean isReadingPrependedMessage)
+   at System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder`1.StateMachineBox`1.System.Threading.Tasks.Sources.IValueTaskSource<TResult>.GetResult(Int16 token)
+   at Npgsql.NpgsqlDataReader.NextResult(Boolean async, Boolean isConsuming, CancellationToken cancellationToken)
+   at Npgsql.NpgsqlDataReader.NextResult(Boolean async, Boolean isConsuming, CancellationToken cancellationToken)
+   at Npgsql.NpgsqlCommand.ExecuteReader(Boolean async, CommandBehavior behavior, CancellationToken cancellationToken)
+   at Npgsql.NpgsqlCommand.ExecuteReader(Boolean async, CommandBehavior behavior, CancellationToken cancellationToken)
+   at Npgsql.NpgsqlCommand.ExecuteDbDataReaderAsync(CommandBehavior behavior, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.Internal.SingleQueryingEnumerable`1.AsyncEnumerator.InitializeReaderAsync(AsyncEnumerator enumerator, CancellationToken cancellationToken)
+   at Npgsql.EntityFrameworkCore.PostgreSQL.Storage.Internal.NpgsqlExecutionStrategy.ExecuteAsync[TState,TResult](TState state, Func`4 operation, Func`4 verifySucceeded, CancellationToken cancellationToken)
+  Exception data:
+    Severity: FATAL
+    SqlState: 57P01
+    MessageText: terminating connection due to administrator command
+    File: postgres.c
+    Line: 3356
+    Routine: ProcessInterrupts
+   --- End of inner exception stack trace ---
+   at Npgsql.ThrowHelper.ThrowObjectDisposedException(String objectName, Exception innerException)
+   at Npgsql.NpgsqlTransaction.Rollback(Boolean async, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalTransaction.RollbackAsync(CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalTransaction.RollbackAsync(CancellationToken cancellationToken)
+   at HotelPOS.Application.Common.Behaviors.TransactionBehavior`2.RollBackAsync(IDbContextTransaction transaction) in C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Application\Common\Behaviors\TransactionBehavior.cs:line 63
+   at HotelPOS.Application.Common.Behaviors.TransactionBehavior`2.Handle(TRequest request, RequestHandlerDelegate`1 next, CancellationToken cancellationToken) in C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Application\Common\Behaviors\TransactionBehavior.cs:line 40
+   at HotelPOS.Application.Common.Behaviors.TransactionBehavior`2.Handle(TRequest request, RequestHandlerDelegate`1 next, CancellationToken cancellationToken) in C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Application\Common\Behaviors\TransactionBehavior.cs:line 54
+   at HotelPOS.Application.Common.Behaviors.ConflictRetryBehavior`2.Handle(TRequest request, RequestHandlerDelegate`1 next, CancellationToken cancellationToken) in C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Application\Common\Behaviors\ConflictRetryBehavior.cs:line 28
+   at HotelPOS.Application.Common.Behaviors.ValidationBehavior`2.Handle(TRequest request, RequestHandlerDelegate`1 next, CancellationToken cancellationToken) in C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Application\Common\Behaviors\ValidationBehavior.cs:line 30
+   at HotelPOS.Application.Common.Behaviors.AuthorizationBehavior`2.Handle(TRequest request, RequestHandlerDelegate`1 next, CancellationToken cancellationToken) in C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Application\Common\Behaviors\AuthorizationBehavior.cs:line 27
+   at HotelPOS.Application.Common.Behaviors.LoggingBehavior`2.Handle(TRequest request, RequestHandlerDelegate`1 next, CancellationToken cancellationToken) in C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Application\Common\Behaviors\LoggingBehavior.cs:line 27
+   at HotelPOS.Api.Hubs.RestaurantHub.DevicePresenceChangedAsync(Guid deviceId, String deviceName, Boolean isOnline, Boolean announce) in C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Api\Hubs\RestaurantHub.cs:line 240
+[16:54:09 INF] Hub disconnected: s02auFGiSrRNfM1bWAiLiA
+[16:54:10 WRN] Slow query 236 ms: CREATE EXTENSION IF NOT EXISTS btree_gist;
+[16:54:10 INF] Seeded administrator account 'admin'
+  Passed HotelPOS.Api.Tests.KitchenApiTests.StationScreens_ReceiveOnlyTheirTickets_WhileUnboundScreensSeeEverything [904 ms]
+[16:54:11 INF] Seeded demo floor: 4 sections
+[16:54:11 INF] Seeded demo menu: 5 categories, 19 items
+[16:54:11 INF] Reference data verified
+[16:54:11 INF] HotelPOS API 0.2.1 starting (Testing)
+[16:54:11 INF] Now listening on: http://0.0.0.0:5000
+[16:54:11 INF] Application started. Press Ctrl+C to shut down.
+[16:54:11 INF] Hosting environment: Testing
+[16:54:11 INF] Content root path: C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Api
+[16:54:11 INF] User admin logged in on device (none)
+[16:54:11 INF] Database 'hotelpos_apitests_335836908ca54af3a45f466237f217cc' on localhost:5432 does not exist yet; the migration will create it
+[16:54:11 ERR] An error occurred using the connection to database 'hotelpos_apitests_335836908ca54af3a45f466237f217cc' on server 'tcp://localhost:5432'.
+[16:54:11 ERR] An error occurred using the connection to database 'hotelpos_apitests_335836908ca54af3a45f466237f217cc' on server 'tcp://localhost:5432'.
+[16:54:11 INF] Applying 42 database migration(s): 20261007085305_Phase01_Initial, 20261007090024_Phase02_Tables, 20261007093333_Phase03_Menu, 20261007101048_Phase04_Orders, 20261007104040_Phase05_Kitchen, 20261007151238_Phase06_Billing, 20261008074101_Phase09_Security, 20261014084311_Phase10_Ops, 20261014155844_Phase13_CashAndDayEnd, 20261014170000_Phase14_Templates, 20261014190304_Phase15_Gst, 20261014195834_Phase16_LicensingImport, 20261018045137_Phase22_Channels, 20261018110531_Phase22_Reservations, 20261018145646_Phase22_Expenses, 20261018181647_Phase22_FloorLayout, 20261018185618_Phase22_ExpensePermissions, 20261022060316_Phase23_OrderRequestKeys, 20261124101031_Phase27_StockParcelSeatsMerge, 20261124105508_Phase28_SplitBillBySeat, 20261124173837_Phase29_StockLedger, 20261124180736_Phase30_StockReorderLevel, 20261124184559_Phase31_SeatGroupTickets, 20261125074217_Phase32_ItemPortions, 20261130100859_Phase33_BillRequestKeys, 20261130164239_Phase34_ShiftReconciliationAndTableChairs, 20261201054819_Phase35_TableBillLetterChairSeating, 20261201065313_Phase36_BillSeatingLabel, 20261202035944_Phase37_OrderBatchKeys, 20261202073854_Phase38_KitchenPickupKind, 20261202091059_Phase39_ChairLifecycle, 20261202111231_Phase40_ReservationChairs, 20261202112248_Phase40_OrderChairsRestrict, 20261202122200_Phase41_TableGroups, 20261202131801_Phase41_ServingTable, 20261202133630_Phase41_Consolidations, 20261202140630_Phase41_ShareLines, 20261202151717_Phase42_SupplementalOrders, 20261203072655_Phase43_Phases7to11, 20261203085127_Phase47_PerfRealtimeReports, 20261203090057_Phase48_DeviceSecrets, 20261203100652_Phase49_CodeGaps
+[16:54:11 ERR] An error occurred using the connection to database 'hotelpos_apitests_335836908ca54af3a45f466237f217cc' on server 'tcp://localhost:5432'.
+[16:54:11 INF] User waiter1 logged in on device (none)
+[16:54:12 INF] User waiter_b_f001 logged in on device (none)
+[16:54:12 INF] User kitchen1 logged in on device (none)
+[16:54:12 INF] User cashier1 logged in on device BILL-F001
+[16:54:12 WRN] Slow query 475 ms: CREATE DATABASE hotelpos_apitests_335836908ca54af3a45f466237f217cc;
+[16:54:13 INF] User manager1 logged in on device BILL-OV-MGR
+  Passed HotelPOS.Api.Tests.FloorOverviewApiTests.MyTables_IsolatesByAuthenticatedWaiter_UpdatesOnTransfer_AndDisappearsOnSettle [2 s]
+[16:54:14 INF] Seeded administrator account 'admin'
+[16:54:14 WRN] Slow query 5618 ms: DROP DATABASE hotelpos_apitests_dec8962567f542b78d36d657ff80fd30 WITH (FORCE);
+[16:54:14 INF] Application is shutting down...
+[16:54:14 WRN] Slow query 5015 ms: DROP DATABASE hotelpos_apitests_0d7d24601a994902a19669e25ecd14d8 WITH (FORCE);
+[16:54:14 INF] Application is shutting down...
+[16:54:14 INF] Seeded demo floor: 4 sections
+[16:54:14 INF] Seeded demo menu: 5 categories, 19 items
+[16:54:14 INF] Reference data verified
+[16:54:14 INF] HotelPOS API 0.2.1 starting (Testing)
+[16:54:14 INF] Now listening on: http://0.0.0.0:5000
+[16:54:14 INF] Application started. Press Ctrl+C to shut down.
+[16:54:14 INF] Hosting environment: Testing
+[16:54:14 INF] Content root path: C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Api
+[16:54:15 INF] User waiter1 logged in on device (none)
+[16:54:15 WRN] Compiling a query which loads related collections for more than one collection navigation, either via 'Include' or through projection, but no 'QuerySplittingBehavior' has been configured. By default, Entity Framework will use 'QuerySplittingBehavior.SingleQuery', which can potentially result in slow query performance. See https://go.microsoft.com/fwlink/?linkid=2134277 for more information. To identify the query that's triggering this warning call 'ConfigureWarnings(w => w.Throw(RelationalEventId.MultipleCollectionIncludeWarning))'.
+[16:54:15 INF] Database 'hotelpos_apitests_4ee28d5af6934bf8a731c7cecedc21fa' on localhost:5432 does not exist yet; the migration will create it
+[16:54:15 ERR] An error occurred using the connection to database 'hotelpos_apitests_4ee28d5af6934bf8a731c7cecedc21fa' on server 'tcp://localhost:5432'.
+[16:54:15 WRN] Compiling a query which loads related collections for more than one collection navigation, either via 'Include' or through projection, but no 'QuerySplittingBehavior' has been configured. By default, Entity Framework will use 'QuerySplittingBehavior.SingleQuery', which can potentially result in slow query performance. See https://go.microsoft.com/fwlink/?linkid=2134277 for more information. To identify the query that's triggering this warning call 'ConfigureWarnings(w => w.Throw(RelationalEventId.MultipleCollectionIncludeWarning))'.
+[16:54:15 ERR] An error occurred using the connection to database 'hotelpos_apitests_4ee28d5af6934bf8a731c7cecedc21fa' on server 'tcp://localhost:5432'.
+[16:54:15 INF] Applying 42 database migration(s): 20261007085305_Phase01_Initial, 20261007090024_Phase02_Tables, 20261007093333_Phase03_Menu, 20261007101048_Phase04_Orders, 20261007104040_Phase05_Kitchen, 20261007151238_Phase06_Billing, 20261008074101_Phase09_Security, 20261014084311_Phase10_Ops, 20261014155844_Phase13_CashAndDayEnd, 20261014170000_Phase14_Templates, 20261014190304_Phase15_Gst, 20261014195834_Phase16_LicensingImport, 20261018045137_Phase22_Channels, 20261018110531_Phase22_Reservations, 20261018145646_Phase22_Expenses, 20261018181647_Phase22_FloorLayout, 20261018185618_Phase22_ExpensePermissions, 20261022060316_Phase23_OrderRequestKeys, 20261124101031_Phase27_StockParcelSeatsMerge, 20261124105508_Phase28_SplitBillBySeat, 20261124173837_Phase29_StockLedger, 20261124180736_Phase30_StockReorderLevel, 20261124184559_Phase31_SeatGroupTickets, 20261125074217_Phase32_ItemPortions, 20261130100859_Phase33_BillRequestKeys, 20261130164239_Phase34_ShiftReconciliationAndTableChairs, 20261201054819_Phase35_TableBillLetterChairSeating, 20261201065313_Phase36_BillSeatingLabel, 20261202035944_Phase37_OrderBatchKeys, 20261202073854_Phase38_KitchenPickupKind, 20261202091059_Phase39_ChairLifecycle, 20261202111231_Phase40_ReservationChairs, 20261202112248_Phase40_OrderChairsRestrict, 20261202122200_Phase41_TableGroups, 20261202131801_Phase41_ServingTable, 20261202133630_Phase41_Consolidations, 20261202140630_Phase41_ShareLines, 20261202151717_Phase42_SupplementalOrders, 20261203072655_Phase43_Phases7to11, 20261203085127_Phase47_PerfRealtimeReports, 20261203090057_Phase48_DeviceSecrets, 20261203100652_Phase49_CodeGaps
+[16:54:15 ERR] An error occurred using the connection to database 'hotelpos_apitests_4ee28d5af6934bf8a731c7cecedc21fa' on server 'tcp://localhost:5432'.
+[16:54:15 INF] User manager1 logged in on device (none)
+[16:54:16 WRN] Slow query 494 ms: CREATE DATABASE hotelpos_apitests_4ee28d5af6934bf8a731c7cecedc21fa;
+  Passed HotelPOS.Api.Tests.FloorOverviewApiTests.OrderOverview_CalculatesServerTotalsWithoutDoubleCounting_MergedSplitPartialAndVoidBills [1 s]
+  Passed HotelPOS.Api.Tests.PortionOrderApiTests.AnOldClientOrderingAnItemWithOnePrice_StillWorks [677 ms]
+  Passed HotelPOS.Api.Tests.PortionOrderApiTests.AnOrderLineWithoutAPortion_OnAnItemWithTwoPortions_IsRefusedWithAMessage [353 ms]
+  Passed HotelPOS.Api.Tests.PortionOrderApiTests.TwoPortionsOfOneItem_AreTwoLines_FrozenWithTheirPortion [263 ms]
+[16:54:17 WRN] Slow query 143 ms: CREATE EXTENSION IF NOT EXISTS btree_gist;
+[16:54:18 INF] Seeded administrator account 'admin'
+[16:54:18 INF] Seeded demo floor: 4 sections
+[16:54:18 INF] Seeded demo menu: 5 categories, 19 items
+[16:54:18 INF] Reference data verified
+[16:54:18 INF] HotelPOS API 0.2.1 starting (Testing)
+[16:54:18 INF] Now listening on: http://0.0.0.0:5000
+[16:54:18 INF] Application started. Press Ctrl+C to shut down.
+[16:54:18 INF] Hosting environment: Testing
+[16:54:18 INF] Content root path: C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Api
+[16:54:18 INF] User manager1 logged in on device (none)
+[16:54:18 INF] Database 'hotelpos_apitests_9a63b7507ce44f78ad77f58832b8148d' on localhost:5432 does not exist yet; the migration will create it
+[16:54:19 ERR] An error occurred using the connection to database 'hotelpos_apitests_9a63b7507ce44f78ad77f58832b8148d' on server 'tcp://localhost:5432'.
+[16:54:19 ERR] An error occurred using the connection to database 'hotelpos_apitests_9a63b7507ce44f78ad77f58832b8148d' on server 'tcp://localhost:5432'.
+[16:54:19 INF] Applying 42 database migration(s): 20261007085305_Phase01_Initial, 20261007090024_Phase02_Tables, 20261007093333_Phase03_Menu, 20261007101048_Phase04_Orders, 20261007104040_Phase05_Kitchen, 20261007151238_Phase06_Billing, 20261008074101_Phase09_Security, 20261014084311_Phase10_Ops, 20261014155844_Phase13_CashAndDayEnd, 20261014170000_Phase14_Templates, 20261014190304_Phase15_Gst, 20261014195834_Phase16_LicensingImport, 20261018045137_Phase22_Channels, 20261018110531_Phase22_Reservations, 20261018145646_Phase22_Expenses, 20261018181647_Phase22_FloorLayout, 20261018185618_Phase22_ExpensePermissions, 20261022060316_Phase23_OrderRequestKeys, 20261124101031_Phase27_StockParcelSeatsMerge, 20261124105508_Phase28_SplitBillBySeat, 20261124173837_Phase29_StockLedger, 20261124180736_Phase30_StockReorderLevel, 20261124184559_Phase31_SeatGroupTickets, 20261125074217_Phase32_ItemPortions, 20261130100859_Phase33_BillRequestKeys, 20261130164239_Phase34_ShiftReconciliationAndTableChairs, 20261201054819_Phase35_TableBillLetterChairSeating, 20261201065313_Phase36_BillSeatingLabel, 20261202035944_Phase37_OrderBatchKeys, 20261202073854_Phase38_KitchenPickupKind, 20261202091059_Phase39_ChairLifecycle, 20261202111231_Phase40_ReservationChairs, 20261202112248_Phase40_OrderChairsRestrict, 20261202122200_Phase41_TableGroups, 20261202131801_Phase41_ServingTable, 20261202133630_Phase41_Consolidations, 20261202140630_Phase41_ShareLines, 20261202151717_Phase42_SupplementalOrders, 20261203072655_Phase43_Phases7to11, 20261203085127_Phase47_PerfRealtimeReports, 20261203090057_Phase48_DeviceSecrets, 20261203100652_Phase49_CodeGaps
+[16:54:19 ERR] An error occurred using the connection to database 'hotelpos_apitests_9a63b7507ce44f78ad77f58832b8148d' on server 'tcp://localhost:5432'.
+[16:54:19 INF] User waiter1 logged in on device (none)
+[16:54:19 INF] User cashier1 logged in on device (none)
+[16:54:19 INF] User kitchen1 logged in on device (none)
+[16:54:19 WRN] Slow query 584 ms: CREATE DATABASE hotelpos_apitests_9a63b7507ce44f78ad77f58832b8148d;
+  Passed HotelPOS.Api.Tests.MenuPortionApiTests.ABadPortionList_Is4xxWithAMessage [301 ms]
+  Passed HotelPOS.Api.Tests.MenuPortionApiTests.OldClients_ThatSendOnlyAPrice_StillCreateAndEditItems [88 ms]
+  Passed HotelPOS.Api.Tests.MenuPortionApiTests.WaiterAndCashierCannotEditPortions [536 ms]
+  Passed HotelPOS.Api.Tests.MenuPortionApiTests.PortionsRoundTripThroughTheMenuEndpoints [139 ms]
+[16:54:21 WRN] Slow query 173 ms: CREATE EXTENSION IF NOT EXISTS btree_gist;
+[16:54:21 INF] Seeded administrator account 'admin'
+[16:54:22 INF] Seeded demo floor: 4 sections
+[16:54:22 INF] Seeded demo menu: 5 categories, 19 items
+[16:54:22 INF] Reference data verified
+[16:54:22 INF] HotelPOS API 0.2.1 starting (Testing)
+[16:54:22 INF] Now listening on: http://0.0.0.0:5000
+[16:54:22 INF] Application started. Press Ctrl+C to shut down.
+[16:54:22 INF] Hosting environment: Testing
+[16:54:22 INF] Content root path: C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Api
+[16:54:22 INF] User waiter1 logged in on device (none)
+[16:54:23 INF] Database schema is up to date
+[16:54:23 WRN] Slow query 7529 ms: DROP DATABASE hotelpos_apitests_fe20a7fc426c49b4ae023f9b6298c57a WITH (FORCE);
+[16:54:23 INF] Application is shutting down...
+[16:54:23 INF] Reference data verified
+[16:54:23 INF] HotelPOS API 0.2.1 starting (Testing)
+[16:54:23 INF] Now listening on: http://0.0.0.0:5000
+[16:54:23 INF] Application started. Press Ctrl+C to shut down.
+[16:54:23 INF] Hosting environment: Testing
+[16:54:23 INF] Content root path: C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Api
+[16:54:23 INF] Application is shutting down...
+[16:54:23 WRN] Slow query 6854 ms: DROP DATABASE hotelpos_apitests_335836908ca54af3a45f466237f217cc WITH (FORCE);
+[16:54:23 INF] Application is shutting down...
+[16:54:23 INF] Database 'hotelpos_apitests_91e8708f7c444b4882e665edef1a9e7d' on localhost:5432 does not exist yet; the migration will create it
+[16:54:23 ERR] An error occurred using the connection to database 'hotelpos_apitests_91e8708f7c444b4882e665edef1a9e7d' on server 'tcp://localhost:5432'.
+[16:54:23 INF] User kitchen1 logged in on device (none)
+[16:54:23 ERR] An error occurred using the connection to database 'hotelpos_apitests_91e8708f7c444b4882e665edef1a9e7d' on server 'tcp://localhost:5432'.
+[16:54:23 INF] Applying 42 database migration(s): 20261007085305_Phase01_Initial, 20261007090024_Phase02_Tables, 20261007093333_Phase03_Menu, 20261007101048_Phase04_Orders, 20261007104040_Phase05_Kitchen, 20261007151238_Phase06_Billing, 20261008074101_Phase09_Security, 20261014084311_Phase10_Ops, 20261014155844_Phase13_CashAndDayEnd, 20261014170000_Phase14_Templates, 20261014190304_Phase15_Gst, 20261014195834_Phase16_LicensingImport, 20261018045137_Phase22_Channels, 20261018110531_Phase22_Reservations, 20261018145646_Phase22_Expenses, 20261018181647_Phase22_FloorLayout, 20261018185618_Phase22_ExpensePermissions, 20261022060316_Phase23_OrderRequestKeys, 20261124101031_Phase27_StockParcelSeatsMerge, 20261124105508_Phase28_SplitBillBySeat, 20261124173837_Phase29_StockLedger, 20261124180736_Phase30_StockReorderLevel, 20261124184559_Phase31_SeatGroupTickets, 20261125074217_Phase32_ItemPortions, 20261130100859_Phase33_BillRequestKeys, 20261130164239_Phase34_ShiftReconciliationAndTableChairs, 20261201054819_Phase35_TableBillLetterChairSeating, 20261201065313_Phase36_BillSeatingLabel, 20261202035944_Phase37_OrderBatchKeys, 20261202073854_Phase38_KitchenPickupKind, 20261202091059_Phase39_ChairLifecycle, 20261202111231_Phase40_ReservationChairs, 20261202112248_Phase40_OrderChairsRestrict, 20261202122200_Phase41_TableGroups, 20261202131801_Phase41_ServingTable, 20261202133630_Phase41_Consolidations, 20261202140630_Phase41_ShareLines, 20261202151717_Phase42_SupplementalOrders, 20261203072655_Phase43_Phases7to11, 20261203085127_Phase47_PerfRealtimeReports, 20261203090057_Phase48_DeviceSecrets, 20261203100652_Phase49_CodeGaps
+[16:54:23 ERR] An error occurred using the connection to database 'hotelpos_apitests_91e8708f7c444b4882e665edef1a9e7d' on server 'tcp://localhost:5432'.
+  Passed HotelPOS.Api.Tests.HstsTests.Hsts_IsSent_WhenAnHttpsEndpointIsConfigured [31 s]
+  Passed HotelPOS.Api.Tests.Phase27ApiTests.Seats_AreLimitedByTheTableCapacity [834 ms]
+  Passed HotelPOS.Api.Tests.Phase27ApiTests.ExactStock_CountsDownOnProcess_RefusesTooMany_SellsOutAndComesBackOnCancel [570 ms]
+[16:54:24 INF] User admin logged in on device (none)
+[16:54:24 WRN] Slow query 464 ms: CREATE DATABASE hotelpos_apitests_91e8708f7c444b4882e665edef1a9e7d;
+  Passed HotelPOS.Api.Tests.Phase27ApiTests.DefaultPackingCharge_AppliesToParcelsOfItemsWithoutTheirOwn_AndReachesTheMenu [278 ms]
+  Passed HotelPOS.Api.Tests.Phase27ApiTests.Unmerge_FreesTheCompanionAtOnce [250 ms]
+  Passed HotelPOS.Api.Tests.Phase27ApiTests.TwoCaptainsOrderingTheLastPortionAtOnce_OneGetsItAndTheOtherIsTold [138 ms]
+  Passed HotelPOS.Api.Tests.Phase27ApiTests.Parcel_AddsPackagingChargeToThePriceAndMarksTheName [108 ms]
+  Passed HotelPOS.Api.Tests.Phase27ApiTests.Merge_LocksTheCompanion_BillsOnOnePrimaryOrder_AndFreesBothWhenThePartyLeaves [431 ms]
+[16:54:25 WRN] Slow query 243 ms: CREATE EXTENSION IF NOT EXISTS btree_gist;
+[16:54:25 WRN] Slow query 6044 ms: DROP DATABASE hotelpos_apitests_4ee28d5af6934bf8a731c7cecedc21fa WITH (FORCE);
+[16:54:25 INF] Application is shutting down...
+[16:54:26 INF] Seeded administrator account 'admin'
+[16:54:27 INF] Seeded demo floor: 4 sections
+  Passed HotelPOS.Api.Tests.Phase27ApiTests.StockLedger_RecordsEveryMovement_AndWasteNeedsAReason [532 ms]
+[16:54:27 INF] Seeded demo menu: 5 categories, 19 items
+[16:54:27 INF] Reference data verified
+[16:54:27 INF] HotelPOS API 0.2.1 starting (Testing)
+[16:54:27 INF] Now listening on: http://0.0.0.0:5000
+[16:54:27 INF] Application started. Press Ctrl+C to shut down.
+[16:54:27 INF] Hosting environment: Testing
+[16:54:27 INF] Content root path: C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Api
+[16:54:27 INF] User waiter1 logged in on device (none)
+[16:54:27 INF] User kitchen1 logged in on device (none)
+[16:54:27 INF] Database 'hotelpos_apitests_fe8e03df240c4dc79d9dd6b4aaf18422' on localhost:5432 does not exist yet; the migration will create it
+[16:54:27 ERR] An error occurred using the connection to database 'hotelpos_apitests_fe8e03df240c4dc79d9dd6b4aaf18422' on server 'tcp://localhost:5432'.
+[16:54:27 ERR] An error occurred using the connection to database 'hotelpos_apitests_fe8e03df240c4dc79d9dd6b4aaf18422' on server 'tcp://localhost:5432'.
+[16:54:27 INF] Applying 42 database migration(s): 20261007085305_Phase01_Initial, 20261007090024_Phase02_Tables, 20261007093333_Phase03_Menu, 20261007101048_Phase04_Orders, 20261007104040_Phase05_Kitchen, 20261007151238_Phase06_Billing, 20261008074101_Phase09_Security, 20261014084311_Phase10_Ops, 20261014155844_Phase13_CashAndDayEnd, 20261014170000_Phase14_Templates, 20261014190304_Phase15_Gst, 20261014195834_Phase16_LicensingImport, 20261018045137_Phase22_Channels, 20261018110531_Phase22_Reservations, 20261018145646_Phase22_Expenses, 20261018181647_Phase22_FloorLayout, 20261018185618_Phase22_ExpensePermissions, 20261022060316_Phase23_OrderRequestKeys, 20261124101031_Phase27_StockParcelSeatsMerge, 20261124105508_Phase28_SplitBillBySeat, 20261124173837_Phase29_StockLedger, 20261124180736_Phase30_StockReorderLevel, 20261124184559_Phase31_SeatGroupTickets, 20261125074217_Phase32_ItemPortions, 20261130100859_Phase33_BillRequestKeys, 20261130164239_Phase34_ShiftReconciliationAndTableChairs, 20261201054819_Phase35_TableBillLetterChairSeating, 20261201065313_Phase36_BillSeatingLabel, 20261202035944_Phase37_OrderBatchKeys, 20261202073854_Phase38_KitchenPickupKind, 20261202091059_Phase39_ChairLifecycle, 20261202111231_Phase40_ReservationChairs, 20261202112248_Phase40_OrderChairsRestrict, 20261202122200_Phase41_TableGroups, 20261202131801_Phase41_ServingTable, 20261202133630_Phase41_Consolidations, 20261202140630_Phase41_ShareLines, 20261202151717_Phase42_SupplementalOrders, 20261203072655_Phase43_Phases7to11, 20261203085127_Phase47_PerfRealtimeReports, 20261203090057_Phase48_DeviceSecrets, 20261203100652_Phase49_CodeGaps
+[16:54:27 ERR] An error occurred using the connection to database 'hotelpos_apitests_fe8e03df240c4dc79d9dd6b4aaf18422' on server 'tcp://localhost:5432'.
+[16:54:27 INF] User cashier1 logged in on device (none)
+[16:54:27 INF] User manager1 logged in on device (none)
+  Passed HotelPOS.Api.Tests.BillingApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "waiter1", method: "GET", url: "/api/billing/closed", expected: Forbidden) [174 ms]
+  Passed HotelPOS.Api.Tests.BillingApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "kitchen1", method: "POST", url: "/api/billing/1/payments", expected: Forbidden) [187 ms]
+  Passed HotelPOS.Api.Tests.BillingApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "kitchen1", method: "POST", url: "/api/billing/1/claim", expected: Forbidden) [8 ms]
+  Passed HotelPOS.Api.Tests.BillingApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "cashier1", method: "GET", url: "/api/billing/pending", expected: OK) [223 ms]
+  Passed HotelPOS.Api.Tests.BillingApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "waiter1", method: "GET", url: "/api/payment-methods", expected: OK) [18 ms]
+  Passed HotelPOS.Api.Tests.BillingApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "cashier1", method: "POST", url: "/api/menu-items", expected: Forbidden) [3 ms]
+  Passed HotelPOS.Api.Tests.BillingApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "kitchen1", method: "GET", url: "/api/billing/pending", expected: Forbidden) [2 ms]
+  Passed HotelPOS.Api.Tests.BillingApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "manager1", method: "POST", url: "/api/payment-methods", expected: Forbidden) [125 ms]
+  Passed HotelPOS.Api.Tests.BillingApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "kitchen1", method: "POST", url: "/api/orders/1/request-bill", expected: Forbidden) [3 ms]
+[16:54:28 INF] User cashier1 logged in on device BILLING-01
+[16:54:28 WRN] Slow query 426 ms: CREATE DATABASE hotelpos_apitests_fe8e03df240c4dc79d9dd6b4aaf18422;
+[16:54:28 INF] User manager1 logged in on device BILLING-02
+[16:54:28 WRN] Slow query 3160 ms: DROP DATABASE hotelpos_apitests_9a63b7507ce44f78ad77f58832b8148d WITH (FORCE);
+[16:54:28 INF] Application is shutting down...
+[16:54:29 INF] User cashier1 logged in on device BILLING-01
+  Passed HotelPOS.Api.Tests.BillingApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "waiter1", method: "POST", url: "/api/billing/1/refunds", expected: Forbidden) [3 ms]
+  Passed HotelPOS.Api.Tests.BillingApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "cashier1", method: "POST", url: "/api/discounts", expected: Forbidden) [3 ms]
+  Passed HotelPOS.Api.Tests.BillingApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "cashier1", method: "GET", url: "/api/discounts", expected: OK) [37 ms]
+  Passed HotelPOS.Api.Tests.BillingApiTests.TwoCountersSettlingTheSameBill_OnlyOneSucceeds [1 s]
+[16:54:29 INF] User cashier1 logged in on device BILLING-02
+[16:54:29 WRN] Slow query 178 ms: CREATE EXTENSION IF NOT EXISTS btree_gist;
+[16:54:30 INF] User cashier1 logged in on device BILLING-01
+[16:54:30 INF] User waiter1 logged in on device WAITER-01
+[16:54:30 INF] Hub connected: user 6 device BILLING-01 (Dv9zpWb6-gX1iYD2LDcZqQ); 1 connection(s) online
+[16:54:30 INF] Hub connected: user 3 device WAITER-01 (St6VFb_wiMmn9R4g5Wm-0w); 2 connection(s) online
+[16:54:30 INF] Seeded administrator account 'admin'
+[16:54:30 INF] Replaying stored response for idempotency key 14b59677-e128-4c22-89a1-31bedfaaf44d
+[16:54:30 INF] Hub disconnected: St6VFb_wiMmn9R4g5Wm-0w
+[16:54:30 INF] Hub disconnected: Dv9zpWb6-gX1iYD2LDcZqQ
+  Passed HotelPOS.Api.Tests.BillingApiTests.ASecondCounter_SeesWhoHoldsTheBill [598 ms]
+  Passed HotelPOS.Api.Tests.BillingApiTests.RequestBill_ReachesTheCounter_AndPaymentCompletedReachesTheWaiter [700 ms]
+[16:54:31 INF] Seeded demo floor: 4 sections
+[16:54:31 INF] Seeded demo menu: 5 categories, 19 items
+[16:54:31 INF] Reference data verified
+[16:54:31 INF] HotelPOS API 0.2.1 starting (Testing)
+[16:54:31 INF] Now listening on: http://0.0.0.0:5000
+[16:54:31 INF] Application started. Press Ctrl+C to shut down.
+[16:54:31 INF] Hosting environment: Testing
+[16:54:31 INF] Content root path: C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Api
+[16:54:31 INF] User manager1 logged in on device ADMIN-01
+[16:54:31 INF] Database 'hotelpos_apitests_14ca71eb3ca147b395535131e7e9816c' on localhost:5432 does not exist yet; the migration will create it
+[16:54:31 ERR] An error occurred using the connection to database 'hotelpos_apitests_14ca71eb3ca147b395535131e7e9816c' on server 'tcp://localhost:5432'.
+[16:54:31 ERR] An error occurred using the connection to database 'hotelpos_apitests_14ca71eb3ca147b395535131e7e9816c' on server 'tcp://localhost:5432'.
+[16:54:31 INF] Applying 42 database migration(s): 20261007085305_Phase01_Initial, 20261007090024_Phase02_Tables, 20261007093333_Phase03_Menu, 20261007101048_Phase04_Orders, 20261007104040_Phase05_Kitchen, 20261007151238_Phase06_Billing, 20261008074101_Phase09_Security, 20261014084311_Phase10_Ops, 20261014155844_Phase13_CashAndDayEnd, 20261014170000_Phase14_Templates, 20261014190304_Phase15_Gst, 20261014195834_Phase16_LicensingImport, 20261018045137_Phase22_Channels, 20261018110531_Phase22_Reservations, 20261018145646_Phase22_Expenses, 20261018181647_Phase22_FloorLayout, 20261018185618_Phase22_ExpensePermissions, 20261022060316_Phase23_OrderRequestKeys, 20261124101031_Phase27_StockParcelSeatsMerge, 20261124105508_Phase28_SplitBillBySeat, 20261124173837_Phase29_StockLedger, 20261124180736_Phase30_StockReorderLevel, 20261124184559_Phase31_SeatGroupTickets, 20261125074217_Phase32_ItemPortions, 20261130100859_Phase33_BillRequestKeys, 20261130164239_Phase34_ShiftReconciliationAndTableChairs, 20261201054819_Phase35_TableBillLetterChairSeating, 20261201065313_Phase36_BillSeatingLabel, 20261202035944_Phase37_OrderBatchKeys, 20261202073854_Phase38_KitchenPickupKind, 20261202091059_Phase39_ChairLifecycle, 20261202111231_Phase40_ReservationChairs, 20261202112248_Phase40_OrderChairsRestrict, 20261202122200_Phase41_TableGroups, 20261202131801_Phase41_ServingTable, 20261202133630_Phase41_Consolidations, 20261202140630_Phase41_ShareLines, 20261202151717_Phase42_SupplementalOrders, 20261203072655_Phase43_Phases7to11, 20261203085127_Phase47_PerfRealtimeReports, 20261203090057_Phase48_DeviceSecrets, 20261203100652_Phase49_CodeGaps
+[16:54:31 ERR] An error occurred using the connection to database 'hotelpos_apitests_14ca71eb3ca147b395535131e7e9816c' on server 'tcp://localhost:5432'.
+[16:54:31 INF] User waiter1 logged in on device WAITER-01
+[16:54:31 INF] Hub connected: user 3 device WAITER-01 (vYWWQrFv4itsHAjyXtxSqg); 1 connection(s) online
+[16:54:31 INF] User waiter1 logged in on device (none)
+[16:54:32 INF] User kitchen1 logged in on device (none)
+[16:54:32 WRN] Slow query 463 ms: CREATE DATABASE hotelpos_apitests_14ca71eb3ca147b395535131e7e9816c;
+[16:54:33 WRN] Compiling a query which loads related collections for more than one collection navigation, either via 'Include' or through projection, but no 'QuerySplittingBehavior' has been configured. By default, Entity Framework will use 'QuerySplittingBehavior.SingleQuery', which can potentially result in slow query performance. See https://go.microsoft.com/fwlink/?linkid=2134277 for more information. To identify the query that's triggering this warning call 'ConfigureWarnings(w => w.Throw(RelationalEventId.MultipleCollectionIncludeWarning))'.
+[16:54:33 WRN] Slow query 234 ms: CREATE EXTENSION IF NOT EXISTS btree_gist;
+[16:54:34 INF] Seeded administrator account 'admin'
+[16:54:34 INF] Backup hotelpos-20261204-165433.dump written to C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-apitests-media-2bb2268055d04f498c20149be32d5099\backups (224,765 bytes)
+[16:54:34 INF] Seeded demo floor: 4 sections
+[16:54:34 INF] Seeded demo menu: 5 categories, 19 items
+[16:54:34 INF] Reference data verified
+[16:54:34 INF] HotelPOS API 0.2.1 starting (Testing)
+[16:54:34 WRN] Slow request RunDayEndCommand for manager1: 1459 ms (OK)
+[16:54:34 INF] Now listening on: http://0.0.0.0:5000
+[16:54:34 INF] Application started. Press Ctrl+C to shut down.
+[16:54:34 INF] Hosting environment: Testing
+[16:54:34 INF] Content root path: C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Api
+[16:54:35 INF] User waiter1 logged in on device (none)
+[16:54:35 INF] Database 'hotelpos_apitests_163be1a4cdd1465fad604903f142c0c4' on localhost:5432 does not exist yet; the migration will create it
+[16:54:35 ERR] An error occurred using the connection to database 'hotelpos_apitests_163be1a4cdd1465fad604903f142c0c4' on server 'tcp://localhost:5432'.
+[16:54:35 ERR] An error occurred using the connection to database 'hotelpos_apitests_163be1a4cdd1465fad604903f142c0c4' on server 'tcp://localhost:5432'.
+[16:54:35 INF] Applying 42 database migration(s): 20261007085305_Phase01_Initial, 20261007090024_Phase02_Tables, 20261007093333_Phase03_Menu, 20261007101048_Phase04_Orders, 20261007104040_Phase05_Kitchen, 20261007151238_Phase06_Billing, 20261008074101_Phase09_Security, 20261014084311_Phase10_Ops, 20261014155844_Phase13_CashAndDayEnd, 20261014170000_Phase14_Templates, 20261014190304_Phase15_Gst, 20261014195834_Phase16_LicensingImport, 20261018045137_Phase22_Channels, 20261018110531_Phase22_Reservations, 20261018145646_Phase22_Expenses, 20261018181647_Phase22_FloorLayout, 20261018185618_Phase22_ExpensePermissions, 20261022060316_Phase23_OrderRequestKeys, 20261124101031_Phase27_StockParcelSeatsMerge, 20261124105508_Phase28_SplitBillBySeat, 20261124173837_Phase29_StockLedger, 20261124180736_Phase30_StockReorderLevel, 20261124184559_Phase31_SeatGroupTickets, 20261125074217_Phase32_ItemPortions, 20261130100859_Phase33_BillRequestKeys, 20261130164239_Phase34_ShiftReconciliationAndTableChairs, 20261201054819_Phase35_TableBillLetterChairSeating, 20261201065313_Phase36_BillSeatingLabel, 20261202035944_Phase37_OrderBatchKeys, 20261202073854_Phase38_KitchenPickupKind, 20261202091059_Phase39_ChairLifecycle, 20261202111231_Phase40_ReservationChairs, 20261202112248_Phase40_OrderChairsRestrict, 20261202122200_Phase41_TableGroups, 20261202131801_Phase41_ServingTable, 20261202133630_Phase41_Consolidations, 20261202140630_Phase41_ShareLines, 20261202151717_Phase42_SupplementalOrders, 20261203072655_Phase43_Phases7to11, 20261203085127_Phase47_PerfRealtimeReports, 20261203090057_Phase48_DeviceSecrets, 20261203100652_Phase49_CodeGaps
+[16:54:35 INF] User admin logged in on device (none)
+[16:54:35 WRN] Slow query 4551 ms: DROP DATABASE hotelpos_apitests_91e8708f7c444b4882e665edef1a9e7d WITH (FORCE);
+[16:54:35 INF] Application is shutting down...
+[16:54:35 ERR] An error occurred using the connection to database 'hotelpos_apitests_163be1a4cdd1465fad604903f142c0c4' on server 'tcp://localhost:5432'.
+[16:54:35 INF] User kitchen1 logged in on device (none)
+[16:54:36 WRN] Slow query 572 ms: CREATE DATABASE hotelpos_apitests_163be1a4cdd1465fad604903f142c0c4;
+[16:54:36 INF] Backup hotelpos-20261204-165435.dump written to C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-apitests-media-2bb2268055d04f498c20149be32d5099\backups (226,702 bytes)
+[16:54:36 INF] User admkit2b99b2 logged in on device (none)
+  Passed HotelPOS.Api.Tests.KitchenMonitoringAndPickupApiTests.ScenarioB_AdminCanMonitorKitchenDisplay_ButDirectMutationEndpointsAreRejected [1 s]
+[16:54:36 WRN] Slow request RunDayEndCommand for manager1: 1134 ms (OK)
+[16:54:37 WRN] Slow query 265 ms: CREATE EXTENSION IF NOT EXISTS btree_gist;
+  Passed HotelPOS.Api.Tests.DayEndApiTests.DayEnd_OverHttp_PrecheckRunLockReopenRerun [5 s]
+  Passed HotelPOS.Api.Tests.KitchenMonitoringAndPickupApiTests.ScenarioC_SimplifiedKitchenFlow_IdempotentTransitions_AndWaiterPickupAcrossStations [729 ms]
+[16:54:38 INF] Seeded administrator account 'admin'
+[16:54:38 INF] Seeded demo floor: 4 sections
+[16:54:39 INF] Seeded demo menu: 5 categories, 19 items
+[16:54:39 INF] Reference data verified
+[16:54:39 INF] HotelPOS API 0.2.1 starting (Testing)
+[16:54:39 INF] Now listening on: http://0.0.0.0:5000
+[16:54:39 INF] Application started. Press Ctrl+C to shut down.
+[16:54:39 INF] Hosting environment: Testing
+[16:54:39 INF] Content root path: C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Api
+[16:54:39 INF] User cashier1 logged in on device BILLING-01
+[16:54:39 INF] Database 'hotelpos_apitests_3af859fcdf3e48ab90d34f35160f9211' on localhost:5432 does not exist yet; the migration will create it
+[16:54:39 ERR] An error occurred using the connection to database 'hotelpos_apitests_3af859fcdf3e48ab90d34f35160f9211' on server 'tcp://localhost:5432'.
+[16:54:39 ERR] An error occurred using the connection to database 'hotelpos_apitests_3af859fcdf3e48ab90d34f35160f9211' on server 'tcp://localhost:5432'.
+[16:54:39 INF] Applying 42 database migration(s): 20261007085305_Phase01_Initial, 20261007090024_Phase02_Tables, 20261007093333_Phase03_Menu, 20261007101048_Phase04_Orders, 20261007104040_Phase05_Kitchen, 20261007151238_Phase06_Billing, 20261008074101_Phase09_Security, 20261014084311_Phase10_Ops, 20261014155844_Phase13_CashAndDayEnd, 20261014170000_Phase14_Templates, 20261014190304_Phase15_Gst, 20261014195834_Phase16_LicensingImport, 20261018045137_Phase22_Channels, 20261018110531_Phase22_Reservations, 20261018145646_Phase22_Expenses, 20261018181647_Phase22_FloorLayout, 20261018185618_Phase22_ExpensePermissions, 20261022060316_Phase23_OrderRequestKeys, 20261124101031_Phase27_StockParcelSeatsMerge, 20261124105508_Phase28_SplitBillBySeat, 20261124173837_Phase29_StockLedger, 20261124180736_Phase30_StockReorderLevel, 20261124184559_Phase31_SeatGroupTickets, 20261125074217_Phase32_ItemPortions, 20261130100859_Phase33_BillRequestKeys, 20261130164239_Phase34_ShiftReconciliationAndTableChairs, 20261201054819_Phase35_TableBillLetterChairSeating, 20261201065313_Phase36_BillSeatingLabel, 20261202035944_Phase37_OrderBatchKeys, 20261202073854_Phase38_KitchenPickupKind, 20261202091059_Phase39_ChairLifecycle, 20261202111231_Phase40_ReservationChairs, 20261202112248_Phase40_OrderChairsRestrict, 20261202122200_Phase41_TableGroups, 20261202131801_Phase41_ServingTable, 20261202133630_Phase41_Consolidations, 20261202140630_Phase41_ShareLines, 20261202151717_Phase42_SupplementalOrders, 20261203072655_Phase43_Phases7to11, 20261203085127_Phase47_PerfRealtimeReports, 20261203090057_Phase48_DeviceSecrets, 20261203100652_Phase49_CodeGaps
+[16:54:39 ERR] An error occurred using the connection to database 'hotelpos_apitests_3af859fcdf3e48ab90d34f35160f9211' on server 'tcp://localhost:5432'.
+[16:54:39 INF] User waiter1 logged in on device (none)
+[16:54:40 INF] User kitchen1 logged in on device (none)
+[16:54:40 WRN] Slow query 554 ms: CREATE DATABASE hotelpos_apitests_3af859fcdf3e48ab90d34f35160f9211;
+  Passed HotelPOS.Api.Tests.CustomersApiTests.Customers_OverHttp_CreateSearchAttachToABillAndDeactivate [1 s]
+  Passed HotelPOS.Api.Tests.CustomersApiTests.Customers_AreForbiddenToWaitersAndKitchen [6 ms]
+[16:54:41 ERR] An error occurred using the connection to database 'hotelpos_apitests_fe8e03df240c4dc79d9dd6b4aaf18422' on server 'tcp://localhost:5432'.
+[16:54:41 WRN] Slow query 4541 ms: DROP DATABASE hotelpos_apitests_fe8e03df240c4dc79d9dd6b4aaf18422 WITH (FORCE);
+[16:54:41 INF] Application is shutting down...
+[16:54:41 ERR] An exception occurred while iterating over the results of a query for context type 'HotelPOS.Infrastructure.Persistence.AppDbContext'.
+Npgsql.PostgresException (0x80004005): 3D000: database "hotelpos_apitests_fe8e03df240c4dc79d9dd6b4aaf18422" does not exist
+DETAIL: Detail redacted as it may contain sensitive data. Specify 'Include Error Detail' in the connection string to include this information.
+   at Npgsql.Internal.NpgsqlConnector.ReadMessageLong(Boolean async, DataRowLoadingMode dataRowLoadingMode, Boolean readingNotifications, Boolean isReadingPrependedMessage)
+   at System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder`1.StateMachineBox`1.System.Threading.Tasks.Sources.IValueTaskSource<TResult>.GetResult(Int16 token)
+   at Npgsql.Internal.NpgsqlConnector.<Open>g__OpenCore|209_0(NpgsqlConnector conn, String username, SslMode sslMode, GssEncryptionMode gssEncMode, NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)
+   at Npgsql.Internal.NpgsqlConnector.Open(NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)
+   at Npgsql.PoolingDataSource.OpenNewConnector(NpgsqlConnection conn, NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)
+   at Npgsql.PoolingDataSource.<Get>g__RentAsync|33_0(NpgsqlConnection conn, NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)
+   at Npgsql.NpgsqlConnection.<Open>g__OpenAsync|42_0(Boolean async, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalConnection.OpenInternalAsync(Boolean errorsExpected, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalConnection.OpenInternalAsync(Boolean errorsExpected, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalConnection.OpenAsync(CancellationToken cancellationToken, Boolean errorsExpected)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.Internal.SingleQueryingEnumerable`1.AsyncEnumerator.InitializeReaderAsync(AsyncEnumerator enumerator, CancellationToken cancellationToken)
+   at Npgsql.EntityFrameworkCore.PostgreSQL.Storage.Internal.NpgsqlExecutionStrategy.ExecuteAsync[TState,TResult](TState state, Func`4 operation, Func`4 verifySucceeded, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.Internal.SingleQueryingEnumerable`1.AsyncEnumerator.MoveNextAsync()
+  Exception data:
+    Severity: FATAL
+    SqlState: 3D000
+    MessageText: database "hotelpos_apitests_fe8e03df240c4dc79d9dd6b4aaf18422" does not exist
+    Detail: Detail redacted as it may contain sensitive data. Specify 'Include Error Detail' in the connection string to include this information.
+    File: postinit.c
+    Line: 1081
+    Routine: InitPostgres
+Npgsql.PostgresException (0x80004005): 3D000: database "hotelpos_apitests_fe8e03df240c4dc79d9dd6b4aaf18422" does not exist
+DETAIL: Detail redacted as it may contain sensitive data. Specify 'Include Error Detail' in the connection string to include this information.
+   at Npgsql.Internal.NpgsqlConnector.ReadMessageLong(Boolean async, DataRowLoadingMode dataRowLoadingMode, Boolean readingNotifications, Boolean isReadingPrependedMessage)
+   at System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder`1.StateMachineBox`1.System.Threading.Tasks.Sources.IValueTaskSource<TResult>.GetResult(Int16 token)
+   at Npgsql.Internal.NpgsqlConnector.<Open>g__OpenCore|209_0(NpgsqlConnector conn, String username, SslMode sslMode, GssEncryptionMode gssEncMode, NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)
+   at Npgsql.Internal.NpgsqlConnector.Open(NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)
+   at Npgsql.PoolingDataSource.OpenNewConnector(NpgsqlConnection conn, NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)
+   at Npgsql.PoolingDataSource.<Get>g__RentAsync|33_0(NpgsqlConnection conn, NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)
+   at Npgsql.NpgsqlConnection.<Open>g__OpenAsync|42_0(Boolean async, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalConnection.OpenInternalAsync(Boolean errorsExpected, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalConnection.OpenInternalAsync(Boolean errorsExpected, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalConnection.OpenAsync(CancellationToken cancellationToken, Boolean errorsExpected)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.Internal.SingleQueryingEnumerable`1.AsyncEnumerator.InitializeReaderAsync(AsyncEnumerator enumerator, CancellationToken cancellationToken)
+   at Npgsql.EntityFrameworkCore.PostgreSQL.Storage.Internal.NpgsqlExecutionStrategy.ExecuteAsync[TState,TResult](TState state, Func`4 operation, Func`4 verifySucceeded, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.Internal.SingleQueryingEnumerable`1.AsyncEnumerator.MoveNextAsync()
+  Exception data:
+    Severity: FATAL
+    SqlState: 3D000
+    MessageText: database "hotelpos_apitests_fe8e03df240c4dc79d9dd6b4aaf18422" does not exist
+    Detail: Detail redacted as it may contain sensitive data. Specify 'Include Error Detail' in the connection string to include this information.
+    File: postinit.c
+    Line: 1081
+    Routine: InitPostgres
+[16:54:41 WRN] Could not record presence of device 4b9dc972-090d-4ce6-818e-d04aa6ec4a8f
+Npgsql.PostgresException (0x80004005): 3D000: database "hotelpos_apitests_fe8e03df240c4dc79d9dd6b4aaf18422" does not exist
+DETAIL: Detail redacted as it may contain sensitive data. Specify 'Include Error Detail' in the connection string to include this information.
+   at Npgsql.Internal.NpgsqlConnector.ReadMessageLong(Boolean async, DataRowLoadingMode dataRowLoadingMode, Boolean readingNotifications, Boolean isReadingPrependedMessage)
+   at System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder`1.StateMachineBox`1.System.Threading.Tasks.Sources.IValueTaskSource<TResult>.GetResult(Int16 token)
+   at Npgsql.Internal.NpgsqlConnector.<Open>g__OpenCore|209_0(NpgsqlConnector conn, String username, SslMode sslMode, GssEncryptionMode gssEncMode, NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)
+   at Npgsql.Internal.NpgsqlConnector.Open(NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)
+   at Npgsql.PoolingDataSource.OpenNewConnector(NpgsqlConnection conn, NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)
+   at Npgsql.PoolingDataSource.<Get>g__RentAsync|33_0(NpgsqlConnection conn, NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)
+   at Npgsql.NpgsqlConnection.<Open>g__OpenAsync|42_0(Boolean async, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalConnection.OpenInternalAsync(Boolean errorsExpected, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalConnection.OpenInternalAsync(Boolean errorsExpected, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalConnection.OpenAsync(CancellationToken cancellationToken, Boolean errorsExpected)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.Internal.SingleQueryingEnumerable`1.AsyncEnumerator.InitializeReaderAsync(AsyncEnumerator enumerator, CancellationToken cancellationToken)
+   at Npgsql.EntityFrameworkCore.PostgreSQL.Storage.Internal.NpgsqlExecutionStrategy.ExecuteAsync[TState,TResult](TState state, Func`4 operation, Func`4 verifySucceeded, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.Internal.SingleQueryingEnumerable`1.AsyncEnumerator.MoveNextAsync()
+   at Microsoft.EntityFrameworkCore.Query.ShapedQueryCompilingExpressionVisitor.SingleOrDefaultAsync[TSource](IAsyncEnumerable`1 asyncEnumerable, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.ShapedQueryCompilingExpressionVisitor.SingleOrDefaultAsync[TSource](IAsyncEnumerable`1 asyncEnumerable, CancellationToken cancellationToken)
+   at HotelPOS.Api.Hubs.RestaurantHub.DevicePresenceChangedAsync(Guid deviceId, String deviceName, Boolean isOnline, Boolean announce) in C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Api\Hubs\RestaurantHub.cs:line 247
+  Exception data:
+    Severity: FATAL
+    SqlState: 3D000
+    MessageText: database "hotelpos_apitests_fe8e03df240c4dc79d9dd6b4aaf18422" does not exist
+    Detail: Detail redacted as it may contain sensitive data. Specify 'Include Error Detail' in the connection string to include this information.
+    File: postinit.c
+    Line: 1081
+    Routine: InitPostgres
+[16:54:41 INF] Hub disconnected: vYWWQrFv4itsHAjyXtxSqg
+[16:54:41 WRN] Slow query 226 ms: CREATE EXTENSION IF NOT EXISTS btree_gist;
+[16:54:42 INF] Seeded administrator account 'admin'
+[16:54:43 INF] Seeded demo floor: 4 sections
+[16:54:43 INF] Seeded demo menu: 5 categories, 19 items
+[16:54:43 INF] Reference data verified
+[16:54:43 INF] HotelPOS API 0.2.1 starting (Testing)
+[16:54:43 INF] Now listening on: http://0.0.0.0:5000
+[16:54:43 INF] Application started. Press Ctrl+C to shut down.
+[16:54:43 INF] Hosting environment: Testing
+[16:54:43 INF] Content root path: C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Api
+[16:54:43 INF] User kitchen1 logged in on device (none)
+[16:54:43 INF] Database 'hotelpos_apitests_67a8b750bad748159cff15141b093aab' on localhost:5432 does not exist yet; the migration will create it
+[16:54:43 ERR] An error occurred using the connection to database 'hotelpos_apitests_67a8b750bad748159cff15141b093aab' on server 'tcp://localhost:5432'.
+[16:54:43 INF] User cashier1 logged in on device (none)
+[16:54:43 ERR] An error occurred using the connection to database 'hotelpos_apitests_67a8b750bad748159cff15141b093aab' on server 'tcp://localhost:5432'.
+[16:54:43 INF] Applying 42 database migration(s): 20261007085305_Phase01_Initial, 20261007090024_Phase02_Tables, 20261007093333_Phase03_Menu, 20261007101048_Phase04_Orders, 20261007104040_Phase05_Kitchen, 20261007151238_Phase06_Billing, 20261008074101_Phase09_Security, 20261014084311_Phase10_Ops, 20261014155844_Phase13_CashAndDayEnd, 20261014170000_Phase14_Templates, 20261014190304_Phase15_Gst, 20261014195834_Phase16_LicensingImport, 20261018045137_Phase22_Channels, 20261018110531_Phase22_Reservations, 20261018145646_Phase22_Expenses, 20261018181647_Phase22_FloorLayout, 20261018185618_Phase22_ExpensePermissions, 20261022060316_Phase23_OrderRequestKeys, 20261124101031_Phase27_StockParcelSeatsMerge, 20261124105508_Phase28_SplitBillBySeat, 20261124173837_Phase29_StockLedger, 20261124180736_Phase30_StockReorderLevel, 20261124184559_Phase31_SeatGroupTickets, 20261125074217_Phase32_ItemPortions, 20261130100859_Phase33_BillRequestKeys, 20261130164239_Phase34_ShiftReconciliationAndTableChairs, 20261201054819_Phase35_TableBillLetterChairSeating, 20261201065313_Phase36_BillSeatingLabel, 20261202035944_Phase37_OrderBatchKeys, 20261202073854_Phase38_KitchenPickupKind, 20261202091059_Phase39_ChairLifecycle, 20261202111231_Phase40_ReservationChairs, 20261202112248_Phase40_OrderChairsRestrict, 20261202122200_Phase41_TableGroups, 20261202131801_Phase41_ServingTable, 20261202133630_Phase41_Consolidations, 20261202140630_Phase41_ShareLines, 20261202151717_Phase42_SupplementalOrders, 20261203072655_Phase43_Phases7to11, 20261203085127_Phase47_PerfRealtimeReports, 20261203090057_Phase48_DeviceSecrets, 20261203100652_Phase49_CodeGaps
+[16:54:43 INF] User waiter1 logged in on device (none)
+[16:54:43 ERR] An error occurred using the connection to database 'hotelpos_apitests_67a8b750bad748159cff15141b093aab' on server 'tcp://localhost:5432'.
+  Passed HotelPOS.Api.Tests.PrintApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "kitchen1", method: "GET", url: "/api/print/kot/999999", expected: NotFound) [258 ms]
+  Passed HotelPOS.Api.Tests.PrintApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "kitchen1", method: "GET", url: "/api/print/receipt/1", expected: Forbidden) [25 ms]
+  Passed HotelPOS.Api.Tests.PrintApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "cashier1", method: "GET", url: "/api/print/kot/1.pdf", expected: Forbidden) [170 ms]
+  Passed HotelPOS.Api.Tests.PrintApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "waiter1", method: "GET", url: "/api/print/receipt/1", expected: Forbidden) [114 ms]
+  Passed HotelPOS.Api.Tests.PrintApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "waiter1", method: "GET", url: "/api/print/kot/999999.pdf", expected: NotFound) [73 ms]
+  Passed HotelPOS.Api.Tests.PrintApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "kitchen1", method: "GET", url: "/api/print/kot/999999.pdf", expected: NotFound) [11 ms]
+  Passed HotelPOS.Api.Tests.PrintApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "cashier1", method: "GET", url: "/api/print/kot/1", expected: Forbidden) [3 ms]
+  Passed HotelPOS.Api.Tests.PrintApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "kitchen1", method: "GET", url: "/api/print/invoice/1", expected: Forbidden) [3 ms]
+  Passed HotelPOS.Api.Tests.PrintApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "cashier1", method: "GET", url: "/api/print/invoice/999999", expected: NotFound) [31 ms]
+[16:54:44 WRN] Slow query 389 ms: CREATE DATABASE hotelpos_apitests_67a8b750bad748159cff15141b093aab;
+[16:54:44 INF] User cashier1 logged in on device BILLING-01
+[16:54:44 WRN] Slow query 7683 ms: DROP DATABASE hotelpos_apitests_14ca71eb3ca147b395535131e7e9816c WITH (FORCE);
+[16:54:44 INF] Application is shutting down...
+[16:54:45 WRN] Slow query 4296 ms: DROP DATABASE hotelpos_apitests_163be1a4cdd1465fad604903f142c0c4 WITH (FORCE);
+[16:54:45 INF] Application is shutting down...
+  Passed HotelPOS.Api.Tests.PrintApiTests.Endpoint_ReturnsExpectedStatus_ForRole(username: "kitchen1", method: "POST", url: "/api/print/reprints", expected: Forbidden) [4 ms]
+  Passed HotelPOS.Api.Tests.PrintApiTests.KotPdf_WaiterPrintsTheirOrdersTicket_ThroughReserveOpenComplete_AndOthersAreRefused [346 ms]
+[16:54:46 WRN] Slow query 241 ms: CREATE EXTENSION IF NOT EXISTS btree_gist;
+[16:54:46 INF] Seeded administrator account 'admin'
+  Passed HotelPOS.Api.Tests.PrintApiTests.Documents_AreBuiltFromTheServer_AndReprintsAreAudited [1 s]
+[16:54:47 INF] Seeded demo floor: 4 sections
+[16:54:47 INF] Seeded demo menu: 5 categories, 19 items
+[16:54:47 INF] Reference data verified
+[16:54:47 INF] HotelPOS API 0.2.1 starting (Testing)
+[16:54:47 INF] Now listening on: http://0.0.0.0:5000
+[16:54:47 INF] Application started. Press Ctrl+C to shut down.
+[16:54:47 INF] Hosting environment: Testing
+[16:54:47 INF] Content root path: C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Api
+[16:54:47 INF] User waiter1 logged in on device (none)
+[16:54:47 INF] Database schema is up to date
+[16:54:47 INF] Reference data verified
+[16:54:47 INF] HotelPOS API 0.2.1 starting (Testing)
+[16:54:47 INF] Now listening on: http://0.0.0.0:5000
+[16:54:47 INF] Application started. Press Ctrl+C to shut down.
+[16:54:47 INF] Hosting environment: Testing
+[16:54:47 INF] Content root path: C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Api
+[16:54:47 INF] Application is shutting down...
+[16:54:47 WRN] Slow query 2300 ms: DROP DATABASE hotelpos_apitests_3af859fcdf3e48ab90d34f35160f9211 WITH (FORCE);
+[16:54:47 INF] Application is shutting down...
+[16:54:47 INF] User manager1 logged in on device (none)
+[16:54:48 INF] Database 'hotelpos_apitests_bbf22affab7348bb947cf5a6c25e473a' on localhost:5432 does not exist yet; the migration will create it
+[16:54:48 ERR] An error occurred using the connection to database 'hotelpos_apitests_bbf22affab7348bb947cf5a6c25e473a' on server 'tcp://localhost:5432'.
+[16:54:48 ERR] An error occurred using the connection to database 'hotelpos_apitests_bbf22affab7348bb947cf5a6c25e473a' on server 'tcp://localhost:5432'.
+[16:54:48 INF] Applying 42 database migration(s): 20261007085305_Phase01_Initial, 20261007090024_Phase02_Tables, 20261007093333_Phase03_Menu, 20261007101048_Phase04_Orders, 20261007104040_Phase05_Kitchen, 20261007151238_Phase06_Billing, 20261008074101_Phase09_Security, 20261014084311_Phase10_Ops, 20261014155844_Phase13_CashAndDayEnd, 20261014170000_Phase14_Templates, 20261014190304_Phase15_Gst, 20261014195834_Phase16_LicensingImport, 20261018045137_Phase22_Channels, 20261018110531_Phase22_Reservations, 20261018145646_Phase22_Expenses, 20261018181647_Phase22_FloorLayout, 20261018185618_Phase22_ExpensePermissions, 20261022060316_Phase23_OrderRequestKeys, 20261124101031_Phase27_StockParcelSeatsMerge, 20261124105508_Phase28_SplitBillBySeat, 20261124173837_Phase29_StockLedger, 20261124180736_Phase30_StockReorderLevel, 20261124184559_Phase31_SeatGroupTickets, 20261125074217_Phase32_ItemPortions, 20261130100859_Phase33_BillRequestKeys, 20261130164239_Phase34_ShiftReconciliationAndTableChairs, 20261201054819_Phase35_TableBillLetterChairSeating, 20261201065313_Phase36_BillSeatingLabel, 20261202035944_Phase37_OrderBatchKeys, 20261202073854_Phase38_KitchenPickupKind, 20261202091059_Phase39_ChairLifecycle, 20261202111231_Phase40_ReservationChairs, 20261202112248_Phase40_OrderChairsRestrict, 20261202122200_Phase41_TableGroups, 20261202131801_Phase41_ServingTable, 20261202133630_Phase41_Consolidations, 20261202140630_Phase41_ShareLines, 20261202151717_Phase42_SupplementalOrders, 20261203072655_Phase43_Phases7to11, 20261203085127_Phase47_PerfRealtimeReports, 20261203090057_Phase48_DeviceSecrets, 20261203100652_Phase49_CodeGaps
+[16:54:48 ERR] An error occurred using the connection to database 'hotelpos_apitests_bbf22affab7348bb947cf5a6c25e473a' on server 'tcp://localhost:5432'.
+  Passed HotelPOS.Api.Tests.HstsTests.Hsts_IsNotSent_WithoutAnHttpsEndpoint [24 s]
+[16:54:49 WRN] Slow query 619 ms: CREATE DATABASE hotelpos_apitests_bbf22affab7348bb947cf5a6c25e473a;
+  Passed HotelPOS.Api.Tests.ConsolidationApiTests.PreviewThenCombine_MovesTheDishes_KeepsTheTicketNumbers_AndNeedsAReason [1 s]
+  Passed HotelPOS.Api.Tests.ConsolidationApiTests.TheOldMergeRoute_StillWorks_AndSaysItIsDeprecated [423 ms]
+[16:54:50 WRN] Slow query 2586 ms: DROP DATABASE hotelpos_apitests_5ef71b986d6544588007f50973e65e44 WITH (FORCE);
+[16:54:50 INF] Application is shutting down...
+[16:54:50 WRN] Slow query 220 ms: CREATE EXTENSION IF NOT EXISTS btree_gist;
+[16:54:51 INF] Seeded administrator account 'admin'
+[16:54:51 WRN] Slow query 2378 ms: DROP DATABASE hotelpos_apitests_67a8b750bad748159cff15141b093aab WITH (FORCE);
+[16:54:51 INF] Application is shutting down...
+[16:54:52 INF] Seeded demo floor: 4 sections
+[16:54:52 INF] Seeded demo menu: 5 categories, 19 items
+[16:54:52 INF] Reference data verified
+[16:54:52 INF] HotelPOS API 0.2.1 starting (Testing)
+[16:54:52 INF] Now listening on: http://0.0.0.0:5000
+[16:54:52 INF] Application started. Press Ctrl+C to shut down.
+[16:54:52 INF] Hosting environment: Testing
+[16:54:52 INF] Content root path: C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Api
+[16:54:52 INF] User admin logged in on device (none)
+[16:54:52 INF] User waiter1 logged in on device (none)
+[16:54:52 INF] User kitchen1 logged in on device (none)
+[16:54:52 INF] User manager1 logged in on device (none)
+[16:54:53 INF] User cashier1 logged in on device BILL-H48E0
+[16:54:53 INF] Replaying stored response for idempotency key 6f24605f-403d-426d-b77b-8d8be2c61099
+[16:54:55 INF] Backup hotelpos-20261204-165454.dump written to C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-apitests-media-c852f7bebe644ca69bdd355c0d79b773\backups (225,747 bytes)
+[16:54:55 WRN] Slow request RunDayEndCommand for manager1: 815 ms (OK)
+[16:54:56 WRN] Slow query 1264 ms: DROP DATABASE hotelpos_apitests_bbf22affab7348bb947cf5a6c25e473a WITH (FORCE);
+[16:54:56 INF] Application is shutting down...
+  Passed HotelPOS.Api.Tests.FullBusinessDayScenarioTests.ScenarioH_FullBusinessDay_OrderKitchenPickupPreBillMixedPayShiftCloseAndReports [3 s]
+[16:54:56 INF] Database 'hotelpos_apitests_63ab8264efed40f1acae2ca90973b36d' on localhost:5432 does not exist yet; the migration will create it
+[16:54:56 ERR] An error occurred using the connection to database 'hotelpos_apitests_63ab8264efed40f1acae2ca90973b36d' on server 'tcp://localhost:5432'.
+[16:54:56 ERR] An error occurred using the connection to database 'hotelpos_apitests_63ab8264efed40f1acae2ca90973b36d' on server 'tcp://localhost:5432'.
+[16:54:56 INF] Applying 42 database migration(s): 20261007085305_Phase01_Initial, 20261007090024_Phase02_Tables, 20261007093333_Phase03_Menu, 20261007101048_Phase04_Orders, 20261007104040_Phase05_Kitchen, 20261007151238_Phase06_Billing, 20261008074101_Phase09_Security, 20261014084311_Phase10_Ops, 20261014155844_Phase13_CashAndDayEnd, 20261014170000_Phase14_Templates, 20261014190304_Phase15_Gst, 20261014195834_Phase16_LicensingImport, 20261018045137_Phase22_Channels, 20261018110531_Phase22_Reservations, 20261018145646_Phase22_Expenses, 20261018181647_Phase22_FloorLayout, 20261018185618_Phase22_ExpensePermissions, 20261022060316_Phase23_OrderRequestKeys, 20261124101031_Phase27_StockParcelSeatsMerge, 20261124105508_Phase28_SplitBillBySeat, 20261124173837_Phase29_StockLedger, 20261124180736_Phase30_StockReorderLevel, 20261124184559_Phase31_SeatGroupTickets, 20261125074217_Phase32_ItemPortions, 20261130100859_Phase33_BillRequestKeys, 20261130164239_Phase34_ShiftReconciliationAndTableChairs, 20261201054819_Phase35_TableBillLetterChairSeating, 20261201065313_Phase36_BillSeatingLabel, 20261202035944_Phase37_OrderBatchKeys, 20261202073854_Phase38_KitchenPickupKind, 20261202091059_Phase39_ChairLifecycle, 20261202111231_Phase40_ReservationChairs, 20261202112248_Phase40_OrderChairsRestrict, 20261202122200_Phase41_TableGroups, 20261202131801_Phase41_ServingTable, 20261202133630_Phase41_Consolidations, 20261202140630_Phase41_ShareLines, 20261202151717_Phase42_SupplementalOrders, 20261203072655_Phase43_Phases7to11, 20261203085127_Phase47_PerfRealtimeReports, 20261203090057_Phase48_DeviceSecrets, 20261203100652_Phase49_CodeGaps
+[16:54:56 ERR] An error occurred using the connection to database 'hotelpos_apitests_63ab8264efed40f1acae2ca90973b36d' on server 'tcp://localhost:5432'.
+[16:54:57 WRN] Slow query 421 ms: CREATE DATABASE hotelpos_apitests_63ab8264efed40f1acae2ca90973b36d;
+[16:54:58 WRN] Slow query 137 ms: CREATE EXTENSION IF NOT EXISTS btree_gist;
+[16:54:59 INF] Seeded administrator account 'admin'
+[16:54:59 INF] Seeded demo floor: 4 sections
+[16:54:59 INF] Seeded demo menu: 5 categories, 19 items
+[16:54:59 INF] Reference data verified
+[16:54:59 INF] HotelPOS API 0.2.1 starting (Testing)
+[16:54:59 INF] Now listening on: http://0.0.0.0:5000
+[16:54:59 INF] Application started. Press Ctrl+C to shut down.
+[16:54:59 INF] Hosting environment: Testing
+[16:54:59 INF] Content root path: C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Api
+[16:54:59 INF] User waiter1 logged in on device (none)
+[16:54:59 INF] Hub connected: user 3 device (none) (2R9iu7dtyLJ74DUBRdhIAQ); 1 connection(s) online
+[16:54:59 INF] User admin logged in on device (none)
+[16:55:00 INF] Hub disconnected: 2R9iu7dtyLJ74DUBRdhIAQ
+[16:55:00 INF] Backup hotelpos-20261204-165500.dump written to C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-apitests-media-46eabd9eaf00454c999881070f7dee7b\backups (220,086 bytes)
+[16:55:00 WRN] Slow request RunBackupCommand for admin: 548 ms (OK)
+  Passed HotelPOS.Api.Tests.OperationsApiTests.ServerNotice_ReachesEveryTerminal_AndIsAudited [430 ms]
+  Passed HotelPOS.Api.Tests.OperationsApiTests.BackupNow_WritesAVerifiedBackup_ShownInTheOverview [652 ms]
+  Passed HotelPOS.Api.Tests.OperationsApiTests.Startup_OnANewDatabase_WithoutAnAdminPassword_RefusesToStart_InsteadOfUsingADefault [6 s]
+[16:55:07 INF] Database schema is up to date
+[16:55:07 INF] Reference data verified
+[16:55:07 WRN] Low disk space on C:\: 55886 MB free (minimum 999999999 MB)
+[16:55:07 INF] HotelPOS API 0.2.1 starting (Testing)
+[16:55:07 INF] Now listening on: http://0.0.0.0:5000
+[16:55:07 INF] Application started. Press Ctrl+C to shut down.
+[16:55:07 INF] Hosting environment: Testing
+[16:55:07 INF] Content root path: C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Api
+[16:55:07 WRN] Health check disk with status Degraded completed after 0.9705ms with message 'Low disk space on C:\ (55887 MB); at least 999999999 MB is expected.'
+[16:55:07 INF] Application is shutting down...
+[16:55:07 INF] Database schema is up to date
+[16:55:07 INF] Reference data verified
+[16:55:07 INF] HotelPOS API 0.2.1 starting (Testing)
+[16:55:07 INF] Now listening on: http://0.0.0.0:5000
+[16:55:07 INF] Application started. Press Ctrl+C to shut down.
+[16:55:07 INF] Hosting environment: Testing
+[16:55:07 INF] Content root path: C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Api
+[16:55:07 INF] User admin logged in on device (none)
+[16:55:07 WRN] Login failed for unknown user nobody
+[16:55:07 INF] Application is shutting down...
+  Passed HotelPOS.Api.Tests.OperationsApiTests.Health_ReportsDegraded_WhenDiskSpaceIsBelowTheThreshold [329 ms]
+  Passed HotelPOS.Api.Tests.OperationsApiTests.LogTail_ReturnsTheNewestEntries_FilteredByLevel [558 ms]
+  Passed HotelPOS.Api.Tests.OperationsApiTests.Startup_WithAnUnreachableDatabase_FailsWithAClearMessage_WithoutThePassword [2 s]
+  Passed HotelPOS.Api.Tests.OperationsApiTests.Startup_WithPendingMigrations_AndAutoMigrateOff_RefusesToStart [169 ms]
+[16:55:11 WRN] Slow query 1505 ms: DROP DATABASE hotelpos_apitests_63ab8264efed40f1acae2ca90973b36d WITH (FORCE);
+[16:55:11 INF] Application is shutting down...
+[16:55:11 INF] Database 'hotelpos_apitests_7ab3f86600ec415db8754bbf622f9909' on localhost:5432 does not exist yet; the migration will create it
+[16:55:11 ERR] An error occurred using the connection to database 'hotelpos_apitests_7ab3f86600ec415db8754bbf622f9909' on server 'tcp://localhost:5432'.
+[16:55:11 ERR] An error occurred using the connection to database 'hotelpos_apitests_7ab3f86600ec415db8754bbf622f9909' on server 'tcp://localhost:5432'.
+[16:55:11 INF] Applying 42 database migration(s): 20261007085305_Phase01_Initial, 20261007090024_Phase02_Tables, 20261007093333_Phase03_Menu, 20261007101048_Phase04_Orders, 20261007104040_Phase05_Kitchen, 20261007151238_Phase06_Billing, 20261008074101_Phase09_Security, 20261014084311_Phase10_Ops, 20261014155844_Phase13_CashAndDayEnd, 20261014170000_Phase14_Templates, 20261014190304_Phase15_Gst, 20261014195834_Phase16_LicensingImport, 20261018045137_Phase22_Channels, 20261018110531_Phase22_Reservations, 20261018145646_Phase22_Expenses, 20261018181647_Phase22_FloorLayout, 20261018185618_Phase22_ExpensePermissions, 20261022060316_Phase23_OrderRequestKeys, 20261124101031_Phase27_StockParcelSeatsMerge, 20261124105508_Phase28_SplitBillBySeat, 20261124173837_Phase29_StockLedger, 20261124180736_Phase30_StockReorderLevel, 20261124184559_Phase31_SeatGroupTickets, 20261125074217_Phase32_ItemPortions, 20261130100859_Phase33_BillRequestKeys, 20261130164239_Phase34_ShiftReconciliationAndTableChairs, 20261201054819_Phase35_TableBillLetterChairSeating, 20261201065313_Phase36_BillSeatingLabel, 20261202035944_Phase37_OrderBatchKeys, 20261202073854_Phase38_KitchenPickupKind, 20261202091059_Phase39_ChairLifecycle, 20261202111231_Phase40_ReservationChairs, 20261202112248_Phase40_OrderChairsRestrict, 20261202122200_Phase41_TableGroups, 20261202131801_Phase41_ServingTable, 20261202133630_Phase41_Consolidations, 20261202140630_Phase41_ShareLines, 20261202151717_Phase42_SupplementalOrders, 20261203072655_Phase43_Phases7to11, 20261203085127_Phase47_PerfRealtimeReports, 20261203090057_Phase48_DeviceSecrets, 20261203100652_Phase49_CodeGaps
+[16:55:12 ERR] An error occurred using the connection to database 'hotelpos_apitests_7ab3f86600ec415db8754bbf622f9909' on server 'tcp://localhost:5432'.
+[16:55:12 WRN] Slow query 421 ms: CREATE DATABASE hotelpos_apitests_7ab3f86600ec415db8754bbf622f9909;
+[16:55:13 WRN] Slow query 124 ms: CREATE EXTENSION IF NOT EXISTS btree_gist;
+[16:55:14 INF] Seeded administrator account 'admin'
+[16:55:14 INF] Seeded demo floor: 4 sections
+[16:55:14 INF] Seeded demo menu: 5 categories, 19 items
+[16:55:14 INF] Reference data verified
+[16:55:14 INF] HotelPOS API 0.2.1 starting (Testing)
+[16:55:14 INF] Now listening on: http://0.0.0.0:5000
+[16:55:14 INF] Application started. Press Ctrl+C to shut down.
+[16:55:14 INF] Hosting environment: Testing
+[16:55:14 INF] Content root path: C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Api
+[16:55:14 INF] User waiter1 logged in on device (none)
+[16:55:15 INF] User kitchen1 logged in on device (none)
+[16:55:15 INF] User cashier1 logged in on device RECON-COUNTER
+[16:55:15 INF] User manager1 logged in on device RECON-MANAGER
+[16:55:16 INF] User manager1 logged in on device (none)
+[16:55:16 INF] Backup hotelpos-20261204-165516.dump written to C:\Users\Arunkumar\AppData\Local\Temp\hotelpos-apitests-media-520aaac8f0c64104bbad941cff237a5d\backups (227,073 bytes)
+[16:55:16 WRN] Slow request RunDayEndCommand for manager1: 555 ms (OK)
+  Passed HotelPOS.Api.Tests.ReconciliationApiTests.ASplitDiscountedOrder_PaidInPartsAndThreeWays_AndRefunded_ReconcilesToTheDayEndFigures [2 s]
+[16:55:18 WRN] Slow query 1169 ms: DROP DATABASE hotelpos_apitests_7ab3f86600ec415db8754bbf622f9909 WITH (FORCE);
+[16:55:18 INF] Application is shutting down...
+[xUnit.net 00:04:39.98]   Finished:    HotelPOS.Api.Tests
+
+Test Run Failed.
+Total tests: 319
+     Passed: 315
+     Failed: 4
+ Total time: 4.6852 Minutes
