@@ -3,6 +3,7 @@ using HotelPOS.Contracts.Billing;
 using HotelPOS.Contracts.Common;
 using HotelPOS.Contracts.Customers;
 using HotelPOS.Contracts.Enums;
+using HotelPOS.Contracts.Print;
 using HotelPOS.Contracts.Realtime;
 using HotelPOS.Desktop.Modules.Billing;
 using HotelPOS.Desktop.Services.Api;
@@ -174,6 +175,61 @@ public sealed class BillingViewModelTests
         requests[1].Should().BeSameAs(requests[0]);
         vm.ActivePanel.Should().Be(BillPanel.Done);
         vm.ChangeDueText.Should().Be(Money.Format(70m));
+        vm.Dispose();
+    }
+
+    // Final gap closure: cash above the balance needs the cash received typed in, so the change is a stated figure. A mistyped
+    // 99999 in the Amount box used to fall back to "received 99999" and be sent.
+    [Fact]
+    public void Cash_AboveTheBalance_NeedsTheCashReceived_BeforeItCanBeConfirmed()
+    {
+        var cash = new PaymentViewModel(Cash, 630m, Methods);
+        cash.IsValid.Should().BeTrue("the exact balance needs nothing more");
+
+        cash.AmountText = Money.Format(99999m);
+
+        cash.IsValid.Should().BeFalse();
+        cash.ValidationMessage.Should().Contain("cash received");
+
+        cash.TenderedText = Money.Format(99999m);
+        cash.IsValid.Should().BeTrue("the cashier has now stated what was handed over");
+        cash.BuildPayments().Single().Tendered.Should().Be(99999m);
+    }
+
+    // Payment success followed by a printer failure: the money is taken once, the panel still shows PAID, the banner offers a reprint,
+    // and the reprint prints the receipt - it never sends a payment.
+    [Fact]
+    public async Task APrinterThatFailsAfterPayment_StillShowsPaid_TakesTheMoneyOnce_AndTheReprintOnlyPrints()
+    {
+        var bill = Detail(BillStatus.Finalized, balance: 630m);
+        _api.GetAsync(9, Arg.Any<CancellationToken>()).Returns(ApiResult<BillDetailDto>.Ok(bill));
+        var paid = bill with
+        {
+            Status = BillStatus.Settled,
+            PaidAmount = 630m,
+            BalanceDue = 0m,
+            Payments = new[] { new PaymentDto { Id = 41, MethodName = "Cash", Amount = 630m, ChangeAmount = 70m, ReceiptPrintStatus = ReceiptPrintStatus.Failed } },
+        };
+        _api.AddPaymentAsync(9, Arg.Any<AddPaymentRequest>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(ApiResult<BillDetailDto>.Ok(paid));
+        var printer = Substitute.For<HotelPOS.Desktop.Services.Printing.IDocumentPrinter>();
+        printer.AutoPrintAsync(PrintDocumentType.Receipt, 41).Returns(Task.FromException(new IOException("The printer is offline.")));
+        var vm = DetailViewModel(printer: printer);
+        await vm.OnNavigatedToAsync(9);
+
+        vm.PayHotkeyCommand.Execute("F2");
+        vm.Payment!.TenderedText = Money.Format(700m);
+        await vm.ConfirmPaymentCommand.ExecuteAsync(null);
+
+        vm.ActivePanel.Should().Be(BillPanel.Done, "the money was taken; a dead printer cannot undo the PAID panel");
+        vm.IsPaid.Should().BeTrue();
+        vm.ReceiptNotPrinted.Should().BeTrue();
+        vm.ChangeDueText.Should().Be(Money.Format(70m));
+
+        await vm.ReprintFailedReceiptCommand.ExecuteAsync(null);
+        await vm.ConfirmPaymentCommand.ExecuteAsync(null);
+
+        await printer.Received(1).PrintAsync(PrintDocumentType.Receipt, 41, Arg.Any<bool>(), Arg.Any<bool>());
+        await _api.Received(1).AddPaymentAsync(9, Arg.Any<AddPaymentRequest>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
         vm.Dispose();
     }
 
@@ -466,14 +522,14 @@ public sealed class BillingViewModelTests
         vm.Bills.Select(b => b.Bill.Id).Should().Equal(1, 2, 3);
     }
 
-    private BillDetailViewModel DetailViewModel(string role = "Cashier", IDialogService? dialogs = null, ICustomersApi? customers = null, IOrdersApi? orders = null, INavigationService? nav = null)
+    private BillDetailViewModel DetailViewModel(string role = "Cashier", IDialogService? dialogs = null, ICustomersApi? customers = null, IOrdersApi? orders = null, INavigationService? nav = null, HotelPOS.Desktop.Services.Printing.IDocumentPrinter? printer = null)
     {
         var session = Substitute.For<IAuthSession>();
         session.User.Returns(TestData.Login("cashier1", roles: role).User);
         var system = Substitute.For<ISystemApi>();
         system.GetPublicSettingsAsync(Arg.Any<CancellationToken>()).Returns(ApiResult<List<Contracts.Admin.SettingDto>>.Ok(new List<Contracts.Admin.SettingDto>()));
         return new BillDetailViewModel(_api, system, new FakeRealtimeClient(), nav ?? Substitute.For<INavigationService>(),
-            dialogs ?? Substitute.For<IDialogService>(), Substitute.For<INotificationService>(), session, Substitute.For<HotelPOS.Desktop.Services.Printing.IDocumentPrinter>(), customers: customers, orders: orders);
+            dialogs ?? Substitute.For<IDialogService>(), Substitute.For<INotificationService>(), session, printer ?? Substitute.For<HotelPOS.Desktop.Services.Printing.IDocumentPrinter>(), customers: customers, orders: orders);
     }
 
     private static BillSummaryDto Summary(int id, string table, string? claimedBy, int minutesAgo) => new()
