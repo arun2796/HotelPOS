@@ -188,6 +188,23 @@ if ($DbPassword) {
             throw "PostgreSQL refuses the HotelPOS role '$DbUser' with this password ($said). On a new installation enter the postgres (superuser) password on the Database page, or run scripts\new-database.ps1, so the role and database are created."
         }
         Write-Host "Database role '$DbUser' accepted by PostgreSQL."
+
+        # The migrations create btree_gist as this role (Phase 40; a trusted extension, so the database owner may). Prove it
+        # now: a refusal is a clear message here, whereas in the service it is a start-up failure that keeps restarting.
+        $env:PGPASSWORD = $DbPassword
+        $ErrorActionPreference = 'Continue'
+        $ext = & $psqlExe -h $DbHost -p $DbPort -U $DbUser -d $Database -At -c 'CREATE EXTENSION IF NOT EXISTS btree_gist' 2>&1
+        $extExit = $LASTEXITCODE
+        $ErrorActionPreference = $previous
+        Remove-Item Env:\PGPASSWORD -ErrorAction SilentlyContinue
+        $extText = (($ext | ForEach-Object { "$_" }) -join ' ').Trim()
+        if ($extExit -eq 0) {
+            Write-Host 'PostgreSQL extension btree_gist is available.'
+        } elseif ($extText -match 'database ".*" does not exist') {
+            Write-Warning "Database '$Database' does not exist yet; the btree_gist check was skipped."
+        } else {
+            throw "The HotelPOS role '$DbUser' cannot create the PostgreSQL extension btree_gist in database '$Database' ($extText). HotelPOS needs it for seat reservations. Make '$DbUser' the owner of the database (PostgreSQL 13 or later), install the PostgreSQL 'contrib' package, or run once as the postgres user, connected to '$Database': CREATE EXTENSION IF NOT EXISTS btree_gist;"
+        }
     }
 }
 
