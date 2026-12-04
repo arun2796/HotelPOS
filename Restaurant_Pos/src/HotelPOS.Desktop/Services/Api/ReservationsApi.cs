@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using HotelPOS.Contracts.Common;
+using HotelPOS.Contracts.Floor;
 using HotelPOS.Contracts.Reservations;
 
 namespace HotelPOS.Desktop.Services.Api;
@@ -14,6 +15,7 @@ public interface IReservationsApi
     Task<ApiResult<ReservationDto>> CancelAsync(int id, CancelReservationRequest request, CancellationToken cancellationToken = default);
     Task<ApiResult<ReservationDto>> SeatAsync(int id, SeatReservationRequest request, CancellationToken cancellationToken = default);
     Task<ApiResult<ReservationDto>> MarkNoShowAsync(int id, MarkNoShowRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult<WaitlistEntryDto>> PromoteWaitlistAsync(int tableId, CancellationToken cancellationToken = default);
 }
 
 public sealed class ReservationsApi : IReservationsApi
@@ -75,5 +77,8 @@ public sealed class ReservationsApi : IReservationsApi
 
     public Task<ApiResult<ReservationDto>> MarkNoShowAsync(int id, MarkNoShowRequest request, CancellationToken cancellationToken = default) =>
         _api.PostAsync<ReservationDto>($"api/reservations/{id}/no-show", request, cancellationToken);
-}
 
+    // BD-32: seats the longest-waiting party that fits the table's free chairs (reservations.manage).
+    public Task<ApiResult<WaitlistEntryDto>> PromoteWaitlistAsync(int tableId, CancellationToken cancellationToken = default) =>
+        _api.PostAsync<WaitlistEntryDto>($"api/reservations/waitlist/promote/{tableId.ToString(CultureInfo.InvariantCulture)}", null, cancellationToken);
+}
