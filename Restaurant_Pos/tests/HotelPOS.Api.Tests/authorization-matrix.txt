@@ -5,6 +5,7 @@ AM---  GET    api/admin/audit-logs/export
 A----  POST   api/admin/backup
 A----  GET    api/admin/backups
 A----  GET    api/admin/devices
+A----  GET    api/admin/devices/credential-readiness
 A----  GET    api/admin/devices/{id:guid}
 A----  PUT    api/admin/devices/{id:guid}
 A----  POST   api/admin/devices/{id:guid}/activate
