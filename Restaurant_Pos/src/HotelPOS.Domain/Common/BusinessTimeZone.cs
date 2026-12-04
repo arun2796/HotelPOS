@@ -28,7 +28,33 @@ public static class BusinessTimeZone
             }
         }
 
+        // ICU maps a Windows id to its CANONICAL IANA name, which can be a legacy link (India Standard Time -> Asia/Calcutta).
+        // Current Linux distributions (Ubuntu 24.04+, Debian 13) ship those links only in the optional tzdata-legacy package, so the
+        // name is missing there although the zone itself (Asia/Kolkata) is installed. Last resort: the installed zone whose own id
+        // maps back to the same Windows id.
+        if (FindInstalledZoneForWindowsId(text) is { } installed)
+        {
+            zone = installed;
+            return true;
+        }
+
         return false;
+    }
+
+    private static TimeZoneInfo? FindInstalledZoneForWindowsId(string id)
+    {
+        var windowsId = TimeZoneInfo.TryConvertIanaIdToWindowsId(id, out var fromIana) && fromIana is not null ? fromIana : id;
+        foreach (var installed in TimeZoneInfo.GetSystemTimeZones())
+        {
+            if (string.Equals(installed.Id, windowsId, StringComparison.OrdinalIgnoreCase)
+                || (TimeZoneInfo.TryConvertIanaIdToWindowsId(installed.Id, out var mapped)
+                    && string.Equals(mapped, windowsId, StringComparison.OrdinalIgnoreCase)))
+            {
+                return installed;
+            }
+        }
+
+        return null;
     }
 
     public static TimeZoneInfo Resolve(string? id) => TryFind(id, out var zone) ? zone : TimeZoneInfo.Local;
