@@ -12,11 +12,17 @@ public sealed class SignalRRealtimeNotifier : IRealtimeNotifier
     private readonly IHubContext<RestaurantHub> _hub;
     private readonly ILogger<SignalRRealtimeNotifier> _logger;
     private readonly RealtimeSequencer _sequencer;
+    private readonly ConnectionTracker _tracker;
     private readonly SemaphoreSlim _order = new(1, 1);
 
-    public SignalRRealtimeNotifier(IHubContext<RestaurantHub> hub, ILogger<SignalRRealtimeNotifier> logger, RealtimeSequencer? sequencer = null)
+    public SignalRRealtimeNotifier(
+        IHubContext<RestaurantHub> hub,
+        ConnectionTracker tracker,
+        ILogger<SignalRRealtimeNotifier> logger,
+        RealtimeSequencer? sequencer = null)
     {
         _hub = hub;
+        _tracker = tracker;
         _logger = logger;
         _sequencer = sequencer ?? new RealtimeSequencer();
     }
@@ -64,9 +70,13 @@ public sealed class SignalRRealtimeNotifier : IRealtimeNotifier
                 .Distinct()
                 .ToList();
 
-            if (groups.Count > 0)
+            // One send to the UNION of the connections in those groups: Clients.Groups(...) sends one copy per group, so a
+            // connection that is in a role group AND a permission group (every connection since Phase 12) got the event twice.
+            // The sequence stamp is per event, never per copy. Authorisation is unchanged: only members of a target group.
+            var connections = _tracker.ConnectionIdsInAny(groups);
+            if (connections.Count > 0)
             {
-                await _hub.Clients.Groups(groups).SendAsync(eventName, payload, timeout.Token);
+                await _hub.Clients.Clients(connections).SendAsync(eventName, payload, timeout.Token);
             }
 
             return true;

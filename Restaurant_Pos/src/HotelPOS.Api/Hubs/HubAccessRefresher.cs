@@ -87,15 +87,16 @@ public sealed class HubAccessRefresher : IAccessChangeNotifier
             var station = group.StartsWith("station:", StringComparison.Ordinal);
             if ((managed && !desired.Contains(group)) || (station && !mayWatchKitchen))
             {
-                await _hub.Groups.RemoveFromGroupAsync(connectionId, group, cancellationToken);
+                // Untracked first: events go to the tracker's connection set, so the stream stops before the group is left.
                 _tracker.UntrackGroup(connectionId, group);
+                await _hub.Groups.RemoveFromGroupAsync(connectionId, group, cancellationToken);
             }
         }
 
         foreach (var group in desired.Where(g => !current.Contains(g)))
         {
-            await _hub.Groups.AddToGroupAsync(connectionId, group, cancellationToken);
             _tracker.TrackGroup(connectionId, group);
+            await _hub.Groups.AddToGroupAsync(connectionId, group, cancellationToken);
         }
     }
 }

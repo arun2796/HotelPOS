@@ -47,6 +47,34 @@ public sealed class ConnectionTracker : IOnlineDeviceTracker
     public IReadOnlyCollection<string> GroupsOf(string connectionId) =>
         _groups.TryGetValue(connectionId, out var groups) ? groups.Keys.ToList() : Array.Empty<string>();
 
+    // Duplicate-delivery fix: the distinct connections that are in ANY of the given groups. SignalR sends one copy per group, so an
+    // event aimed at several groups (role + permission + user ...) reached a connection in two of them twice; sending to this set
+    // (Clients.Clients) delivers once per connection. The tracker is the source of truth for membership: every group is tracked
+    // before the connection is added to it and untracked before it is removed.
+    public IReadOnlyList<string> ConnectionIdsInAny(IReadOnlyCollection<string> groups)
+    {
+        if (groups.Count == 0)
+        {
+            return Array.Empty<string>();
+        }
+
+        var wanted = groups as ISet<string> ?? new HashSet<string>(groups, StringComparer.Ordinal);
+        var result = new List<string>();
+        foreach (var (connectionId, memberships) in _groups)
+        {
+            foreach (var group in memberships.Keys)
+            {
+                if (wanted.Contains(group))
+                {
+                    result.Add(connectionId);
+                    break;
+                }
+            }
+        }
+
+        return result;
+    }
+
     public IReadOnlyList<string> ConnectionIdsOf(int userId) =>
         _connections.Values.Where(e => e.Info.UserId == userId).Select(e => e.Info.ConnectionId).ToList();
 

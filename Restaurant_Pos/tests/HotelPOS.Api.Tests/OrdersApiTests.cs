@@ -54,7 +54,16 @@ public class OrdersApiTests : IClassFixture<ApiFactory>
         hub.On<OrderCreatedEvent>(HubEvents.OrderCreated, e => events.Enqueue($"Created #{e.OrderNumber} {e.TableCode} {e.ItemCount}"));
         hub.On<OrderUpdatedEvent>(HubEvents.OrderUpdated, e => events.Enqueue($"Updated {e.ChangeType}"));
         hub.On<OrderCancelledEvent>(HubEvents.OrderCancelled, e => events.Enqueue($"Cancelled {e.Reason}"));
-        hub.On<TableStatusChangedEvent>(HubEvents.TableStatusChanged, e => events.Enqueue($"Table {e.TableCode} {e.Status}"));
+        long lastTableSequence = 0;
+        hub.On<TableStatusChangedEvent>(HubEvents.TableStatusChanged, e =>
+        {
+            events.Enqueue($"Table {e.TableCode} {e.Status}");
+            if (e.Status == TableStatus.Available)
+            {
+                Interlocked.Exchange(ref lastTableSequence, e.Sequence ?? 0);
+            }
+        });
+        var marks = SyncMarkWatcher.Attach(hub);
         await hub.StartReadyAsync();
 
         var waiter = await _factory.CreateAuthenticatedClientAsync("waiter1", ApiFactory.DemoPassword);
@@ -74,8 +83,14 @@ public class OrdersApiTests : IClassFixture<ApiFactory>
         var cancel = await waiter.PostAsJsonAsync($"/api/orders/{created.Id}/cancel", new CancelOrderRequest { Reason = "Guests left" }, PosJson.Options);
         cancel.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        await WaitUntilAsync(() => events.Count >= 5);
-        events.Should().ContainInOrder(
+        // Bounded wait for the LAST expected event, then for the sync mark that follows it: every copy of every event has
+        // been delivered by then, so a duplicate cannot arrive after the assertion (and a slow machine cannot lose a late one).
+        (await SyncMarkWatcher.PollAsync(() => Interlocked.Read(ref lastTableSequence) > 0)).Should().BeTrue("the final table event must arrive");
+        (await marks.WaitForAsync(Interlocked.Read(ref lastTableSequence))).Should().BeTrue("the sync mark after the final event must arrive");
+
+        // Each event reaches this terminal exactly once, even though its connection is in several target groups
+        // (role + permission): one copy per group was the duplicate-delivery bug.
+        events.Should().Equal(
             $"Table T02 {TableStatus.Preparing}",
             $"Created #{created.OrderNumber} T02 2",
             $"Updated {OrderChangeTypes.ItemsAppended}",
