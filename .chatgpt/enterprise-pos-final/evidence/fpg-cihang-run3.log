@@ -1,0 +1,14 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  HotelPOS.Contracts -> C:\a-personal\Project\HotelPOS-fpg-cihang\Restaurant_Pos\src\HotelPOS.Contracts\bin\Release\net10.0\HotelPOS.Contracts.dll
+  HotelPOS.Desktop -> C:\a-personal\Project\HotelPOS-fpg-cihang\Restaurant_Pos\src\HotelPOS.Desktop\bin\Release\net10.0-windows\HotelPOS.Desktop.dll
+  HotelPOS.Desktop.Tests -> C:\a-personal\Project\HotelPOS-fpg-cihang\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\bin\Release\net10.0-windows\HotelPOS.Desktop.Tests.dll
+Test run for C:\a-personal\Project\HotelPOS-fpg-cihang\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\bin\Release\net10.0-windows\HotelPOS.Desktop.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:01.82]     HotelPOS.Desktop.Tests.EndToEnd.ConnectionResilienceTests.ServerOutage_ClientReportsIt_ReconnectsAutomatically_AndResyncs [SKIP]
+  Skipped HotelPOS.Desktop.Tests.EndToEnd.ConnectionResilienceTests.ServerOutage_ClientReportsIt_ReconnectsAutomatically_AndResyncs [1 ms]
+[xUnit.net 00:00:04.80]     HotelPOS.Desktop.Tests.Rendering.LiveFlowScreenshots.CashierAndAdminFlow_AgainstTheRunningApi [SKIP]
+  Skipped HotelPOS.Desktop.Tests.Rendering.LiveFlowScreenshots.CashierAndAdminFlow_AgainstTheRunningApi [1 ms]
+Data collector 'Blame' message: All tests finished running, Sequence file will not be generated.
+
+Passed!  - Failed:     0, Passed:   732, Skipped:     2, Total:   734, Duration: 4 m 31 s - HotelPOS.Desktop.Tests.dll (net10.0)

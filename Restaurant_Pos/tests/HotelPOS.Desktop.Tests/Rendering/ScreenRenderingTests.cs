@@ -955,7 +955,16 @@ public partial class ScreenRenderingTests
 
     private sealed class WpfUiThread
     {
+        // A render body is only declared hung when the dispatcher completes no operation for this long (software-rendered CI
+        // runners can need minutes for one big screen walk, so a fixed wall-clock limit per body is the wrong measure).
+        private static readonly TimeSpan StallLimit = TimeSpan.FromMinutes(3);
+
+        // Safety net for a body that keeps the dispatcher busy forever (an endless timer or retry loop).
+        private static readonly TimeSpan HardLimit = TimeSpan.FromMinutes(25);
+
         private readonly Dispatcher _dispatcher;
+        private long _lastProgressTicks = Stopwatch.GetTimestamp();
+        private int _wedged;
 
         public WpfUiThread()
         {
@@ -970,16 +979,28 @@ public partial class ScreenRenderingTests
             });
             thread.SetApartmentState(ApartmentState.STA);
             thread.IsBackground = true;
+            thread.Name = "HotelPOS test WPF UI thread";
             thread.Start();
             ready.Wait();
             _dispatcher = dispatcher!;
+            // Every completed dispatcher operation (layout pass, render, binding update, Yield continuation) is proof of progress.
+            _dispatcher.Hooks.OperationCompleted += (_, _) => Interlocked.Exchange(ref _lastProgressTicks, Stopwatch.GetTimestamp());
         }
 
         public void Run(Func<Task> body, RenderDiagnostics? diagnostics = null)
         {
-            var timeout = TimeSpan.FromMinutes(3);
-            using var done = new ManualResetEventSlim();
+            // An earlier body that timed out may still be running (or stuck) on the single UI thread. Queueing behind it would make
+            // every following render test wait out its own full timeout in turn (the 45-minute CI hang), so fail fast instead.
+            if (Volatile.Read(ref _wedged) != 0)
+            {
+                throw new InvalidOperationException("The shared WPF UI thread is still busy with an earlier render body that timed out; failing fast instead of queueing behind it.");
+            }
+
+            var done = new ManualResetEventSlim(); // deliberately not disposed: an abandoned body may still Set() it later
             Exception? failure = null;
+            Interlocked.Exchange(ref _lastProgressTicks, Stopwatch.GetTimestamp());
+            Interlocked.Increment(ref _wedged);
+            var state = 0; // 0 running, 1 finished, 2 abandoned by a timeout
 
             _dispatcher.InvokeAsync(async () =>
             {
@@ -995,15 +1016,35 @@ public partial class ScreenRenderingTests
                 finally
                 {
                     s_diagnostics = null;
+                    // A body the caller already gave up on clears the wedged flag itself once it really ends.
+                    if (Interlocked.CompareExchange(ref state, 1, 0) == 2)
+                    {
+                        Interlocked.Decrement(ref _wedged);
+                    }
+
                     done.Set();
                 }
             });
 
-            if (!done.Wait(timeout))
+            var started = Stopwatch.GetTimestamp();
+            while (!done.Wait(TimeSpan.FromSeconds(1)))
             {
-                throw new TimeoutException(diagnostics?.DescribeTimeout(timeout) ?? "Rendering did not finish.");
+                var stalled = Stopwatch.GetElapsedTime(Interlocked.Read(ref _lastProgressTicks));
+                var elapsed = Stopwatch.GetElapsedTime(started);
+                if (stalled > StallLimit || elapsed > HardLimit)
+                {
+                    if (Interlocked.CompareExchange(ref state, 2, 0) == 1)
+                    {
+                        break; // it finished in the same instant
+                    }
+
+                    var limit = stalled > StallLimit ? StallLimit : HardLimit;
+                    var reason = stalled > StallLimit ? "no dispatcher progress" : "hard limit";
+                    throw new TimeoutException($"({reason}) " + (diagnostics?.DescribeTimeout(limit) ?? "Rendering did not finish."));
+                }
             }
 
+            Interlocked.Decrement(ref _wedged);
             if (failure is not null)
             {
                 ExceptionDispatchInfo.Capture(failure).Throw();
