@@ -638,6 +638,93 @@ public partial class ScreenRenderingTests
         }
     }
 
+    // ------------------------------------------------------------------ D4: the cashier primary actions stay reachable at the minimum sizes
+    // Finalize / Complete payment / Void must be visible inside the window (not below the fold of a scrolling page) and not covered by another element,
+    // in light and dark, at the minimum window (960x600 = 1920x1080 at 200 %), 1024x768, 1366x768 at 125 % and the roomy sizes. The harness window is 30 DIP
+    // taller than a real viewport (no title bar), so the bounds are checked against height - 30. PNGs are written only with HOTELPOS_FINALWIN_CAPTURE=1.
+    [Theory]
+    [InlineData(960, 600, 192)]
+    [InlineData(1024, 768, 96)]
+    [InlineData(1093, 614, 120)]
+    [InlineData(1366, 768, 96)]
+    [InlineData(1920, 1080, 96)]
+    public void FinalWin_CashierPrimaryActions_AreInsideTheWindow_AndNotCovered(int w, int h, int dpi)
+    {
+        var report = new StringBuilder();
+        var failures = new List<string>();
+        RunOnUiThread(async () =>
+        {
+            EnsureApp();
+            var env = new Environment();
+            SetLongNames(env);
+            env.Session.Start(LongLogin("Cashier"));
+            var terminal = env.Settings.Current;
+            terminal.DeviceType = DeviceType.Billing;
+            env.Settings.Save(terminal);
+            var cashier = env.Create<ShellViewModel>();
+            await cashier.OnNavigatedToAsync(null);
+            env.Realtime.Raise(ConnectionStatus.Connected);
+            cashier.HandleShortcut(Key.B, ModifierKeys.Control);
+            var workspace = (CashierWorkspaceViewModel)cashier.CurrentPage!;
+            await workspace.SelectAsync(workspace.Bills.Single(b => b.Id == 1));
+            workspace.Detail!.Payment!.TenderedText = "2000";
+            foreach (var dark in new[] { false, true })
+            {
+                var theme = dark ? "dark" : "light";
+                env.Theme.Apply(dark ? ThemeService.Dark : ThemeService.Light);
+                await RenderLiveAsync(env, cashier, $"cashier-d4-{w}x{h}{(dpi == 96 ? string.Empty : "-dpi" + dpi)}-{theme}", w, h, dpi, FinalWinCapture, host =>
+                {
+                    void Check(string what, bool ok)
+                    {
+                        if (!ok)
+                        {
+                            failures.Add($"{w}x{h} {theme}: {what}");
+                        }
+                    }
+
+                    var buttons = Descendants<Button>(host).Where(b => b.IsVisible && b.ActualWidth > 0).ToList();
+                    var finalize = buttons.Where(b => ContentText(b).StartsWith("Finalize", StringComparison.OrdinalIgnoreCase)).ToList();
+                    var voids = buttons.Where(b => ContentText(b) == "Void").ToList();
+                    var complete = buttons.Where(b => b.Style == (Style?)Application.Current.TryFindResource("Cashier.CompleteButton")).ToList();
+                    Check($"expected exactly one visible Finalize/Void/Complete button, found {finalize.Count}/{voids.Count}/{complete.Count}", finalize.Count == 1 && voids.Count == 1 && complete.Count == 1);
+                    if (finalize.Count != 1 || voids.Count != 1 || complete.Count != 1)
+                    {
+                        return Task.CompletedTask;
+                    }
+
+                    var viewportBottom = h - 30;
+                    var pageHost = Descendants<ScrollViewer>(host).First(v => System.Windows.Automation.AutomationProperties.GetAutomationId(v) == "PageHost");
+                    foreach (var (label, button) in new[] { ("Finalize", finalize[0]), ("Void", voids[0]), ("Complete payment", complete[0]) })
+                    {
+                        var r = button.TransformToAncestor(host).TransformBounds(new Rect(0, 0, button.ActualWidth, button.ActualHeight));
+                        report.AppendLine($"{w}x{h} {theme} {label}: x={r.Left:0}..{r.Right:0} y={r.Top:0}..{r.Bottom:0} size={r.Width:0}x{r.Height:0}");
+                        Check($"{label} inside the window (y {r.Top:0}..{r.Bottom:0}, real viewport bottom {viewportBottom})", r.Top >= 0 && r.Bottom <= viewportBottom + 1 && r.Left >= 0 && r.Right <= w + 1);
+                        Check($"{label} keeps its touch height ({r.Height:0})", r.Height >= 40);
+                        // Not hidden by the shell (top bar, banner strip, status bar) and not scrolled away: inside the visible page area, which is the PageHost viewport.
+                        var pageRect = pageHost.TransformToAncestor(host).TransformBounds(new Rect(0, 0, pageHost.ViewportWidth, pageHost.ViewportHeight));
+                        Check($"{label} inside the visible page area (y {r.Top:0}..{r.Bottom:0}, page area {pageRect.Top:0}..{pageRect.Bottom:0})", r.Top >= pageRect.Top - 1 && r.Bottom <= pageRect.Bottom + 1 && r.Left >= pageRect.Left - 1 && r.Right <= pageRect.Right + 1);
+                        report.AppendLine($"  {label}: page area y={pageRect.Top:0}..{pageRect.Bottom:0}, page scrolls by {pageHost.ScrollableHeight:0} DIP");
+                    }
+
+                    return Task.CompletedTask;
+                });
+            }
+
+            env.Theme.Apply(ThemeService.Light);
+            cashier.Dispose();
+            terminal.DeviceType = DeviceType.Admin;
+            env.Settings.Save(terminal);
+        });
+        _output.WriteLine(report.ToString());
+        if (FinalWinCapture)
+        {
+            File.AppendAllText(Path.Combine(FinalDir, "cashier-d4-report.txt"), report.ToString());
+        }
+
+        if (failures.Count > 0) { _output.WriteLine("FAILURES: " + string.Join(" || ", failures)); }
+        failures.Should().BeEmpty();
+    }
+
     private static bool IsPrimaryStyle(Control c)
     {
         for (var style = c.Style; style is not null; style = style.BasedOn)

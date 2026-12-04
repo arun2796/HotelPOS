@@ -1,0 +1,60 @@
+1024x768 light Finalize: x=396..694 y=438..482 size=298x44
+  Finalize: page area y=141..740, page scrolls by 0 DIP
+1024x768 light Void: x=859..1008 y=438..482 size=149x44
+  Void: page area y=141..740, page scrolls by 0 DIP
+1024x768 light Complete payment: x=413..991 y=642..698 size=578x56
+  Complete payment: page area y=141..740, page scrolls by 0 DIP
+1024x768 dark Finalize: x=396..694 y=438..482 size=298x44
+  Finalize: page area y=141..740, page scrolls by 0 DIP
+1024x768 dark Void: x=859..1008 y=438..482 size=149x44
+  Void: page area y=141..740, page scrolls by 0 DIP
+1024x768 dark Complete payment: x=413..991 y=642..698 size=578x56
+  Complete payment: page area y=141..740, page scrolls by 0 DIP
+960x600 light Finalize: x=396..662 y=320..364 size=266x44
+  Finalize: page area y=141..572, page scrolls by 0 DIP
+960x600 light Void: x=811..944 y=320..364 size=133x44
+  Void: page area y=141..572, page scrolls by 0 DIP
+960x600 light Complete payment: x=413..927 y=474..530 size=514x56
+  Complete payment: page area y=141..572, page scrolls by 0 DIP
+960x600 dark Finalize: x=396..662 y=320..364 size=266x44
+  Finalize: page area y=141..572, page scrolls by 0 DIP
+960x600 dark Void: x=811..944 y=320..364 size=133x44
+  Void: page area y=141..572, page scrolls by 0 DIP
+960x600 dark Complete payment: x=413..927 y=474..530 size=514x56
+  Complete payment: page area y=141..572, page scrolls by 0 DIP
+1366x768 light Finalize: x=629..787 y=658..702 size=158x44
+  Finalize: page area y=141..740, page scrolls by 0 DIP
+1366x768 light Void: x=882..961 y=658..702 size=79x44
+  Void: page area y=141..740, page scrolls by 0 DIP
+1366x768 light Complete payment: x=1015..1321 y=667..723 size=306x56
+  Complete payment: page area y=141..740, page scrolls by 0 DIP
+1366x768 dark Finalize: x=629..787 y=658..702 size=158x44
+  Finalize: page area y=141..740, page scrolls by 0 DIP
+1366x768 dark Void: x=882..961 y=658..702 size=79x44
+  Void: page area y=141..740, page scrolls by 0 DIP
+1366x768 dark Complete payment: x=1015..1321 y=667..723 size=306x56
+  Complete payment: page area y=141..740, page scrolls by 0 DIP
+1093x614 light Finalize: x=396..729 y=334..378 size=333x44
+  Finalize: page area y=141..586, page scrolls by 0 DIP
+1093x614 light Void: x=911..1077 y=334..378 size=166x44
+  Void: page area y=141..586, page scrolls by 0 DIP
+1093x614 light Complete payment: x=413..1060 y=488..544 size=647x56
+  Complete payment: page area y=141..586, page scrolls by 0 DIP
+1093x614 dark Finalize: x=396..729 y=334..378 size=333x44
+  Finalize: page area y=141..586, page scrolls by 0 DIP
+1093x614 dark Void: x=911..1077 y=334..378 size=166x44
+  Void: page area y=141..586, page scrolls by 0 DIP
+1093x614 dark Complete payment: x=413..1060 y=488..544 size=647x56
+  Complete payment: page area y=141..586, page scrolls by 0 DIP
+1920x1080 light Finalize: x=685..1098 y=929..973 size=413x44
+  Finalize: page area y=141..1052, page scrolls by 0 DIP
+1920x1080 light Void: x=1321..1527 y=929..973 size=207x44
+  Void: page area y=141..1052, page scrolls by 0 DIP
+1920x1080 light Complete payment: x=1581..1887 y=938..994 size=306x56
+  Complete payment: page area y=141..1052, page scrolls by 0 DIP
+1920x1080 dark Finalize: x=685..1098 y=929..973 size=413x44
+  Finalize: page area y=141..1052, page scrolls by 0 DIP
+1920x1080 dark Void: x=1321..1527 y=929..973 size=207x44
+  Void: page area y=141..1052, page scrolls by 0 DIP
+1920x1080 dark Complete payment: x=1581..1887 y=938..994 size=306x56
+  Complete payment: page area y=141..1052, page scrolls by 0 DIP
