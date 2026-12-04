@@ -59,14 +59,19 @@ jobs:
           src/HotelPOS.Contracts src/HotelPOS.Domain src/HotelPOS.Application src/HotelPOS.Infrastructure src/HotelPOS.Api src/HotelPOS.Client.Shared
           tests/HotelPOS.Domain.Tests tests/HotelPOS.Application.Tests tests/HotelPOS.Api.Tests tests/HotelPOS.Client.Tests
           tools/HotelPOS.LoadTest tools/HotelPOS.LicenseGenerator
+      # Every test step is capped at 20 minutes so one stuck step cannot consume the whole 45-minute job.
       - name: Domain tests
+        timeout-minutes: 20
         run: dotnet test tests/HotelPOS.Domain.Tests -c Release --nologo  --blame-hang-timeout 10m --blame-hang-dump-type none
       - name: Application tests
+        timeout-minutes: 20
         run: dotnet test tests/HotelPOS.Application.Tests -c Release --nologo  --blame-hang-timeout 10m --blame-hang-dump-type none
       - name: API tests
+        timeout-minutes: 20
         run: dotnet test tests/HotelPOS.Api.Tests -c Release --nologo  --blame-hang-timeout 10m --blame-hang-dump-type none
       - name: Shared client (Android UI) tests
-        run: dotnet test tests/HotelPOS.Client.Tests -c Release --nologo  --blame-hang-timeout 10m --blame-hang-dump-type none
+        timeout-minutes: 20
+        run:dotnet test tests/HotelPOS.Client.Tests -c Release --nologo  --blame-hang-timeout 10m --blame-hang-dump-type none
 
   desktop:
     name: Windows desktop (WPF)
@@ -84,7 +89,12 @@ jobs:
       - run: dotnet build src/HotelPOS.Desktop -c Release --nologo
       # Hang guard: a test stuck for 10 minutes fails the step and is NAMED in the log (blame), instead of the job
       # silently hitting the 45-minute job limit with no clue which test hung.
-      - run: dotnet test tests/HotelPOS.Desktop.Tests -c Release --nologo --blame-hang-timeout 10m --blame-hang-dump-type none
+      # Belt and braces: the step is capped at 20 minutes (the suite takes 2-5) and the vstest session at 18, so a stuck run fails
+      # the step with a clear message instead of consuming the whole 45-minute job. (The 2026-12 hang was a WPF start-up deadlock
+      # between test classes running in parallel, fixed by serialising the assembly; see tests/HotelPOS.Desktop.Tests/Support/AssemblyInfo.cs.)
+      - name: Desktop tests
+        timeout-minutes: 20
+        run: dotnet test tests/HotelPOS.Desktop.Tests -c Release --nologo --blame-hang-timeout 10m --blame-hang-dump-type none -- RunConfiguration.TestSessionTimeout=1080000
       - name: Dependency advisories - Desktop (High/Critical fail the build; SEC-012)
         shell: bash
         run: bash scripts/ci/vulnerability-scan.sh src/HotelPOS.Desktop tests/HotelPOS.Desktop.Tests
