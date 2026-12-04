@@ -74,7 +74,6 @@ public static class ApiServiceRegistration
         services.AddScoped<DayEndReminder>();
         services.AddHostedService<DayEndReminderService>();
         services.AddHostedService<ReservationAutoReleaseService>();
-        services.AddHostedService<PaidSeatedReleaseService>();
         services.AddHostedService<DraftHoldExpiryService>();
         services.AddHostedService<UncollectedTicketReminderService>();
         services.AddHostedService<ApiWarmUpService>(); // PF3/PF7: JIT, EF model and pool warm-up after start

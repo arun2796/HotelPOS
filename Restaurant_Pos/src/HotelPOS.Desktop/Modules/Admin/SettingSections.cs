@@ -22,7 +22,7 @@ public static class SettingSections
         (OrdersAndBilling, new[] { SettingKeys.AllowAnyWaiterToEditOrders, SettingKeys.AllowBillBeforeReady, SettingKeys.MaxCashierDiscountPercent, SettingKeys.DefaultPackagingCharge, SettingKeys.DefaultTaxId, SettingKeys.RoundOffTotals, SettingKeys.TaxSplitDisplay, SettingKeys.UpiVpa, SettingKeys.UpiPayeeName }),
         (InvoicesAndPrinting, new[] { SettingKeys.InvoicePrefix, SettingKeys.InvoiceResetPolicy, SettingKeys.PrintInvoiceCopies, SettingKeys.ReceiptFooter, SettingKeys.KotShowPrices, SettingKeys.PdfPaper }),
         ("Kitchen", new[] { SettingKeys.KitchenWarnMinutes, SettingKeys.KitchenLateMinutes }),
-        ("Floor", new[] { SettingKeys.FloorReleaseChairsOn, SettingKeys.FloorPaidSeatedReleaseMinutes, SettingKeys.FloorCleaningRequired, SettingKeys.FloorDraftHoldMinutes }),
+        ("Floor", new[] { SettingKeys.FloorReleaseChairsOn, SettingKeys.FloorCleaningRequired, SettingKeys.FloorDraftHoldMinutes }),
         ("Cash", new[] { SettingKeys.CashVarianceApprovalLimit, SettingKeys.CashPayOutApprovalLimit, SettingKeys.CashBlindCount }),
         ("Security", new[] { SettingKeys.LockoutThreshold, SettingKeys.LockoutMinutes, SettingKeys.PasswordMinLength, SettingKeys.PasswordRequireLetter, SettingKeys.PasswordRequireDigit, SettingKeys.PasswordRequireUpperAndLower, SettingKeys.PasswordRequireSymbol, SettingKeys.AuditRetentionDays, SettingKeys.DeviceCredentialsEnforced }),
         ("Backup", new[] { SettingKeys.BackupEnabled, SettingKeys.BackupTime, SettingKeys.BackupRetentionDays, SettingKeys.BackupPath }),

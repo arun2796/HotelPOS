@@ -1103,9 +1103,8 @@ else
                 return (false, result.Message, null, result.IsConflict);
             }
 
-            _guests = res.PartySize;
-            var occupyResult = await Api.OccupyAsync(Id, _guests, _detail.Table.RowVersion);
-            return (occupyResult.Success, occupyResult.Message, occupyResult.Success ? $"{_detail.Table.Code} seated and occupied." : null, occupyResult.IsConflict);
+            // The server seats the party on real chairs in the same step; a second Occupy would be refused (FLR-002).
+            return (true, null, $"{_detail.Table.Code} seated and occupied.", false);
         });
     }
 

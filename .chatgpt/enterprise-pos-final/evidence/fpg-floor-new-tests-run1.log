@@ -1,0 +1,78 @@
+Test run for C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\tests\HotelPOS.Application.Tests\bin\Debug\net10.0\HotelPOS.Application.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.8.2+699d445a1a (64-bit .NET 10.0.8)
+[xUnit.net 00:00:00.50]   Discovering: HotelPOS.Application.Tests
+[xUnit.net 00:00:00.76]   Discovered:  HotelPOS.Application.Tests
+[xUnit.net 00:00:00.78]   Starting:    HotelPOS.Application.Tests
+  Passed HotelPOS.Application.Tests.Floor.ChairedSeatingPathTests.NoSeatingPath_CanSeatAChairedTableWithoutChairs(path: SeatReservation) [3 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairedSeatingPathTests.NoSeatingPath_CanSeatAChairedTableWithoutChairs(path: CreateOrderWithoutChairs) [906 ms]
+  Passed HotelPOS.Application.Tests.Floor.ChairedSeatingPathTests.NoSeatingPath_CanSeatAChairedTableWithoutChairs(path: SeatWaitlist) [940 ms]
+  Passed HotelPOS.Application.Tests.Floor.ChairedSeatingPathTests.NoSeatingPath_CanSeatAChairedTableWithoutChairs(path: SeatParty) [991 ms]
+  Passed HotelPOS.Application.Tests.Floor.ChairedSeatingPathTests.NoSeatingPath_CanSeatAChairedTableWithoutChairs(path: KeypadOccupy) [831 ms]
+  Passed HotelPOS.Application.Tests.Floor.ChairedSeatingPathTests.Occupy_OnAChairedTable_AllocatesOneRealChairPerGuest [725 ms]
+  Passed HotelPOS.Application.Tests.Floor.ChairedSeatingPathTests.Occupy_ThenALaterChairPickOnTheSameChairs_IsRefusedAsAChairConflict [1 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairedSeatingPathTests.Occupy_StillRefusesAStaleRowVersion_WithoutSeatingAnybody [667 ms]
+  Passed HotelPOS.Application.Tests.Floor.ChairedSeatingPathTests.Occupy_WithMoreGuestsThanChairs_IsRefusedWithAClearMessage_AndSeatsNobody [690 ms]
+  Passed HotelPOS.Application.Tests.Floor.ChairedSeatingPathTests.SeatingAReservationWithNoChairsNamed_OnAChairedTable_TakesRealChairs [699 ms]
+  Passed HotelPOS.Application.Tests.Floor.ChairLifecycleTests.MarkDeparted_Twice_IsAHarmlessNoOp [3 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairLifecycleTests.CancellingAnOrder_ReleasesItsChairsWithTheCancelledReason [1 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairLifecycleTests.ReleaseOnPayment_FreesTheChairsAtPaymentAsBefore [1 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairLifecycleTests.PaidSeatedGroup_IsNeverAutoDeparted_ByAnyTimer [954 ms]
+  Passed HotelPOS.Application.Tests.Floor.ChairLifecycleTests.PayingTheOnlyGroup_KeepsTheTableOccupiedWhileTheyStillSit [1 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairLifecycleTests.NewGroupCannotTakePaidSeatedChairs [1 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairLifecycleTests.MarkChairsClean_RefusesAChairThatIsNotBeingCleaned [1 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairLifecycleTests.CleaningRequired_DepartedChairsGoToCleaningUntilMarkedClean [1 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairLifecycleTests.TheAutoDepartSweep_NoLongerExists [8 ms]
+  Passed HotelPOS.Application.Tests.Floor.ChairLifecycleTests.DepartedGroup_FreesOnlyItsChairs [1 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairLifecycleTests.MarkDeparted_ByAnotherWaiter_IsForbidden_AndAManagerMay [2 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairLifecycleTests.PayingGroupA_LeavesBAndCUntouched_AndAChairsPaidSeated [1 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairLifecycleTests.LongSittingGroups_KeepTheirChairs_WhateverTheLegacyReleaseSettingSays [1 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairLifecycleTests.MarkDeparted_BeforePayment_IsRefused_AndChangesNothing [864 ms]
+  Passed HotelPOS.Application.Tests.Floor.ChairLifecycleTests.DepartingTheLastGroup_FreesTheTable [1 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairScenarioTests.OccupiedChairs_CannotBeReused [815 ms]
+  Passed HotelPOS.Application.Tests.Floor.ChairScenarioTests.GroupSpecificOrderSelection_EachGroupSeesItsOwnOrder [911 ms]
+  Passed HotelPOS.Application.Tests.Floor.ChairScenarioTests.ConcurrentSelectionOfTheSameChair_OneWins_TheOtherGetsChairConflictNamingTheChair [880 ms]
+  Passed HotelPOS.Application.Tests.Floor.ChairScenarioTests.PaidCustomers_RemainSeated_NoTimerFreesThem_OnlyDepartedDoes [1 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairScenarioTests.FreeChairs_RemainSelectable_WhileOthersAreTaken [1 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairScenarioTests.PartialDeparture_OneGroupLeaves_OthersKeepTheirChairsAndOrders [1 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairScenarioTests.ReservationSeating_PartyTakesExactlyItsBookedChairs [1 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairScenarioTests.Cleaning_DepartedChairsAreCleanedBeforeReuse [1 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairScenarioTests.ChairRelease_OnlyTheLeavingGuestsChairIsFreed [1 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairScenarioTests.OneTable_ThreeIndependentCustomerGroups [835 ms]
+  Passed HotelPOS.Application.Tests.Floor.ChairScenarioTests.WaitingListSeating_PartyTakesFreeChairsOfTheChosenTable [906 ms]
+  Passed HotelPOS.Application.Tests.Floor.MergedTableScenarioTests.ExistingOrdersOfOnePartyConsolidate_IntoOneOrderAndOneBill [1 s]
+  Passed HotelPOS.Application.Tests.Floor.MergedTableScenarioTests.ConcurrentMergeRequestsForTheSameTable_OneWins [1 s]
+[xUnit.net 00:01:55.86]     HotelPOS.Application.Tests.Floor.MergedTableScenarioTests.OwnerScenario_TenGuestsOnT01AndT02_OneOrderOneBill_PaidInParts_Departed_EverythingReleased [FAIL]
+[xUnit.net 00:01:55.86]       Expected (ChairStatusesAsync(v.Tables[0])) to contain only items matching (Convert(s, Int32) == 2) because a part payment is not a departure, but {ChairStatus.AwaitingBill {value: 3}, ChairStatus.AwaitingBill {value: 3}, ChairStatus.AwaitingBill {value: 3}, ChairStatus.AwaitingBill {value: 3}} do(es) not match.
+[xUnit.net 00:01:55.86]       Stack Trace:
+[xUnit.net 00:01:55.86]            at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+[xUnit.net 00:01:55.86]            at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+[xUnit.net 00:01:55.86]            at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+[xUnit.net 00:01:55.87]            at FluentAssertions.Execution.GivenSelector`1.FailWith(String message, Func`2[] args)
+[xUnit.net 00:01:55.87]            at FluentAssertions.Collections.GenericCollectionAssertions`3.OnlyContain(Expression`1 predicate, String because, Object[] becauseArgs)
+[xUnit.net 00:01:55.87]         C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\MergedTableScenarioTests.cs(125,0): at HotelPOS.Application.Tests.Floor.MergedTableScenarioTests.OwnerScenario_TenGuestsOnT01AndT02_OneOrderOneBill_PaidInParts_Departed_EverythingReleased()
+[xUnit.net 00:01:55.87]         --- End of stack trace from previous location ---
+  Failed HotelPOS.Application.Tests.Floor.MergedTableScenarioTests.OwnerScenario_TenGuestsOnT01AndT02_OneOrderOneBill_PaidInParts_Departed_EverythingReleased [1 s]
+  Error Message:
+   Expected (ChairStatusesAsync(v.Tables[0])) to contain only items matching (Convert(s, Int32) == 2) because a part payment is not a departure, but {ChairStatus.AwaitingBill {value: 3}, ChairStatus.AwaitingBill {value: 3}, ChairStatus.AwaitingBill {value: 3}, ChairStatus.AwaitingBill {value: 3}} do(es) not match.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.GivenSelector`1.FailWith(String message, Func`2[] args)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.OnlyContain(Expression`1 predicate, String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Floor.MergedTableScenarioTests.OwnerScenario_TenGuestsOnT01AndT02_OneOrderOneBill_PaidInParts_Departed_EverythingReleased() in C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\MergedTableScenarioTests.cs:line 125
+--- End of stack trace from previous location ---
+  Passed HotelPOS.Application.Tests.Floor.MergedTableScenarioTests.AnUnrelatedCustomersOrder_IsRejected_FromTheMergedGroup [1 s]
+  Passed HotelPOS.Application.Tests.Floor.ReservationHoldJobTests.TheHoldJob_NeverTouchesAChairSomeoneIsSittingOn [930 ms]
+  Passed HotelPOS.Application.Tests.Floor.ReservationHoldJobTests.WaitingListPromotion_SeatsTheLongestWaitingPartyThatFitsTheFreeChairs [1 s]
+  Passed HotelPOS.Application.Tests.Floor.ReservationHoldJobTests.AFarAwayBooking_HoldsNothingYet_ThenItsChairsBecomeReservedWhenTheWindowOpens [1 s]
+  Passed HotelPOS.Application.Tests.Floor.ReservationHoldJobTests.CancellingOrNoShow_FreesTheHeldChairs [1 s]
+  Passed HotelPOS.Application.Tests.Floor.ReservationHoldJobTests.AnOverdueBooking_IsReleasedByTheSweep_AndNotReservedAgainByTheHoldJob [954 ms]
+[xUnit.net 00:02:15.72]   Finished:    HotelPOS.Application.Tests
+
+Test Run Failed.
+Total tests: 45
+     Passed: 44
+     Failed: 1
+ Total time: 2.2800 Minutes

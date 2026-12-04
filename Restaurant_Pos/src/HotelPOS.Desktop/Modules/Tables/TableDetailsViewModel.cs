@@ -704,15 +704,15 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
                 return;
             }
 
-            var occupy = await _floorApi.OccupyAsync(table.Id, new OccupyTableRequest { GuestCount = res.PartySize, RowVersion = table.RowVersion });
-            if (occupy.Success && occupy.Data is not null)
+            // The server seats the party on real chairs in the same step (FLR-002); the table is only reloaded here. A second
+            // "Occupy" would now be refused because the table is already taken.
+            var current = await _floorApi.GetTableAsync(table.Id);
+            if (current.Success && current.Data is not null)
             {
-                _applyTable(occupy.Data);
-                _notifications.Success($"Table {table.Code} seated ({res.CustomerName}, {res.PartySize} guests).");
-                return;
+                _applyTable(current.Data.Table);
             }
 
-            HandleFailure(occupy, "occupied");
+            _notifications.Success($"Table {table.Code} seated ({res.CustomerName}, {res.PartySize} guests).");
         });
         RefreshCommands();
     }

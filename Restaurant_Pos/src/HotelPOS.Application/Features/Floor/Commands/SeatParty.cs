@@ -43,8 +43,9 @@ internal sealed class SeatPartyHandler : ICommandHandler<SeatPartyCommand, Order
     private readonly ISender _sender;
     private readonly ChairLifecycle _chairs;
     private readonly ReservationEvents _reservationEvents;
+    private readonly ChairReservationSync _reservationSync;
 
-    public SeatPartyHandler(IAppDbContext db, IClock clock, IAuditTrail audit, IAfterCommit afterCommit, ISender sender, ChairLifecycle chairs, ReservationEvents reservationEvents)
+    public SeatPartyHandler(IAppDbContext db, IClock clock, IAuditTrail audit, IAfterCommit afterCommit, ISender sender, ChairLifecycle chairs, ReservationEvents reservationEvents, ChairReservationSync reservationSync)
     {
         _db = db;
         _clock = clock;
@@ -53,6 +54,7 @@ internal sealed class SeatPartyHandler : ICommandHandler<SeatPartyCommand, Order
         _sender = sender;
         _chairs = chairs;
         _reservationEvents = reservationEvents;
+        _reservationSync = reservationSync;
     }
 
     public async Task<Result<OrderDetailDto>> Handle(SeatPartyCommand command, CancellationToken cancellationToken)
@@ -107,6 +109,12 @@ internal sealed class SeatPartyHandler : ICommandHandler<SeatPartyCommand, Order
             if (input.ChairIds.Count == 0 && chairNumbers.Count == 0)
             {
                 chairNumbers = reservation.GetChairNumbers();
+                if (chairNumbers.Count == 0)
+                {
+                    // A booking that named no chairs held the whole table. The party takes one chair per guest; the hold on the rest
+                    // is given up (chairs another booking holds right now stay Reserved).
+                    await _reservationSync.ReleaseReservedChairsAsync(table.Id, Array.Empty<int>(), table.Code, cancellationToken, reservation.Id);
+                }
             }
         }
         else if (input.WaitlistEntryId is { } waitlistId)
