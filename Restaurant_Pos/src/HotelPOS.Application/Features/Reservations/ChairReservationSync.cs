@@ -113,15 +113,86 @@ public sealed class ChairReservationSync
         }
     }
 
-    public async Task<int> ProcessOverdueReservationsAsync(CancellationToken ct, bool immediatePublish = false)
+    // The hold job (FLR-018 remainder): a booking made days ahead holds its chairs on paper only (ReservationChairs). When its window opens
+    // (the start is within ReservedSoonWindowMinutes) the chairs that are still Free become Reserved, so the floor shows them as taken and
+    // a walk-in cannot sit on them. Chairs that are occupied stay with the party sitting there; a booking already past its grace time is left
+    // for the overdue sweep. Safe to run every tick: it only touches Free chairs. Returns how many chairs it reserved.
+    public async Task<int> ReserveOpeningReservationsAsync(CancellationToken ct, bool immediatePublish = false)
+    {
+        var now = _clock.UtcNow;
+        var soon = now.AddMinutes(ReservationLimits.ReservedSoonWindowMinutes);
+        var cutoff = now.AddMinutes(-await GraceMinutesAsync(ct));
+
+        var opening = await _db.Reservations
+            .Include(r => r.Table).ThenInclude(t => t!.Chairs)
+            .Where(r => r.Status == ReservationStatus.Booked && r.StartTimeUtc <= soon && r.StartTimeUtc > cutoff && r.EndTimeUtc > now)
+            .OrderBy(r => r.StartTimeUtc)
+            .ToListAsync(ct);
+
+        var published = new List<(Reservation Reservation, string TableCode, List<Chair> Chairs)>();
+        foreach (var reservation in opening)
+        {
+            if (reservation.Table is not { IsActive: true } table)
+            {
+                continue;
+            }
+
+            var nums = reservation.GetChairNumbers();
+            var changed = table.Chairs
+                .Where(c => c.IsActive && c.Status == ChairStatus.Free && (nums.Count == 0 || nums.Contains(c.Number)))
+                .ToList();
+            foreach (var chair in changed)
+            {
+                chair.Reserve();
+            }
+
+            if (changed.Count > 0)
+            {
+                published.Add((reservation, table.Code, changed));
+            }
+        }
+
+        if (published.Count == 0)
+        {
+            return 0;
+        }
+
+        await _db.SaveChangesAsync(ct);
+
+        async Task PublishAsync()
+        {
+            foreach (var item in published)
+            {
+                await _tableEvents.PublishChairChangesAsync(item.Chairs, item.TableCode, reservationId: item.Reservation.Id);
+            }
+        }
+
+        if (immediatePublish)
+        {
+            await PublishAsync();
+        }
+        else
+        {
+            _afterCommit.Enqueue(PublishAsync);
+        }
+
+        return published.Sum(p => p.Chairs.Count);
+    }
+
+    private async Task<int> GraceMinutesAsync(CancellationToken ct)
     {
         var settingVal = await _db.Settings.AsNoTracking()
             .Where(s => s.Key == SettingKeys.ReservationGraceMinutes)
             .Select(s => s.Value)
             .FirstOrDefaultAsync(ct);
-        var graceMinutes = int.TryParse(settingVal, NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed) && parsed >= 0
+        return int.TryParse(settingVal, NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed) && parsed >= 0
             ? Math.Clamp(parsed, 0, 180)
             : DefaultGraceMinutes;
+    }
+
+    public async Task<int> ProcessOverdueReservationsAsync(CancellationToken ct, bool immediatePublish = false)
+    {
+        var graceMinutes = await GraceMinutesAsync(ct);
 
         var now = _clock.UtcNow;
         var cutoff = now.AddMinutes(-graceMinutes);

@@ -63,6 +63,7 @@ internal sealed class SeatReservationHandler : ICommandHandler<SeatReservationCo
         var reservation = await _db.Reservations
             .Include(r => r.Table)
             .ThenInclude(t => t!.Section)
+            .Include(r => r.Table).ThenInclude(t => t!.Chairs)
             .FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
 
         if (reservation is null)
@@ -87,7 +88,7 @@ internal sealed class SeatReservationHandler : ICommandHandler<SeatReservationCo
 
         // A booking that holds chairs is seated through the single seating path: the party takes exactly its own chairs as a group
         // of its own, so a walk-in cannot take them the moment the hold is released (FLR-002, FLR-017).
-        if (reservation.GetChairNumbers().Count > 0)
+        if (reservation.GetChairNumbers().Count > 0 || reservation.Table.Chairs.Any(c => c.IsActive))
         {
             var party = await _sender.Send(new HotelPOS.Application.Features.Floor.Commands.SeatPartyCommand(reservation.TableId, new HotelPOS.Contracts.Floor.SeatPartyRequest
             {

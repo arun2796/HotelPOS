@@ -1,0 +1,60 @@
+Test run for C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\tests\HotelPOS.Api.Tests\bin\Debug\net10.0\HotelPOS.Api.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.8.2+699d445a1a (64-bit .NET 10.0.8)
+[xUnit.net 00:00:00.12]   Discovering: HotelPOS.Api.Tests
+[xUnit.net 00:00:00.21]   Discovered:  HotelPOS.Api.Tests
+[xUnit.net 00:00:00.22]   Starting:    HotelPOS.Api.Tests
+  Passed HotelPOS.Api.Tests.StaticSecurityChecksTests.Repository_ContainsNoConnectionStringPasswords [485 ms]
+[16:57:24 WRN] The 'OrderType' property 'OrderType' on entity type 'Order' is configured with a database-generated default, but has no configured sentinel value. The database-generated default will always be used for inserts when the property has the value '0', since this is the CLR default for the 'OrderType' type. Consider using a nullable type, using a nullable backing field, or setting the sentinel value for the property to ensure the database default is used when, and only when, appropriate. See https://aka.ms/efcore-docs-default-values for more information.
+[16:57:25 INF] Database 'hotelpos_apitests_bc351fd8cfbb46b7b8efa6d0dcca9092' on localhost:5432 does not exist yet; the migration will create it
+[16:57:25 ERR] An error occurred using the connection to database 'hotelpos_apitests_bc351fd8cfbb46b7b8efa6d0dcca9092' on server 'tcp://localhost:5432'.
+[16:57:25 ERR] An error occurred using the connection to database 'hotelpos_apitests_bc351fd8cfbb46b7b8efa6d0dcca9092' on server 'tcp://localhost:5432'.
+[16:57:25 INF] Applying 42 database migration(s): 20261007085305_Phase01_Initial, 20261007090024_Phase02_Tables, 20261007093333_Phase03_Menu, 20261007101048_Phase04_Orders, 20261007104040_Phase05_Kitchen, 20261007151238_Phase06_Billing, 20261008074101_Phase09_Security, 20261014084311_Phase10_Ops, 20261014155844_Phase13_CashAndDayEnd, 20261014170000_Phase14_Templates, 20261014190304_Phase15_Gst, 20261014195834_Phase16_LicensingImport, 20261018045137_Phase22_Channels, 20261018110531_Phase22_Reservations, 20261018145646_Phase22_Expenses, 20261018181647_Phase22_FloorLayout, 20261018185618_Phase22_ExpensePermissions, 20261022060316_Phase23_OrderRequestKeys, 20261124101031_Phase27_StockParcelSeatsMerge, 20261124105508_Phase28_SplitBillBySeat, 20261124173837_Phase29_StockLedger, 20261124180736_Phase30_StockReorderLevel, 20261124184559_Phase31_SeatGroupTickets, 20261125074217_Phase32_ItemPortions, 20261130100859_Phase33_BillRequestKeys, 20261130164239_Phase34_ShiftReconciliationAndTableChairs, 20261201054819_Phase35_TableBillLetterChairSeating, 20261201065313_Phase36_BillSeatingLabel, 20261202035944_Phase37_OrderBatchKeys, 20261202073854_Phase38_KitchenPickupKind, 20261202091059_Phase39_ChairLifecycle, 20261202111231_Phase40_ReservationChairs, 20261202112248_Phase40_OrderChairsRestrict, 20261202122200_Phase41_TableGroups, 20261202131801_Phase41_ServingTable, 20261202133630_Phase41_Consolidations, 20261202140630_Phase41_ShareLines, 20261202151717_Phase42_SupplementalOrders, 20261203072655_Phase43_Phases7to11, 20261203085127_Phase47_PerfRealtimeReports, 20261203090057_Phase48_DeviceSecrets, 20261203100652_Phase49_CodeGaps
+[16:57:25 ERR] An error occurred using the connection to database 'hotelpos_apitests_bc351fd8cfbb46b7b8efa6d0dcca9092' on server 'tcp://localhost:5432'.
+  Passed HotelPOS.Api.Tests.StaticSecurityChecksTests.TrackedFiles_AreNotCredentialStores_AndContainNoJwt [1 s]
+  Passed HotelPOS.Api.Tests.StaticSecurityChecksTests.SourceCode_NeverBuildsSqlFromStrings [122 ms]
+[16:57:26 WRN] Slow query 308 ms: CREATE DATABASE hotelpos_apitests_bc351fd8cfbb46b7b8efa6d0dcca9092;
+[16:57:28 WRN] Slow query 107 ms: CREATE EXTENSION IF NOT EXISTS btree_gist;
+[16:57:30 INF] Seeded administrator account 'admin'
+[16:57:31 INF] Seeded demo floor: 4 sections
+[16:57:31 INF] Seeded demo menu: 5 categories, 19 items
+[16:57:31 INF] Reference data verified
+[16:57:31 INF] HotelPOS API 0.2.1 starting (Testing)
+[16:57:31 INF] Now listening on: http://0.0.0.0:5000
+[16:57:31 INF] Application started. Press Ctrl+C to shut down.
+[16:57:31 INF] Hosting environment: Testing
+[16:57:31 INF] Content root path: C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\src\HotelPOS.Api
+[16:57:32 WRN] The query uses the 'First'/'FirstOrDefault' operator without 'OrderBy' and filter operators. This may lead to unpredictable results.
+[16:57:32 INF] User admin logged in on device (none)
+[16:57:32 INF] User admin logged in on device (none)
+[16:57:32 INF] User manager1 logged in on device (none)
+[16:57:32 INF] User manager1 logged in on device (none)
+[16:57:32 WRN] A request body size limit could not be applied. This server does not support the IHttpMaxRequestBodySizeFeature.
+[16:57:33 INF] User waiter1 logged in on device (none)
+[16:57:33 INF] User waiter1 logged in on device (none)
+[16:57:33 WRN] A request body size limit could not be applied. This server does not support the IHttpMaxRequestBodySizeFeature.
+[16:57:33 WRN] A request body size limit could not be applied. This server does not support the IHttpMaxRequestBodySizeFeature.
+[16:57:33 WRN] A request body size limit could not be applied. This server does not support the IHttpMaxRequestBodySizeFeature.
+[16:57:33 WRN] A request body size limit could not be applied. This server does not support the IHttpMaxRequestBodySizeFeature.
+[16:57:33 INF] User kitchen1 logged in on device (none)
+[16:57:33 INF] User kitchen1 logged in on device (none)
+[16:57:33 WRN] A request body size limit could not be applied. This server does not support the IHttpMaxRequestBodySizeFeature.
+[16:57:34 WRN] A request body size limit could not be applied. This server does not support the IHttpMaxRequestBodySizeFeature.
+[16:57:34 WRN] A request body size limit could not be applied. This server does not support the IHttpMaxRequestBodySizeFeature.
+[16:57:34 WRN] A request body size limit could not be applied. This server does not support the IHttpMaxRequestBodySizeFeature.
+[16:57:34 INF] User cashier1 logged in on device (none)
+[16:57:34 INF] User cashier1 logged in on device (none)
+[16:57:34 WRN] A request body size limit could not be applied. This server does not support the IHttpMaxRequestBodySizeFeature.
+[16:57:34 WRN] A request body size limit could not be applied. This server does not support the IHttpMaxRequestBodySizeFeature.
+[16:57:34 WRN] A request body size limit could not be applied. This server does not support the IHttpMaxRequestBodySizeFeature.
+[16:57:34 WRN] A request body size limit could not be applied. This server does not support the IHttpMaxRequestBodySizeFeature.
+  Passed HotelPOS.Api.Tests.AuthorizationMatrixTests.EveryEndpoint_ForEveryRole_IsAllowedOrForbiddenAsDeclared [3 s]
+  Passed HotelPOS.Api.Tests.AuthorizationMatrixTests.DeclaredMatrix_MatchesReviewedSnapshot [16 ms]
+[16:58:00 WRN] Slow query 25578 ms: DROP DATABASE hotelpos_apitests_bc351fd8cfbb46b7b8efa6d0dcca9092 WITH (FORCE);
+[16:58:00 INF] Application is shutting down...
+[xUnit.net 00:00:37.91]   Finished:    HotelPOS.Api.Tests
+
+Test Run Successful.
+Total tests: 5
+     Passed: 5
+ Total time: 38.4464 Seconds

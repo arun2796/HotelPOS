@@ -1,0 +1,136 @@
+Test run for C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\tests\HotelPOS.Desktop.Tests\bin\Debug\net10.0-windows\HotelPOS.Desktop.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.8.2+699d445a1a (64-bit .NET 10.0.8)
+[xUnit.net 00:00:02.71]   Discovering: HotelPOS.Desktop.Tests
+[xUnit.net 00:00:02.98]   Discovered:  HotelPOS.Desktop.Tests
+[xUnit.net 00:00:02.99]   Starting:    HotelPOS.Desktop.Tests
+KITCHEN TICKET
+1025-2  +ADD
+Table T04                            Order #1025
+SEAT T04A+B
+Merged: T04 + T05
+Waiter Arun                             Guests 4
+Station MAIN                               18:00
+------------------------------------------------
+ 2  Chicken Biryani
+    * Seat T04A+B � less oil
+ 3  Idli
+    * Seat T04A+B
+------------------------------------------------
+Printed 18:01
+  Passed HotelPOS.Desktop.Tests.ModuleRegistryTests.Waiter_SeesServiceModules_ButNoAdministration [186 ms]
+  Passed HotelPOS.Desktop.Tests.MenuAdmin.MenuItemPortionEditorTests.Validate_BlocksSave_WithARowLevelMessage(why: "bad price", rows: "Half,abc,true,true,,", word: "price") [205 ms]
+  Passed HotelPOS.Desktop.Tests.MenuAdmin.MenuItemPortionEditorTests.Validate_BlocksSave_WithARowLevelMessage(why: "default off", rows: "Half,100,true,false,,;Full,200,false,true,,", word: "default") [1 ms]
+  Passed HotelPOS.Desktop.Tests.MenuAdmin.MenuItemPortionEditorTests.Validate_BlocksSave_WithARowLevelMessage(why: "blank name", rows: "Half,100,true,true,,; ,120,false,true,,", word: "name") [< 1 ms]
+  Passed HotelPOS.Desktop.Tests.MenuAdmin.MenuItemPortionEditorTests.Validate_BlocksSave_WithARowLevelMessage(why: "duplicate", rows: "Half,100,true,true,,;half,120,false,true,,", word: "once") [< 1 ms]
+  Passed HotelPOS.Desktop.Tests.MenuAdmin.MenuItemPortionEditorTests.Validate_BlocksSave_WithARowLevelMessage(why: "no default", rows: "Half,100,false,true,,;Full,200,false,true,,", word: "default") [< 1 ms]
+  Passed HotelPOS.Desktop.Tests.MenuAdmin.MenuItemPortionEditorTests.Validate_BlocksSave_WithARowLevelMessage(why: "none on", rows: "Half,100,true,false,,", word: "on") [< 1 ms]
+  Passed HotelPOS.Desktop.Tests.MenuAdmin.MenuItemPortionEditorTests.Validate_BlocksSave_WithARowLevelMessage(why: "zero quantity", rows: "Half,100,true,true,0,GM", word: "quantity") [< 1 ms]
+[xUnit.net 00:00:03.35]     HotelPOS.Desktop.Tests.Rendering.LiveFlowScreenshots.CashierAndAdminFlow_AgainstTheRunningApi [SKIP]
+[xUnit.net 00:00:03.35]       Live screenshot capture. Set HOTELPOS_LIVE_SCREENS=1 with a seeded Development API on http://localhost:5000.
+  Passed HotelPOS.Desktop.Tests.MenuAdmin.MenuItemPortionEditorTests.Validate_BlocksSave_WithARowLevelMessage(why: "no price", rows: "Half,,true,true,,", word: "price") [< 1 ms]
+  Passed HotelPOS.Desktop.Tests.MenuAdmin.MenuItemPortionEditorTests.Validate_BlocksSave_WithARowLevelMessage(why: "negative", rows: "Half,-5,true,true,,", word: "price") [< 1 ms]
+  Passed HotelPOS.Desktop.Tests.MenuAdmin.MenuItemPortionEditorTests.Validate_BlocksSave_WithARowLevelMessage(why: "unit alone", rows: "Half,100,true,true,,GM", word: "quantity") [< 1 ms]
+  Passed HotelPOS.Desktop.Tests.Printing.EscPosRendererTests.Kot_ShowsTheSeatGroupAndMergedTables_AndEachDishesSeat [221 ms]
+  Passed HotelPOS.Desktop.Tests.NavigationGroupTests.Admin_SeesTheEightGroupsInOrder_WithEveryModuleInItsGroup [32 ms]
+  Skipped HotelPOS.Desktop.Tests.Rendering.LiveFlowScreenshots.CashierAndAdminFlow_AgainstTheRunningApi [1 ms]
+  Passed HotelPOS.Desktop.Tests.Tables.CombineOrdersTests.Combine_IsOfferedOnlyToThoseWhoTakeOrders_AndOnlyOnAnActiveOrder [596 ms]
+  Passed HotelPOS.Desktop.Tests.NotificationSoundTests.Mapper_DayEndDue_IsForManagersAndAdmins_AndTicketDelayedForKitchenAndManagers [332 ms]
+  Passed HotelPOS.Desktop.Tests.Tables.ChairGroupsTests.ChairChips_CarryTheLabelStateIconAndBill [610 ms]
+  Passed HotelPOS.Desktop.Tests.Tables.JoinedTableChairsTests.ChairChips_JoinedGroup_ListEveryTablesChairsWithQualifiedLabels [602 ms]
+  Passed HotelPOS.Desktop.Tests.Tables.ChairGroupsTests.Tile_WithoutChairs_ShowsNoSeatedText [1 ms]
+  Passed HotelPOS.Desktop.Tests.Tables.JoinedTableChairsTests.Tile_OfJoinedTables_CarriesTheLinkBadge_OnEveryMember [3 ms]
+  Passed HotelPOS.Desktop.Tests.Tables.JoinedTableChairsTests.ChairChips_SingleTable_KeepsThePlainNumbers [1 ms]
+  Passed HotelPOS.Desktop.Tests.Tables.FloorEditorViewModelTests.Undo_RestoresAMove_AndRedoReappliesIt [411 ms]
+  Passed HotelPOS.Desktop.Tests.Tables.ChairGroupsTests.Tile_SaysHowManyAreSeated_AndWhichBills_AndFollowsChairEvents [12 ms]
+  Passed HotelPOS.Desktop.Tests.Kitchen.KitchenDisplayViewModelTests.ATicketLine_OfJoinedTables_NamesTheTableTheDishIsServedAt [633 ms]
+  Passed HotelPOS.Desktop.Tests.Tables.ChairGroupsTests.MarkDeparted_ForAPaidGroup_CallsTheServer_ForTheOwnerOrAManagerOnly [17 ms]
+  Passed HotelPOS.Desktop.Tests.Tables.FloorEditorViewModelTests.Save_Failure_ShowsTheError_AndReloadsTheStoredLayout [22 ms]
+  Passed HotelPOS.Desktop.Tests.Tables.FloorEditorViewModelTests.Move_SnapsToTheEightUnitGrid(dragged: 99, expected: 96) [1 ms]
+  Passed HotelPOS.Desktop.Tests.Tables.FloorEditorViewModelTests.Move_SnapsToTheEightUnitGrid(dragged: 4, expected: 8) [1 ms]
+  Passed HotelPOS.Desktop.Tests.Tables.FloorEditorViewModelTests.Move_SnapsToTheEightUnitGrid(dragged: 96, expected: 96) [18 ms]
+  Passed HotelPOS.Desktop.Tests.Tables.FloorEditorViewModelTests.Move_SnapsToTheEightUnitGrid(dragged: 103, expected: 104) [< 1 ms]
+  Passed HotelPOS.Desktop.Tests.Tables.FloorEditorViewModelTests.Move_SnapsToTheEightUnitGrid(dragged: 100, expected: 104) [< 1 ms]
+  Passed HotelPOS.Desktop.Tests.OperationsViewModelTests.Backup_RejectsInvalidSettings_BeforeCallingTheServer(time: "3:30", days: "14") [60 ms]
+  Passed HotelPOS.Desktop.Tests.Tables.FloorEditorViewModelTests.LayoutChangedEvent_ReloadsWhenClean_AndWarnsWhenDirty [9 ms]
+  Passed HotelPOS.Desktop.Tests.OperationsViewModelTests.Backup_RejectsInvalidSettings_BeforeCallingTheServer(time: "03:30", days: "0") [1 ms]
+  Passed HotelPOS.Desktop.Tests.OperationsViewModelTests.Backup_RejectsInvalidSettings_BeforeCallingTheServer(time: "25:00", days: "14") [2 ms]
+  Passed HotelPOS.Desktop.Tests.Orders.WaiterHomeTests.TheHome_ListsGroupsKitchenReadyHeldAndFreeTables_AndSummarisesThem [680 ms]
+  Passed HotelPOS.Desktop.Tests.Tables.FloorEditorViewModelTests.Load_SplitsPlacedFromTheUnplacedTray [3 ms]
+  Passed HotelPOS.Desktop.Tests.Tables.FloorEditorViewModelTests.Map_UsesTheCanvasOnlyInMapModeWithPlacedTables(mapMode: False, hasPlaced: True, expected: False) [1 ms]
+  Passed HotelPOS.Desktop.Tests.Tables.FloorEditorViewModelTests.Map_UsesTheCanvasOnlyInMapModeWithPlacedTables(mapMode: True, hasPlaced: False, expected: False) [< 1 ms]
+  Passed HotelPOS.Desktop.Tests.Tables.FloorEditorViewModelTests.Map_UsesTheCanvasOnlyInMapModeWithPlacedTables(mapMode: False, hasPlaced: False, expected: False) [< 1 ms]
+  Passed HotelPOS.Desktop.Tests.Tables.FloorEditorViewModelTests.Map_UsesTheCanvasOnlyInMapModeWithPlacedTables(mapMode: True, hasPlaced: True, expected: True) [< 1 ms]
+  Passed HotelPOS.Desktop.Tests.Tables.ChairGroupsTests.MarkChairsClean_OnlyWhenSomeChairIsCleaning_AndCallsTheServerWithThoseChairs [45 ms]
+  Passed HotelPOS.Desktop.Tests.Tables.FloorEditorViewModelTests.Nudge_MovesTheSelectionByOneGridStep [4 ms]
+  Passed HotelPOS.Desktop.Tests.Tables.CombineOrdersTests.Combine_ShowsThePreviewFirst_AndConfirmSendsTheVersionsAndAReason [106 ms]
+  Passed HotelPOS.Desktop.Tests.Tables.CombineOrdersTests.Combine_ABlockedPreview_CannotBeConfirmed [5 ms]
+  Passed HotelPOS.Desktop.Tests.OperationsViewModelTests.Backup_SavesItsFourSettings [28 ms]
+  Passed HotelPOS.Desktop.Tests.Tables.ChairGroupsTests.ReleaseChair_OfAGroupWithSeveralChairs_PostsLeft_AndNeverForTheLastChair [22 ms]
+  Passed HotelPOS.Desktop.Tests.Tables.TableOverviewAndMyTablesTests.Dashboard_WaiterMyTables_SyncsCountersWithMyTablesAndNavigatesToMyTablesMode [708 ms]
+  Passed HotelPOS.Desktop.Tests.Tables.TableMapViewModelTests.Occupy_ChangedByAnotherTerminal_ShowsTheMessage_AndTheLatestState [714 ms]
+  Passed HotelPOS.Desktop.Tests.Kitchen.AdminMonitoringAndPickupTests.KitchenBoard_HasNoStartButton_AndShowsAcceptedInPreparing [710 ms]
+  Passed HotelPOS.Desktop.Tests.Printing.PrinterSettingsViewModelTests.TheDrawerConnector_IsNormalisedToZeroOrOne(stored: 7, shown: 0) [11 ms]
+  Passed HotelPOS.Desktop.Tests.SecurityViewModelTests.RolesViewModel_LoadsRoles_ProtectsAdmin_AndSavesCustomPermissions [41 ms]
+  Passed HotelPOS.Desktop.Tests.Printing.PrinterSettingsViewModelTests.TheDrawerConnector_IsNormalisedToZeroOrOne(stored: 0, shown: 0) [2 ms]
+  Passed HotelPOS.Desktop.Tests.Printing.PrinterSettingsViewModelTests.TheDrawerConnector_IsNormalisedToZeroOrOne(stored: 1, shown: 1) [< 1 ms]
+  Passed HotelPOS.Desktop.Tests.Tables.ChairGroupsTests.TappingAChip_OpensTheGroupTheServerNamed_AndOtherwiseSaysWhoseBillItIs [12 ms]
+  Passed HotelPOS.Desktop.Tests.MenuAdmin.MenuItemPortionEditorTests.PhotoChosenBeforeSave_IsUploadedAfterTheItemIsCreated [479 ms]
+  Passed HotelPOS.Desktop.Tests.Kitchen.AdminMonitoringAndPickupTests.KitchenSession_AcceptMovesToStart_ReadyShowsWaitingPickup_AndNoDoneButton [14 ms]
+  Passed HotelPOS.Desktop.Tests.Tables.TableMapViewModelTests.LeavingThePage_StopsListening [19 ms]
+  Passed HotelPOS.Desktop.Tests.MenuAdmin.MenuItemPortionEditorTests.Validate_AcceptsAGoodTable_AndClearsRowErrors [2 ms]
+  Passed HotelPOS.Desktop.Tests.Kitchen.AdminMonitoringAndPickupTests.MultiRoleAdminAndKitchen_IsReadOnlyOnAdminDevice_AndOperableOnKitchenDevice [6 ms]
+  Passed HotelPOS.Desktop.Tests.Reports.DashboardPanelTests.Manager_DoesNotCallTheAdminOnlyDevicesEndpoint [186 ms]
+  Passed HotelPOS.Desktop.Tests.Kitchen.AdminMonitoringAndPickupTests.AdminSession_IsReadOnlyMonitoring_WithNoMutationActions [30 ms]
+  Passed HotelPOS.Desktop.Tests.MenuAdmin.MenuItemPortionEditorTests.ClickingAPortionChip_OpensTheEditorOnThatItem_AndMarksThatPortionRow [38 ms]
+  Passed HotelPOS.Desktop.Tests.SecurityViewModelTests.UsersViewModel_UsesThePasswordRuleFromTheServerSettings [53 ms]
+  Passed HotelPOS.Desktop.Tests.Tables.TableMapViewModelTests.ATableThatJustGotAGroup_ReadsItsGroupsFromTheServer [42 ms]
+  Passed HotelPOS.Desktop.Tests.Tables.TableMapViewModelTests.TableStatusChanged_UpdatesTheTile_AndApplyingItTwiceChangesNothing [13 ms]
+  Passed HotelPOS.Desktop.Tests.Reports.DashboardPanelTests.ManagerPanels_ShowKitchenAverages_StaffBySales_AndDevicesForAdmins [38 ms]
+  Passed HotelPOS.Desktop.Tests.NotificationSoundTests.SettingsNotificationsSection_ListsEveryKind_WithRoleDefaults_AndSavesEachToggle [202 ms]
+  Passed HotelPOS.Desktop.Tests.Printing.PrinterSettingsViewModelTests.TheScreen_OffersOneKitchenPrinterPerStation_InStationOrder_AndTheThreeDocumentPrinters [83 ms]
+  Passed HotelPOS.Desktop.Tests.MenuAdmin.MenuItemPortionEditorTests.ToCreateRequest_CarriesThePortionsInOrder_AndPriceFollowsTheDefault [33 ms]
+  Passed HotelPOS.Desktop.Tests.Tables.TableOverviewAndMyTablesTests.OrderOverview_SelectAllRespectsFilters_UsesServerSummary_AndExpandsDetails [95 ms]
+  Passed HotelPOS.Desktop.Tests.Printing.PrinterSettingsViewModelTests.WithoutTheStationList_TheTerminalsOwnKitchenPrinterStillWorks [3 ms]
+  Passed HotelPOS.Desktop.Tests.Tables.TableMapViewModelTests.RefreshAsync_ReplacesTheStateWithTheServers [23 ms]
+  Passed HotelPOS.Desktop.Tests.Printing.PrinterSettingsViewModelTests.TheCashDrawer_IsAThermalReceiptOrInvoiceOption_WithConnectorOneOrTwo [7 ms]
+  Passed HotelPOS.Desktop.Tests.MenuAdmin.MenuItemPortionEditorTests.APendingPhoto_CanBeRemovedBeforeSaving_AndIsThenNotUploaded [10 ms]
+  Passed HotelPOS.Desktop.Tests.Tables.TableMapViewModelTests.NavigatingTo_LoadsTheMap_AndSubscribesToTableEvents [6 ms]
+  Passed HotelPOS.Desktop.Tests.Tables.TableMapViewModelTests.SectionFilter_ShowsOnlyThatSection [5 ms]
+  Passed HotelPOS.Desktop.Tests.Tables.TableMapViewModelTests.NumPad_IgnoresLeadingZero_AndLimitsToTwoDigits [2 ms]
+  Passed HotelPOS.Desktop.Tests.Printing.PrinterSettingsViewModelTests.Save_RefusesABadStationPrinter_AndSavesNothing [15 ms]
+  Passed HotelPOS.Desktop.Tests.Printing.PrinterSettingsViewModelTests.ASavedStationPrinter_IsShownEnabledAgain [2 ms]
+  Passed HotelPOS.Desktop.Tests.Tables.TableMapViewModelTests.Occupy_SendsGuestsAndRowVersion_AndAppliesTheResult [7 ms]
+  Passed HotelPOS.Desktop.Tests.Printing.PrinterSettingsViewModelTests.Save_WritesEachEnabledStationPrinter_AndRemovesTheOnesSwitchedOff [4 ms]
+  Passed HotelPOS.Desktop.Tests.Kitchen.AdminMonitoringAndPickupTests.TableDetails_ConfirmPickup_IsNotOfferedToARoleTheServerRejects [70 ms]
+  Passed HotelPOS.Desktop.Tests.Tables.TableMapViewModelTests.AnEventOlderThanTheMap_IsIgnored [4 ms]
+  Passed HotelPOS.Desktop.Tests.Tables.TableMapViewModelTests.RefreshAsync_KeepsAnEventNewerThanTheServerSnapshot [4 ms]
+  Passed HotelPOS.Desktop.Tests.Tables.TableMapViewModelTests.OutOfOrderEvents_KeepTheNewestState [4 ms]
+  Passed HotelPOS.Desktop.Tests.Tables.TableMapViewModelTests.Occupy_WithoutGuests_AsksForThem_AndDoesNotCallTheServer [4 ms]
+  Passed HotelPOS.Desktop.Tests.MenuAdmin.MenuItemPortionEditorTests.BeginEdit_LoadsThePortionsInSortOrder_WithTheirIds [43 ms]
+  Passed HotelPOS.Desktop.Tests.Tables.TableMapViewModelTests.StatusEvent_KeepsTheKnownOrder_AndAFreedTableForgetsIt [4 ms]
+  Passed HotelPOS.Desktop.Tests.MenuAdmin.MenuItemPortionEditorTests.AddPortion_StopsAtTwelveRows [1 ms]
+  Passed HotelPOS.Desktop.Tests.MenuAdmin.MenuItemPortionEditorTests.NewItem_StartsWithOneRegularRow_ThatIsTheDefault [2 ms]
+  Passed HotelPOS.Desktop.Tests.MenuAdmin.MenuItemPortionEditorTests.AddRemoveRow_AndTheDefaultRadioKeepsExactlyOneDefault [2 ms]
+  Passed HotelPOS.Desktop.Tests.MenuAdmin.MenuItemPortionEditorTests.ListRow_ShowsPortionChipsWithPricesAndTheDefaultMarked [19 ms]
+  Passed HotelPOS.Desktop.Tests.DeviceEnrolmentTests.TheSecret_NeverGoesIntoTheSettingsFile [189 ms]
+  Passed HotelPOS.Desktop.Tests.Kitchen.AdminMonitoringAndPickupTests.WaiterTableDetails_ShowsWaitingForPickup_AndConfirmsPickupPerTicket [59 ms]
+  Passed HotelPOS.Desktop.Tests.ClientSettingsServiceTests.Save_ThenLoad_RoundTripsTheSettings [312 ms]
+  Passed HotelPOS.Desktop.Tests.ClientSettingsServiceTests.Profiles_UseSeparateFiles [11 ms]
+  Passed HotelPOS.Desktop.Tests.ClientSettingsServiceTests.Load_WithACorruptFile_StartsUnconfiguredInsteadOfCrashing [21 ms]
+  Passed HotelPOS.Desktop.Tests.Tables.FloorEditorViewModelTests.TableMap_FallsBackToTheListForASectionWithoutPlacedTables_AndRemembersTheMode [344 ms]
+  Passed HotelPOS.Desktop.Tests.Tables.FloorEditorViewModelTests.ResetToGrid_RelaysEveryTableSixPerRow [23 ms]
+[xUnit.net 00:00:04.27]   Finished:    HotelPOS.Desktop.Tests
+  Passed HotelPOS.Desktop.Tests.Tables.FloorEditorViewModelTests.MoveAndResize_AreClampedToTheBackendLimits [2 ms]
+  Passed HotelPOS.Desktop.Tests.Tables.FloorEditorViewModelTests.Move_WithSnapOff_KeepsTheExactPosition [2 ms]
+  Passed HotelPOS.Desktop.Tests.Tables.FloorEditorViewModelTests.Place_PutsATrayTableOnTheNextFreeGridSlot [5 ms]
+  Passed HotelPOS.Desktop.Tests.Tables.FloorEditorViewModelTests.Save_SendsExactlyThePlacedItems_AndClearsTheDirtyMark [9 ms]
+  Passed HotelPOS.Desktop.Tests.Tables.FloorEditorViewModelTests.Gesture_RecordsOneUndoStep_ForAWholeDrag [3 ms]
+  Passed HotelPOS.Desktop.Tests.Tables.FloorEditorViewModelTests.Rotate_AndShapeToggle_ChangeTheSelectedTable [4 ms]
+  Passed HotelPOS.Desktop.Tests.Tables.TableMapViewModelTests.AnEventForAnUnknownTable_ReloadsTheMap [320 ms]
+
+Test Run Successful.
+Total tests: 107
+     Passed: 106
+    Skipped: 1
+ Total time: 6.1378 Seconds

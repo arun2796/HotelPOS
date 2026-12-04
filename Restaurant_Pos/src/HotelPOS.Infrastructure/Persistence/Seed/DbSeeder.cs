@@ -95,7 +95,7 @@ public sealed class DbSeeder
         new Setting(SettingKeys.BillingInvoiceResetPeriod, "Calendar", SettingDataType.String, "When the invoice counter restarts under the Yearly policy: Calendar (January) or FinancialYear (April). Confirm with the accountant.", true),
         new Setting(SettingKeys.BusinessTimeZoneId, "Asia/Kolkata", SettingDataType.String, "Time zone of the business day and of invoice numbers (IANA or Windows id). Empty or unknown falls back to the server's zone.", true),
         new Setting(SettingKeys.FloorReleaseChairsOn, "Departure", SettingDataType.String, "When a group's chairs are released: Departure (after the guests leave, default) or Payment (as soon as the bill is paid).", true),
-        new Setting(SettingKeys.FloorPaidSeatedReleaseMinutes, "15", SettingDataType.Int, "Minutes after payment when a group still marked as seated is released automatically (Departure mode).", true),
+        new Setting(SettingKeys.FloorPaidSeatedReleaseMinutes, "15", SettingDataType.Int, "No longer used: a paid group stays seated until a waiter, cashier or manager marks it departed (owner decision, BD-29). Kept so older settings files still load.", true),
         new Setting(SettingKeys.FloorCleaningRequired, "false", SettingDataType.Bool, "Chairs go to Cleaning after the guests leave and stay blocked until someone marks them clean.", true),
         new Setting(SettingKeys.FloorDraftHoldMinutes, "20", SettingDataType.Int, "Minutes an unsent order may hold its chairs and bill letter before they are released.", true),
         new Setting(SettingKeys.KitchenDelayMinutes, "15", SettingDataType.Int, "A kitchen ticket still New or Preparing after this many minutes is flagged delayed.", true),

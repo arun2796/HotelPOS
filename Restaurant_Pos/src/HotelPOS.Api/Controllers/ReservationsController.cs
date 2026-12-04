@@ -72,6 +72,12 @@ public sealed class ReservationsController : ApiControllerBase
     public async Task<IActionResult> SeatWaitlist(int id, HotelPOS.Contracts.Floor.SeatWaitlistRequest request, CancellationToken cancellationToken) =>
         FromResult(await Sender.Send(new SeatWaitlistEntryCommand(id, request), cancellationToken), message: "Guest seated from waiting list.");
 
+    [HttpPost("waitlist/promote/{tableId:int}")]
+    [Authorize(Policy = Permissions.ReservationsManage)]
+    [ProducesResponseType<ApiResponse<HotelPOS.Contracts.Floor.WaitlistEntryDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> PromoteWaitlist(int tableId, CancellationToken cancellationToken) =>
+        FromResult(await Sender.Send(new PromoteWaitlistCommand(tableId), cancellationToken), message: "Next waiting party seated.");
+
     [HttpPost("waitlist/{id:int}/cancel")]
     [Authorize(Policy = Permissions.ReservationsManage)]
     [ProducesResponseType<ApiResponse<HotelPOS.Contracts.Floor.WaitlistEntryDto>>(StatusCodes.Status200OK)]

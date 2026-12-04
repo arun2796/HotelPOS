@@ -51,7 +51,8 @@ public class TableGroupCommandTests : FloorGroupTestBase
     [InlineData("after-a-partial-payment", false, ErrorCodes.InvalidStateTransition)]
     [InlineData("after-full-settlement", false, ErrorCodes.InvalidStateTransition)]
     [InlineData("cyclic-the-group-primary-as-companion", false, ErrorCodes.TableHasOtherGuests)]
-    [InlineData("unrelated-occupied-table", false, ErrorCodes.TableHasOtherGuests)]
+    // The keypad Occupy now seats the guests as an order of their own (FLR-002), so the table is refused as "has an order of its own".
+    [InlineData("unrelated-occupied-table", false, ErrorCodes.TableGroupHasSeparateOrder)]
     [InlineData("companion-with-an-order-of-its-own", false, ErrorCodes.TableGroupHasSeparateOrder)]
     [InlineData("primary-with-two-separate-bills", false, ErrorCodes.TableGroupHasSeparateOrder)]
     public async Task JoinScenarios(string scenario, bool allowed, string? errorCode)
