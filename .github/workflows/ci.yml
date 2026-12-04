@@ -60,13 +60,13 @@ jobs:
           tests/HotelPOS.Domain.Tests tests/HotelPOS.Application.Tests tests/HotelPOS.Api.Tests tests/HotelPOS.Client.Tests
           tools/HotelPOS.LoadTest tools/HotelPOS.LicenseGenerator
       - name: Domain tests
-        run: dotnet test tests/HotelPOS.Domain.Tests -c Release --nologo
+        run: dotnet test tests/HotelPOS.Domain.Tests -c Release --nologo  --blame-hang-timeout 10m --blame-hang-dump-type none
       - name: Application tests
-        run: dotnet test tests/HotelPOS.Application.Tests -c Release --nologo
+        run: dotnet test tests/HotelPOS.Application.Tests -c Release --nologo  --blame-hang-timeout 10m --blame-hang-dump-type none
       - name: API tests
-        run: dotnet test tests/HotelPOS.Api.Tests -c Release --nologo
+        run: dotnet test tests/HotelPOS.Api.Tests -c Release --nologo  --blame-hang-timeout 10m --blame-hang-dump-type none
       - name: Shared client (Android UI) tests
-        run: dotnet test tests/HotelPOS.Client.Tests -c Release --nologo
+        run: dotnet test tests/HotelPOS.Client.Tests -c Release --nologo  --blame-hang-timeout 10m --blame-hang-dump-type none
 
   desktop:
     name: Windows desktop (WPF)
@@ -82,7 +82,9 @@ jobs:
           global-json-file: Restaurant_Pos/global.json
       # Desktop first: building the test project in the same invocation can trip the WPF temp-project glitch.
       - run: dotnet build src/HotelPOS.Desktop -c Release --nologo
-      - run: dotnet test tests/HotelPOS.Desktop.Tests -c Release --nologo
+      # Hang guard: a test stuck for 10 minutes fails the step and is NAMED in the log (blame), instead of the job
+      # silently hitting the 45-minute job limit with no clue which test hung.
+      - run: dotnet test tests/HotelPOS.Desktop.Tests -c Release --nologo --blame-hang-timeout 10m --blame-hang-dump-type none
       - name: Dependency advisories - Desktop (High/Critical fail the build; SEC-012)
         shell: bash
         run: bash scripts/ci/vulnerability-scan.sh src/HotelPOS.Desktop tests/HotelPOS.Desktop.Tests
