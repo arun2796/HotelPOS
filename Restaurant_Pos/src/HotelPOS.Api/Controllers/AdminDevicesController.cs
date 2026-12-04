@@ -17,6 +17,12 @@ public sealed class AdminDevicesController : ApiControllerBase
     public async Task<IActionResult> List(CancellationToken cancellationToken) =>
         FromResult(await Sender.Send(new ListDevicesQuery(), cancellationToken));
 
+    // Final gap closure (SEC-001): which active terminals are enrolled, so the owner can decide when to turn credential enforcement on. Read-only.
+    [HttpGet("credential-readiness")]
+    [ProducesResponseType<ApiResponse<DeviceCredentialReadinessDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> CredentialReadiness(CancellationToken cancellationToken) =>
+        FromResult(await Sender.Send(new GetDeviceCredentialReadinessQuery(), cancellationToken));
+
     [HttpGet("{id:guid}")]
     [ProducesResponseType<ApiResponse<DeviceDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Get(Guid id, CancellationToken cancellationToken) =>

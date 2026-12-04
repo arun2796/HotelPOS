@@ -48,3 +48,15 @@ public static class DeviceNameRules
 
     public const string Pattern = "^[A-Za-z0-9_-]+$";
 }
+
+// Final gap closure (SEC-001): what the owner needs to decide when to turn Security.DeviceCredentialsEnforced on. Only ACTIVE terminals count
+// (a deactivated one is refused anyway). ReadyToEnforce = at least one active terminal and every one of them enrolled.
+public sealed record DeviceCredentialReadinessDto
+{
+    public bool Enforced { get; init; }
+    public int ActiveDevices { get; init; }
+    public int Enrolled { get; init; }
+    public int NotEnrolled { get; init; }
+    public IReadOnlyList<string> NotEnrolledDevices { get; init; } = Array.Empty<string>();
+    public bool ReadyToEnforce { get; init; }
+}

@@ -17,11 +17,16 @@ public sealed class WebApiClient
     private readonly IClientHost _host;
     private readonly WebAuthState _auth;
 
-    public WebApiClient(HttpClient http, IClientHost host, WebAuthState auth)
+    private readonly ISecureTokenStore? _tokens;
+
+    /// <param name="tokens">The device's secure store. When it holds this terminal's enrolled id and secret every call carries them (SEC-001, the same
+    /// X-Device-Id / X-Device-Secret headers the hub handshake and the desktop use); no store (tests) or an unreadable one sends neither.</param>
+    public WebApiClient(HttpClient http, IClientHost host, WebAuthState auth, ISecureTokenStore? tokens = null)
     {
         _http = http;
         _host = host;
         _auth = auth;
+        _tokens = tokens;
     }
 
     public Task<ApiResult<T>> GetAsync<T>(string path, CancellationToken cancellationToken = default) =>
@@ -56,6 +61,7 @@ public sealed class WebApiClient
     private async Task<ApiResult<byte[]>> GetBytesOnceAsync(string path, CancellationToken cancellationToken)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, _host.Resolve(path));
+        await AddDeviceHeadersAsync(request);
         var token = await _auth.GetAccessTokenAsync();
         if (token is not null)
         {
@@ -123,6 +129,7 @@ public sealed class WebApiClient
         form.Add(file, "file", fileName);
 
         using var request = new HttpRequestMessage(HttpMethod.Post, _host.Resolve(path)) { Content = form };
+        await AddDeviceHeadersAsync(request);
         var token = await _auth.GetAccessTokenAsync();
         if (token is not null)
         {
@@ -169,6 +176,7 @@ public sealed class WebApiClient
     private async Task<ApiResult<byte[]>> DownloadOnceAsync(string path, CancellationToken cancellationToken)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, _host.Resolve(path));
+        await AddDeviceHeadersAsync(request);
         var token = await _auth.GetAccessTokenAsync();
         if (token is not null)
         {
@@ -219,6 +227,34 @@ public sealed class WebApiClient
         return result;
     }
 
+    // SEC-001: the terminal's id and enrolled secret on every call. An unreadable keystore must not stop the app, so a failure sends neither header
+    // (the server then decides: transition mode lets the call through, enforced mode refuses it with DEVICE_SECRET_INVALID).
+    private async Task AddDeviceHeadersAsync(HttpRequestMessage request)
+    {
+        if (_tokens is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var (deviceId, secret) = await _tokens.GetDeviceCredentialAsync();
+            if (deviceId is { } id && !request.Headers.Contains(PosHeaders.DeviceId))
+            {
+                request.Headers.Add(PosHeaders.DeviceId, id.ToString());
+            }
+
+            if (!string.IsNullOrEmpty(secret) && !request.Headers.Contains(PosHeaders.DeviceSecret))
+            {
+                request.Headers.Add(PosHeaders.DeviceSecret, secret);
+            }
+        }
+        catch (Exception)
+        {
+            // Keystore locked or cleared: send the call without the device headers.
+        }
+    }
+
     private async Task<ApiResult<T>> SendOnceAsync<T>(HttpMethod method, string path, object? body, Guid? idempotencyKey, CancellationToken cancellationToken)
     {
         using var request = new HttpRequestMessage(method, _host.Resolve(path));
@@ -232,6 +268,7 @@ public sealed class WebApiClient
             request.Headers.Add(PosHeaders.IdempotencyKey, key.ToString());
         }
 
+        await AddDeviceHeadersAsync(request);
         var token = await _auth.GetAccessTokenAsync();
         if (token is not null)
         {
