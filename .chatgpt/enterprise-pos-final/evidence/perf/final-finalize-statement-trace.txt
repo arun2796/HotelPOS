@@ -1,0 +1,14 @@
+EF command trace of one finalize on the 0.3.0 code (head 317b2db), 1 client, Logging__LogLevel__Microsoft.EntityFrameworkCore.Database.Command=Information,
+first line of each statement, in execution order. Everything from the INSERT INTO "InvoiceCounters" upsert to COMMIT runs while the counter row is locked.
+(The scratch API log of this trace, 10 MB, is not kept; this list is copied from it.)
+
+  SELECT ... FROM "Settings"                                    -- invoice settings (before the lock)
+  INSERT INTO "InvoiceCounters" ... ON CONFLICT DO UPDATE ...   -- LOCK TAKEN (the only statement other finalisations wait on)
+  SELECT EXISTS (SELECT 1 FROM "Bills" WHERE "InvoiceNumber" = @number)   -- duplicate-skip check
+  UPDATE "Bills" SET "InvoiceNumber" = @p0, "UpdatedAt" = @p1 WHERE "Id" = @p2 AND xmin = @p3   -- SaveChanges #2 (number put on the bill)
+  INSERT INTO "AuditLogs" ...                                   -- AuditBehavior SaveChanges (BillFinalized audit row, quotes the number)
+  COMMIT                                                        -- lock released (TransactionBehavior)
+  (then, outside the transaction: SELECT d."Name" FROM "Devices" for the after-commit events)
+
+So 3 statements plus COMMIT run under the lock (13 before the Phase 20 change). Round trips that could still be merged without changing behaviour of the
+number allocation: none without touching either the audit ordering (AuditBehavior records after the handler) or the xmin row version returned in the response.

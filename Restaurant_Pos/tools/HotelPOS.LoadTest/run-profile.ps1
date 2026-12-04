@@ -19,6 +19,8 @@ param(
     [int]$Clients = 0,      # 0 = the profile's own client count
     [switch]$NoStagger,     # every client starts its first cycle at once (cold burst)
     [switch]$KeepDatabase   # leave the throwaway database in place after the run (for SQL checks); the caller must drop it
+    ,[int]$WindowSeconds = 0   # soak: also write <label>.windows.csv with p50/p95/p99 per time window
+    ,[switch]$Reports           # after the load, time the common reports (cold + warm) on the database the run just filled
 )
 
 $ErrorActionPreference = 'Stop'
@@ -67,7 +69,7 @@ try {
 
     $out = Join-Path $OutDir "$Label.json"
     & dotnet run -c Release --project (Join-Path $root 'tools\HotelPOS.LoadTest') -- `
-        --api "http://127.0.0.1:$Port" --profile $Profile --minutes $Minutes --seed-menu $MenuItems --think-ms $ThinkMs $(if ($Clients -gt 0) { "--clients", $Clients }) $(if ($NoStagger) { "--no-stagger" }) --label $Label --machine $Machine --out $out `
+        --api "http://127.0.0.1:$Port" --profile $Profile --minutes $Minutes --seed-menu $MenuItems --think-ms $ThinkMs $(if ($Clients -gt 0) { "--clients", $Clients }) $(if ($NoStagger) { "--no-stagger" }) $(if ($WindowSeconds -gt 0) { "--window-seconds", $WindowSeconds }) $(if ($Reports) { "--reports" }) --label $Label --machine $Machine --out $out `
         | Tee-Object -FilePath (Join-Path $OutDir "$Label.txt")
 }
 finally {
