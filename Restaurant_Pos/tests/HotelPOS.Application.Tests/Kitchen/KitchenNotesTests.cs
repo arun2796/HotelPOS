@@ -4,6 +4,7 @@ using HotelPOS.Application.Features.Orders.Queries;
 using HotelPOS.Application.Features.Print.Queries;
 using HotelPOS.Application.Tests.Cash;
 using HotelPOS.Application.Tests.Support;
+using HotelPOS.Contracts.Enums;
 using HotelPOS.Contracts.Kitchen;
 using HotelPOS.Contracts.Orders;
 using HotelPOS.Contracts.Security;
@@ -72,6 +73,33 @@ public class KitchenNotesTests : CashTestBase
 
         tickets.Select(t => t.Items.Single().Notes).Should().Equal("less oil", "extra spicy");
         tickets.Should().OnlyContain(t => t.OrderNotes == "no_ice");
+    }
+
+    // A held order (draft) edited and sent later: the note typed last is the one the kitchen reads, and a takeaway order carries it too.
+    [Fact]
+    public async Task AHeldOrder_SentLater_CarriesTheLatestOrderNote_AndSoDoesATakeaway()
+    {
+        var v = await VenueAsync();
+        CurrentUser.SignIn(v.Waiter, "waiter1", Roles.Waiter);
+        var held = (await SendAsync(new CreateOrderCommand(new CreateOrderRequest
+        {
+            TableId = v.Tables[0], GuestCount = 2, Notes = "old note", Submit = false,
+            Items = new[] { new OrderItemInput { MenuItemId = v.Biryani, Quantity = 1 } },
+        }))).Value;
+        var edited = await SendAsync(new UpdateOrderCommand(held.Id, new UpdateOrderRequest { GuestCount = 2, Notes = "no_ice", RowVersion = held.RowVersion }));
+        edited.IsSuccess.Should().BeTrue(edited.Error?.Message);
+        (await SendAsync(new SubmitOrderCommand(held.Id))).IsSuccess.Should().BeTrue();
+        var takeaway = (await SendAsync(new CreateOrderCommand(new CreateOrderRequest
+        {
+            OrderType = OrderType.Takeaway, GuestCount = 1, Notes = "pack separately", Submit = true,
+            Items = new[] { new OrderItemInput { MenuItemId = v.Biryani, Quantity = 1 } },
+        }))).Value;
+
+        CurrentUser.SignIn(v.Cook, "cook", Roles.Kitchen);
+        var board = (await SendAsync(new ListKitchenTicketsQuery(new KitchenTicketQuery()))).Value.Tickets;
+
+        board.Single(t => t.OrderId == held.Id).OrderNotes.Should().Be("no_ice");
+        board.Single(t => t.OrderId == takeaway.Id).OrderNotes.Should().Be("pack separately");
     }
 
     private async Task<OrderDetailDto> CreateAsync(Venue v, string? orderNote, string? itemNote)
