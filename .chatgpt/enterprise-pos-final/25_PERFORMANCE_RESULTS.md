@@ -1,4 +1,4 @@
-# 25 Performance Results (Phase 20, PF2 validation, PERF-001)
+# 25 Performance Results (Phase 20, PF2 validation, PERF-001; final 0.3.0 re-measurement and soak in section 8)
 
 Measured 2026-12-03 on `feature/enterprise-restaurant-pos-final` (head 64db00f + the one code change below), same harness and machine as 24
 (`tools/HotelPOS.LoadTest`, i5-1235U 12 logical cores / 15.7 GB, client + API + PostgreSQL 18.6 on one PC, API Release with
@@ -157,4 +157,144 @@ enrolled terminal (only when a secret is presented or enforcement is on; fpg-sec
 Verdict wording for 37: performance is **adequate at realistic restaurant pace on the developer laptop** (the owner's 5-50 device profiles, server side, loopback), **not proven** under a multi-hour soak, on a real LAN,
 on the client machine, or after wave 1.
 
-**pending: performance + soak** - a later agent on a quiet machine will re-run the 5/15/30/50 profiles on the post-wave-2 build and a soak. Its numbers go here (new section 8); until then nothing above is claimed for the final build.
+**Delivered 2026-12-04:** the 5/15/30/50 profiles were re-run on the final 0.3.0 build (317b2db) and a 60-minute soak was run; the numbers are in section 8. Sections 1-6 stay as the Phase 20 record; where they disagree with section 8, section 8 is current.
+
+
+## 8. Final (0.3.0): re-measurement, counter-lock investigation, 60-minute soak (2026-12-04)
+
+Build under test: `fpg/perf` @ 317b2db (final gap-closure code, version 0.3.0, Release API, `ASPNETCORE_ENVIRONMENT=Development` so Server-Timing is on). Same laptop and protocol as sections 1-2 (i5-1235U 12 logical cores / 15.7 GB,
+client + API + PostgreSQL 18.6 on one PC, loopback, fresh throwaway `hotelpos_perf_final_*` database per run, 3 minutes of load per profile, backups switched off in the throwaway database).
+**Product code was not changed**; only the harness (`tools/HotelPOS.LoadTest`) was extended: SignalR event timing (cashier, kitchen and waiter hub connections; 20 sequential idle cycles before the load, then every cycle under load),
+`--window-seconds` (p50/p95/p99 per time window to `<label>.windows.csv`), `--reports` (cold + warm timing of 14 report endpoints after the load), `run-profile.ps1 -WindowSeconds -Reports`. The idle cycles are reported as `idle:` rows and kept out of the load rows.
+Raw files: `evidence/perf/final-*` (`.json` machine-readable incl. `Events` and `Probes`, `.txt` console output, `-apiproc.csv` API process samples, `-pgsamples.txt` 250 ms `pg_stat_activity` samples, `.windows.csv`, `final-gapfree-sql.txt`, `final-finalize-statement-trace.txt`, `final-desktop-startup.txt`).
+After every run `C:\ProgramData\HotelPOS\Backups` was compared before and after (28 files both times, no new file) and only the `hotelpos_perf_final_*` databases of this session were dropped (none left). Nothing else was started in parallel with a measurement.
+
+### 8.1 Profiles next to Phase 20 (0 errors, every BillRequested event delivered, in every run)
+
+| Step (final p50 / p95 / p99 ms, change of p95 against Phase 20 section 2) | small 5 | medium 15 | large 30 | stress 50 |
+|---|---|---|---|---|
+| table map | 30/47/56 (**+171 %**) | 71/121/141 (**+120 %**) | 126/214/284 (**+66 %**) | 201/344/478 (**+34 %**) |
+| submit order | 43/56/74 (+11 %) | 83/106/121 (-13 %) | 158/205/235 (-4 %) | 252/343/395 (-4 %) |
+| kitchen start | 18/24/32 (+10 %) | 38/52/63 (-15 %) | 84/122/142 (-3 %) | 150/220/254 (-3 %) |
+| kitchen ready | 19/25/30 (+11 %) | 38/53/63 (-14 %) | 85/123/142 (-3 %) | 155/227/257 (+1 %) |
+| serve | 21/28/33 (+6 %) | 42/57/66 (-16 %) | 89/128/151 (-3 %) | 154/224/258 (-3 %) |
+| request bill | 30/40/61 (+12 %) | 59/77/90 (-15 %) | 118/161/189 (-7 %) | 198/271/319 (-9 %) |
+| **finalize** | 25/32/43 (+6 %) | 52/71/84 (-15 %) | 117/174/238 (-13 %) | 225/**741**/1,184 (-32 %) |
+| payment | 33/42/64 (+10 %) | 63/82/94 (-15 %) | 124/168/193 (-6 %) | 204/283/329 (-5 %) |
+| group left | 26/32/39 (+3 %) | 50/65/76 (-15 %) | 100/138/164 (-5 %) | 170/241/275 (-4 %) |
+| Cycles in 3 min / bills per s (Phase 20) | 3,546 / 19.4 (3,919 / 21.5) | 5,277 / 28.9 (5,327 / 29.1) | 5,232 / 28.6 (5,350 / 29.2) | 4,974 / 27.2 (5,012 / 27.3) |
+
+Realistic pace (stress 50 devices, 100 tables, 1,000 items, 10 s think; Phase 20 in brackets): table map 21/35/41 ([19/30/43] +20 %), submit order 34/49/59 ([32/52/66]), kitchen start / ready 14/19/24 ([13/19/27]), serve 16/21/27 ([15/21/40]),
+request bill 22/29/36 ([20/31/73]), finalize 18/24/30 ([17/26/49]), payment 23/31/37 ([22/31/68]); 896 cycles (897), 0 errors, API CPU about 0.1 core.
+
+Cold burst (50 clients, first cycle all at once, tool option `--no-stagger`, 10 s think after; p95 ms, Phase 20 in brackets): submit order **734** ([951], now under 0.8 s), request bill **888** ([1,048], still over), finalize 374 ([306], +22 %), kitchen start 251 ([177], +41 %),
+kitchen ready 97 ([79]), serve 178 ([124]), payment 47 ([65]), table map 206 ([145], +42 %). One burst per build, 906 cycles: the small steps move by tens of percent between runs, only submit order and request bill are the burst targets.
+
+Cold / warm probes (first call after API start, then 20 warm calls, p50 ms; three runs): sign-in 78-85 cold / 70-73 warm, menu 103-113 cold / 17-24 warm, table map 164-173 cold / 11-15 warm, active orders 43-45 / 2.6-3.2, kitchen board 119-136 / 5.5-6.7, dashboard 93-97 / 7-9. Same band as Phase 20 (cold 40-190 ms); the warm-up service still shows no measurable gain.
+
+**Regression flags (> 20 %):**
+1. **Table map p95 is slower under load on every flat-out profile (+34 % to +171 %).** It is the only step that moves. At realistic pace the change is +20 % (30 to 35 ms, ten times inside its limit) and the idle warm probe is unchanged (p50 11-15 ms), so the extra cost is per-query waiting once the server is busy.
+   The gap-closure added work to the table-map read (diff of `GetTableMap.cs` and the new `PaidSeatedHolders` query for paid-seated chairs, BD-29; the EF trace shows about ten sequential queries per table-map call, among them the paid-seated and reservation queries); a hop under saturation costs 10-25 ms.
+   This is the likely cause, **not proved by an A/B** on the old build. Absolute values stay far inside the 500 ms table-refresh limit (344 ms at 50 clients flat out, 35 ms realistic). No code change: a single combined query would be a cleaner fix but the measured reason is only a regression inside the limit.
+2. Small profile: every step +3 % to +12 % and 9 % fewer cycles (19.4 against 21.5 bills/s). Inside the 10-15 % run-to-run drift seen in Phase 20 but one-directional; treated as noise plus the table-map cost.
+3. Cold burst: finalize +22 %, kitchen start +41 %, serve +44 %, kitchen ready +22 %, table map +42 %: one-shot cold run (906 cycles), absolute values 97-374 ms; submit order -23 %, request bill -15 %, payment -27 % in the same run.
+4. A second stress run (`final-stress-m1000-run2`) was taken with a whole-machine CPU sampler running (Get-Counter and WMI every 3 s); it was **30 % slower in every step** (18.6 bills/s, every p95 +43 % to +54 % against run 1, finalize p95 801 ms) and is **excluded from the comparisons**
+   (observer effect or machine state after the 60-minute soak, not separated). Kept as evidence for the machine CPU and report timings only.
+
+Throughput is unchanged within noise (28.9 / 28.6 / 27.2 bills/s at 15 / 30 / 50 clients, Phase 20 29.1 / 29.2 / 27.3). Gap-free and money proof of all runs (`final-gapfree-sql.txt`): in every database settled bills = numbered bills = distinct numbers, numeric tail 1..N, **0 gaps, 0 duplicates**
+(3,566 / 5,297 / 5,252 / 4,994 / 3,621 / 916 / 906 / 24,132 invoices) and `Bills.GrandTotal` equals the sum of the payments of every settled bill (0 mismatches; for example 8,697,653.00 against 8,697,653.00 after the soak). The counter equals the number of bills in each database.
+
+### 8.2 Remaining invoice-counter contention under stress
+
+Evidence (stress 50 clients flat out, `pg_stat_activity` sampled about every 270 ms, samples with all 50 connections open):
+
+| Run | samples | avg blocked backends | max | samples with at least one waiter | Lock waits on the `InvoiceCounters` upsert | active backends (avg) | finalize p95 (client / server / database) |
+|---|---|---|---|---|---|---|---|
+| Phase 20 "after" | 250 ms samples | 2.3 | n/a | n/a | 100 % | n/a | 1,084 / n/a / n/a |
+| final run 1 | 680 | 2.65 | 13 | 70 % | 474 of 474 (100 %) | 7.9 | 741 / 675 / 620 ms |
+| final run 2 (instrumented) | 710 | 1.97 | 26 | 56 % | 397 of 397 (100 %) | 6.1 | 801 / 690 / 623 ms |
+
+- The counter row is still the only thing the database makes anyone wait for, and the finalize time at 50 flat out is almost entirely database time (620 of 675 ms server p95): the queue sits in front of the counter upsert.
+- Statements that run while the counter row is locked now (EF command trace of one finalize, `final-finalize-statement-trace.txt`): the upsert, the duplicate-skip `SELECT EXISTS`, the `UPDATE "Bills"` (number), the `INSERT "AuditLogs"`, `COMMIT`. That is three statements plus the commit (13 before Phase 20). Little's law on run 1 (2.65 waiters at 27 bills/s) gives an average wait of about 100 ms in the queue, far more than three statements take on a quiet server, so under this load each step under the lock
+  also waits for CPU like every other request (an inference, not separately measured); whole-machine CPU during the instrumented stress run was 68-85 % (API process 26 % = 3.1 of 12 hardware threads; per-process PostgreSQL and load-tool CPU were not captured, the counters returned 0).
+  So at 50 devices flat out the ceiling is the machine as a whole plus the one-row queue, not the lock alone.
+- Candidate gains that remain, **not implemented**: (a) save the bill UPDATE and the audit INSERT in one `SaveChanges` (one round trip less under the lock) - blocked by the xmin row version, which changes with that save and is returned to the client, and by the audit order (AuditBehavior records after the handler);
+  (b) fold the duplicate-skip check into the UPDATE, relying on the unique index - touches the duplicate loop that protects against a mid-year reset-period change. Each removes one hop under the lock, which matters only above roughly 25 bills/s; a venue with 50 devices at the realistic pace issues 5 bills/s, where lock waits are 0 and finalize p95 is 24 ms.
+- **Ruling (ledgered): no code change.** There is no measured reason that outweighs a change to the numbering transaction (gap-free, no duplicates, per series and business day, audit rows quoting the number, one transaction) for a gain that only shows at five times the realistic rate and that run-to-run noise (741 and 801 ms in two runs, 1,084 ms in Phase 20) already hides.
+  The gap-free and totals-reconcile SQL checks were re-run after **every** stress and soak run (all clean). Application and Api test suites were therefore not re-run for this section (no product code touched).
+- Still open (not new): invoice numbers are not in `FinalizedAt` order under contention (`FinalizedAt` is stamped before the wait for the counter lock); numbers are gap-free and unique.
+
+### 8.3 Soak: 60 minutes, medium profile, sustained
+
+Setup: 15 clients, 30 tables, 500 items, think time 2 s (0.5x-1.5x), 60.7 minutes; one cycle per client every 2.3 s gives 6.7 bills/s, 60 calls/s, about 2.5 times the realistic stress pace of 5 bills/s. `final-soak-medium-m500*`. Sampling every 60 s (process) and per 5-minute window (latency).
+**Result: 24,112 cycles, 24,132 bills, 0 errors, 24,132 of 24,132 BillRequested events delivered, 0 conflicts.**
+
+| Window (s) | calls | p50 / p95 / p99 / max ms (all steps) |
+|---|---|---|
+| 0 | 18,253 | 18.0 / 33.9 / 45.7 / 116 |
+| 300 | 18,540 | 18.7 / 35.7 / 44.3 / 173 |
+| 600 | 18,554 | 18.0 / 35.2 / 49.3 / 123 |
+| 900 | 18,699 | 17.9 / 33.5 / 47.3 / 171 |
+| 1,200 | 18,331 | 19.6 / 38.1 / 53.5 / 600 |
+| 1,500 | 18,196 | 25.0 / 43.5 / 56.3 / 178 |
+| 1,800 | 18,236 | 25.0 / 43.1 / 54.7 / 227 |
+| 2,100 | 17,616 | 30.5 / 56.1 / 74.6 / 196 |
+| 2,400 | 17,146 | 31.7 / **72.5** / 170 / 1,301 (a table map call) |
+| 2,700 | 18,205 | 21.3 / 44.6 / 62.3 / 175 |
+| 3,000 | 18,177 | 22.9 / 49.7 / 69.9 / 231 |
+| 3,300 | 17,629 | 29.8 / 57.4 / 78.7 / 159 |
+
+- **Latency drift: moderate, not monotone.** p95 of all steps averaged 34.9 ms in the first three windows and 50.6 ms in the last three (+45 %), peaking at 72.5 ms around 40 minutes and falling back to 44-57 ms. The drift is in the write steps (finalize p95 22.6 to 36.6 ms, submit order 46 to 75, payment 28 to 51, request bill 26 to 42); table map did not drift (42 to 38 ms).
+  Cause not isolated: growth of the database to 24k bills / 24k orders / 24k audit rows, or background work (autovacuum, checkpoint, Windows); the non-monotone shape points to background work. Whole-run step p95: submit 68.5, table map 45.4, payment 48.4, request bill 40.7, finalize 34.7 ms, everything far inside the limits.
+- **Memory: no leak signature in one hour, not conclusive for longer.** API working set 278 MB (first ten samples) to 293 MB (last ten), range 270-305 MB, slope +0.31 MB/min on a saw-tooth (GC); private bytes 115 to 134 MB (+0.37 MB/min, +19 MB over the hour, last samples flat at 133-134 MB); handles 738 to 774; threads 36 to 36 (30-45); API CPU 1.1 % to 1.8 % of the machine (0.13 to 0.22 core).
+  A slope of 19 MB per hour on a heap that is still warming is a plateau-or-slow-growth reading; a multi-hour run is needed to rule a slow leak out.
+- **PostgreSQL connections stable:** 2-11 for the database (average 6.7 to 7.7), no growth trend, no connection exhaustion; the 60 s samples never saw a database lock wait (0 of 60).
+- **Invoices gap-free and totals reconcile at the end:** 24,132 settled bills, numbers 1..24,132, 0 gaps, 0 duplicates, counter 24,132; sum of bill totals 8,697,653.00 = sum of payments 8,697,653.00; every order in status 10 (Completed).
+- Events in the soak (request sent to receipt at the right role's client, p50 / p95 / p99 ms): kitchen ticket created 38 / 67 / 88, order ready 17 / 29 / 40, bill requested 24 / 38 / 53, payment completed 26 / 46 / 63; server stamp to receipt 0.3-0.9 ms p50, 0.7-1.9 ms p95.
+
+### 8.4 Client-side numbers that could be measured without a human
+
+**SignalR event propagation (new in this section), loopback, the load tool's own hub clients on the same PC** (a client for the cashier, the kitchen and the waiter role). Two numbers per event: "request sent to client" = from the moment the causing HTTP request left the tool to the moment the right client received the event (includes the request's own server time and commit);
+"server stamp to client" = receive time minus the event's own `OccurredAtUtc` (same clock, the server-to-client hop only). p50 / p95 ms:
+
+| Event | idle (20 cycles): request to client | idle: stamp to client | realistic 50 devices: request to client | realistic: stamp to client | 15 clients flat out: stamp to client | 50 clients flat out: request to client | 50 flat out: stamp to client |
+|---|---|---|---|---|---|---|---|
+| KitchenTicketCreated (order submitted, kitchen role) | 31 / 42 (max 650 cold) | 0.3 / 0.5 | 32 / 47 | 0.2 / 0.5 | 5 / 13 | 259 / 364 | 45 / 122 |
+| OrderReady (kitchen ready, waiter) | 14 / 17 | 0.4 / 0.8 | 14 / 19 | 0.4 / 0.6 | 5 / 14 | 168 / 260 | 49 / 121 |
+| BillRequested (cashier) | 21 / 27 | 0.8 / 1.1 | 20 / 28 | 0.8 / 1.3 | 6 / 15 | 205 / 298 | 48 / 120 |
+| PaymentCompleted (cashier) | 23 / 40 | 0.4 / 2.1 | 22 / 29 | 0.3 / 0.7 | 5 / 14 | 210 / 308 | 43 / 119 |
+
+Every event of every run arrived (no `MISSED` row). The hop itself is about 1 ms; the large flat-out numbers are the load tool's receiving threads and the API sharing a saturated CPU, i.e. a measure of the test rig, not of a restaurant LAN. A real kitchen screen's render time and Wi-Fi are **not** included.
+
+**Desktop start-up** (`final-desktop-startup.txt`): WPF Release build of the Desktop project started with `--profile perfmeasure`, `PerformanceTrace` on, against the throwaway API on the same PC (a window did open on the desktop; its settings and log files were deleted afterwards), four starts in a row, process launch to the log line "start-up flow finished" (login screen is shown):
+**1.5 s, 1.07 s, 1.08 s, 1.08 s wall time** (250 ms polling granularity); inside the process the stopwatch reads main window shown 298-313 ms after the host started and start-up flow finished 415-650 ms after (includes the server-info call). This is **warm** (the files had just been built and run; a cold first start after a reboot and a first-time JIT of a freshly installed build were not measured), to the sign-in screen, not to the first interactive menu or table map.
+**Navigation / button / cart / chair stopwatch not measured**: it needs a signed-in session in the WPF window (UI automation of a real login was out of reach for an unattended run). **No UI-thread or Android number is claimed.**
+
+### 8.5 Reports (after 3,621 bills, flat-out stress run 2 database; seconds per call, cold = first call, warm = p50 of the next five)
+
+Dashboard 0.21 cold / 0.10 warm; daily sales 0.06 / 0.01; hourly 0.04 / 0.01; item sales 0.17 / 0.14; category sales 0.15 / 0.07; payments 0.05 / 0.01; taxes 0.11 / 0.06; waiters 0.08 / 0.03; kitchen 0.07 / 0.02; floor performance 0.09 / 0.08; profit and loss 0.10 / 0.03; outstanding 0.05 / 0.005;
+daily sales as PDF 0.69 / 0.04; daily sales as **Excel 4.5 s cold** / 0.04 warm (first Excel export after API start; a one-off JIT and library load). The other JSON and PDF reports are well inside 2 s even cold; the **first Excel export after a restart is not** (4.5 s). Only 3.6k bills deep; the soak's 24k-bill database was not queried (the run dropped it).
+
+### 8.6 Owner's targets (server side, loopback, the numbers above; "Not measured" where it needs a UI or a device)
+
+| Target | Result | Verdict |
+|---|---|---|
+| Button response 100 ms | UI thread, not measured | **Not measured** |
+| Cart / chair selection 100 ms | UI thread, not measured (server seat / chair calls were not timed separately) | **Not measured** |
+| Menu search 200 ms | client-side search over the cached menu, not measured; menu fetch warm p50 17-24 ms, p95 22-32 ms | **Not measured** (fetch only) |
+| Warm navigation 250 ms | needs signed-in WPF, not measured; data behind a screen: table map p95 35 ms realistic, kitchen board 5.5-6.7 ms, dashboard 7-9 ms warm | **Not measured** (server part inside it) |
+| Table refresh 500 ms | table map p95 35 ms realistic, 121 ms at 15 flat out, 214 ms at 30, 344 ms at 50 flat out; refresh paint on the client not measured | **Met (server side)** |
+| Kitchen event 500 ms | order to kitchen client p95 47 ms realistic, 364 ms at 50 flat out; server hop 0.5 ms (realistic) / 122 ms (50 flat out) | **Met (loopback, tool client; not a kitchen screen render)** |
+| Order / append submit 750 ms | submit order p95 49 ms realistic, 106 / 205 / 343 ms at 15 / 30 / 50 flat out, 734 ms in the cold burst; **append / additional order not measured** | **Met for create + submit; append Not measured** |
+| Bill generation 750 ms | request bill p95 29 ms and finalize 24 ms realistic; finalize 71 / 174 ms at 15 / 30 flat out; **finalize 741 ms at 50 flat out (801 ms in a second run)**; cold burst request bill 888 ms, finalize 374 ms | **Met** at realistic pace and up to 30 flat out; **50 flat out borderline (741-801 ms)**; **cold burst request bill Not met (888 ms)** |
+| Local payment 1 s | payment p95 31 ms realistic, 283 ms at 50 flat out, 47 ms cold burst | **Met** |
+| Common reports 2 s | 12 JSON reports and PDF: cold <= 0.21 s after 3.6k bills; first Excel export after start 4.5 s (warm 0.04 s) | **Met** for the JSON / PDF reports; **Excel cold first call Not met (4.5 s)** |
+| Warm start-up 3 s | process launch to login screen 1.07-1.08 s warm (1.5 s on the first of four starts), to the sign-in screen only | **Met (warm, to sign-in)**; cold boot start and first interactive screen **Not measured** |
+| (PF2) Throughput above 43 bills/s | 27.2 bills/s at 50 flat out (28.9 at 15, 28.6 at 30) | **Not met** (unchanged from Phase 20) |
+| (PF2) Burst cold p95 below 0.8 s | submit 734 ms, request bill 888 ms | **Not met** (submit now under, request bill over) |
+
+### 8.7 Still not measured
+
+Desktop UI-thread stalls, button / cart / chair / search / navigation stopwatch, first interactive screen and cold boot start-up; Android (device, WebView); the real restaurant LAN and a separate server PC; any run longer than one hour (a slow leak below 20 MB/hour cannot be excluded);
+append / merge / refund / held-order / print paths under load; PostgreSQL's and the load tool's own CPU share; `pg_stat_statements`; a forced-rollback load run; reports on a database of 24k bills; a comparison run of the pre-gap-closure build for the table-map cost.
+Differences below about 15 % between single runs on this laptop are inside its noise (second stress run 30 % slower than the first with a sampler attached).
