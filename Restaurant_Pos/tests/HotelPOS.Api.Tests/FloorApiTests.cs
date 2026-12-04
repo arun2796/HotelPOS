@@ -58,7 +58,7 @@ public class FloorApiTests : IClassFixture<ApiFactory>
         var second = await waiter.PostAsJsonAsync($"/api/tables/{table.Id}/occupy", request, PosJson.Options);
 
         first.StatusCode.Should().Be(HttpStatusCode.OK);
-        (await first.ReadEnvelopeAsync<TableDto>()).Data!.Status.Should().Be(TableStatus.Occupied);
+        (await first.ReadEnvelopeAsync<TableDto>()).Data!.Status.Should().Be(TableStatus.Ordering, "keypad Occupy now seats the party as an empty draft that holds chairs (FLR-002)");
         second.StatusCode.Should().Be(HttpStatusCode.Conflict);
         var conflict = await second.ReadEnvelopeAsync<TableDto>();
         conflict.Errors.Should().ContainSingle().Which.Code.Should().Be(ErrorCodes.ConcurrencyConflict);
@@ -101,7 +101,7 @@ public class FloorApiTests : IClassFixture<ApiFactory>
 
         var change = await received.Task.WaitAsync(TimeSpan.FromSeconds(15));
         change.TableId.Should().Be(table.Id);
-        change.Status.Should().Be(TableStatus.Occupied);
+        change.Status.Should().Be(TableStatus.Ordering);
         change.GuestCount.Should().Be(3);
         change.EntityVersion.Should().Be((await response.ReadEnvelopeAsync<TableDto>()).Data!.RowVersion);
     }

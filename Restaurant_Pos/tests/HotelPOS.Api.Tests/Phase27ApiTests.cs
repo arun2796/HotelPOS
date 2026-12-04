@@ -236,7 +236,7 @@ public class Phase27ApiTests : IClassFixture<ApiFactory>
         tooEarly.StatusCode.Should().NotBe(HttpStatusCode.OK);
 
         var occupied = await PostAsync<TableDto>(waiter, $"/api/tables/{primary.Id}/occupy", new OccupyTableRequest { GuestCount = Math.Min(8, primary.Capacity), RowVersion = primary.RowVersion });
-        occupied.Status.Should().Be(TableStatus.Occupied);
+        occupied.Status.Should().Be(TableStatus.Ordering, "keypad Occupy now seats the party as an empty draft that holds chairs (FLR-002)");
 
         var merged = await SendAsync(waiter, $"/api/tables/{primary.Id}/merge", new MergeTablesRequest { CompanionTableId = companion.Id });
         merged.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -262,11 +262,10 @@ public class Phase27ApiTests : IClassFixture<ApiFactory>
         });
         order.Items.Select(i => i.SeatCode).Should().BeEquivalentTo("T04A", "T05D");
 
-        // Cancel the order, release the primary (guests leave): the companion is freed with it.
+        // Cancel the order: the guests leave with it, so the primary frees itself (no separate "release" is needed any more) and the companion with it.
         var cancel = await SendAsync(waiter, $"/api/orders/{order.Id}/cancel", new CancelOrderRequest { Reason = "Party left" });
         cancel.StatusCode.Should().Be(HttpStatusCode.OK);
-        var release = await SendAsync(waiter, $"/api/tables/{primary.Id}/release", new { });
-        release.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await TableAsync(waiter, "T04")).Status.Should().Be(TableStatus.Available);
 
         var freed = await TableAsync(waiter, "T05");
         freed.Status.Should().Be(TableStatus.Available);

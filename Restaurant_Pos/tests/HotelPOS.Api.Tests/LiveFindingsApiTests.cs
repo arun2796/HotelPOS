@@ -133,7 +133,7 @@ public class LiveFindingsApiTests : IClassFixture<ApiFactory>
 
         seated.Status.Should().Be(ReservationStatus.Seated);
         var after = await TableAsync(manager, "T06");
-        after.Status.Should().Be(TableStatus.Occupied, "nobody else may take the table between seating and opening it");
+        after.Status.Should().NotBe(TableStatus.Available, "nobody else may take the table between seating and opening it");
         after.GuestCount.Should().Be(3);
     }
 

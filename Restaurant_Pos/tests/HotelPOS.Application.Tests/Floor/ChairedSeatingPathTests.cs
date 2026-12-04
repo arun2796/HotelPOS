@@ -175,4 +175,81 @@ public class ChairedSeatingPathTests : FloorGroupTestBase
         table.Chairs.Count(c => c.Status == ChairStatus.Occupied).Should().Be(held.Count);
         held.Count.Should().Be(guests, "one chair per guest");
     }
+
+    // The old keypad flow: Occupy, then (optionally merge a companion and) order with a guest count. The order is the seated party's
+    // order, not a second one, and the party never holds more chairs than it needs.
+    [Fact]
+    public async Task OccupyThenOrder_TheOrderTakesOverTheSeatedParty_NoSecondGroup_NoDoubleChairs()
+    {
+        var v = await VenueAsync(1);
+        var tableId = v.Tables[0];
+        CurrentUser.SignIn(v.Waiter, "waiter1", Roles.Waiter);
+        var occupied = (await SendAsync(new OccupyTableCommand(tableId, new OccupyTableRequest { GuestCount = 2, RowVersion = await RowVersionAsync(tableId) }))).Value;
+
+        var order = await SendAsync(new CreateOrderCommand(new CreateOrderRequest
+        {
+            TableId = tableId, GuestCount = 2, Submit = true,
+            Items = new[] { new OrderItemInput { MenuItemId = v.Biryani, Quantity = 2 } },
+        }));
+
+        order.IsSuccess.Should().BeTrue(order.Error?.Message);
+        order.Value.Id.Should().Be(occupied.CurrentOrderId, "the party's own order is filled in");
+        order.Value.Status.Should().Be(OrderStatus.Submitted);
+        (await QueryAsync(db => db.Orders.CountAsync(o => o.TableId == tableId))).Should().Be(1);
+        (await ChairStatusesAsync(tableId)).Should().Equal(ChairStatus.Occupied, ChairStatus.Occupied, ChairStatus.Free, ChairStatus.Free);
+    }
+
+    [Fact]
+    public async Task OccupyThenOrderForMoreGuests_TopsUpTheChairs()
+    {
+        var v = await VenueAsync(1);
+        var tableId = v.Tables[0];
+        CurrentUser.SignIn(v.Waiter, "waiter1", Roles.Waiter);
+        await SendAsync(new OccupyTableCommand(tableId, new OccupyTableRequest { GuestCount = 2, RowVersion = await RowVersionAsync(tableId) }));
+
+        var order = await SendAsync(new CreateOrderCommand(new CreateOrderRequest
+        {
+            TableId = tableId, GuestCount = 4, Submit = true,
+            Items = new[] { new OrderItemInput { MenuItemId = v.Biryani, Quantity = 1 } },
+        }));
+
+        order.IsSuccess.Should().BeTrue(order.Error?.Message);
+        (await ChairStatusesAsync(tableId)).Should().OnlyContain(s => s == ChairStatus.Occupied);
+        (await LinksAsync(order.Value.Id)).Count(l => l.IsActive).Should().Be(4);
+    }
+
+    [Fact]
+    public async Task OccupyThenAnotherWaitersOrder_IsRefused_TheSeatedPartyBelongsToTheFirst()
+    {
+        var v = await VenueAsync(1);
+        var tableId = v.Tables[0];
+        CurrentUser.SignIn(v.Waiter, "waiter1", Roles.Waiter);
+        await SendAsync(new OccupyTableCommand(tableId, new OccupyTableRequest { GuestCount = 2, RowVersion = await RowVersionAsync(tableId) }));
+        var other = (await CreateUserAsync("waiter2", "secret1", Roles.Waiter)).Id;
+        CurrentUser.SignIn(other, "waiter2", Roles.Waiter);
+
+        var order = await SendAsync(new CreateOrderCommand(new CreateOrderRequest
+        {
+            TableId = tableId, GuestCount = 2, Submit = true,
+            Items = new[] { new OrderItemInput { MenuItemId = v.Biryani, Quantity = 1 } },
+        }));
+
+        order.IsFailure.Should().BeTrue();
+        order.Error!.Code.Should().Be(ErrorCodes.TableNotAvailable);
+    }
+
+    [Fact]
+    public async Task ReleasingAKeypadSeatedTable_BeforeAnythingWasOrdered_FreesTheChairs()
+    {
+        var v = await VenueAsync(1);
+        var tableId = v.Tables[0];
+        CurrentUser.SignIn(v.Waiter, "waiter1", Roles.Waiter);
+        await SendAsync(new OccupyTableCommand(tableId, new OccupyTableRequest { GuestCount = 3, RowVersion = await RowVersionAsync(tableId) }));
+
+        var released = await SendAsync(new ReleaseTableCommand(tableId));
+
+        released.IsSuccess.Should().BeTrue(released.Error?.Message);
+        released.Value.Status.Should().Be(TableStatus.Available);
+        (await ChairStatusesAsync(tableId)).Should().OnlyContain(s => s == ChairStatus.Free);
+    }
 }

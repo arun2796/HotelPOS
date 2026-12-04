@@ -35,18 +35,18 @@ public class FloorTests : DatabaseTestBase
         var result = await SendAsync(new OccupyTableCommand(table.Id, new OccupyTableRequest { GuestCount = 4, RowVersion = table.RowVersion }));
 
         result.IsSuccess.Should().BeTrue(result.Error?.Message);
-        result.Value.Status.Should().Be(TableStatus.Occupied);
+        result.Value.Status.Should().Be(TableStatus.Ordering, "keypad Occupy seats the party as an empty order that holds chairs (FLR-002)");
         result.Value.GuestCount.Should().Be(4);
         result.Value.OccupiedAtUtc.Should().Be(Clock.UtcNow);
         result.Value.RowVersion.Should().NotBe(table.RowVersion);
 
-        var published = Realtime.Events.Should().ContainSingle().Subject;
+        var published = Realtime.Events.Where(e => e.EventName == HubEvents.TableStatusChanged).Should().ContainSingle().Subject;
         published.EventName.Should().Be(HubEvents.TableStatusChanged);
         published.Audience.Everyone.Should().BeTrue();
         var change = published.Payload.Should().BeOfType<TableStatusChangedEvent>().Subject;
         change.TableId.Should().Be(table.Id);
         change.TableCode.Should().Be("T05");
-        change.Status.Should().Be(TableStatus.Occupied);
+        change.Status.Should().Be(TableStatus.Ordering);
         change.GuestCount.Should().Be(4);
         change.EntityVersion.Should().Be(result.Value.RowVersion);
     }
@@ -138,8 +138,8 @@ public class FloorTests : DatabaseTestBase
         result.IsSuccess.Should().BeTrue(result.Error?.Message);
         result.Value.Status.Should().Be(TableStatus.Available);
         result.Value.GuestCount.Should().BeNull();
-        Realtime.Events.Select(e => ((TableStatusChangedEvent)e.Payload).Status)
-            .Should().Equal(TableStatus.Occupied, TableStatus.Available);
+        Realtime.Events.Where(e => e.EventName == HubEvents.TableStatusChanged).Select(e => ((TableStatusChangedEvent)e.Payload).Status)
+            .Should().Equal(TableStatus.Ordering, TableStatus.Available);
     }
 
     [Fact]

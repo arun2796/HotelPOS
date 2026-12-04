@@ -99,6 +99,18 @@ internal sealed class CreateOrderHandler : ICommandHandler<CreateOrderCommand, O
         _chairs = chairs;
     }
 
+    // The empty draft that holds a party's chairs after a keypad Occupy or SeatParty, if it is this waiter's: no dish yet, real chairs held.
+    private async Task<Order?> FindSeatedDraftAsync(int orderId, CancellationToken cancellationToken)
+    {
+        var draft = await _db.Orders
+            .Include(o => o.Items)
+            .Include(o => o.OrderChairs).ThenInclude(oc => oc.Chair)
+            .FirstOrDefaultAsync(o => o.Id == orderId, cancellationToken);
+        return draft is { Status: OrderStatus.Draft } && draft.WaiterId == _orders.UserId && !draft.ActiveItems.Any() && draft.OrderChairs.Any(oc => oc.IsActive)
+            ? draft
+            : null;
+    }
+
     public async Task<Result<OrderDetailDto>> Handle(CreateOrderCommand command, CancellationToken cancellationToken)
     {
         var request = command.Input;
@@ -119,6 +131,7 @@ internal sealed class CreateOrderHandler : ICommandHandler<CreateOrderCommand, O
         var hasChairSelection = request.ChairIds.Count > 0 || request.ChairNumbers.Count > 0 || request.ChairRefs.Count > 0;
         var allocatedChairIds = new List<int>();
         TableGroup? group = null;
+        Order? seatedDraft = null; // the empty draft a keypad Occupy / SeatParty left on this table (FLR-002): the first order takes it over
         if (request.OrderType == OrderType.DineIn)
         {
             // Seat one group at a time per table (TC5, FLR-010): wait for any group being seated right now, then read the table and its chairs.
@@ -131,6 +144,13 @@ internal sealed class CreateOrderHandler : ICommandHandler<CreateOrderCommand, O
             if (table is null)
             {
                 return AppErrors.Validation("tableId", "The selected table does not exist.");
+            }
+
+            // A party seated with the keypad Occupy (or SeatParty) holds an empty draft with real chairs. When the same waiter now orders for
+            // that table without naming chairs, the order is that party's order: it is filled in, not started a second time (FLR-002).
+            if (!hasChairSelection && normalizedBillLetter is null && table.CurrentOrderId is { } seatedId)
+            {
+                seatedDraft = await FindSeatedDraftAsync(seatedId, cancellationToken);
             }
 
             // Joined tables (MT2): the order of the party lives on the primary table. A joined table never starts an order of its own,
@@ -152,7 +172,7 @@ internal sealed class CreateOrderHandler : ICommandHandler<CreateOrderCommand, O
                     return AppErrors.TableNotAvailable(table.Code, (object?)partySummary ?? TableMapping.ToDto(table));
                 }
 
-                if (group.PrimaryOrder is { } party
+                if (group.PrimaryOrder is { } party && party.Id != seatedDraft?.Id
                     && (OrderStateMachine.IsActive(party.Status) || table.Chairs.Any(c => c.Status == ChairStatus.PaidSeated)))
                 {
                     return AppErrors.TableNotAvailable(table.Code, await _orders.SummaryAsync(party.Id, cancellationToken));
@@ -201,25 +221,32 @@ internal sealed class CreateOrderHandler : ICommandHandler<CreateOrderCommand, O
             }
             else
             {
-                if (table.CurrentOrderId is { } existingId)
+                if (seatedDraft is null && table.CurrentOrderId is { } existingId)
                 {
                     return AppErrors.TableNotAvailable(table.Code, await _orders.SummaryAsync(existingId, cancellationToken));
                 }
 
-                if (!table.CanTakeNewOrder)
+                if (seatedDraft is null && !table.CanTakeNewOrder)
                 {
                     return AppErrors.TableNotAvailable(table.Code, TableMapping.ToDto(table));
                 }
 
-                var usedLetters = await _db.Orders.AsNoTracking()
-                    .Where(o => o.TableId == table.Id
-                        && o.BillLetter != null
-                        && o.Status != OrderStatus.Paid
-                        && o.Status != OrderStatus.Completed
-                        && o.Status != OrderStatus.Cancelled)
-                    .Select(o => o.BillLetter)
-                    .ToListAsync(cancellationToken);
-                normalizedBillLetter = BillLetterHelper.FirstAvailableLetter(table.Capacity, usedLetters);
+                if (seatedDraft is not null)
+                {
+                    normalizedBillLetter = seatedDraft.BillLetter;
+                }
+                else
+                {
+                    var usedLetters = await _db.Orders.AsNoTracking()
+                        .Where(o => o.TableId == table.Id
+                            && o.BillLetter != null
+                            && o.Status != OrderStatus.Paid
+                            && o.Status != OrderStatus.Completed
+                            && o.Status != OrderStatus.Cancelled)
+                        .Select(o => o.BillLetter)
+                        .ToListAsync(cancellationToken);
+                    normalizedBillLetter = BillLetterHelper.FirstAvailableLetter(table.Capacity, usedLetters);
+                }
             }
 
             var seats = table.Capacity + await _db.Tables.Where(t => t.MergedIntoTableId == table.Id).SumAsync(t => t.Capacity, cancellationToken);
@@ -230,16 +257,22 @@ internal sealed class CreateOrderHandler : ICommandHandler<CreateOrderCommand, O
 
             if (!hasChairSelection)
             {
-                // No chairs named: the group gets guest-count free chairs, or the order is refused (FLR-002).
-                var allocation = group is not null && group.ActiveMembers.Count() > 1
-                    ? _chairs.AllocateGroupChairs(group.ActiveMembers.OrderBy(m => m.IsPrimary ? 0 : 1).ThenBy(m => m.TableId).Select(m => m.Table!).ToList(), request.GuestCount)
-                    : _chairs.AllocateFreeChairs(table, request.GuestCount, atLeastOne: seats > table.Capacity);
-                if (allocation.IsFailure)
+                // No chairs named: the group gets guest-count free chairs, or the order is refused (FLR-002). A seated party that already
+                // holds chairs only needs the ones it still lacks (a party of two keyed in, then a merge, then ten guests ordering).
+                var held = seatedDraft?.OrderChairs.Count(oc => oc.IsActive) ?? 0;
+                var wanted = Math.Max(request.GuestCount - held, seatedDraft is null ? request.GuestCount : 0);
+                if (wanted > 0)
                 {
-                    return allocation.Error!;
-                }
+                    var allocation = group is not null && group.ActiveMembers.Count() > 1
+                        ? _chairs.AllocateGroupChairs(group.ActiveMembers.OrderBy(m => m.IsPrimary ? 0 : 1).ThenBy(m => m.TableId).Select(m => m.Table!).ToList(), wanted)
+                        : _chairs.AllocateFreeChairs(table, wanted, atLeastOne: seats > table.Capacity);
+                    if (allocation.IsFailure)
+                    {
+                        return allocation.Error!;
+                    }
 
-                allocatedChairIds.AddRange(allocation.Value);
+                    allocatedChairIds.AddRange(allocation.Value);
+                }
             }
         }
 
@@ -265,10 +298,15 @@ internal sealed class CreateOrderHandler : ICommandHandler<CreateOrderCommand, O
 
         var itemChairScope = new List<int>();
         var now = _clock.UtcNow;
-        var order = request.OrderType == OrderType.DineIn
+        var order = seatedDraft ?? (request.OrderType == OrderType.DineIn
             ? new Order(table!, _orders.UserId, request.GuestCount, request.Notes)
             : new Order(request.OrderType, _orders.UserId, request.GuestCount, request.Notes,
-                request.CustomerName, request.CustomerPhone, request.DeliveryAddress, request.DeliveryNotes);
+                request.CustomerName, request.CustomerPhone, request.DeliveryAddress, request.DeliveryNotes));
+        if (seatedDraft is not null)
+        {
+            order.UpdateDetails(request.GuestCount, request.Notes);
+            itemChairScope.AddRange(order.OrderChairs.Where(oc => oc.IsActive).Select(oc => oc.ChairId));
+        }
 
         order.SetBillLetter(normalizedBillLetter);
         order.ReplaceDraftItems(items.Value);
@@ -295,7 +333,11 @@ internal sealed class CreateOrderHandler : ICommandHandler<CreateOrderCommand, O
             }
             else
             {
-                table.EnsureCanTakeNewOrder();
+                if (seatedDraft is null)
+                {
+                    table.EnsureCanTakeNewOrder();
+                }
+
                 if (allocatedChairIds.Count > 0)
                 {
                     var waiterName = await _orders.WaiterNameAsync(_orders.UserId, cancellationToken);
@@ -334,7 +376,11 @@ internal sealed class CreateOrderHandler : ICommandHandler<CreateOrderCommand, O
             }
         }
 
-        _db.Orders.Add(order);
+        if (seatedDraft is null)
+        {
+            _db.Orders.Add(order);
+        }
+
         if (table != null)
         {
             await _occupancy.RecomputeAsync(table, cancellationToken);

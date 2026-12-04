@@ -33,12 +33,14 @@ internal sealed class OccupyTableHandler : ICommandHandler<OccupyTableCommand, T
     private readonly FloorTables _tables;
     private readonly IClock _clock;
     private readonly ISender _sender;
+    private readonly IAppDbContext _db;
 
-    public OccupyTableHandler(FloorTables tables, IClock clock, ISender sender)
+    public OccupyTableHandler(FloorTables tables, IClock clock, ISender sender, IAppDbContext db)
     {
         _tables = tables;
         _clock = clock;
         _sender = sender;
+        _db = db;
     }
 
     public async Task<Result<TableDto>> Handle(OccupyTableCommand command, CancellationToken cancellationToken)
@@ -61,6 +63,15 @@ internal sealed class OccupyTableHandler : ICommandHandler<OccupyTableCommand, T
 
         if (table.Chairs.Any(c => c.IsActive))
         {
+            // Two terminals pressing Occupy on the same version of the table: the second one waits for the first, then finds the table
+            // changed and is told so (the old behaviour), instead of being seated beside the first party on the remaining chairs.
+            await _db.LockTableAsync(table.Id, cancellationToken);
+            await _db.Entry(table).ReloadAsync(cancellationToken);
+            if (!RowVersions.Matches(table.RowVersion, command.Input.RowVersion))
+            {
+                return AppErrors.Concurrency("table", TableMapping.ToDto(table));
+            }
+
             var seated = await _sender.Send(new SeatPartyCommand(table.Id, new SeatPartyRequest { GuestCount = command.Input.GuestCount }), cancellationToken);
             if (seated.IsFailure)
             {

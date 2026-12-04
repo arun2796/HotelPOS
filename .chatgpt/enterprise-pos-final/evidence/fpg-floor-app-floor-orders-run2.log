@@ -1,0 +1,380 @@
+Starting test execution, please wait...
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.8.2+699d445a1a (64-bit .NET 10.0.8)
+[xUnit.net 00:00:00.23]   Discovering: HotelPOS.Application.Tests
+[xUnit.net 00:00:00.39]   Discovered:  HotelPOS.Application.Tests
+[xUnit.net 00:00:00.40]   Starting:    HotelPOS.Application.Tests
+  Passed HotelPOS.Application.Tests.Settings.SettingsTests.GetPublic_ExcludesPrivateSettings [87 ms]
+  Passed HotelPOS.Application.Tests.Settings.SettingsTests.FloorSettings_AcceptPaymentMode [388 ms]
+  Passed HotelPOS.Application.Tests.Settings.SettingsTests.FloorSettings_RejectValuesOutsideTheirRange(key: "Floor.PaidSeatedReleaseMinutes", value: "0") [35 ms]
+  Passed HotelPOS.Application.Tests.Settings.SettingsTests.FloorSettings_RejectValuesOutsideTheirRange(key: "Floor.ReleaseChairsOn", value: "Sometimes") [30 ms]
+  Passed HotelPOS.Application.Tests.Settings.SettingsTests.FloorSettings_RejectValuesOutsideTheirRange(key: "Floor.DraftHoldMinutes", value: "5000") [16 ms]
+  Passed HotelPOS.Application.Tests.Settings.SettingsTests.Seed_CreatesDefaultSettings [13 ms]
+  Passed HotelPOS.Application.Tests.Settings.SettingsTests.FloorSettings_AreSeededWithTheDecisionRegisterDefaults [11 ms]
+  Passed HotelPOS.Application.Tests.Settings.SettingsTests.Update_WithValidValues_SavesAndAuditsOldAndNew [808 ms]
+  Passed HotelPOS.Application.Tests.Settings.SettingsTests.Update_WithWrongTypeOrUnknownKey_RejectsTheWholeRequest [90 ms]
+  Passed HotelPOS.Application.Tests.Orders.AppendRulesTests.ACashierCannotAppendToAWaitersOrder_NotEvenWhileTheWaiterAppends [6 s]
+  Passed HotelPOS.Application.Tests.Orders.AppendRulesTests.TransferredGroup_NewWaiterCanAppend_OldWaiterCannot [1 s]
+  Passed HotelPOS.Application.Tests.Orders.AppendRulesTests.AppendAndCancelAtOnce_NeverLeaveALiveBatchOnACancelledOrder [1 s]
+  Passed HotelPOS.Application.Tests.Orders.AppendRulesTests.TwoKeyedAppendsAtOnce_BothBatchesLand_WithOneTicketEach [1 s]
+  Passed HotelPOS.Application.Tests.Orders.AppendRulesTests.EditLock_ExpiresAfterFiveMinutes_AndTheOwnerIsNeverBlockedByTheirOwnLock [938 ms]
+  Passed HotelPOS.Application.Tests.Orders.AppendRulesTests.AppendOnAnOrderLockedByAnotherWaiter_AnswersWithTheAppendConflictDto [736 ms]
+  Passed HotelPOS.Application.Tests.Orders.AppendRulesTests.WaiterAndManagerAppendConcurrently_BothBatchesLand_NoDuplicateKot_StockTakenOncePerBatch [1 s]
+  Passed HotelPOS.Application.Tests.Orders.AppendRulesTests.EditLockHeldByA_BlocksBsCancelItem_AndTheOtherChangesOfASentOrder [822 ms]
+  Passed HotelPOS.Application.Tests.Orders.AppendRulesTests.ManagerOverrideAppend_IsAudited [680 ms]
+  Passed HotelPOS.Application.Tests.Orders.AppendRulesTests.EditLockHeldByA_BlocksBsEditsOfAHeldDraft [738 ms]
+  Passed HotelPOS.Application.Tests.Orders.AppendRulesTests.ConflictRetry_AfterTheLastAttempt_DescribesTheOrderAsItIsNow [589 ms]
+  Passed HotelPOS.Application.Tests.Orders.AppendRulesTests.ManagerAppendToAnotherWaitersOrder_IsRecordedAgainstTheManager [645 ms]
+  Passed HotelPOS.Application.Tests.Orders.AppendRulesTests.ConflictRetry_DoesNotRunAnUnkeyedCommandAgain_AndLeavesOtherFailuresAlone [592 ms]
+  Passed HotelPOS.Application.Tests.Orders.AppendRulesTests.ConflictRetry_RunsAKeyedCommandAgain_AndAnswersWithTheSecondResult [616 ms]
+  Passed HotelPOS.Application.Tests.Orders.ConsolidationTests.Preview_MatchesTheCommitResult [1 s]
+  Passed HotelPOS.Application.Tests.Orders.ConsolidationTests.Preview_OfABlockedOrder_SaysWhyAndCannotConsolidate [1 s]
+  Passed HotelPOS.Application.Tests.Orders.ConsolidationTests.Consolidate_RefusedAfterAnyPayment_AndChangesNothing [4 s]
+  Passed HotelPOS.Application.Tests.Orders.ConsolidationTests.Consolidate_KeepsOriginalOrderAndKotReferences_NoStockMovement_NoKitchenCancel [1 s]
+  Passed HotelPOS.Application.Tests.Orders.ConsolidationTests.Consolidate_WithAStaleRowVersion_IsAConflict_AndWithoutAReason_IsRefused [1 s]
+  Passed HotelPOS.Application.Tests.Orders.ConsolidationTests.Consolidate_ByWaiterWhoDoesNotOwnAllSources_IsRefused_ButAManagerMay [1 s]
+  Passed HotelPOS.Application.Tests.Orders.ConsolidationTests.TheOldMergeRoute_IsAThinWrapper_WithTheSameSafetyRules [1 s]
+  Passed HotelPOS.Application.Tests.Orders.ConsolidationTests.Preview_ListsLinesTicketsAndWarnings_AndChangesNothing [906 ms]
+  Passed HotelPOS.Application.Tests.Orders.EqualShareTests.ShareLineBackfill_MarksOnlyTheOldShareLines_AndCanRunTwice [781 ms]
+  Passed HotelPOS.Application.Tests.Orders.EqualShareTests.OrderSplit_EqualShareIsRejected_AndNothingChanges [883 ms]
+  Passed HotelPOS.Application.Tests.Orders.EqualShareTests.ExistingShareLines_AreNotRestockedOnCancel_ButARealDishIs [1 s]
+  Passed HotelPOS.Application.Tests.Orders.EqualShareTests.OtherSplitModes_StillWork [798 ms]
+  Passed HotelPOS.Application.Tests.Orders.EqualShareTests.ExistingShareLines_AreLeftOutOfTheItemReports [1 s]
+  Passed HotelPOS.Application.Tests.Orders.MergeOrdersTests.Merge_DoesNotDeductStockAgain [820 ms]
+  Passed HotelPOS.Application.Tests.Orders.MergeOrdersTests.Merge_RefusesADraftSourceOrDraftTarget [774 ms]
+  Passed HotelPOS.Application.Tests.Orders.MergeOrdersTests.CancelItem_AfterMerge_Succeeds_AndRestoresStockOfTheUnpreparedDish [1 s]
+  Passed HotelPOS.Application.Tests.Orders.MergeOrdersTests.Merge_KeepsPreparingAndReadyTicketsLiveUnderTheTargetOrder_WithTheirBatchesPreserved [1 s]
+  Passed HotelPOS.Application.Tests.Orders.OrderTests.CreateOrder_RepeatedWithTheSameRequestKey_ReturnsTheExistingOrder_NotASecondOne [1 s]
+  Passed HotelPOS.Application.Tests.Orders.OrderTests.Create_AllowsOrderingItem_WhenPreExistingLinkedModifierGroupHasNoActiveOptions [1 s]
+[xUnit.net 00:02:03.30]     HotelPOS.Application.Tests.Orders.OrderTests.Cancel_LeavesGuestsSeated_WhenTheTableWasOccupiedBeforeTheOrder [FAIL]
+[xUnit.net 00:02:03.31]       Expected after.Status to be TableStatus.Occupied {value: 2}, but found TableStatus.Available {value: 1}.
+[xUnit.net 00:02:03.31]       Stack Trace:
+[xUnit.net 00:02:03.31]            at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+[xUnit.net 00:02:03.31]            at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+[xUnit.net 00:02:03.31]            at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+[xUnit.net 00:02:03.31]            at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+[xUnit.net 00:02:03.31]            at FluentAssertions.Primitives.EnumAssertions`2.Be(TEnum expected, String because, Object[] becauseArgs)
+[xUnit.net 00:02:03.31]         C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\tests\HotelPOS.Application.Tests\Orders\OrderTests.cs(363,0): at HotelPOS.Application.Tests.Orders.OrderTests.Cancel_LeavesGuestsSeated_WhenTheTableWasOccupiedBeforeTheOrder()
+[xUnit.net 00:02:03.31]         --- End of stack trace from previous location ---
+  Failed HotelPOS.Application.Tests.Orders.OrderTests.Cancel_LeavesGuestsSeated_WhenTheTableWasOccupiedBeforeTheOrder [1 s]
+  Error Message:
+   Expected after.Status to be TableStatus.Occupied {value: 2}, but found TableStatus.Available {value: 1}.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Primitives.EnumAssertions`2.Be(TEnum expected, String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Orders.OrderTests.Cancel_LeavesGuestsSeated_WhenTheTableWasOccupiedBeforeTheOrder() in C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\tests\HotelPOS.Application.Tests\Orders\OrderTests.cs:line 363
+--- End of stack trace from previous location ---
+  Passed HotelPOS.Application.Tests.Orders.OrderTests.Create_TakeawayWithTable_OrDineInWithoutTable_FailsValidation [605 ms]
+  Passed HotelPOS.Application.Tests.Orders.OrderTests.Submit_OfAnEmptyDraft_IsRefused_AndSubmittingMovesTheTableToPreparing [782 ms]
+  Passed HotelPOS.Application.Tests.Orders.OrderTests.Append_CreatesTheNextBatch_ButNotOnceABillWasRequested [708 ms]
+  Passed HotelPOS.Application.Tests.Orders.OrderTests.Waiters_CannotChangeAnotherWaitersOrder_ButAManagerCan [717 ms]
+  Passed HotelPOS.Application.Tests.Orders.OrderTests.Create_SetsTableStatus_AndASecondOrderOnTheTableIsRefusedWithTheExistingOne [957 ms]
+  Passed HotelPOS.Application.Tests.Orders.OrderTests.AppendRetriedAfterALaterAppendCommitted_DoesNotCreateAThirdBatch_OrTakeStockOrKotTwice [1 s]
+  Passed HotelPOS.Application.Tests.Orders.OrderTests.IdempotencyStore_ReplaysTheStoredResponse_AndRejectsAReusedKey [103 ms]
+  Passed HotelPOS.Application.Tests.Orders.OrderTests.Create_DeliveryOrder_ValidatesCustomerInfo_AndSetsSyntheticLabel [629 ms]
+  Passed HotelPOS.Application.Tests.Orders.OrderTests.AppendItems_RepeatedWithTheSameRequestKey_DoesNotSendASecondBatch [894 ms]
+  Passed HotelPOS.Application.Tests.Orders.OrderTests.ConcurrentSubmits_OneSucceeds_TheOtherConflicts [1 s]
+  Passed HotelPOS.Application.Tests.Orders.OrderTests.Create_RejectsSoldOutItems_AndEnforcesModifierRules [827 ms]
+  Passed HotelPOS.Application.Tests.Orders.OrderTests.Create_SnapshotsPriceAndTax_SoLaterMenuChangesDoNotAlterTheOrder [878 ms]
+  Passed HotelPOS.Application.Tests.Orders.OrderTests.PreparingOrders_CanBeCancelledOnlyByAManagerWithAReason [937 ms]
+  Passed HotelPOS.Application.Tests.Orders.OrderTests.AppendItems_WithPerItemOrderType_CreatesSequentialKotAndUpdatesTotals [988 ms]
+  Passed HotelPOS.Application.Tests.Orders.OrderTests.Create_TakeawayOrder_WithoutTable_Succeeds_AndLabelsWithOrderNumber [1 s]
+  Passed HotelPOS.Application.Tests.Orders.OrderTests.LookupByKey_ReturnsTheOrderCreatedOrAppendedWithThatKey_AndNotFoundForAnUnknownKey [1 s]
+  Passed HotelPOS.Application.Tests.Orders.OrderTests.AppendKey_ReusedOnAnotherOrder_IsRefused_AndAppendsNothing [1 s]
+  Passed HotelPOS.Application.Tests.Orders.OrderTests.IdempotencyStore_LetsARetryTakeOverAKeyAbandonedByACrashedRequest [20 ms]
+  Passed HotelPOS.Application.Tests.Orders.PortionOrderTests.TwoDefinedButOneActive_StillStoresThePortion_AndNeedsNoPortionId [497 ms]
+  Passed HotelPOS.Application.Tests.Orders.PortionOrderTests.SubmitOfAHeldDraft_WhosePortionWasDeleted_IsRefused_NamingThePortion [466 ms]
+  Passed HotelPOS.Application.Tests.Orders.PortionOrderTests.SubmitOfAHeldDraft_WithItsPortionStillOnSale_Works [425 ms]
+  Passed HotelPOS.Application.Tests.Orders.PortionOrderTests.AnInactivePortion_IsRefused_NamingItemAndPortion [349 ms]
+  Passed HotelPOS.Application.Tests.Orders.PortionOrderTests.AParcelOfAPortion_AddsPackingOncePerUnit_AndShowsBothInTheDisplayName [481 ms]
+  Passed HotelPOS.Application.Tests.Orders.PortionOrderTests.Order_OfAPortion_FreezesNameQuantityUnitAndPrice [468 ms]
+  Passed HotelPOS.Application.Tests.Orders.PortionOrderTests.CancellingAPortionLine_KeepsTheAuditKeyItemName_NowHoldingTheDisplayName [406 ms]
+  Passed HotelPOS.Application.Tests.Orders.PortionOrderTests.TwoPortionsOfOneItem_AreTwoLines_WithTheirOwnPrices [388 ms]
+  Passed HotelPOS.Application.Tests.Orders.PortionOrderTests.APortionOfAnotherItem_IsRefused [284 ms]
+  Passed HotelPOS.Application.Tests.Orders.PortionOrderTests.NoPortionId_OnATwoActivePortionItem_IsRefused_NamingTheItem [310 ms]
+  Passed HotelPOS.Application.Tests.Orders.PortionOrderTests.PriceEditAfterSend_DoesNotChangeTheSentLine [396 ms]
+  Passed HotelPOS.Application.Tests.Orders.PortionOrderTests.DraftResave_WithADisabledPortion_IsRefused_AndTheDraftIsUnchanged [385 ms]
+  Passed HotelPOS.Application.Tests.Orders.PortionOrderTests.DraftResave_Reprices_FromTheCurrentPortion [414 ms]
+  Passed HotelPOS.Application.Tests.Orders.PortionOrderTests.NoPortionId_OnASinglePortionItem_UsesItAndStoresNoPortion [360 ms]
+  Passed HotelPOS.Application.Tests.Orders.PortionOrderTests.Append_OfAPortion_IsPricedAndFrozenLikeACreate [370 ms]
+  Passed HotelPOS.Application.Tests.Orders.PortionOrderTests.ADeletedPortion_IsRefused_NotSwitched [341 ms]
+  Passed HotelPOS.Application.Tests.Orders.PortionOrderTests.SubmitOfAHeldDraft_WhosePortionWasSwitchedOff_IsRefused_AndStaysADraft [419 ms]
+  Passed HotelPOS.Application.Tests.Orders.PortionOrderTests.Stock_TakesOnePerQuantity_ForAnyPortion [363 ms]
+  Passed HotelPOS.Application.Tests.Orders.StockRulesTests.CancellingOneLine_PutsBackOnlyThatLinesQuantity [429 ms]
+  Passed HotelPOS.Application.Tests.Orders.StockRulesTests.ARefill_BringsASoldOutItemBackOnSale_AndTurningTrackingOffNeedsTheAvailabilitySwitch [496 ms]
+  Passed HotelPOS.Application.Tests.Orders.StockRulesTests.AppendingItems_TakesStockOnlyForTheNewQuantity [391 ms]
+  Passed HotelPOS.Application.Tests.Orders.StockRulesTests.ApproximateStock_NeverRefusesAnOrder_StopsAtZero_AndThenSwitchesTheItemOff [358 ms]
+  Passed HotelPOS.Application.Tests.Orders.StockRulesTests.ADraftOrder_TakesNoStock_UntilItIsSubmittedToTheKitchen_AndThenTakesItExactlyOnce [436 ms]
+  Passed HotelPOS.Application.Tests.Orders.StockRulesTests.AnItemWithoutStockTracking_NeverChangesACount_NorWritesALedgerRow [378 ms]
+  Passed HotelPOS.Application.Tests.Floor.ChairAllocationTests.WaitlistSeat_AllocatesChairs [938 ms]
+  Passed HotelPOS.Application.Tests.Floor.ChairAllocationTests.SeatParty_WalkIn_HoldsTheChosenChairs_AsADraftGroupOfItsOwn [793 ms]
+  Passed HotelPOS.Application.Tests.Floor.ChairAllocationTests.DineInNeedingMoreChairsThanFree_IsRefused [1 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairAllocationTests.DineInWithoutChairs_SkipsChairsThatAreStillTaken [967 ms]
+  Passed HotelPOS.Application.Tests.Floor.ChairAllocationTests.ReservedChair_OnlyTheReservationCanTakeIt [1 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairAllocationTests.ItemChairOnANewOrder_MustBeOneOfItsChairs [683 ms]
+  Passed HotelPOS.Application.Tests.Floor.ChairAllocationTests.AChairBeingCleaned_IsNeverGivenToANewGroup [957 ms]
+  Passed HotelPOS.Application.Tests.Floor.ChairAllocationTests.WaitlistSeat_OnATableWithTooFewFreeChairs_IsRefused_AndTheEntryKeepsWaiting [1 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairAllocationTests.ItemChairMustBelongToTheOrder [895 ms]
+  Passed HotelPOS.Application.Tests.Floor.ChairAllocationTests.DineInWithoutChairs_AllocatesGuestCountFreeChairs [760 ms]
+  Passed HotelPOS.Application.Tests.Floor.ChairAllocationTests.SeatParty_WithoutChairs_TakesTheLowestFreeOnes_OrIsRefused [838 ms]
+  Passed HotelPOS.Application.Tests.Floor.ChairChangeTests.ChangeChairs_ToAChairAnotherGroupHolds_NamesTheChair_AndChangesNothing [917 ms]
+  Passed HotelPOS.Application.Tests.Floor.ChairChangeTests.ALeftChair_GoesToCleaning_WhenTheRestaurantWantsSeatsWiped [1 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairChangeTests.AGroupMustKeepAtLeastOneChair [1 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairChangeTests.MoveOrder_ToAnotherTable_FreesTheOldChairs_AndTheGroupKeepsChairsThere [1 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairChangeTests.ChangeChairs_WithAStaleRowVersion_Conflicts [820 ms]
+  Passed HotelPOS.Application.Tests.Floor.ChairChangeTests.MoveOrder_OnTheSameTable_IsRefused_NoChairIsOrphaned [736 ms]
+  Passed HotelPOS.Application.Tests.Floor.ChairChangeTests.MoveWithStaleRowVersion_Conflicts [760 ms]
+  Passed HotelPOS.Application.Tests.Floor.ChairChangeTests.AnotherWaiter_CannotChangeOrMoveMyGroup_ManagerCan [1 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairChangeTests.CustomerLeavesEarly_ReleasesOneChair_GroupKeepsTheRest [1 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairChangeTests.SplitAndMerge_ByAnotherWaiter_AreForbidden [2 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairChangeTests.ChangeChairs_OverlappingSet_LeavesNoOrphanOccupiedChair [1 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairedSeatingPathTests.NoSeatingPath_CanSeatAChairedTableWithoutChairs(path: SeatReservation) [1 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairedSeatingPathTests.NoSeatingPath_CanSeatAChairedTableWithoutChairs(path: CreateOrderWithoutChairs) [1 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairedSeatingPathTests.NoSeatingPath_CanSeatAChairedTableWithoutChairs(path: SeatWaitlist) [2 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairedSeatingPathTests.NoSeatingPath_CanSeatAChairedTableWithoutChairs(path: SeatParty) [1 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairedSeatingPathTests.NoSeatingPath_CanSeatAChairedTableWithoutChairs(path: KeypadOccupy) [1 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairedSeatingPathTests.Occupy_OnAChairedTable_AllocatesOneRealChairPerGuest [1 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairedSeatingPathTests.OccupyThenAnotherWaitersOrder_IsRefused_TheSeatedPartyBelongsToTheFirst [2 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairedSeatingPathTests.ReleasingAKeypadSeatedTable_BeforeAnythingWasOrdered_FreesTheChairs [1 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairedSeatingPathTests.Occupy_ThenALaterChairPickOnTheSameChairs_IsRefusedAsAChairConflict [1 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairedSeatingPathTests.Occupy_StillRefusesAStaleRowVersion_WithoutSeatingAnybody [1 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairedSeatingPathTests.OccupyThenOrder_TheOrderTakesOverTheSeatedParty_NoSecondGroup_NoDoubleChairs [2 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairedSeatingPathTests.Occupy_WithMoreGuestsThanChairs_IsRefusedWithAClearMessage_AndSeatsNobody [1 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairedSeatingPathTests.OccupyThenOrderForMoreGuests_TopsUpTheChairs [1 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairedSeatingPathTests.SeatingAReservationWithNoChairsNamed_OnAChairedTable_TakesRealChairs [1 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairHistoryTests.ReducingCapacity_KeepsAllocationHistory [3 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairHistoryTests.ASeatTheTableLost_CannotBeGivenOut [2 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairHistoryTests.ReducingCapacity_IsRefusedWhileAChairIsAllocated [1 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairHistoryTests.TableStatusEvent_HasNoOrderIdentity [1 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairLifecycleTests.MarkDeparted_Twice_IsAHarmlessNoOp [2 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairLifecycleTests.CancellingAnOrder_ReleasesItsChairsWithTheCancelledReason [2 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairLifecycleTests.ReleaseOnPayment_FreesTheChairsAtPaymentAsBefore [2 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairLifecycleTests.PaidSeatedGroup_IsNeverAutoDeparted_ByAnyTimer [2 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairLifecycleTests.PayingTheOnlyGroup_KeepsTheTableOccupiedWhileTheyStillSit [1 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairLifecycleTests.NewGroupCannotTakePaidSeatedChairs [2 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairLifecycleTests.MarkChairsClean_RefusesAChairThatIsNotBeingCleaned [1 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairLifecycleTests.CleaningRequired_DepartedChairsGoToCleaningUntilMarkedClean [2 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairLifecycleTests.TheAutoDepartSweep_NoLongerExists [11 ms]
+  Passed HotelPOS.Application.Tests.Floor.ChairLifecycleTests.DepartedGroup_FreesOnlyItsChairs [2 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairLifecycleTests.MarkDeparted_ByAnotherWaiter_IsForbidden_AndAManagerMay [2 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairLifecycleTests.PayingGroupA_LeavesBAndCUntouched_AndAChairsPaidSeated [2 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairLifecycleTests.LongSittingGroups_KeepTheirChairs_WhateverTheLegacyReleaseSettingSays [3 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairLifecycleTests.MarkDeparted_BeforePayment_IsRefused_AndChangesNothing [1 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairLifecycleTests.DepartingTheLastGroup_FreesTheTable [3 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairScenarioTests.OccupiedChairs_CannotBeReused [1 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairScenarioTests.GroupSpecificOrderSelection_EachGroupSeesItsOwnOrder [1 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairScenarioTests.ConcurrentSelectionOfTheSameChair_OneWins_TheOtherGetsChairConflictNamingTheChair [1 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairScenarioTests.PaidCustomers_RemainSeated_NoTimerFreesThem_OnlyDepartedDoes [2 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairScenarioTests.FreeChairs_RemainSelectable_WhileOthersAreTaken [2 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairScenarioTests.PartialDeparture_OneGroupLeaves_OthersKeepTheirChairsAndOrders [2 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairScenarioTests.ReservationSeating_PartyTakesExactlyItsBookedChairs [1 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairScenarioTests.Cleaning_DepartedChairsAreCleanedBeforeReuse [2 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairScenarioTests.ChairRelease_OnlyTheLeavingGuestsChairIsFreed [1 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairScenarioTests.OneTable_ThreeIndependentCustomerGroups [1 s]
+  Passed HotelPOS.Application.Tests.Floor.ChairScenarioTests.WaitingListSeating_PartyTakesFreeChairsOfTheChosenTable [1 s]
+  Passed HotelPOS.Application.Tests.Floor.DraftHoldTests.AbandonedDraft_ReleasesChairsAfterTheHoldWindow [2 s]
+  Passed HotelPOS.Application.Tests.Floor.DraftHoldTests.HoldWindow_FollowsTheSetting [1 s]
+  Passed HotelPOS.Application.Tests.Floor.DraftHoldTests.SendingAnExpiredDraft_TakesFreeChairsAgain_OrNamesTheOnesThatWentToSomeoneElse [2 s]
+  Passed HotelPOS.Application.Tests.Floor.DraftHoldTests.EveryChangeToTheDraft_RefreshesTheHold [1 s]
+  Passed HotelPOS.Application.Tests.Floor.DraftHoldTests.ASeatedParty_IsNotAnAbandonedDraft_UntilItStartsOrdering [1 s]
+  Passed HotelPOS.Application.Tests.Floor.DraftHoldTests.SendingTheDraft_EndsTheHold [1 s]
+  Passed HotelPOS.Application.Tests.Floor.DraftHoldTests.AbandonedDraftWithItems_KeepsTheOrder_ButGivesUpChairsAndBillLetter [1 s]
+  Passed HotelPOS.Application.Tests.Floor.FloorLayoutTests.Save_IsAudited_AndPublishesFloorLayoutChanged [346 ms]
+  Passed HotelPOS.Application.Tests.Floor.FloorLayoutTests.Save_RejectsTableFromAnotherSection_AndChangesNothing [255 ms]
+  Passed HotelPOS.Application.Tests.Floor.FloorLayoutTests.Save_ForUnknownSection_IsNotFound [29 ms]
+  Passed HotelPOS.Application.Tests.Floor.FloorLayoutTests.Save_ThenGet_RoundTripsGeometry_AndUnplacedTablesAreStillListed [203 ms]
+  Passed HotelPOS.Application.Tests.Floor.FloorLayoutTests.Save_WithOutOfRangeValues_FailsValidation [149 ms]
+  Passed HotelPOS.Application.Tests.Floor.FloorLayoutTests.Get_ForUnknownSection_IsNotFound [18 ms]
+  Passed HotelPOS.Application.Tests.Floor.FloorLayoutTests.Save_AsManager_IsForbidden_ButAWaiterCanReadTheLayout [106 ms]
+  Passed HotelPOS.Application.Tests.Floor.FloorTests.OutOfService_IsOnlyAllowedWhenAvailable_AndIsAudited [665 ms]
+  Passed HotelPOS.Application.Tests.Floor.FloorTests.Occupy_WithStaleRowVersion_ReturnsConcurrencyConflict_WithCurrentTable [191 ms]
+  Passed HotelPOS.Application.Tests.Floor.FloorTests.DeactivateSection_WithActiveTables_IsRejected_UntilTheTablesAreInactive [191 ms]
+  Passed HotelPOS.Application.Tests.Floor.FloorTests.CreateSection_WithDuplicateName_IsRejected_IgnoringCase [55 ms]
+[xUnit.net 00:09:02.40]     HotelPOS.Application.Tests.Floor.FloorTests.TwoConcurrentOccupies_OneSucceeds_TheOtherGetsAConflict [FAIL]
+[xUnit.net 00:09:02.41]       Expected loser.Error!.Code to be "CONCURRENCY_CONFLICT" with a length of 20, but "CHAIR_CONFLICT" has a length of 14, differs near "HAI" (index 1).
+[xUnit.net 00:09:02.41]       Stack Trace:
+[xUnit.net 00:09:02.41]            at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+[xUnit.net 00:09:02.41]            at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+[xUnit.net 00:09:02.41]            at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+[xUnit.net 00:09:02.41]            at FluentAssertions.Primitives.StringAssertions`1.Be(String expected, String because, Object[] becauseArgs)
+[xUnit.net 00:09:02.41]         C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\FloorTests.cs(101,0): at HotelPOS.Application.Tests.Floor.FloorTests.TwoConcurrentOccupies_OneSucceeds_TheOtherGetsAConflict()
+[xUnit.net 00:09:02.41]         --- End of stack trace from previous location ---
+  Failed HotelPOS.Application.Tests.Floor.FloorTests.TwoConcurrentOccupies_OneSucceeds_TheOtherGetsAConflict [490 ms]
+  Error Message:
+   Expected loser.Error!.Code to be "CONCURRENCY_CONFLICT" with a length of 20, but "CHAIR_CONFLICT" has a length of 14, differs near "HAI" (index 1).
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.StringAssertions`1.Be(String expected, String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Floor.FloorTests.TwoConcurrentOccupies_OneSucceeds_TheOtherGetsAConflict() in C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\FloorTests.cs:line 101
+--- End of stack trace from previous location ---
+  Passed HotelPOS.Application.Tests.Floor.FloorTests.Occupy_WhenAlreadyOccupied_ReturnsTableNotAvailable [405 ms]
+[xUnit.net 00:09:08.38]     HotelPOS.Application.Tests.Floor.FloorTests.Occupy_WithCurrentRowVersion_OccupiesTable_AndPublishesStatusChange [FAIL]
+[xUnit.net 00:09:08.39]       Expected result.Value.Status to be TableStatus.Occupied {value: 2}, but found TableStatus.Ordering {value: 3}.
+[xUnit.net 00:09:08.39]       Stack Trace:
+[xUnit.net 00:09:08.39]            at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+[xUnit.net 00:09:08.39]            at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+[xUnit.net 00:09:08.39]            at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+[xUnit.net 00:09:08.39]            at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+[xUnit.net 00:09:08.39]            at FluentAssertions.Primitives.EnumAssertions`2.Be(TEnum expected, String because, Object[] becauseArgs)
+[xUnit.net 00:09:08.39]         C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\FloorTests.cs(38,0): at HotelPOS.Application.Tests.Floor.FloorTests.Occupy_WithCurrentRowVersion_OccupiesTable_AndPublishesStatusChange()
+[xUnit.net 00:09:08.39]         --- End of stack trace from previous location ---
+  Failed HotelPOS.Application.Tests.Floor.FloorTests.Occupy_WithCurrentRowVersion_OccupiesTable_AndPublishesStatusChange [306 ms]
+  Error Message:
+   Expected result.Value.Status to be TableStatus.Occupied {value: 2}, but found TableStatus.Ordering {value: 3}.
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Primitives.EnumAssertions`2.Be(TEnum expected, String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Floor.FloorTests.Occupy_WithCurrentRowVersion_OccupiesTable_AndPublishesStatusChange() in C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\FloorTests.cs:line 38
+--- End of stack trace from previous location ---
+  Passed HotelPOS.Application.Tests.Floor.FloorTests.Release_WhenAvailable_IsAnInvalidTransition [127 ms]
+  Passed HotelPOS.Application.Tests.Floor.FloorTests.DeactivateTable_WhileOccupied_IsRejected [360 ms]
+[xUnit.net 00:09:16.90]     HotelPOS.Application.Tests.Floor.FloorTests.Release_FromOccupied_MakesTheTableAvailable [FAIL]
+[xUnit.net 00:09:16.90]       System.InvalidCastException : Unable to cast object of type 'HotelPOS.Contracts.Realtime.ChairStatusChangedEvent' to type 'HotelPOS.Contracts.Realtime.TableStatusChangedEvent'.
+[xUnit.net 00:09:16.90]       Stack Trace:
+[xUnit.net 00:09:16.90]         C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\FloorTests.cs(141,0): at HotelPOS.Application.Tests.Floor.FloorTests.<>c.<Release_FromOccupied_MakesTheTableAvailable>b__7_0(ValueTuple`3 e)
+[xUnit.net 00:09:16.90]            at System.Linq.Enumerable.ListSelectIterator`2.Fill(ReadOnlySpan`1 source, Span`1 destination, Func`2 func)
+[xUnit.net 00:09:16.90]            at System.Linq.Enumerable.ListSelectIterator`2.ToList()
+[xUnit.net 00:09:16.90]            at System.Linq.Enumerable.ToList[TSource](IEnumerable`1 source)
+[xUnit.net 00:09:16.90]            at FluentAssertions.Common.EnumerableExtensions.ConvertOrCastToCollection[T](IEnumerable`1 source)
+[xUnit.net 00:09:16.90]            at FluentAssertions.Collections.GenericCollectionAssertions`3.<>c__DisplayClass103_0`1.<AssertSubjectEquality>b__0()
+[xUnit.net 00:09:16.90]            at FluentAssertions.Execution.AssertionScope.Given[T](Func`1 selector)
+[xUnit.net 00:09:16.90]            at FluentAssertions.Collections.GenericCollectionAssertions`3.AssertSubjectEquality[TExpectation](IEnumerable`1 expectation, Func`3 equalityComparison, String because, Object[] becauseArgs)
+[xUnit.net 00:09:16.90]            at FluentAssertions.Collections.GenericCollectionAssertions`3.Equal(T[] elements)
+[xUnit.net 00:09:16.90]         C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\FloorTests.cs(141,0): at HotelPOS.Application.Tests.Floor.FloorTests.Release_FromOccupied_MakesTheTableAvailable()
+[xUnit.net 00:09:16.90]         --- End of stack trace from previous location ---
+  Failed HotelPOS.Application.Tests.Floor.FloorTests.Release_FromOccupied_MakesTheTableAvailable [531 ms]
+  Error Message:
+   System.InvalidCastException : Unable to cast object of type 'HotelPOS.Contracts.Realtime.ChairStatusChangedEvent' to type 'HotelPOS.Contracts.Realtime.TableStatusChangedEvent'.
+  Stack Trace:
+     at HotelPOS.Application.Tests.Floor.FloorTests.<>c.<Release_FromOccupied_MakesTheTableAvailable>b__7_0(ValueTuple`3 e) in C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\FloorTests.cs:line 141
+   at System.Linq.Enumerable.ListSelectIterator`2.Fill(ReadOnlySpan`1 source, Span`1 destination, Func`2 func)
+   at System.Linq.Enumerable.ListSelectIterator`2.ToList()
+   at System.Linq.Enumerable.ToList[TSource](IEnumerable`1 source)
+   at FluentAssertions.Common.EnumerableExtensions.ConvertOrCastToCollection[T](IEnumerable`1 source)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.<>c__DisplayClass103_0`1.<AssertSubjectEquality>b__0()
+   at FluentAssertions.Execution.AssertionScope.Given[T](Func`1 selector)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.AssertSubjectEquality[TExpectation](IEnumerable`1 expectation, Func`3 equalityComparison, String because, Object[] becauseArgs)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.Equal(T[] elements)
+   at HotelPOS.Application.Tests.Floor.FloorTests.Release_FromOccupied_MakesTheTableAvailable() in C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\FloorTests.cs:line 141
+--- End of stack trace from previous location ---
+  Passed HotelPOS.Application.Tests.Floor.FloorTests.Map_ListsSectionsInOrder_AndExcludesInactiveTables_UnlessAsked [863 ms]
+  Passed HotelPOS.Application.Tests.Floor.FloorTests.RowVersion_RejectsALostUpdate_AtTheDatabase [158 ms]
+  Passed HotelPOS.Application.Tests.Floor.FloorTests.CreateTable_WithDuplicateCode_IsRejected_IgnoringCase [102 ms]
+  Passed HotelPOS.Application.Tests.Floor.FloorTests.CreateTable_InInactiveSection_IsRejected [75 ms]
+  Passed HotelPOS.Application.Tests.Floor.JoinedTableFloorTests.TableMap_JoinedTables_StayTwoTables_LinkedByAGroupWithTheSharedOrder [3 s]
+  Passed HotelPOS.Application.Tests.Floor.JoinedTableFloorTests.Unmerge_WithSeatedGuests_IsRefused_ByBothRoutes_UntilTheyAreReleased [2 s]
+  Passed HotelPOS.Application.Tests.Floor.JoinedTableFloorTests.TableDetail_OfAJoinedTable_ShowsTheSameLink_AndTheOrderOnlyToWhoMaySeeIt [2 s]
+  Passed HotelPOS.Application.Tests.Floor.JoinedTableFloorTests.FloorSummary_JoinedTables_CountOrderOnce [1 s]
+  Passed HotelPOS.Application.Tests.Floor.JoinedTableOrderTests.BareChairNumbers_StillMeanTheOrdersOwnTable [644 ms]
+  Passed HotelPOS.Application.Tests.Floor.JoinedTableOrderTests.ChairOfATableOutsideTheGroup_IsRefused_ByReferenceAndById [664 ms]
+  Passed HotelPOS.Application.Tests.Floor.JoinedTableOrderTests.APartyThatDoesNotFitTheGroupChairs_IsRefused_AndNothingIsCreated [528 ms]
+  Passed HotelPOS.Application.Tests.Floor.JoinedTableOrderTests.ChairEvents_NameEachChairsOwnTable [669 ms]
+  Passed HotelPOS.Application.Tests.Floor.JoinedTableOrderTests.ChairOneOnT01AndChairOneOnT02_AreDistinct [626 ms]
+  Passed HotelPOS.Application.Tests.Floor.JoinedTableOrderTests.OpeningMemberTable_ReturnsThePrimaryOrder_AndNeverStartsASecondOne [605 ms]
+  Passed HotelPOS.Application.Tests.Floor.JoinedTableOrderTests.ChairsCanBeAddedLaterOnTheCompanion_AndReleasedAgain [741 ms]
+  Passed HotelPOS.Application.Tests.Floor.JoinedTableOrderTests.OpeningMemberTable_OfAnotherWaitersParty_DoesNotRevealTheOrder_ToAWaiter_ButAManagerSeesIt [777 ms]
+  Passed HotelPOS.Application.Tests.Floor.JoinedTableOrderTests.ACompanionThatHasAnOrderOfItsOwn_AnswersTableGroupHasSeparateOrder [553 ms]
+  Passed HotelPOS.Application.Tests.Floor.JoinedTableOrderTests.TenGuests_T01FourPlusT02Six_OneOrderWithChairsOnBothTables [633 ms]
+  Passed HotelPOS.Application.Tests.Floor.JoinedTableOrderTests.APrimaryThatAlreadyHasThePartyOrder_RefusesAnotherBillOnTheGroup [644 ms]
+  Passed HotelPOS.Application.Tests.Floor.JoinedTableSettlementTests.WithCleaningRequired_TheGroupEndsOnlyWhenTheChairsOfEveryTableAreClean [845 ms]
+  Passed HotelPOS.Application.Tests.Floor.JoinedTableSettlementTests.AServingTableOutsideTheGroup_IsRefused_AndADishWithNoneKeepsNone [740 ms]
+  Passed HotelPOS.Application.Tests.Floor.JoinedTableSettlementTests.MovingAGroupedOrder_MovesAllMembersOrIsRefused [805 ms]
+  Passed HotelPOS.Application.Tests.Floor.JoinedTableSettlementTests.CancellingTheSharedOrder_FreesChairsOnBothTables_AndEndsTheGroup [790 ms]
+  Passed HotelPOS.Application.Tests.Floor.JoinedTableSettlementTests.KotLinesCarryServingTable_OneTicketForBothTables [900 ms]
+  Passed HotelPOS.Application.Tests.Floor.JoinedTableSettlementTests.SettlingSharedOrder_FreesChairsOnBothTables_AndClosesGroupAtDeparture [1 s]
+  Passed HotelPOS.Application.Tests.Floor.MergedTableScenarioTests.ExistingOrdersOfOnePartyConsolidate_IntoOneOrderAndOneBill [1 s]
+  Passed HotelPOS.Application.Tests.Floor.MergedTableScenarioTests.ConcurrentMergeRequestsForTheSameTable_OneWins [697 ms]
+  Passed HotelPOS.Application.Tests.Floor.MergedTableScenarioTests.OwnerScenario_TenGuestsOnT01AndT02_OneOrderOneBill_PaidInParts_Departed_EverythingReleased [1 s]
+  Passed HotelPOS.Application.Tests.Floor.MergedTableScenarioTests.AnUnrelatedCustomersOrder_IsRejected_FromTheMergedGroup [1 s]
+  Passed HotelPOS.Application.Tests.Floor.OccupancyStampTests.TheStamp_ChangesWhenThePartyLeaves_AndAgainWhenTheNextOneSits [840 ms]
+  Passed HotelPOS.Application.Tests.Floor.OccupancyStampTests.TheStamp_IsStableWhileTheTableIsOccupied_EvenWhenAnotherGroupSitsDown [863 ms]
+  Passed HotelPOS.Application.Tests.Floor.ReservationHoldJobTests.TheHoldJob_NeverTouchesAChairSomeoneIsSittingOn [723 ms]
+  Passed HotelPOS.Application.Tests.Floor.ReservationHoldJobTests.WaitingListPromotion_SeatsTheLongestWaitingPartyThatFitsTheFreeChairs [720 ms]
+  Passed HotelPOS.Application.Tests.Floor.ReservationHoldJobTests.AFarAwayBooking_HoldsNothingYet_ThenItsChairsBecomeReservedWhenTheWindowOpens [525 ms]
+  Passed HotelPOS.Application.Tests.Floor.ReservationHoldJobTests.CancellingOrNoShow_FreesTheHeldChairs [495 ms]
+  Passed HotelPOS.Application.Tests.Floor.ReservationHoldJobTests.AnOverdueBooking_IsReleasedByTheSweep_AndNotReservedAgainByTheHoldJob [509 ms]
+  Passed HotelPOS.Application.Tests.Floor.ReservationIntegrityTests.ConcurrentBookingsSameChair_OneWins [72 ms]
+  Passed HotelPOS.Application.Tests.Floor.ReservationIntegrityTests.UpdatingAReservation_MovesItsChairRows_AndIgnoresItself [120 ms]
+  Passed HotelPOS.Application.Tests.Floor.ReservationIntegrityTests.AWholeTableBooking_HoldsEveryChair [79 ms]
+  Passed HotelPOS.Application.Tests.Floor.ReservationIntegrityTests.CancelledOrSeatedReservation_ReleasesItsChairsForANewBooking [88 ms]
+  Passed HotelPOS.Application.Tests.Floor.ReservationIntegrityTests.PartyLargerThanSelectedChairs_IsRefused [50 ms]
+  Passed HotelPOS.Application.Tests.Floor.ReservationIntegrityTests.TheDatabaseItselfRefusesTwoBookedRowsForOneChairAndTime [57 ms]
+  Passed HotelPOS.Application.Tests.Floor.ReservationIntegrityTests.OverlappingReservationsForTheSameChair_AreRefused_NamingTheChair [73 ms]
+  Passed HotelPOS.Application.Tests.Floor.ReservationTests.CreateReservation_CreatesAndPublishesRealtimeEvent [58 ms]
+  Passed HotelPOS.Application.Tests.Floor.ReservationTests.UpdateReservation_WithValidFields_UpdatesAndPublishes [64 ms]
+  Passed HotelPOS.Application.Tests.Floor.ReservationTests.SeatReservation_WhenTableOccupied_FailsTableNotAvailable [146 ms]
+  Passed HotelPOS.Application.Tests.Floor.ReservationTests.CancelReservation_CancelsAndRecordsReason [67 ms]
+  Passed HotelPOS.Application.Tests.Floor.ReservationTests.CreateReservation_WhenTableInactive_Fails [50 ms]
+  Passed HotelPOS.Application.Tests.Floor.ReservationTests.UpdateReservation_WithStaleRowVersion_FailsConcurrency [71 ms]
+  Passed HotelPOS.Application.Tests.Floor.ReservationTests.MarkNoShowReservation_SetsStatusNoShow [75 ms]
+  Passed HotelPOS.Application.Tests.Floor.ReservationTests.GetTableMap_IncludesUpcomingReservation_Within60Minutes [103 ms]
+  Passed HotelPOS.Application.Tests.Floor.ReservationTests.SeatReservation_WhenTableAvailable_SeatsReservation [157 ms]
+  Passed HotelPOS.Application.Tests.Floor.ReservationTests.CreateReservation_WhenOverlapExists_FailsWithDuplicate [62 ms]
+  Passed HotelPOS.Application.Tests.Floor.SeatingConcurrencyTests.TheChairsOfATable_CarryTheirQualifiedLabel [433 ms]
+  Passed HotelPOS.Application.Tests.Floor.SeatingConcurrencyTests.AssigningAChairAnotherGroupHolds_NamesTheChair [637 ms]
+  Passed HotelPOS.Application.Tests.Floor.SeatingConcurrencyTests.TwoWaitersSameChairConcurrently_OneWins_LoserGetsChairConflictNamingTheChair [584 ms]
+  Passed HotelPOS.Application.Tests.Floor.SeatingConcurrencyTests.TwoWaitersDifferentChairsSameTableConcurrently_BothSucceed [992 ms]
+[xUnit.net 00:11:09.58]     HotelPOS.Application.Tests.Floor.TableGroupCommandTests.JoinScenarios(scenario: "unrelated-occupied-table", allowed: False, errorCode: "TABLE_HAS_OTHER_GUESTS") [FAIL]
+[xUnit.net 00:11:09.58]       Expected joined.IsFailure to be "TABLE_HAS_OTHER_GUESTS" with a length of 22, but "TABLE_GROUP_HAS_SEPARATE_ORDER" has a length of 30, differs near "GRO" (index 6).
+[xUnit.net 00:11:09.58]       Stack Trace:
+[xUnit.net 00:11:09.58]            at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+[xUnit.net 00:11:09.58]            at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+[xUnit.net 00:11:09.58]            at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+[xUnit.net 00:11:09.59]            at FluentAssertions.Primitives.StringAssertions`1.Be(String expected, String because, Object[] becauseArgs)
+[xUnit.net 00:11:09.59]         C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\TableGroupCommandTests.cs(150,0): at HotelPOS.Application.Tests.Floor.TableGroupCommandTests.JoinScenarios(String scenario, Boolean allowed, String errorCode)
+[xUnit.net 00:11:09.59]         --- End of stack trace from previous location ---
+  Failed HotelPOS.Application.Tests.Floor.TableGroupCommandTests.JoinScenarios(scenario: "unrelated-occupied-table", allowed: False, errorCode: "TABLE_HAS_OTHER_GUESTS") [669 ms]
+  Error Message:
+   Expected joined.IsFailure to be "TABLE_HAS_OTHER_GUESTS" with a length of 22, but "TABLE_GROUP_HAS_SEPARATE_ORDER" has a length of 30, differs near "GRO" (index 6).
+  Stack Trace:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.StringAssertions`1.Be(String expected, String because, Object[] becauseArgs)
+   at HotelPOS.Application.Tests.Floor.TableGroupCommandTests.JoinScenarios(String scenario, Boolean allowed, String errorCode) in C:\a-personal\Project\HotelPOS-fpg-floor\Restaurant_Pos\tests\HotelPOS.Application.Tests\Floor\TableGroupCommandTests.cs:line 150
+--- End of stack trace from previous location ---
+  Passed HotelPOS.Application.Tests.Floor.TableGroupCommandTests.JoinScenarios(scenario: "empty-table-into-an-occupied-group", allowed: True, errorCode: null) [742 ms]
+  Passed HotelPOS.Application.Tests.Floor.TableGroupCommandTests.JoinScenarios(scenario: "cyclic-the-group-primary-as-companion", allowed: False, errorCode: "TABLE_HAS_OTHER_GUESTS") [689 ms]
+  Passed HotelPOS.Application.Tests.Floor.TableGroupCommandTests.JoinScenarios(scenario: "out-of-service-companion", allowed: False, errorCode: "TABLE_NOT_AVAILABLE") [482 ms]
+  Passed HotelPOS.Application.Tests.Floor.TableGroupCommandTests.JoinScenarios(scenario: "primary-with-two-separate-bills", allowed: False, errorCode: "TABLE_GROUP_HAS_SEPARATE_ORDER") [1 s]
+  Passed HotelPOS.Application.Tests.Floor.TableGroupCommandTests.JoinScenarios(scenario: "after-a-partial-payment", allowed: False, errorCode: "INVALID_STATE_TRANSITION") [1 s]
+  Passed HotelPOS.Application.Tests.Floor.TableGroupCommandTests.JoinScenarios(scenario: "reserved-companion-waiter-override", allowed: False, errorCode: "FORBIDDEN") [659 ms]
+  Passed HotelPOS.Application.Tests.Floor.TableGroupCommandTests.JoinScenarios(scenario: "after-full-settlement", allowed: False, errorCode: "INVALID_STATE_TRANSITION") [952 ms]
+  Passed HotelPOS.Application.Tests.Floor.TableGroupCommandTests.JoinScenarios(scenario: "after-the-bill-was-requested", allowed: False, errorCode: "INVALID_STATE_TRANSITION") [786 ms]
+  Passed HotelPOS.Application.Tests.Floor.TableGroupCommandTests.JoinScenarios(scenario: "two-empty-tables", allowed: True, errorCode: null) [704 ms]
+  Passed HotelPOS.Application.Tests.Floor.TableGroupCommandTests.JoinScenarios(scenario: "duplicate-join-is-a-quiet-repeat", allowed: True, errorCode: null) [685 ms]
+  Passed HotelPOS.Application.Tests.Floor.TableGroupCommandTests.JoinScenarios(scenario: "reserved-companion-within-the-window", allowed: False, errorCode: "TABLE_RESERVED_SOON") [699 ms]
+  Passed HotelPOS.Application.Tests.Floor.TableGroupCommandTests.JoinScenarios(scenario: "three-empty-tables", allowed: True, errorCode: null) [738 ms]
+  Passed HotelPOS.Application.Tests.Floor.TableGroupCommandTests.JoinScenarios(scenario: "reserved-companion-manager-override", allowed: True, errorCode: null) [769 ms]
+  Passed HotelPOS.Application.Tests.Floor.TableGroupCommandTests.JoinScenarios(scenario: "companion-with-an-order-of-its-own", allowed: False, errorCode: "TABLE_GROUP_HAS_SEPARATE_ORDER") [790 ms]
+  Passed HotelPOS.Application.Tests.Floor.TableGroupCommandTests.JoinAndRemove_PublishTableGroupChanged_AndStillTheOldTableJoined [759 ms]
+  Passed HotelPOS.Application.Tests.Floor.TableGroupCommandTests.RemoveTableFromGroup_OfThePrimaryOrAFreeTable_IsRefused [746 ms]
+  Passed HotelPOS.Application.Tests.Floor.TableGroupCommandTests.RemoveTableFromGroup_FreesTheCompanion_AndTheLastCompanionEndsTheGroup [785 ms]
+  Passed HotelPOS.Application.Tests.Floor.TableGroupCommandTests.MergeAndJoinRoutes_ProduceTheSameGroupState_AndOneActiveJoinRow [876 ms]
+  Passed HotelPOS.Application.Tests.Floor.TableGroupCommandTests.TheGroupEnds_WhenItsPartyIsCancelled_AndTheEventSaysSo [818 ms]
+  Passed HotelPOS.Application.Tests.Floor.TableGroupCommandTests.ConcurrentJoinOfTheSameTable_TwoCommands_OneWins_AndTheLoserIsToldTheTableHasOtherGuests [790 ms]
+  Passed HotelPOS.Application.Tests.Floor.TableGroupPersistenceTests.ConcurrentJoinOfTheSameTableIntoTwoGroups_OneWins_TheOtherIsStopped [742 ms]
+  Passed HotelPOS.Application.Tests.Floor.TableGroupPersistenceTests.Backfill_TurnsOldMergesIntoGroups_AndListsWhatItCannotResolve [1 s]
+  Passed HotelPOS.Application.Tests.Floor.TableGroupPersistenceTests.TheDatabaseRefusesASecondOpenMembership_AndAcceptsOneOnceTheFirstLeft [723 ms]
+  Passed HotelPOS.Application.Tests.Floor.TableGroupPersistenceTests.AGroupKeepsItsSharedOrder_AndTheOrderPointsBack [828 ms]
+  Passed HotelPOS.Application.Tests.Floor.TableOccupancyTests.CancellingTheOnlyGroup_FreesTheTable [833 ms]
+  Passed HotelPOS.Application.Tests.Floor.TableOccupancyTests.AGroupThatIsNotTheOldestPaying_UpdatesTheGuestCount [1 s]
+  Passed HotelPOS.Application.Tests.Floor.TableOccupancyTests.AnotherGroupsTicketBecomingReady_ShowsOnTheTable_EvenWhenTheOldestGroupIsStillCooking [878 ms]
+  Passed HotelPOS.Application.Tests.Floor.TableOccupancyTests.AGroupAskingForTheBill_IsNotHiddenWhenAnotherGroupSubmits [940 ms]
+  Passed HotelPOS.Application.Tests.Floor.TableOccupancyTests.SettlingGroupA_LeavesTableBusyWhileGroupBIsSeated [1 s]
+  Passed HotelPOS.Application.Tests.Floor.TableOccupancyTests.AGroupSubmittingLater_DoesNotHideAnotherGroupsReadyFood [905 ms]
+[xUnit.net 00:12:22.04]   Finished:    HotelPOS.Application.Tests
+
+Test Run Failed.
+Total tests: 263
+     Passed: 258
+     Failed: 5
+ Total time: 12.3801 Minutes

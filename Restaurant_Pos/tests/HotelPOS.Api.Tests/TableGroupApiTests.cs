@@ -47,7 +47,8 @@ public class TableGroupApiTests : IClassFixture<ApiFactory>
         var envelope = await refused.ReadEnvelopeAsync<TableJoinDto>();
 
         refused.StatusCode.Should().Be(HttpStatusCode.Conflict);
-        envelope.Errors.Should().Contain(e => e.Code == ErrorCodes.TableHasOtherGuests);
+        // The keypad Occupy now seats the guests as an order of their own (FLR-002), so the table "has an order of its own".
+        envelope.Errors.Should().Contain(e => e.Code == ErrorCodes.TableGroupHasSeparateOrder);
 
         var joined = await Post(waiter, "/api/tables/join", new JoinTablesRequest { PrimaryTableId = a.Id, TableIds = new[] { b.Id } });
         joined.StatusCode.Should().Be(HttpStatusCode.OK);

@@ -1104,7 +1104,7 @@ else
             }
 
             // The server seats the party on real chairs in the same step; a second Occupy would be refused (FLR-002).
-            return (true, null, $"{_detail.Table.Code} seated and occupied.", false);
+            return (true, string.Empty, $"{_detail.Table.Code} seated and occupied.", false);
         });
     }
 
