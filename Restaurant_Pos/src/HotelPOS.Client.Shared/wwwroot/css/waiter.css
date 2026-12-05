@@ -35,7 +35,7 @@
 .floor-tile.st-available { --tc: var(--st-available-text); --tb: var(--st-available-soft); --tbd: var(--st-available); }
 .floor-tile.st-occupied, .floor-tile.st-ordering { --tc: var(--st-occupied-text); --tb: var(--st-occupied-soft); --tbd: var(--st-occupied); }
 .floor-tile.st-preparing { --tc: var(--st-preparing-text); --tb: var(--st-preparing-soft); --tbd: var(--st-preparing); }
-.floor-tile.st-billing { --tc: var(--st-payment-pending-text); --tb: var(--st-payment-pending-soft); --tbd: var(--st-payment-pending); }
+.floor-tile.st-billing { --tc: var(--billing-text); --tb: var(--billing-soft); --tbd: var(--st-billing); }
 .floor-tile.st-ready { --tc: var(--st-ready-text); --tb: var(--st-ready-soft); --tbd: var(--st-ready); box-shadow: inset 0 0 0 2px var(--st-ready); }
 .floor-tile.st-outofservice { --tc: var(--st-out-text); --tb: var(--st-out-soft); --tbd: var(--st-out); opacity: 0.75; }
 .floor-tile-body { display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
@@ -52,7 +52,7 @@
 .table-card.st-available { --tc: var(--st-available-text); --tb: var(--st-available-soft); --tbd: var(--st-available); }
 .table-card.st-occupied, .table-card.st-ordering { --tc: var(--st-occupied-text); --tb: var(--st-occupied-soft); --tbd: var(--st-occupied); }
 .table-card.st-preparing { --tc: var(--st-preparing-text); --tb: var(--st-preparing-soft); --tbd: var(--st-preparing); }
-.table-card.st-billing { --tc: var(--st-payment-pending-text); --tb: var(--st-payment-pending-soft); --tbd: var(--st-payment-pending); }
+.table-card.st-billing { --tc: var(--billing-text); --tb: var(--billing-soft); --tbd: var(--st-billing); }
 .table-card.st-ready { --tc: var(--st-ready-text); --tb: var(--st-ready-soft); --tbd: var(--st-ready); box-shadow: inset 0 0 0 1px var(--st-ready); }
 .table-card.st-outofservice { --tc: var(--st-out-text); --tb: var(--st-out-soft); --tbd: var(--st-out); opacity: 0.75; }
 .table-card-head { display: flex; align-items: center; justify-content: space-between; gap: 4px; width: 100%; flex-wrap: wrap; /* a long "26 h 40 min" timer wraps under the code instead of widening the page */ }
@@ -283,23 +283,21 @@
 .portion-options .option-btn { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 12px; padding: 6px 14px; }
 .portion-missing { margin: 4px 0 6px; padding: 6px 10px; border-radius: 8px; background: var(--warning-soft); color: var(--warning-text); font-size: var(--fs-caption, 12px); }
 
-/* ---- HPOS-F007: Table -> Chair -> Order visual ChairPicker & state badges (Free gray, Occupied teal, AwaitingBill amber, Cleaning blue, Reserved purple) ---- */
+/* ---- HPOS-F007: Table -> Chair -> Order visual ChairPicker & state badges (Free gray, Occupied teal, AwaitingBill purple (billing), Cleaning blue, Reserved indigo) ---- */
 .chair-picker-wrap {
   --chair-free-bg: var(--neutral-soft); --chair-free-bd: var(--neutral); --chair-free-fg: var(--neutral-text);
   --chair-occ-bg: #CCFBF1; --chair-occ-bd: #0D9488; --chair-occ-fg: #0F766E;
-  --chair-bill-bg: var(--warning-soft); --chair-bill-bd: var(--warning); --chair-bill-fg: var(--warning-text);
+  --chair-bill-bg: var(--billing-soft); --chair-bill-bd: var(--billing); --chair-bill-fg: var(--billing-text);
   --chair-clean-bg: var(--info-soft); --chair-clean-bd: var(--info); --chair-clean-fg: var(--info-text);
-  --chair-res-bg: #F3E8FF; --chair-res-bd: #9333EA; --chair-res-fg: #6B21A8;
+  --chair-res-bg: var(--st-reserved-soft); --chair-res-bd: var(--st-reserved); --chair-res-fg: var(--st-reserved-text);
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); padding: 12px; margin: 6px 0 12px;
 }
 :root[data-theme="dark"] .chair-picker-wrap {
   --chair-occ-bg: #134E4A; --chair-occ-bd: #2DD4BF; --chair-occ-fg: #99F6E4;
-  --chair-res-bg: #3B0764; --chair-res-bd: #C084FC; --chair-res-fg: #E9D5FF;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .chair-picker-wrap {
     --chair-occ-bg: #134E4A; --chair-occ-bd: #2DD4BF; --chair-occ-fg: #99F6E4;
-    --chair-res-bg: #3B0764; --chair-res-bd: #C084FC; --chair-res-fg: #E9D5FF;
   }
 }
 .chair-picker-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
@@ -333,7 +331,7 @@
 .bill-letter-row { display: flex; flex-wrap: wrap; gap: 6px; }
 .bill-letter-btn { display: inline-flex; align-items: center; gap: 5px; min-width: 44px; min-height: 44px; padding: 6px 12px; border-radius: var(--radius-button); border: 1px solid var(--border-strong); background: var(--surface-alt); color: var(--text); font-weight: 700; cursor: pointer; }
 .bill-letter-btn.bill-free.selected { border-color: var(--primary); background: var(--primary); color: var(--on-accent); }
-.bill-letter-btn.bill-mine { border-color: var(--st-partially-paid); background: var(--st-partially-paid-soft); color: var(--st-partially-paid-text); } /* theme-aware teal (was a dark fill in light mode) */
+.bill-letter-btn.bill-mine { border-color: var(--st-ready); background: var(--st-ready-soft); color: var(--st-ready-text); } /* theme-aware teal (was a dark fill in light mode) */
 .bill-letter-btn.bill-locked { opacity: 0.6; cursor: not-allowed; }
 .bill-letter-tag { font-size: 10px; text-transform: uppercase; opacity: 0.9; }
 .chair-stage.sketch-6 { gap: 10px; padding: 12px; }

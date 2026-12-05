@@ -356,7 +356,7 @@ public sealed class WebUiFixTests : TestContext
     [Theory]
     [InlineData(OrderStatus.Submitted, "Sent to kitchen", "info")]
     [InlineData(OrderStatus.Ready, "Ready", "success")]
-    [InlineData(OrderStatus.BillRequested, "Bill requested", "warning")]
+    [InlineData(OrderStatus.BillRequested, "Bill requested", "billing")]
     [InlineData(OrderStatus.Cancelled, "Cancelled", "danger")]
     public void StatusLabels_AreOneSetOfWords(OrderStatus status, string text, string chip)
     {

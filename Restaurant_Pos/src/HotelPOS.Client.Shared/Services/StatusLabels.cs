@@ -29,7 +29,7 @@ public static class StatusLabels
     /// <summary>The <c>st-*</c> suffix of a table state (<c>st-available</c>, <c>st-outofservice</c>, ...).</summary>
     public static string TableClass(TableStatus status) => status.ToString().ToLowerInvariant();
 
-    /// <summary>The <c>chip</c> modifier class for a tone: <c>success</c>, <c>warning</c>, <c>danger</c>, <c>info</c>; neutral has none.</summary>
+    /// <summary>The <c>chip</c> modifier class for a tone: <c>success</c>, <c>warning</c>, <c>danger</c>, <c>info</c>, <c>billing</c>; neutral has none.</summary>
     public static string Chip(StatusDisplay display) => Tone(display.Tone);
 
     public static string Tone(StatusTone tone) => tone switch
@@ -38,6 +38,10 @@ public static class StatusLabels
         StatusTone.Warning => "warning",
         StatusTone.Danger => "danger",
         StatusTone.Info => "info",
+        // Bill requested / awaiting payment / unpaid / partially paid: purple (--billing), the same as the desktop's Brush.Billing.
+        StatusTone.Billing => "billing",
+        StatusTone.Neutral => string.Empty,
+        // Only an out-of-range cast gets here.
         _ => string.Empty,
     };
 }

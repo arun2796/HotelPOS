@@ -41,6 +41,10 @@
   --warning: #F59E0B;
   --warning-soft: #FFF7E6;
   --warning-text: #B45309;
+  /* Billing tone (owner palette 2026-12-05): bill requested, awaiting payment, unpaid, partially paid. Desktop Brush.Billing / BillingSoft / BillingText. */
+  --billing: #7C3AED;
+  --billing-soft: #F5F3FF;
+  --billing-text: #6D28D9;
   --danger: #DC2626;
   --danger-text: #B91C1C;
   --danger-soft: #FEF2F2;
@@ -69,9 +73,9 @@
   /* Phase 13 (UIX-012, UX9): the twelve semantic states. --st-<slug> is the accent (dot, border, solid fill), -soft the chip fill, -text the chip text (>= 4.5:1 on -soft).
      Desktop twins: Brush.Status.<State> / Brush.StatusSoft.<State> / Brush.StatusText.<State>. A state always shows an icon and a label too. */
   --st-reserved: #4F46E5;
-  --st-payment-pending: #F59E0B;
-  --st-partially-paid: #0D9488;
-  --st-completed: #4F46E5;
+  --st-payment-pending: #7C3AED;
+  --st-partially-paid: #7C3AED;
+  --st-completed: #15803D;
   --st-cleaning: #0891B2;
   --st-offline: #64748B;
   --st-error: #DC2626;
@@ -85,12 +89,12 @@
   --st-preparing-text: #B45309;
   --st-ready-soft: #E6F7F5;
   --st-ready-text: #0F766E;
-  --st-payment-pending-soft: #FFF7E6;
-  --st-payment-pending-text: #92400E;
-  --st-partially-paid-soft: #E6F7F5;
-  --st-partially-paid-text: #0F766E;
-  --st-completed-soft: #EEF2FF;
-  --st-completed-text: #4338CA;
+  --st-payment-pending-soft: #F5F3FF;
+  --st-payment-pending-text: #6D28D9;
+  --st-partially-paid-soft: #F5F3FF;
+  --st-partially-paid-text: #6D28D9;
+  --st-completed-soft: #E9F8EF;
+  --st-completed-text: #15803D;
   --st-cleaning-soft: #ECFEFF;
   --st-cleaning-text: #0E7490;
   --st-out-soft: #FEF2F2;
@@ -174,6 +178,8 @@
     --warning: #F59E0B;
     --warning-soft: #3A2A0A;
     --warning-text: #FBBF24;
+    --billing-soft: #2E1065;
+    --billing-text: #C4B5FD;
     --danger: #E11D48;
     --danger-text: #FB7185;
     --danger-soft: #2B0A10;
@@ -200,12 +206,12 @@
     --st-preparing-text: #FBBF24;
     --st-ready-soft: #0B3B38;
     --st-ready-text: #5EEAD4;
-    --st-payment-pending-soft: #3A2A0A;
-    --st-payment-pending-text: #FCD34D;
-    --st-partially-paid-soft: #0B3B38;
-    --st-partially-paid-text: #5EEAD4;
-    --st-completed-soft: #1E1B4B;
-    --st-completed-text: #A5B4FC;
+    --st-payment-pending-soft: #2E1065;
+    --st-payment-pending-text: #C4B5FD;
+    --st-partially-paid-soft: #2E1065;
+    --st-partially-paid-text: #C4B5FD;
+    --st-completed-soft: #123A26;
+    --st-completed-text: #4ADE80;
     --st-cleaning-soft: #083344;
     --st-cleaning-text: #67E8F9;
     --st-out-soft: #2B0A10;
@@ -214,8 +220,7 @@
     --st-offline-text: #CBD5E1;
     --st-error-soft: #2B0A10;
     --st-error-text: #FB7185;
-    /* Dark theme accents lifted to >= 3:1 on the dark surface (dot, border, icon): Completed was 2.6:1, Offline 3.5:1 on the lighter card fill. */
-    --st-completed: #818CF8;
+    /* Dark theme accents lifted to >= 3:1 on the dark surface (dot, border, icon): Offline was 3.5:1 on the lighter card fill. */
     --st-offline: #94A3B8;
     --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35); --shadow-bar: 0 -1px 0 rgba(0, 0, 0, 0.4), 0 -4px 12px rgba(0, 0, 0, 0.35); --kds-lane: #131C2E;
   }
@@ -249,6 +254,8 @@
   --warning: #F59E0B;
   --warning-soft: #3A2A0A;
   --warning-text: #FBBF24;
+  --billing-soft: #2E1065;
+  --billing-text: #C4B5FD;
   --danger: #E11D48;
   --danger-text: #FB7185;
   --danger-soft: #2B0A10;
@@ -275,12 +282,12 @@
   --st-preparing-text: #FBBF24;
   --st-ready-soft: #0B3B38;
   --st-ready-text: #5EEAD4;
-  --st-payment-pending-soft: #3A2A0A;
-  --st-payment-pending-text: #FCD34D;
-  --st-partially-paid-soft: #0B3B38;
-  --st-partially-paid-text: #5EEAD4;
-  --st-completed-soft: #1E1B4B;
-  --st-completed-text: #A5B4FC;
+  --st-payment-pending-soft: #2E1065;
+  --st-payment-pending-text: #C4B5FD;
+  --st-partially-paid-soft: #2E1065;
+  --st-partially-paid-text: #C4B5FD;
+  --st-completed-soft: #123A26;
+  --st-completed-text: #4ADE80;
   --st-cleaning-soft: #083344;
   --st-cleaning-text: #67E8F9;
   --st-out-soft: #2B0A10;
@@ -289,8 +296,7 @@
   --st-offline-text: #CBD5E1;
   --st-error-soft: #2B0A10;
   --st-error-text: #FB7185;
-  /* Dark theme accents lifted to >= 3:1 on the dark surface (dot, border, icon): Completed was 2.6:1, Offline 3.5:1 on the lighter card fill. */
-  --st-completed: #818CF8;
+  /* Dark theme accents lifted to >= 3:1 on the dark surface (dot, border, icon): Offline was 3.5:1 on the lighter card fill. */
   --st-offline: #94A3B8;
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35); --shadow-bar: 0 -1px 0 rgba(0, 0, 0, 0.4), 0 -4px 12px rgba(0, 0, 0, 0.35); --kds-lane: #131C2E;
 }

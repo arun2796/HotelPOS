@@ -55,6 +55,9 @@ public class PrimitiveTests
     [InlineData(StatusTone.Danger, ToneBrushKind.Solid, "Brush.Danger")]
     [InlineData(StatusTone.Neutral, ToneBrushKind.Soft, "Brush.NeutralSoft")]
     [InlineData(StatusTone.Info, ToneBrushKind.Text, "Brush.InfoText")]
+    [InlineData(StatusTone.Billing, ToneBrushKind.Text, "Brush.BillingText")]
+    [InlineData(StatusTone.Billing, ToneBrushKind.Soft, "Brush.BillingSoft")]
+    [InlineData(StatusTone.Billing, ToneBrushKind.Solid, "Brush.Billing")]
     public void ToneBrushes_MapToTheTokenKeys(StatusTone tone, ToneBrushKind kind, string key)
     {
         ToneBrushes.Key(tone, kind).Should().Be(key);

@@ -66,8 +66,8 @@ public sealed partial class BillQueueItemViewModel : ObservableObject
     public static StatusDisplay DisplayFor(BillStatus status, decimal paidAmount) => status switch
     {
         BillStatus.Open => new StatusDisplay("Waiting", StatusTone.Info, "clock"),
-        BillStatus.Finalized when paidAmount > 0 => new StatusDisplay("Partly paid", StatusTone.Warning, "clock"),
-        BillStatus.Finalized => new StatusDisplay("Invoiced", StatusTone.Warning, "receipt"),
+        BillStatus.Finalized when paidAmount > 0 => new StatusDisplay("Partly paid", StatusTone.Billing, "clock"),
+        BillStatus.Finalized => new StatusDisplay("Invoiced", StatusTone.Billing, "receipt"),
         _ => StatusPresentation.For(status),
     };
 
