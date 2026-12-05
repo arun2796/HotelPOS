@@ -198,7 +198,7 @@ else
     {
         TicketColumn.New => "Waiting to be accepted",
         TicketColumn.Preparing => "On the stove",
-        _ => "Waiting for waiter pickup",
+        _ => KitchenRules.ReadyColumnSubtitle,
     };
 
     // Oldest ticket in the column; a Ready ticket is timed from when it became ready, the others from when they were created.

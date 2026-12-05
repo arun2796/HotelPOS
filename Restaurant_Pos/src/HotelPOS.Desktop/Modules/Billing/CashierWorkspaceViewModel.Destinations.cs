@@ -86,7 +86,7 @@ public sealed partial class CashierWorkspaceViewModel
     public int MarkedCount => _marked.Count;
 
     /// <summary>Two or more waiting bills are ticked: they can be combined into one.</summary>
-    public bool CanCombine => _marked.Count >= 2;
+    public bool CanCombine => _marked.Count >= 2 && MarkedOrderCount >= 2;
 
     public string CombineText => $"Combine {_marked.Count} bills";
 
@@ -177,7 +177,7 @@ public sealed partial class CashierWorkspaceViewModel
     // ---- kitchen events strip (Phase 9 gap: cashier monitoring of the Phase 8 events) ----
 
     private readonly List<WorkspaceRowViewModel> _kitchenEvents = new();
-    private CancellationTokenSource? _refreshDelay;
+    private HotelPOS.Contracts.Realtime.RefreshCoordinator? _liveRefresh;
 
     private void RecordKitchenEvent(string title, string detail, string badge)
     {
@@ -189,25 +189,13 @@ public sealed partial class CashierWorkspaceViewModel
         }
     }
 
-    // A burst of events (one order sends several tickets) becomes one reload.
+    // A burst of events (one order sends several tickets; a bill request sends BillRequested and BillUpdated) becomes one reload.
+    // PERF: single-flight with a trailing run and 250 ms coalescing (RefreshCoordinator, as the table map), instead of one full
+    // reload (pending + extras, three GETs) per bill event.
     private void ScheduleRefresh()
     {
-        _refreshDelay?.Cancel();
-        _refreshDelay?.Dispose();
-        var delay = _refreshDelay = new CancellationTokenSource();
-        _ = DelayedRefreshAsync(delay.Token);
-    }
-
-    private async Task DelayedRefreshAsync(CancellationToken cancellationToken)
-    {
-        try
-        {
-            await Task.Delay(TimeSpan.FromMilliseconds(500), cancellationToken);
-            await RefreshAsync();
-        }
-        catch (OperationCanceledException)
-        {
-        }
+        _liveRefresh ??= new HotelPOS.Contracts.Realtime.RefreshCoordinator(RefreshAsync);
+        _ = _liveRefresh.Request();
     }
 
 
@@ -469,15 +457,21 @@ public sealed partial class CashierWorkspaceViewModel
 
     private void PruneMarks()
     {
-        _marked.RemoveWhere(id => !_pending.Any(b => b.Id == id && b.CanMark));
-        var combinable = _pending.Count(b => b.CanMark) >= 2;
+        // Mirror the server (CombineBills): bills of at least two DIFFERENT orders, and every listed bill of a chosen order (the
+        // parts of a split) must itself be waiting, unpaid and not held elsewhere, or the whole combine is refused.
+        var combinableOrders = _pending.GroupBy(b => b.Bill.OrderId).Where(g => g.All(b => b.CanMark)).Select(g => g.Key).ToHashSet();
+        var hasPartner = combinableOrders.Count >= 2;
+        _marked.RemoveWhere(id => !_pending.Any(b => b.Id == id && b.CanMark && combinableOrders.Contains(b.Bill.OrderId)));
         foreach (var bill in _pending)
         {
-            bill.HasCombinePartner = combinable;
+            bill.HasCombinePartner = hasPartner && combinableOrders.Contains(bill.Bill.OrderId);
         }
 
         NotifyMarks();
     }
+
+    // The server needs two different orders: two parts of one split bill are not a combine.
+    private int MarkedOrderCount => _pending.Where(b => _marked.Contains(b.Id)).Select(b => b.Bill.OrderId).Distinct().Count();
 
     private void NotifyMarks()
     {

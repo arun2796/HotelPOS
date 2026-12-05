@@ -379,13 +379,13 @@
         <Button Content="Occupy" Command="{Binding OccupyCommand}"
                 Visibility="{Binding ShowOccupy, Converter={StaticResource BoolToVisibility}}" />
         <Button Content="Seat reservation" Command="{Binding SeatReservationCommand}"
-                Background="{DynamicResource Brush.Primary}" BorderBrush="{DynamicResource Brush.Primary}" Foreground="{DynamicResource Brush.PrimaryText}"
+                Background="{DynamicResource Brush.Primary}" BorderBrush="{DynamicResource Brush.Primary}" Foreground="{DynamicResource Brush.OnAccent}"
                 Visibility="{Binding ShowSeatReservation, Converter={StaticResource BoolToVisibility}}" />
         <Button Content="{Binding NewOrderText}" Command="{Binding NewOrderCommand}"
-                Background="{DynamicResource Brush.Primary}" BorderBrush="{DynamicResource Brush.Primary}" Foreground="{DynamicResource Brush.PrimaryText}"
+                Background="{DynamicResource Brush.Primary}" BorderBrush="{DynamicResource Brush.Primary}" Foreground="{DynamicResource Brush.OnAccent}"
                 Visibility="{Binding ShowNewOrder, Converter={StaticResource BoolToVisibility}}" />
         <Button Content="Open order" Command="{Binding OpenOrderCommand}"
-                Background="{DynamicResource Brush.Primary}" BorderBrush="{DynamicResource Brush.Primary}" Foreground="{DynamicResource Brush.PrimaryText}"
+                Background="{DynamicResource Brush.Primary}" BorderBrush="{DynamicResource Brush.Primary}" Foreground="{DynamicResource Brush.OnAccent}"
                 Visibility="{Binding ShowOpenOrder, Converter={StaticResource BoolToVisibility}}" />
         <Button Content="Served" Command="{Binding ServeCommand}"
                 Background="{DynamicResource Brush.Success}" BorderBrush="{DynamicResource Brush.Success}" Foreground="{DynamicResource Brush.PrimaryText}"
@@ -398,7 +398,7 @@
         <Button Content="Mark chairs clean" Command="{Binding MarkChairsCleanCommand}"
                 Visibility="{Binding ShowCleanChairs, Converter={StaticResource BoolToVisibility}}" />
         <Button Content="Add items" Command="{Binding AddItemsCommand}"
-                Background="{DynamicResource Brush.Primary}" BorderBrush="{DynamicResource Brush.Primary}" Foreground="{DynamicResource Brush.PrimaryText}"
+                Background="{DynamicResource Brush.Primary}" BorderBrush="{DynamicResource Brush.Primary}" Foreground="{DynamicResource Brush.OnAccent}"
                 Visibility="{Binding ShowAddItems, Converter={StaticResource BoolToVisibility}}" />
         <Button Content="Add items (new bill)" Command="{Binding AddSupplementalCommand}"
                 ToolTip="The order is paid: new items become a supplemental order, billed on their own"

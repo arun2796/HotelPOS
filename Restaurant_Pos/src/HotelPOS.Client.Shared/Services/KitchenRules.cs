@@ -100,10 +100,36 @@ public static class KitchenRules
 
         if (canHandover && ticket.Status == KitchenOrderStatus.Ready && ticket.OrderType != OrderType.DineIn)
         {
+            // One primary action for takeaway/delivery: Hand over (records the counter handover and who collected) replaces the
+            // generic Served, which would close the same ticket a second way. A viewer without kitchen.handover keeps Served.
+            list.Remove(Serve);
             list.Insert(0, Handover);
         }
 
         return list;
+    }
+
+    public const string ReadyColumnSubtitle = "Ready to hand out";
+    public const string WaitingHint = "Waiting for pickup / handover";
+    public const string ReadyDineInHint = "Ready — tap Served when handed out, or waiter picks up";
+    public const string ReadyTakeawayHint = "Ready — tap Served or Hand over at counter";
+    public const string ReadyHandoverHint = "Ready — tap Hand over at counter";
+
+    /// <summary>
+    /// The note under a Ready ticket. An operator is told which button clears it (the kitchen can serve; a waiter can still pick up
+    /// dine-in food); a read-only viewer (Admin monitoring) just sees that the food is waiting to go out.
+    /// </summary>
+    public static string PickupHint(KitchenTicketDto ticket, bool canOperate, bool canHandover)
+    {
+        var actions = ActionsFor(ticket, canOperate, canRecall: false, canHandover);
+        var serve = actions.Contains(Serve);
+        var handover = actions.Contains(Handover);
+        if (ticket.OrderType == OrderType.DineIn)
+        {
+            return serve ? ReadyDineInHint : WaitingHint;
+        }
+
+        return serve ? ReadyTakeawayHint : handover ? ReadyHandoverHint : WaitingHint;
     }
 
     /// <summary>"B2" for the second batch of an order; null for the first.</summary>

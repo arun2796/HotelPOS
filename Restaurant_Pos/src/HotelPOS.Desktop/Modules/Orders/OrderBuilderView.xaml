@@ -24,7 +24,7 @@
         <DataTrigger Binding="{Binding IsSelected}" Value="True">
           <Setter Property="Background" Value="{DynamicResource Brush.Primary}" />
           <Setter Property="BorderBrush" Value="{DynamicResource Brush.Primary}" />
-          <Setter Property="Foreground" Value="{DynamicResource Brush.PrimaryText}" />
+          <Setter Property="Foreground" Value="{DynamicResource Brush.OnAccent}" />
         </DataTrigger>
       </Style.Triggers>
     </Style>
@@ -309,7 +309,7 @@
                   </StackPanel>
                   <!-- the card is the button; this is only the "add" affordance -->
                   <Border Grid.Column="1" Width="36" Height="36" CornerRadius="18" Background="{DynamicResource Brush.Primary}" VerticalAlignment="Bottom">
-                    <TextBlock Text="+" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource Brush.PrimaryText}"
+                    <TextBlock Text="+" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource Brush.OnAccent}"
                                HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-2,0,0" />
                   </Border>
                 </Grid>

@@ -186,7 +186,7 @@ public sealed class AdminMonitoringAndPickupTests
         var readyCard = vm.ReadyTickets.Single();
         readyCard.ShowDone.Should().BeFalse();
         readyCard.ShowWaitingForPickup.Should().BeTrue();
-        readyCard.WaitingPickupText.Should().Be("Waiting for waiter pickup");
+        readyCard.WaitingPickupText.Should().Be("Ready — tap Served when handed out, or waiter picks up");
 
         await vm.AcceptCommand.ExecuteAsync(newCard);
         await api.Received(1).ActAsync(1, KitchenActions.Start, Arg.Any<CancellationToken>());

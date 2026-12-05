@@ -133,3 +133,108 @@ html, body { touch-action: manipulation; } /* pinch zoom stays on; double-tap zo
 @media (min-width: 600px) and (max-width: 899.98px) {
   .shell.kitchen .topbar .brand, .shell.kitchen .topbar .clock { display: none; }
 }
+
+/* =====================================================================================================================
+   Demo polish (Android phone / tablet / kitchen tablet). Tokens only (tokens.css "Android/tablet polish" block). Flat surfaces
+   with hairline borders, one subtle card elevation, a charcoal navigation rail, no new animation. Loaded last on purpose.
+   ===================================================================================================================== */
+
+/* ---- Everywhere: no sideways page scroll, consistent card radius + elevation. ---- */
+html, body { max-width: 100%; overflow-x: hidden; }
+.page > * { min-width: 0; }
+.page img { max-width: 100%; }
+.card, .item-card, .table-card, .kpi, .action-row, .quick-action, .activity, .detail-list, .detail-items, .chair-picker-wrap { border-radius: var(--radius-card); }
+.card:not(.notice-panel), .item-card, .kpi, .quick-action, .activity, .detail-list, .detail-items { box-shadow: var(--shadow-card); }
+.ticket { box-shadow: var(--shadow-card); }
+.item-name { color: var(--text); }
+.section-head { margin: 12px 0 6px; }
+
+/* ---- Phone (under 600 px): compact header, bottom nav clear of the system bars, compact scrolling chips,
+   cart / action bar pinned above the bottom nav. ---- */
+@media (max-width: 599.98px) {
+  .topbar { min-height: var(--topbar-h); padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(8px, env(safe-area-inset-right, 0px)); }
+  .topbar .btn.icon { min-width: 44px; min-height: 44px; }
+  .topbar .title { font-size: var(--fs-16); }
+  .page { padding: 10px max(12px, env(safe-area-inset-right, 0px)) 12px max(12px, env(safe-area-inset-left, 0px)); }
+
+  /* Bottom navigation: always on screen, padded by the gesture / 3-button bar inset, active tab marked by a top bar. */
+  .shell.waiter > .bottomnav { position: relative; z-index: 25; padding-bottom: var(--safe-bottom); padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px); box-shadow: var(--shadow-bar); border-top: 1px solid var(--border); }
+  .shell.waiter > .bottomnav a, .shell.waiter > .bottomnav .tabbtn { min-height: var(--bar-h); padding-top: 6px; position: relative; }
+  .shell.waiter > .bottomnav a.active::before { content: ""; position: absolute; top: 0; left: 28%; right: 28%; height: 3px;
+    border-radius: 0 0 3px 3px; background: var(--primary); }
+
+  /* Menu category chips: one compact row that scrolls sideways (44 px targets, never wraps the page). */
+  .chip-row { flex-wrap: nowrap; gap: 6px; padding-top: 2px; padding-bottom: 2px; margin: 6px 0; }
+  .chip-row .chip-btn, .chip-row .filter-chip { min-height: 44px; padding: 0 14px; font-size: var(--fs-14); }
+  .channel-chips .filter-chip { min-height: 44px; padding: 0 12px; font-size: var(--fs-14); }
+
+  /* Sticky cart summary / primary action: flush with the bottom of the scrolling page, i.e. right above the bottom nav. */
+  .cart.cart-bar { z-index: 6; margin: 8px -4px 0; border-radius: var(--radius-md) var(--radius-md) 0 0; border-bottom: 0;
+    box-shadow: var(--shadow-bar); }
+  .cart-bar .btn.lg { min-height: 48px; padding: 0 18px; }
+  .review-foot .btn, .sheet .actions .btn { min-height: 48px; }
+
+  /* Chair picker: every chair is a 48 px target, bill letters 44 px. */
+  .chair-node, .chair-grid.sketch-6 .chair-node { min-height: 48px; min-width: 44px; }
+  .chair-grid.shape-rectangle, .chair-grid.shape-round, .chair-grid.shape-long { grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); }
+}
+/* Item "favourite" star and picture overlays must stay under the sticky cart while the menu scrolls behind it. */
+.cart { z-index: 6; }
+
+/* ---- Tablet (600 px and up): charcoal navigation rail, roomier header, multi-column table cards. ---- */
+@media (min-width: 600px) {
+  .shell.waiter > .bottomnav { background: var(--nav-bg); border-right-color: var(--nav-divider);
+    padding-top: max(8px, env(safe-area-inset-top, 0px)); padding-bottom: max(8px, var(--safe-bottom)); padding-left: max(4px, env(safe-area-inset-left, 0px)); }
+  .shell.waiter > .bottomnav a, .shell.waiter > .bottomnav .tabbtn { color: var(--nav-text); font-weight: 500; }
+  .shell.waiter > .bottomnav a.active { background: var(--sidebar-selected); color: var(--nav-text-active); }
+  .shell.waiter > .bottomnav .tab-new { color: var(--nav-text-active); }
+  .shell.waiter > .bottomnav a:hover, .shell.waiter > .bottomnav .tabbtn:hover { background: var(--nav-hover); }
+  .shell.waiter > .bottomnav a.active:hover { background: var(--sidebar-selected); }
+  .topbar { min-height: 56px; padding-right: max(12px, env(safe-area-inset-right, 0px)); }
+  .page { padding: 16px 20px max(16px, var(--safe-bottom)); }
+  .table-grid { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; }
+  .table-card { min-height: 112px; padding: 12px; }
+  .table-code { font-size: var(--fs-24); }
+  .chair-node { min-height: 56px; }
+}
+@media (min-width: 1024px) {
+  .table-grid { grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 12px; }
+  /* Menu | cart side by side: the cart is a flat panel, not a floating popup. */
+  .builder-cart { box-shadow: var(--shadow-card); }
+  .builder-split { gap: 20px; }
+}
+
+/* ---- Kitchen display: lanes per status, big tickets, big buttons, distance-readable numbers. ---- */
+.kds { gap: 12px; }
+.kds-col { --kc: var(--neutral); background: var(--kds-lane); border: 1px solid var(--border-subtle); border-top: 4px solid var(--kc);
+  border-radius: var(--radius-card); padding: 8px 8px 2px; }
+.kds-col.new { --kc: var(--kds-new); }
+.kds-col.preparing { --kc: var(--kds-preparing); }
+.kds-col.ready { --kc: var(--kds-ready); }
+.kds-col .kds-head { font-size: var(--fs-18); font-weight: 700; letter-spacing: 0.04em; }
+.kds-col .kds-colhead { margin: 2px 2px 10px; }
+.kds-col .ticket { border-width: 1px; border-left-width: 6px; }
+.kds-col .ticket:not(.warn):not(.late) { border-left-color: var(--kc); }
+.kds-col .ticket.warn, .kds-col .ticket.late { border-width: 2px; border-left-width: 6px; }
+.ticket-table { font-weight: 800; letter-spacing: -0.01em; }
+.ticket-qty { font-weight: 800; }
+.chip.ticket-elapsed { padding: 4px 10px; border-radius: var(--radius-chip); }
+.ticket .ticket-actions .btn.lg { min-height: 52px; border-radius: var(--radius-button); }
+@media (min-width: 600px) {
+  .ticket { padding: 16px; }
+  .ticket-table { font-size: var(--fs-32); }
+  .ticket-elapsed { font-size: var(--fs-20); }
+  .ticket-lines { font-size: var(--fs-20); }
+  .ticket .ticket-actions .btn.lg { min-height: 56px; font-size: var(--fs-18); }
+  .kds-col { padding: 10px 10px 2px; }
+}
+@media (min-width: 1024px) {
+  .ticket .ticket-actions .btn.lg { min-height: 60px; font-size: var(--fs-20); }
+}
+/* Wall monitors keep the larger kitchen.css sizes (this layer is loaded after it). */
+@media (min-width: 1600px) {
+  .ticket-table { font-size: 36px; }
+  .ticket-elapsed { font-size: var(--fs-28); }
+  .ticket-lines { font-size: 24px; }
+}

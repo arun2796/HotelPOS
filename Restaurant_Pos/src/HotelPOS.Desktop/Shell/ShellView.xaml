@@ -17,7 +17,7 @@
     <!-- Footer action row: horizontal in the 232 DIP sidebar, stacked in the 68 DIP rail. -->
     <Style x:Key="Shell.FooterActions" TargetType="StackPanel">
       <Setter Property="Orientation" Value="Horizontal" />
-      <Setter Property="Margin" Value="-6,8,0,0" />
+      <Setter Property="Margin" Value="-4,8,0,0" />
       <Style.Triggers>
         <DataTrigger Binding="{Binding IsSidebarCollapsed}" Value="True">
           <Setter Property="Orientation" Value="Vertical" />
@@ -57,7 +57,7 @@
         </Grid.RowDefinitions>
 
         <StackPanel>
-          <Grid Margin="14,16,12,4" Height="44">
+          <Grid Margin="16,14,12,6" Height="44">
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="Auto" />
               <ColumnDefinition Width="*" />
@@ -69,7 +69,7 @@
             </Border>
             <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center"
                         Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource InverseBoolToVisibility}}">
-              <TextBlock Text="HotelPOS" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource Brush.SidebarTextActive}" />
+              <TextBlock Text="HotelPOS" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource Brush.TextPrimary}" />
               <TextBlock Text="{Binding RestaurantName}" FontSize="12" ToolTip="{Binding RestaurantName}" Foreground="{DynamicResource Brush.SidebarTextMuted}"
                          TextTrimming="CharacterEllipsis" />
             </StackPanel>
@@ -121,7 +121,7 @@
 
         <!-- Footer (UIX-003/007): the signed-in user, this terminal's name (the live connection is the top-bar chip only) and three actions.
              In the rail only the avatar and the actions remain, stacked. -->
-        <Border Grid.Row="2" BorderBrush="{DynamicResource Brush.SidebarDivider}" BorderThickness="0,1,0,0" Padding="14,10">
+        <Border Grid.Row="2" BorderBrush="{DynamicResource Brush.SidebarDivider}" BorderThickness="0,1,0,0" Padding="16,8,12,8">
           <Grid>
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="Auto" />
@@ -131,18 +131,18 @@
               <RowDefinition Height="Auto" />
               <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
-            <Border Width="38" Height="38" CornerRadius="19" Background="{DynamicResource Brush.Primary}" HorizontalAlignment="Center">
+            <Border Width="36" Height="36" CornerRadius="18" Background="{DynamicResource Brush.Primary}" HorizontalAlignment="Left" VerticalAlignment="Center">
               <Border.ToolTip>
                 <TextBlock>
                   <Run Text="{Binding UserDisplayName, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding RolesText, Mode=OneWay}" /><Run Text=" · terminal " /><Run Text="{Binding StatusBar.DeviceName, Mode=OneWay}" />
                 </TextBlock>
               </Border.ToolTip>
-              <TextBlock Text="{Binding UserInitials}" Foreground="White" FontWeight="SemiBold"
+              <TextBlock Text="{Binding UserInitials}" Foreground="{DynamicResource Brush.OnAccent}" FontWeight="SemiBold"
                          HorizontalAlignment="Center" VerticalAlignment="Center" />
             </Border>
             <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center"
                         Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource InverseBoolToVisibility}}">
-              <TextBlock Text="{Binding UserDisplayName}" Foreground="{DynamicResource Brush.SidebarTextActive}" FontWeight="SemiBold"
+              <TextBlock Text="{Binding UserDisplayName}" Foreground="{DynamicResource Brush.TextPrimary}" FontWeight="SemiBold"
                          FontSize="13" TextTrimming="CharacterEllipsis" ToolTip="{Binding UserDisplayName}" />
               <TextBlock Text="{Binding RolesText}" Foreground="{DynamicResource Brush.SidebarTextMuted}" FontSize="12"
                          TextTrimming="CharacterEllipsis" ToolTip="{Binding RolesText}" />
@@ -181,12 +181,14 @@
       <!-- UIX-004: one merged, dismissible strip for the licence note, the update offer and the business-day notice. -->
       <Border Grid.Row="1" Margin="16,8,16,0" Style="{StaticResource Banner.Warning}"
               Visibility="{Binding IsStripVisible, Converter={StaticResource BoolToVisibility}}" AutomationProperties.AutomationId="BannerStrip">
-        <StackPanel>
+        <!-- Compact strip: the dismiss button sits beside the rows instead of on a row of its own (saves ~36 DIP at 768 high). -->
+        <Grid>
+        <Button Style="{StaticResource Button.Icon}" Width="28" Height="28" MinWidth="28" MinHeight="28" HorizontalAlignment="Right" VerticalAlignment="Center"
+                Command="{Binding DismissStripCommand}" ToolTip="Dismiss" AutomationProperties.Name="Dismiss notes">
+          <controls:Icon Kind="x" Width="12" Height="12" Foreground="{DynamicResource Brush.TextSecondary}" />
+        </Button>
+        <StackPanel Margin="0,0,36,0">
           <DockPanel>
-            <Button DockPanel.Dock="Right" Style="{StaticResource Button.Icon}" Width="28" Height="28" MinWidth="28" MinHeight="28"
-                    Command="{Binding DismissStripCommand}" ToolTip="Dismiss" AutomationProperties.Name="Dismiss notes">
-              <controls:Icon Kind="x" Width="12" Height="12" Foreground="{DynamicResource Brush.TextSecondary}" />
-            </Button>
             <Button DockPanel.Dock="Right" Content="Details" Command="{Binding ToggleStripCommand}" Style="{StaticResource Button.Ghost}"
                     Margin="0,0,8,0" Visibility="{Binding IsStripMulti, Converter={StaticResource BoolToVisibility}}" />
             <TextBlock Text="{Binding StripSummary}" Style="{StaticResource Text.Body}" TextWrapping="Wrap" VerticalAlignment="Center"
@@ -213,27 +215,29 @@
             </DockPanel>
           </StackPanel>
         </StackPanel>
+        </Grid>
       </Border>
 
       <!-- Top bar (64 DIP, UIX-004): Group > Title breadcrumb, business-date chip, shift chip (billing terminals), search (an icon below 1280 DIP),
            notices bell, the one connection chip (UIX-003) and the overflow menu (theme, notification settings, shortcuts, version). -->
       <Border Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,0,0,1"
-              Padding="24,0,12,0">
+              Padding="24,0,16,0">
         <Grid>
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" MinWidth="160" />
             <ColumnDefinition Width="Auto" />
           </Grid.ColumnDefinitions>
-          <StackPanel VerticalAlignment="Center">
-            <StackPanel Orientation="Horizontal">
-              <TextBlock Text="{Binding PageGroup}" Style="{StaticResource Text.Caption}" VerticalAlignment="Center"
+          <!-- A DockPanel (not a horizontal StackPanel) so a long title trims with an ellipsis instead of running under the actions. -->
+          <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+            <DockPanel LastChildFill="True">
+              <TextBlock DockPanel.Dock="Left" Text="{Binding PageGroup}" Style="{StaticResource Text.Caption}" VerticalAlignment="Center"
                          Visibility="{Binding PageGroup, Converter={StaticResource StringToVisibility}}" />
-              <TextBlock Text="  ›  " Style="{StaticResource Text.Caption}" VerticalAlignment="Center"
+              <TextBlock DockPanel.Dock="Left" Text="  ›  " Style="{StaticResource Text.Caption}" VerticalAlignment="Center"
                          Visibility="{Binding PageGroup, Converter={StaticResource StringToVisibility}}" />
               <TextBlock Text="{Binding SelectedNavItem.Title}" FontSize="{DynamicResource Font.Size.Section}" FontWeight="SemiBold"
-                         TextTrimming="CharacterEllipsis" />
-            </StackPanel>
-            <TextBlock Text="{Binding PageDescription}" Style="{StaticResource Text.Caption}" TextWrapping="NoWrap"
+                         VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding SelectedNavItem.Title}" />
+            </DockPanel>
+            <TextBlock Text="{Binding PageDescription}" Style="{StaticResource Text.Caption}" TextWrapping="NoWrap" Margin="0,1,0,0"
                        TextTrimming="CharacterEllipsis" ToolTip="{Binding PageDescription}" />
           </StackPanel>
 

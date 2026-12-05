@@ -9,24 +9,26 @@
 @font-face { font-family: "Inter"; font-style: normal; font-weight: 700; font-display: swap; src: url("../fonts/Inter-Bold.woff2") format("woff2"); }
 
 :root {
-  --bg: #F4F7FB;
+  --bg: #F8FAFC;
   --surface: #FFFFFF;
   --surface-alt: #F8FAFC;
   --surface-subtle: #F1F5F9;
-  --layer-hover: #E8EEF4;
+  --layer-hover: #EEF2F6;
   --border: #E2E8F0;
-  --border-subtle: #EEF2F6;
+  --border-subtle: #F1F5F9;
   --border-strong: #CBD5E1;
-  --text: #172B4D;
-  --text-2: #566579;
-  --text-3: #6B7789;
+  --text: #0F172A;
+  --text-2: #64748B;
+  --text-3: #64748B;
   --input-bg: #F8FAFC;
   --input-border: #8793A5;
-  --primary: #078747;
-  --primary-hover: #066B39;
-  --primary-soft: #E9F8EF;
-  --primary-fg: #067A40;
+  --primary: #047857;
+  --primary-hover: #065F46;
+  --primary-soft: #ECFDF5;
+  --primary-fg: #047857;
   --on-primary: #FFFFFF;
+  /* Text on a --primary fill (desktop Brush.OnAccent): white on emerald 700, dark ink on the bright dark-theme emerald. --on-primary stays white for other solid fills. */
+  --on-accent: #FFFFFF;
   --focus: #2563EB;
   --info: #2563EB;
   --info-soft: #EFF6FF;
@@ -45,15 +47,15 @@
   --neutral: #94A3B8;
   --neutral-soft: #F1F5F9;
   --neutral-text: #5B6B80;
-  /* Sidebar / rail (navy in light, darker navy in dark). */
-  --sidebar: #142235;
-  --sidebar-text: #CBD5E1;
-  --sidebar-text-active: #FFFFFF;
-  --sidebar-text-muted: #8A9BB2;
-  --sidebar-hover: #22385A;
-  --sidebar-selected: #078747;
-  --sidebar-accent: #FFFFFF;
-  --sidebar-divider: #23354D;
+  /* Sidebar / rail: clean white in light (emerald soft selection), #111827 in dark. */
+  --sidebar: #FFFFFF;
+  --sidebar-text: #475569;
+  --sidebar-text-active: #047857;
+  --sidebar-text-muted: #64748B;
+  --sidebar-hover: #F1F5F9;
+  --sidebar-selected: #ECFDF5;
+  --sidebar-accent: #047857;
+  --sidebar-divider: #E2E8F0;
   --sidebar-badge: #2563EB;
   /* Table and ticket states, one colour per tone and identical on every terminal (desktop Brush.Status.*).
      Ready is drawn solid, Available as the soft fill with this colour as border (Phase 21 D8). */
@@ -61,12 +63,12 @@
   --st-occupied: #2563EB;
   --st-ordering: #2563EB;
   --st-preparing: #B45309;
-  --st-ready: #15803D;
-  --st-billing: #F59E0B;
-  --st-out: #94A3B8;
+  --st-ready: #0F766E;
+  --st-billing: #7C3AED;
+  --st-out: #DC2626;
   /* Phase 13 (UIX-012, UX9): the twelve semantic states. --st-<slug> is the accent (dot, border, solid fill), -soft the chip fill, -text the chip text (>= 4.5:1 on -soft).
      Desktop twins: Brush.Status.<State> / Brush.StatusSoft.<State> / Brush.StatusText.<State>. A state always shows an icon and a label too. */
-  --st-reserved: #7C3AED;
+  --st-reserved: #4F46E5;
   --st-payment-pending: #F59E0B;
   --st-partially-paid: #0D9488;
   --st-completed: #4F46E5;
@@ -77,12 +79,12 @@
   --st-available-text: #15803D;
   --st-occupied-soft: #EFF6FF;
   --st-occupied-text: #1D4ED8;
-  --st-reserved-soft: #F3EEFF;
-  --st-reserved-text: #6D28D9;
+  --st-reserved-soft: #EEF2FF;
+  --st-reserved-text: #4338CA;
   --st-preparing-soft: #FFF7E6;
   --st-preparing-text: #B45309;
-  --st-ready-soft: #E9F8EF;
-  --st-ready-text: #15803D;
+  --st-ready-soft: #E6F7F5;
+  --st-ready-text: #0F766E;
   --st-payment-pending-soft: #FFF7E6;
   --st-payment-pending-text: #92400E;
   --st-partially-paid-soft: #E6F7F5;
@@ -91,8 +93,8 @@
   --st-completed-text: #4338CA;
   --st-cleaning-soft: #ECFEFF;
   --st-cleaning-text: #0E7490;
-  --st-out-soft: #F1F5F9;
-  --st-out-text: #5B6B80;
+  --st-out-soft: #FEF2F2;
+  --st-out-text: #B91C1C;
   --st-offline-soft: #E2E8F0;
   --st-offline-text: #334155;
   --st-error-soft: #FEF2F2;
@@ -129,6 +131,14 @@
   --state-disabled-bg: var(--surface-subtle);
   --state-disabled-fg: var(--text-3);
   --focus-ring: 0 0 0 2px var(--surface), 0 0 0 4px var(--focus);
+
+  /* Android/tablet polish (web-only, outside the desktop contract): navigation rail, one card / bar elevation, bar heights,
+     kitchen column tones. The rail follows the sidebar tokens (white in light, #111827 in dark). */
+  --nav-bg: var(--sidebar); --nav-hover: var(--sidebar-hover); --nav-divider: var(--sidebar-divider); --nav-text: var(--sidebar-text); --nav-text-active: var(--sidebar-text-active);
+  --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.05);
+  --shadow-bar: 0 -1px 0 rgba(16, 24, 40, 0.06), 0 -4px 12px rgba(16, 24, 40, 0.06);
+  --bar-h: 56px; --topbar-h: 52px;
+  --kds-new: var(--st-occupied); --kds-preparing: var(--st-preparing); --kds-ready: var(--st-ready); --kds-lane: var(--surface-alt);
 }
 
 @media (max-width: 599px) {
@@ -137,23 +147,23 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0F1623;
-    --surface: #161F2E;
-    --surface-alt: #1B2537;
-    --surface-subtle: #1F2A3D;
-    --layer-hover: #243049;
-    --border: #33405A;
-    --border-subtle: #1F2A3D;
-    --border-strong: #3B4A63;
-    --text: #E6EAF0;
-    --text-2: #A3ACBA;
-    --text-3: #8791A3;
-    --input-bg: #1B2537;
+    --bg: #0B1220;
+    --surface: #172033;
+    --surface-alt: #1A2538;
+    --surface-subtle: #1E293B;
+    --layer-hover: #243247;
+    --border: #334155;
+    --border-subtle: #1E293B;
+    --border-strong: #475569;
+    --text: #F1F5F9;
+    --text-2: #94A3B8;
+    --text-3: #8A97AB;
+    --input-bg: #1E293B;
     --input-border: #6B7C99;
-    --primary: #078747;
-    --primary-hover: #066B39;
-    --primary-soft: #123A26;
-  --primary-fg: #4ADE80;
+    --primary: #34D399;
+    --primary-hover: #6EE7B7;
+    --primary-soft: #10362D;
+    --primary-fg: #34D399;
     --focus: #93C5FD;
     --info: #60A5FA;
     --info-soft: #0B1E3F;
@@ -168,22 +178,28 @@
     --danger-text: #FB7185;
     --danger-soft: #2B0A10;
     --neutral: #94A3B8;
-    --neutral-soft: #1F2A3D;
-    --neutral-text: #A3ACBA;
-    --sidebar: #0A111C;
-    --sidebar-hover: #1B2A40;
-    --sidebar-divider: #273246;
+    --neutral-soft: #1E293B;
+    --neutral-text: #94A3B8;
+    --sidebar: #111827;
+    --sidebar-hover: #1F2937;
+    --sidebar-divider: #1F2937;
+    --sidebar-text: #CBD5E1;
+    --sidebar-text-active: #34D399;
+    --sidebar-text-muted: #94A3B8;
+    --sidebar-selected: #10362D;
+    --sidebar-accent: #34D399;
+    --on-accent: #0B1220;
     --shadow-popup: 0 8px 20px rgba(0, 0, 0, 0.45);
     --st-available-soft: #123A26;
     --st-available-text: #4ADE80;
     --st-occupied-soft: #0B1E3F;
     --st-occupied-text: #93C5FD;
-    --st-reserved-soft: #2A1A55;
-    --st-reserved-text: #C4B5FD;
+    --st-reserved-soft: #1E1B4B;
+    --st-reserved-text: #A5B4FC;
     --st-preparing-soft: #3A2A0A;
     --st-preparing-text: #FBBF24;
-    --st-ready-soft: #123A26;
-    --st-ready-text: #4ADE80;
+    --st-ready-soft: #0B3B38;
+    --st-ready-text: #5EEAD4;
     --st-payment-pending-soft: #3A2A0A;
     --st-payment-pending-text: #FCD34D;
     --st-partially-paid-soft: #0B3B38;
@@ -192,8 +208,8 @@
     --st-completed-text: #A5B4FC;
     --st-cleaning-soft: #083344;
     --st-cleaning-text: #67E8F9;
-    --st-out-soft: #1F2A3D;
-    --st-out-text: #A3ACBA;
+    --st-out-soft: #2B0A10;
+    --st-out-text: #FB7185;
     --st-offline-soft: #263447;
     --st-offline-text: #CBD5E1;
     --st-error-soft: #2B0A10;
@@ -201,27 +217,28 @@
     /* Dark theme accents lifted to >= 3:1 on the dark surface (dot, border, icon): Completed was 2.6:1, Offline 3.5:1 on the lighter card fill. */
     --st-completed: #818CF8;
     --st-offline: #94A3B8;
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35); --shadow-bar: 0 -1px 0 rgba(0, 0, 0, 0.4), 0 -4px 12px rgba(0, 0, 0, 0.35); --kds-lane: #131C2E;
   }
 }
 
 :root[data-theme="dark"] {
-  --bg: #0F1623;
-  --surface: #161F2E;
-  --surface-alt: #1B2537;
-  --surface-subtle: #1F2A3D;
-  --layer-hover: #243049;
-  --border: #33405A;
-  --border-subtle: #1F2A3D;
-  --border-strong: #3B4A63;
-  --text: #E6EAF0;
-  --text-2: #A3ACBA;
-  --text-3: #8791A3;
-  --input-bg: #1B2537;
+  --bg: #0B1220;
+  --surface: #172033;
+  --surface-alt: #1A2538;
+  --surface-subtle: #1E293B;
+  --layer-hover: #243247;
+  --border: #334155;
+  --border-subtle: #1E293B;
+  --border-strong: #475569;
+  --text: #F1F5F9;
+  --text-2: #94A3B8;
+  --text-3: #8A97AB;
+  --input-bg: #1E293B;
   --input-border: #6B7C99;
-  --primary: #078747;
-  --primary-hover: #066B39;
-  --primary-soft: #123A26;
-  --primary-fg: #4ADE80;
+  --primary: #34D399;
+  --primary-hover: #6EE7B7;
+  --primary-soft: #10362D;
+  --primary-fg: #34D399;
   --focus: #93C5FD;
   --info: #60A5FA;
   --info-soft: #0B1E3F;
@@ -236,22 +253,28 @@
   --danger-text: #FB7185;
   --danger-soft: #2B0A10;
   --neutral: #94A3B8;
-  --neutral-soft: #1F2A3D;
-  --neutral-text: #A3ACBA;
-  --sidebar: #0A111C;
-  --sidebar-hover: #1B2A40;
-  --sidebar-divider: #273246;
+  --neutral-soft: #1E293B;
+  --neutral-text: #94A3B8;
+  --sidebar: #111827;
+  --sidebar-hover: #1F2937;
+  --sidebar-divider: #1F2937;
+  --sidebar-text: #CBD5E1;
+  --sidebar-text-active: #34D399;
+  --sidebar-text-muted: #94A3B8;
+  --sidebar-selected: #10362D;
+  --sidebar-accent: #34D399;
+  --on-accent: #0B1220;
   --shadow-popup: 0 8px 20px rgba(0, 0, 0, 0.45);
   --st-available-soft: #123A26;
   --st-available-text: #4ADE80;
   --st-occupied-soft: #0B1E3F;
   --st-occupied-text: #93C5FD;
-  --st-reserved-soft: #2A1A55;
-  --st-reserved-text: #C4B5FD;
+  --st-reserved-soft: #1E1B4B;
+  --st-reserved-text: #A5B4FC;
   --st-preparing-soft: #3A2A0A;
   --st-preparing-text: #FBBF24;
-  --st-ready-soft: #123A26;
-  --st-ready-text: #4ADE80;
+  --st-ready-soft: #0B3B38;
+  --st-ready-text: #5EEAD4;
   --st-payment-pending-soft: #3A2A0A;
   --st-payment-pending-text: #FCD34D;
   --st-partially-paid-soft: #0B3B38;
@@ -260,8 +283,8 @@
   --st-completed-text: #A5B4FC;
   --st-cleaning-soft: #083344;
   --st-cleaning-text: #67E8F9;
-  --st-out-soft: #1F2A3D;
-  --st-out-text: #A3ACBA;
+  --st-out-soft: #2B0A10;
+  --st-out-text: #FB7185;
   --st-offline-soft: #263447;
   --st-offline-text: #CBD5E1;
   --st-error-soft: #2B0A10;
@@ -269,6 +292,7 @@
   /* Dark theme accents lifted to >= 3:1 on the dark surface (dot, border, icon): Completed was 2.6:1, Offline 3.5:1 on the lighter card fill. */
   --st-completed: #818CF8;
   --st-offline: #94A3B8;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35); --shadow-bar: 0 -1px 0 rgba(0, 0, 0, 0.4), 0 -4px 12px rgba(0, 0, 0, 0.35); --kds-lane: #131C2E;
 }
 
 /* Focus (UIX-006): a visible ring for every control that has no ring of its own. Zero specificity (:where), so any component rule

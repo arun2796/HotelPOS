@@ -208,14 +208,14 @@ public sealed partial class CashierWorkspaceViewModel : ViewModelBase, INavigati
 
     public async Task OnNavigatedToAsync(object? parameter)
     {
-        _subscriptions.Add(_realtime.Subscribe<BillRequestedEvent>(HubEvents.BillRequested, notice => _ = RefreshAsync()));
-        _subscriptions.Add(_realtime.Subscribe<BillUpdatedEvent>(HubEvents.BillUpdated, notice => _ = RefreshAsync()));
-        _subscriptions.Add(_realtime.Subscribe<PaymentCompletedEvent>(HubEvents.PaymentCompleted, notice => _ = RefreshAsync()));
-        _subscriptions.Add(_realtime.Subscribe<KitchenTicketHandedOverEvent>(HubEvents.KitchenTicketHandedOver, notice => _ = RefreshAsync()));
+        _subscriptions.Add(_realtime.Subscribe<BillRequestedEvent>(HubEvents.BillRequested, notice => ScheduleRefresh()));
+        _subscriptions.Add(_realtime.Subscribe<BillUpdatedEvent>(HubEvents.BillUpdated, notice => ScheduleRefresh()));
+        _subscriptions.Add(_realtime.Subscribe<PaymentCompletedEvent>(HubEvents.PaymentCompleted, notice => ScheduleRefresh()));
+        _subscriptions.Add(_realtime.Subscribe<KitchenTicketHandedOverEvent>(HubEvents.KitchenTicketHandedOver, notice => ScheduleRefresh()));
         _subscriptions.Add(_realtime.Subscribe<KitchenTicketUncollectedEvent>(HubEvents.KitchenTicketUncollected, notice =>
         {
             RecordKitchenEvent($"Ticket {notice.TicketNumber} for {(string.IsNullOrWhiteSpace(notice.TableCode) ? $"order #{notice.OrderNumber}" : "table " + notice.TableCode)} is ready and uncollected", $"Waiting {notice.WaitingMinutes} min", "Uncollected");
-            _ = RefreshAsync();
+            ScheduleRefresh();
         }));
         // Phase 9 gap (monitoring): the cashier role now hears about new tickets going Ready, recalls, amendments and order changes without waiting for the 60 s refresh.
         _subscriptions.Add(_realtime.Subscribe<KitchenTicketUpdatedEvent>(HubEvents.KitchenTicketUpdated, notice =>
@@ -276,9 +276,8 @@ public sealed partial class CashierWorkspaceViewModel : ViewModelBase, INavigati
 
         _subscriptions.Clear();
         _timer?.Cancel();
-        _refreshDelay?.Cancel();
-        _refreshDelay?.Dispose();
-        _refreshDelay = null;
+        _liveRefresh?.Dispose();
+        _liveRefresh = null;
         _timer?.Dispose();
         _timer = null;
         Detail?.Dispose();

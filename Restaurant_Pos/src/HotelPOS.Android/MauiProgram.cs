@@ -21,7 +21,8 @@ public static class MauiProgram
         builder.Services.AddSingleton<IClientHost>(sp => sp.GetRequiredService<MauiClientHost>());
         builder.Services.AddSingleton<IBrowserStorage, MauiStorage>();
         builder.Services.AddSingleton<IAlertSignal, MauiAlertSignal>();
-        builder.Services.AddSingleton<ISecureTokenStore, MauiSecureTokenStore>();
+        // PERF: the device id and secret go on every API call; keep them in memory instead of two Keystore reads per request.
+        builder.Services.AddSingleton<ISecureTokenStore>(_ => new CachingSecureTokenStore(new MauiSecureTokenStore()));
         // Print KOT: the Android print dialog instead of a browser tab (the web view cannot open blobs in a new tab).
         builder.Services.AddSingleton<IPdfOpener, MauiPdfOpener>();
         // Menu import: the system file picker and the share sheet (Phase 15).

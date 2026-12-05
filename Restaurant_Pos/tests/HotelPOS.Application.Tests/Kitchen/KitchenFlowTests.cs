@@ -99,6 +99,42 @@ public class KitchenFlowTests : CashTestBase
         (await QueryAsync(db => db.KitchenOrders.SingleAsync(k => k.Id == dineInTicket))).Status.Should().Be(KitchenOrderStatus.Ready, "the dine-in ticket was not touched");
     }
 
+    // A ticket closes once: a second path (kitchen Served after a waiter pickup, counter handover after Served, pickup after
+    // Served) is an idempotent no-op that keeps the first PickupKind and completer, is not audited again, and never errors.
+    [Fact]
+    public async Task ACompletedTicket_IsNotCompletedAgain_ByAnotherPickupPath()
+    {
+        var v = await VenueAsync();
+        var dineIn = await OrderAsync(v, v.Tables[0], 1);
+        var takeaway = await OrderAsync(v, 0, 1, OrderType.Takeaway);
+        var dineInTicket = await TicketAsync(dineIn.Id);
+        var takeawayTicket = await TicketAsync(takeaway.Id);
+        await ReadyAsync(v, dineInTicket);
+        await ReadyAsync(v, takeawayTicket);
+
+        CurrentUser.SignIn(v.Waiter, "waiter1", Roles.Waiter);
+        (await SendAsync(new CompleteKitchenTicketCommand(dineInTicket))).IsSuccess.Should().BeTrue();
+        CurrentUser.SignIn(v.Cook, "cook", Roles.Kitchen);
+        var servedAgain = await SendAsync(new ServeKitchenTicketCommand(dineInTicket));
+        var served = await SendAsync(new ServeKitchenTicketCommand(takeawayTicket));
+        AsCashierA(v);
+        var handedAgain = await SendAsync(new HandoverKitchenTicketCommand(takeawayTicket, new HandoverRequest { CollectedBy = "Ravi" }));
+        CurrentUser.SignIn(v.Waiter, "waiter1", Roles.Waiter);
+        var pickedAgain = await SendAsync(new CompleteKitchenTicketCommand(takeawayTicket));
+
+        servedAgain.IsSuccess.Should().BeTrue(servedAgain.Error?.Message);
+        served.IsSuccess.Should().BeTrue(served.Error?.Message);
+        handedAgain.IsSuccess.Should().BeTrue(handedAgain.Error?.Message);
+        (pickedAgain.IsSuccess || pickedAgain.Error!.Code == ErrorCodes.Forbidden).Should().BeTrue("a late pickup is a no-op or refused, never a crash");
+        var d = await QueryAsync(db => db.KitchenOrders.SingleAsync(k => k.Id == dineInTicket));
+        var t = await QueryAsync(db => db.KitchenOrders.SingleAsync(k => k.Id == takeawayTicket));
+        (d.Status, d.PickupKind, d.CompletedBy).Should().Be((KitchenOrderStatus.Completed, (PickupKind?)PickupKind.WaiterPickup, (int?)v.Waiter));
+        (t.Status, t.PickupKind, t.CompletedBy, t.CollectedBy).Should().Be((KitchenOrderStatus.Completed, (PickupKind?)PickupKind.KitchenServed, (int?)v.Cook, (string?)null));
+        (await AuditCountAsync("KitchenTicket.Served")).Should().Be(1, "only the takeaway was really served");
+        (await AuditCountAsync("KitchenTicket.HandedOver")).Should().Be(0);
+        (await AuditCountAsync("KitchenTicket.Completed")).Should().Be(1);
+    }
+
     [Fact]
     public async Task Recall_NeedsAReason_AndAManagerWhenTheSettingSaysSo_AndSendsTheTicketBackToTheStove()
     {

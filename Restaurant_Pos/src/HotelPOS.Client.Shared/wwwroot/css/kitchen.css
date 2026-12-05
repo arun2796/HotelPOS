@@ -102,11 +102,11 @@
 /* One toolbar row: the KPI strip on the left, the Delayed / Oldest-first switches and the refresh time on the right. */
 .kds-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 10px; }
 .kds-toolbar .kds-updated { text-align: right; }
-/* Columns: a 3 px tone stripe on top and a heading in the same tone (New = info, Preparing = warning, Ready = success). */
+/* Columns: a 3 px tone stripe on top and a heading in the same tone (New = blue, Preparing = amber, Ready = teal; owner status palette). */
 .kds-col { --kc: var(--neutral); --kt: var(--text-2); border-top: 3px solid var(--kc); padding-top: 8px; }
-.kds-col.new { --kc: var(--info); --kt: var(--info-text); }
-.kds-col.preparing { --kc: var(--warning); --kt: var(--warning-text); }
-.kds-col.ready { --kc: var(--success); --kt: var(--success-text); }
+.kds-col.new { --kc: var(--kds-new); --kt: var(--st-occupied-text); }
+.kds-col.preparing { --kc: var(--kds-preparing); --kt: var(--st-preparing-text); }
+.kds-col.ready { --kc: var(--kds-ready); --kt: var(--st-ready-text); }
 .kds-col .kds-head { color: var(--kt); }
 /* The seat a dish is for: a small neutral tag next to the dish name (amber is kept for real notes). */
 .ticket-seat { display: inline-flex; align-items: center; padding: 1px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-subtle);

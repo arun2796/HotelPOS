@@ -264,7 +264,7 @@
   <Style x:Key="Button.Primary" TargetType="Button" BasedOn="{StaticResource Button.Base}">
     <Setter Property="Background" Value="{DynamicResource Brush.Primary}" />
     <Setter Property="BorderBrush" Value="{DynamicResource Brush.Primary}" />
-    <Setter Property="Foreground" Value="{DynamicResource Brush.PrimaryText}" />
+    <Setter Property="Foreground" Value="{DynamicResource Brush.OnAccent}" />
   </Style>
 
   <Style x:Key="Button.Danger" TargetType="Button" BasedOn="{StaticResource Button.Base}">
@@ -1329,7 +1329,7 @@
             <Trigger Property="IsSelected" Value="True">
               <Setter TargetName="Root" Property="Background" Value="{DynamicResource Brush.Primary}" />
               <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource Brush.Primary}" />
-              <Setter TargetName="Root" Property="TextElement.Foreground" Value="{DynamicResource Brush.PrimaryText}" />
+              <Setter TargetName="Root" Property="TextElement.Foreground" Value="{DynamicResource Brush.OnAccent}" />
             </Trigger>
             <Trigger Property="IsEnabled" Value="False">
               <Setter TargetName="Root" Property="Opacity" Value="0.5" />
@@ -1374,7 +1374,7 @@
   </Style>
 
   <!-- Sidebar item (Phase 21): group header (and a divider above every group but the first) on the first item of a group; the selected
-       item is a filled primary pill with white text, hover is a lighter navy; a count badge (SidebarBadge) on items that have a count.
+       item is an emerald soft fill with an emerald bar and emerald text, hover is a slate tint; a count badge (SidebarBadge) on items that have a count.
        A module with ShowInNav = false is collapsed (still selectable by the shell, never shown). -->
   <Style x:Key="NavItem" TargetType="ListBoxItem">
     <!-- UIX-006: the shared focus ring (Margin -3) would overlap the neighbouring items 2 DIP away; the item draws its own inset ring (FocusRing). -->
@@ -1385,22 +1385,22 @@
       <Setter.Value>
         <ControlTemplate TargetType="ListBoxItem">
           <StackPanel>
-            <Border x:Name="GroupDivider" Height="1" Margin="18,12,18,0" Background="{DynamicResource Brush.SidebarDivider}"
+            <Border x:Name="GroupDivider" Height="1" Margin="20,10,20,0" Background="{DynamicResource Brush.SidebarDivider}"
                     Visibility="{Binding ShowGroupDivider, Converter={StaticResource BoolToVisibility}}" />
             <!-- UIX-007: the group header is a button that folds / unfolds its group (keyboard reachable, remembered per user). -->
             <Button x:Name="GroupHeader" Command="{Binding ToggleGroupCommand}" ToolTip="{Binding GroupToggleText}"
                     AutomationProperties.Name="{Binding GroupToggleText}"
                     Visibility="{Binding ShowGroupHeader, Converter={StaticResource BoolToVisibility}}"
-                    Margin="10,12,10,2" Cursor="Hand" HorizontalContentAlignment="Stretch" Focusable="True">
+                    Margin="10,10,10,2" Cursor="Hand" HorizontalContentAlignment="Stretch" Focusable="True">
               <Button.Template>
                 <ControlTemplate TargetType="Button">
-                  <Border x:Name="Hdr" CornerRadius="6" Padding="12,4" Background="Transparent" BorderThickness="2" BorderBrush="Transparent">
+                  <Border x:Name="Hdr" CornerRadius="6" Padding="10,4" Background="Transparent" BorderThickness="2" BorderBrush="Transparent">
                     <Grid>
                       <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                       </Grid.ColumnDefinitions>
-                      <TextBlock Text="{Binding GroupLabel}" FontSize="12" FontWeight="SemiBold" Opacity="0.85"
+                      <TextBlock Text="{Binding GroupLabel}" FontSize="11" FontWeight="SemiBold" Opacity="0.85" TextTrimming="CharacterEllipsis"
                                  Foreground="{DynamicResource Brush.SidebarTextMuted}" VerticalAlignment="Center" />
                       <TextBlock x:Name="Chevron" Grid.Column="1" Text="&#xE70D;" Style="{StaticResource Text.Icon}" FontSize="10"
                                  Foreground="{DynamicResource Brush.SidebarTextMuted}" VerticalAlignment="Center" />
@@ -1421,6 +1421,9 @@
               </Button.Template>
             </Button>
             <Grid x:Name="ItemHost" Margin="10,1" Visibility="{Binding IsItemShown, Converter={StaticResource BoolToVisibility}}">
+              <!-- Owner palette 2026-12-05: selection = emerald soft fill (SidebarSelected) + 3 DIP emerald bar (SidebarAccent) + emerald text/icon (SidebarTextActive). -->
+              <Border x:Name="SelectedFill" CornerRadius="8" IsHitTestVisible="False"
+                      Background="{DynamicResource Brush.SidebarSelected}" Visibility="Collapsed" />
               <Border x:Name="Root" CornerRadius="8" Padding="12,0" Height="{DynamicResource Size.NavItem}" Background="Transparent">
                 <Grid>
                   <Grid.ColumnDefinitions>
@@ -1429,7 +1432,7 @@
                     <ColumnDefinition Width="Auto" />
                   </Grid.ColumnDefinitions>
                   <TextBlock x:Name="Glyph" Text="{Binding Glyph}" Style="{StaticResource Text.Icon}" FontSize="16"
-                             Foreground="{DynamicResource Brush.SidebarText}" />
+                             HorizontalAlignment="Center" Foreground="{DynamicResource Brush.SidebarText}" />
                   <TextBlock x:Name="Title" Grid.Column="1" Text="{Binding Title}" Margin="8,0,0,0"
                              FontSize="{DynamicResource Font.Size.Body}" FontWeight="Medium"
                              Foreground="{DynamicResource Brush.SidebarText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
@@ -1440,13 +1443,13 @@
                   <Border x:Name="Badge" Grid.Column="2" CornerRadius="9" MinWidth="20" Height="18" Padding="5,0" VerticalAlignment="Center"
                           Background="{DynamicResource Brush.SidebarBadge}"
                           Visibility="{Binding HasBadge, Converter={StaticResource BoolToVisibility}}">
-                    <TextBlock Text="{Binding BadgeText}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource Brush.SidebarTextActive}"
+                    <TextBlock Text="{Binding BadgeText}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource Brush.PrimaryText}"
                                HorizontalAlignment="Center" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" />
                   </Border>
                 </Grid>
               </Border>
               <!-- UIX-006: selected = fill + 3 DIP accent bar (not fill alone); keyboard focus = inset 2 DIP ring inside the item (never over a neighbour). -->
-              <Border x:Name="Accent" Width="3" HorizontalAlignment="Left" Margin="0,10" CornerRadius="2" IsHitTestVisible="False"
+              <Border x:Name="Accent" Width="3" HorizontalAlignment="Left" Margin="0,8" CornerRadius="2" IsHitTestVisible="False"
                       Background="{DynamicResource Brush.SidebarAccent}" Visibility="Collapsed" />
               <Border x:Name="FocusRing" CornerRadius="8" BorderThickness="2" IsHitTestVisible="False"
                       BorderBrush="{DynamicResource Brush.Focus}" Visibility="Collapsed" />
@@ -1461,7 +1464,7 @@
             </Trigger>
             <Trigger Property="IsSelected" Value="True">
               <Setter TargetName="Accent" Property="Visibility" Value="Visible" />
-              <Setter TargetName="Root" Property="Background" Value="{DynamicResource Brush.SidebarSelected}" />
+              <Setter TargetName="SelectedFill" Property="Visibility" Value="Visible" />
               <Setter TargetName="Title" Property="Foreground" Value="{DynamicResource Brush.SidebarTextActive}" />
               <Setter TargetName="Title" Property="FontWeight" Value="SemiBold" />
               <Setter TargetName="Glyph" Property="Foreground" Value="{DynamicResource Brush.SidebarTextActive}" />
@@ -1479,7 +1482,6 @@
               <Setter TargetName="Root" Property="Padding" Value="0" />
               <Setter TargetName="Glyph" Property="Grid.ColumnSpan" Value="3" />
               <Setter TargetName="Glyph" Property="HorizontalAlignment" Value="Center" />
-              <Setter TargetName="Glyph" Property="FontSize" Value="18" />
             </DataTrigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>

@@ -437,6 +437,12 @@ else
         Notifications.Changed += OnNotificationsChanged;
         await Notifications.LoadAsync();
         await Realtime.StartAsync();
+        if (_disposed)
+        {
+            // PERF: the page was left while the live connection started; subscribing now would leak handlers that keep reloading a dead page.
+            return;
+        }
+
         foreach (var name in new[] { HubEvents.OrderCreated, HubEvents.OrderUpdated, HubEvents.OrderCancelled, HubEvents.TableStatusChanged, HubEvents.ChairStatusChanged, HubEvents.TableJoined, HubEvents.TableGroupChanged, HubEvents.ReservationChanged, HubEvents.BillUpdated,
                                      HubEvents.OrderReady, HubEvents.OrderAccepted, HubEvents.OrderPreparing, HubEvents.OrderServed, HubEvents.PaymentCompleted,
                                      HubEvents.KitchenTicketUpdated, HubEvents.KitchenTicketRecalled, HubEvents.KitchenTicketAmended, HubEvents.KitchenTicketHandedOver, HubEvents.KitchenTicketUncollected, HubEvents.BillRequested })
@@ -513,8 +519,11 @@ else
         }
     }
 
+    private bool _disposed;
+
     public void Dispose()
     {
+        _disposed = true;
         Notifications.Changed -= OnNotificationsChanged;
         Realtime.Reconnected -= RefreshAsync;
         _liveRefresh?.Dispose();

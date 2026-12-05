@@ -115,7 +115,7 @@
                      IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBool}}"
                      Visibility="{Binding DataContext.CanMutateTickets, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisibility}}">
             <Button Style="{StaticResource TicketButton}" Content="Accept" CommandParameter="{Binding}"
-                    Background="{DynamicResource Brush.Primary}" BorderBrush="{DynamicResource Brush.Primary}" Foreground="{DynamicResource Brush.PrimaryText}"
+                    Background="{DynamicResource Brush.Primary}" BorderBrush="{DynamicResource Brush.Primary}" Foreground="{DynamicResource Brush.OnAccent}"
                     Command="{Binding DataContext.AcceptCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                     Visibility="{Binding ShowAccept, Converter={StaticResource BoolToVisibility}}" />
             <Button Style="{StaticResource TicketButton}" Content="Ready" CommandParameter="{Binding}"
@@ -128,7 +128,7 @@
                     Command="{Binding DataContext.ServeCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                     Visibility="{Binding ShowServe, Converter={StaticResource BoolToVisibility}}" />
             <Button Style="{StaticResource TicketButton}" Content="Hand over" CommandParameter="{Binding}"
-                    Background="{DynamicResource Brush.Primary}" BorderBrush="{DynamicResource Brush.Primary}" Foreground="{DynamicResource Brush.PrimaryText}"
+                    Background="{DynamicResource Brush.Primary}" BorderBrush="{DynamicResource Brush.Primary}" Foreground="{DynamicResource Brush.OnAccent}"
                     Command="{Binding DataContext.HandoverCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                     Visibility="{Binding ShowHandover, Converter={StaticResource BoolToVisibility}}" />
             <Button Style="{StaticResource TicketButton}" Content="Recall" CommandParameter="{Binding}"

@@ -289,6 +289,12 @@ else
 
         _scope = string.Equals(View, MyTablesScope, StringComparison.OrdinalIgnoreCase) ? MyTablesScope : AllTablesScope;
         await Realtime.StartAsync();
+        if (_disposed)
+        {
+            // PERF: the page was left while the live connection started; subscribing now would leak handlers that keep reloading a dead page.
+            return;
+        }
+
         foreach (var name in new[] { HubEvents.TableStatusChanged, HubEvents.OrderCreated, HubEvents.OrderUpdated, HubEvents.OrderCancelled, HubEvents.BillUpdated,
                                      HubEvents.BillRequested, HubEvents.KitchenTicketUpdated, HubEvents.OrderReady, HubEvents.OrderAccepted, HubEvents.OrderPreparing, HubEvents.OrderServed, HubEvents.PaymentCompleted })
         {
@@ -469,8 +475,11 @@ else
         return span.TotalHours >= 1 ? $"{(int)span.TotalHours} h {span.Minutes} min" : $"{Math.Max(0, (int)span.TotalMinutes)} min";
     }
 
+    private bool _disposed;
+
     public void Dispose()
     {
+        _disposed = true;
         Realtime.Reconnected -= RefreshAsync;
         if (Viewport is { } viewport)
         {

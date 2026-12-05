@@ -18,7 +18,7 @@
 
   <sys:Double x:Key="Size.Control">40</sys:Double>
   <sys:Double x:Key="Size.CheckBox">20</sys:Double>
-  <sys:Double x:Key="Size.GridRow">44</sys:Double>
+  <sys:Double x:Key="Size.GridRow">38</sys:Double>
   <sys:Double x:Key="Size.GridHeader">36</sys:Double>
   <sys:Double x:Key="Size.NavItem">38</sys:Double>
   <sys:Double x:Key="Size.ListItem">36</sys:Double>
