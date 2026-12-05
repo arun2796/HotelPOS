@@ -701,11 +701,11 @@ else
             }
         }, null, TimeSpan.FromSeconds(15), TimeSpan.FromSeconds(15));
 
+        // PERF: the menu (a full download on the first visit, a memory hit after) and the frequent items do not depend on the table, the
+        // order or the draft, so they are fetched while those are read instead of one after another. Both are awaited before LoadAsync.
+        var menuWarm = Api.GetMenuAsync();
+        var frequentTask = Api.GetFrequentItemsAsync();
         await Favourites.LoadAsync();
-        if (await Api.GetFrequentItemsAsync() is { Success: true, Data: { } frequent })
-        {
-            _frequentIds = frequent.Select(f => f.MenuItemId).ToList();
-        }
 
         if (Draft is { } wanted)
         {
@@ -760,6 +760,12 @@ else
         }
 
         SetTitle();
+        if (await frequentTask is { Success: true, Data: { } frequent })
+        {
+            _frequentIds = frequent.Select(f => f.MenuItemId).ToList();
+        }
+
+        await menuWarm;
         await LoadAsync();
         await ResolveRestoredPendingSendAsync();
     }
