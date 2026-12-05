@@ -363,7 +363,7 @@ public partial class ScreenRenderingTests
             rendered.Add(await RenderScreenAsync(env, cashierShell, "29-cashier-bill-cash"));
             bill.PaySplitCommand.Execute(null);
             bill.Payment!.AddLineCommand.Execute(bill.Payment.Methods.Single(m => m.Code == "CASH"));
-            bill.Payment.Lines[0].AmountText = Money.Format(400m);
+            bill.Payment.Lines[0].AmountText = Money.Plain(400m);
             bill.Payment.AddLineCommand.Execute(bill.Payment.Methods.Single(m => m.Code == "UPI"));
             bill.Payment.Lines[1].Reference = "UPI 4021 7788";
             rendered.Add(await RenderScreenAsync(env, cashierShell, "30-cashier-split-payment"));

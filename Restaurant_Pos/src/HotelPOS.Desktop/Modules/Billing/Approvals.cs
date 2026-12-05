@@ -71,7 +71,34 @@ public static class Approvals
 
 public static class Money
 {
-    public static string Format(decimal amount) => amount.ToString("N2", CultureInfo.CurrentCulture);
+    /// <summary>
+    /// Money for a cashier to read: the rupee sign and Indian grouping, same as the dashboard ("₹1,134.00", "₹48,230.00",
+    /// "-₹27.00", "₹0.00"). Display only: an editable amount box takes <see cref="Plain"/>, and printed receipts, KOTs,
+    /// invoices, report cells and exports keep their own formats.
+    /// </summary>
+    public static string Format(decimal amount) => Common.Rupees.Format(amount);
+
+    /// <summary>A plain number with no currency sign ("1,134.00") for text a cashier edits: amount to pay, tendered, report cells.</summary>
+    public static string Plain(decimal amount) => amount.ToString("N2", CultureInfo.CurrentCulture);
+
+    // What a cashier may paste from a screen: "₹1,134.00", "Rs. 150", "INR 150", "-₹27.00" or "−₹27.00". The sign stays; the currency goes.
+    private static string StripCurrency(string text)
+    {
+        var s = text.Trim().Replace('−', '-').Replace("₹", string.Empty, StringComparison.Ordinal);
+        var negative = s.StartsWith('-');
+        s = s.TrimStart('-').TrimStart();
+        foreach (var prefix in new[] { "Rs.", "Rs", "INR" })
+        {
+            if (s.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            {
+                s = s[prefix.Length..];
+                break;
+            }
+        }
+
+        s = s.Trim();
+        return negative ? "-" + s.TrimStart('-') : s;
+    }
 
     // Short Indian form for chart labels: 950, 48.2K, 1.4L (lakh), 2.1Cr (crore).
     public static string Compact(decimal amount) => Math.Abs(amount) switch
@@ -95,6 +122,7 @@ public static class Money
             return false;
         }
 
+        text = StripCurrency(text);
         var cleaned = new string(text.Where(c => char.IsDigit(c) || c is '.' or ',' or '-').ToArray());
         if (cleaned.Length == 0 || cleaned.Count(c => c == '-') > 1 || (cleaned.Contains('-') && cleaned[0] != '-'))
         {
@@ -154,7 +182,8 @@ public static class Money
     }
 
 
+    // Accepts the plain number a box holds ("1,134.00") and the ₹ form the screens show ("₹1,134.00", "-₹27.00"), so a paste never breaks.
     public static bool TryParse(string? text, out decimal amount) =>
-        decimal.TryParse(text?.Trim(), NumberStyles.Number, CultureInfo.CurrentCulture, out amount)
+        decimal.TryParse(text is null ? null : StripCurrency(text), NumberStyles.Number, CultureInfo.CurrentCulture, out amount)
         && decimal.Round(amount, 2) == amount;
 }

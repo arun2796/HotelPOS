@@ -367,9 +367,9 @@ public sealed class CashierWorkspaceViewModelTests
         var detail = workspace.Detail!;
 
         detail.CanConfirmPayment.Should().BeTrue("the cash form defaults to the exact balance");
-        detail.Payment!.TenderedText = Money.Format(100m);
+        detail.Payment!.TenderedText = Money.Plain(100m);
         detail.CanConfirmPayment.Should().BeFalse("less cash than the amount is not valid");
-        detail.Payment.TenderedText = Money.Format(700m);
+        detail.Payment.TenderedText = Money.Plain(700m);
         detail.CanConfirmPayment.Should().BeTrue();
         workspace.Dispose();
     }

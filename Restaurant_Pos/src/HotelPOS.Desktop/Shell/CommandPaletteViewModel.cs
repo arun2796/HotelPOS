@@ -278,7 +278,7 @@ public sealed partial class CommandPaletteViewModel : ObservableObject
 
     private PaletteEntry BillEntry(BillSummaryDto bill) =>
         new($"Bill {bill.BillNumber}{(bill.InvoiceNumber is null ? string.Empty : $" · {bill.InvoiceNumber}")}",
-            $"Table {bill.TableCode} · ₹{Money.Format(bill.GrandTotal)} · {bill.Status}", "", FoundGroup,
+            $"Table {bill.TableCode} · {Money.Format(bill.GrandTotal)} · {bill.Status}", "", FoundGroup,
             // Phase 21.3: the cashier workspace opens with the bill selected.
             () => _navigation.NavigateToAsync(ModuleRegistry.Billing, bill.Id));
 

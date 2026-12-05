@@ -61,7 +61,7 @@ public sealed partial class ExpenseItemViewModel : ObservableObject
     public uint RowVersion { get; }
 
     public string DateText => ExpenseDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-    public string AmountText => "₹ " + Money.Format(Amount);
+    public string AmountText => Money.Format(Amount);
     public string PayeeText => string.IsNullOrWhiteSpace(Payee) ? "—" : Payee;
     public string NotesText => string.IsNullOrWhiteSpace(Notes) ? "—" : Notes;
 
@@ -217,7 +217,7 @@ public sealed partial class ExpenseEditorViewModel : ObservableObject
 
         if (parsedAmount > ExpenseLimits.MaxAmount)
         {
-            return $"Amount cannot exceed ₹ {Money.Format(ExpenseLimits.MaxAmount)}.";
+            return $"Amount cannot exceed {Money.Format(ExpenseLimits.MaxAmount)}.";
         }
         amount = parsedAmount;
 
@@ -441,8 +441,8 @@ public sealed partial class ExpensesViewModel : ViewModelBase, INavigationAware,
             var voidCount = Expenses.Count - active.Count;
 
             SummaryText = voidCount > 0
-                ? $"{active.Count} expenses (₹ {Money.Format(totalAmount)}) · {voidCount} voided"
-                : $"{active.Count} expenses · Total: ₹ {Money.Format(totalAmount)}";
+                ? $"{active.Count} expenses ({Money.Format(totalAmount)}) · {voidCount} voided"
+                : $"{active.Count} expenses · Total: {Money.Format(totalAmount)}";
         });
     }
 
@@ -530,7 +530,7 @@ public sealed partial class ExpensesViewModel : ViewModelBase, INavigationAware,
                 return;
             }
 
-            _notifications.Success($"Expense of ₹ {Money.Format(amount)} recorded.");
+            _notifications.Success($"Expense of {Money.Format(amount)} recorded.");
         }
         else
         {
@@ -571,7 +571,7 @@ public sealed partial class ExpensesViewModel : ViewModelBase, INavigationAware,
         var exp = SelectedExpense;
         var reason = await _dialogs.PromptAsync(
             "Void expense",
-            $"Please enter the reason for voiding Expense #{exp.Id} ({exp.CategoryName} - ₹ {Money.Format(exp.Amount)}):",
+            $"Please enter the reason for voiding Expense #{exp.Id} ({exp.CategoryName} - {Money.Format(exp.Amount)}):",
             confirmText: "Void expense",
             cancelText: "Cancel");
 

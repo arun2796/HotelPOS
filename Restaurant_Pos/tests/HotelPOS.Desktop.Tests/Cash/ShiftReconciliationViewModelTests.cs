@@ -65,12 +65,12 @@ public sealed class ShiftReconciliationViewModelTests
         await vm.RefreshAsync();
 
         vm.Shifts.Should().ContainSingle();
-        vm.Shifts[0].CashNetText.Should().Contain("1,000.00");
-        vm.Shifts[0].UpiNetText.Should().Contain("750.00");
-        vm.Shifts[0].CardNetText.Should().Contain("450.00");
-        vm.Shifts[0].TotalNetText.Should().Contain("2,200.00");
-        vm.TotalUpiNetText.Should().Contain("750.00");
-        vm.TotalCardNetText.Should().Contain("450.00");
+        vm.Shifts[0].CashNetText.Should().Contain("₹1,000.00");
+        vm.Shifts[0].UpiNetText.Should().Contain("₹750.00");
+        vm.Shifts[0].CardNetText.Should().Contain("₹450.00");
+        vm.Shifts[0].TotalNetText.Should().Contain("₹2,200.00");
+        vm.TotalUpiNetText.Should().Contain("₹750.00");
+        vm.TotalCardNetText.Should().Contain("₹450.00");
 
         var report = new ShiftReportDto
         {
@@ -97,8 +97,8 @@ public sealed class ShiftReconciliationViewModelTests
         };
 
         var panel = new ShiftReportPanelViewModel(report, printing, "shifts", () => { });
-        panel.Reconciliation.Should().Contain(l => l.Label == "UPI POS net" && l.Value.Contains("750.00"));
-        panel.Reconciliation.Should().Contain(l => l.Label == "Card variance" && l.Value.Contains("10.00"));
+        panel.Reconciliation.Should().Contain(l => l.Label == "UPI POS net" && l.Value.Contains("₹750.00"));
+        panel.Reconciliation.Should().Contain(l => l.Label == "Card variance" && l.Value.Contains("₹10.00"));
 
         var printed = ShiftReportLayout.Lines(report, 48, "Rs.").Select(l => l.Text).ToList();
         printed.Should().Contain("NON-CASH RECONCILIATION");

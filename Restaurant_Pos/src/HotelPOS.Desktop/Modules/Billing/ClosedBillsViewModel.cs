@@ -195,7 +195,7 @@ public sealed partial class ClosedBillsViewModel : ViewModelBase, INavigationAwa
             return;
         }
 
-        if (!Money.TryParse(amountText.Length == 0 ? Money.Format(row.Payment.RefundableAmount) : amountText, out var amount)
+        if (!Money.TryParse(amountText.Length == 0 ? Money.Plain(row.Payment.RefundableAmount) : amountText, out var amount)
             || amount <= 0 || amount > row.Payment.RefundableAmount)
         {
             _notifications.Error($"Enter an amount up to {Money.Format(row.Payment.RefundableAmount)}.");

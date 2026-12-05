@@ -37,8 +37,8 @@ public sealed class BillingViewModelTests
         split.IsValid.Should().BeFalse();
 
         split.AddLineCommand.Execute(Cash);
-        split.Lines[0].AmountText.Should().Be(Money.Format(756m), "the first line takes the whole balance");
-        split.Lines[0].AmountText = Money.Format(400m);
+        split.Lines[0].AmountText.Should().Be(Money.Plain(756m), "the first line takes the whole balance");
+        split.Lines[0].AmountText = Money.Plain(400m);
         split.AddLineCommand.Execute(Upi);
 
         split.Lines[1].Amount.Should().Be(356m, "a new line takes what is left");
@@ -48,11 +48,11 @@ public sealed class BillingViewModelTests
         split.Lines[1].Reference = "UPI-777";
         split.IsValid.Should().BeTrue();
 
-        split.Lines[1].AmountText = Money.Format(300m);
+        split.Lines[1].AmountText = Money.Plain(300m);
         split.IsValid.Should().BeFalse();
         split.RemainingText.Should().Be(Money.Format(56m));
 
-        split.Lines[1].AmountText = Money.Format(400m);
+        split.Lines[1].AmountText = Money.Plain(400m);
         split.ValidationMessage.Should().Contain("more than the balance");
 
         split.RemoveLineCommand.Execute(split.Lines[1]);
@@ -68,7 +68,7 @@ public sealed class BillingViewModelTests
         cash.QuickTenderCommand.Execute(cash.QuickTenders[2]);
         cash.Change.Should().Be(70m);
 
-        cash.TenderedText = Money.Format(600m);
+        cash.TenderedText = Money.Plain(600m);
         cash.IsValid.Should().BeFalse();
 
         cash.ClearFieldCommand.Execute(null);
@@ -92,7 +92,7 @@ public sealed class BillingViewModelTests
 
         card.Reference = "AUTH 1234";
         card.IsValid.Should().BeTrue();
-        card.AmountText = Money.Format(700m);
+        card.AmountText = Money.Plain(700m);
 
         card.IsValid.Should().BeFalse();
     }
@@ -165,10 +165,10 @@ public sealed class BillingViewModelTests
         // Phase 21.3: the payment column is permanent, so the cash form is already open; F2 is the cash method (D6).
         vm.Payment.Should().NotBeNull().And.Match<PaymentViewModel>(p => p.IsCash);
         vm.PayHotkeyCommand.Execute("F2");
-        vm.Payment!.TenderedText = Money.Format(700m);
+        vm.Payment!.TenderedText = Money.Plain(700m);
         await vm.ConfirmPaymentCommand.ExecuteAsync(null);
         vm.PanelError.Should().Contain("will not be taken twice");
-        vm.Payment.TenderedText = Money.Format(800m);
+        vm.Payment.TenderedText = Money.Plain(800m);
         await vm.ConfirmPaymentCommand.ExecuteAsync(null);
 
         keys.Should().HaveCount(2).And.OnlyContain(k => k == keys[0]);
@@ -186,12 +186,12 @@ public sealed class BillingViewModelTests
         var cash = new PaymentViewModel(Cash, 630m, Methods);
         cash.IsValid.Should().BeTrue("the exact balance needs nothing more");
 
-        cash.AmountText = Money.Format(99999m);
+        cash.AmountText = Money.Plain(99999m);
 
         cash.IsValid.Should().BeFalse();
         cash.ValidationMessage.Should().Contain("cash received");
 
-        cash.TenderedText = Money.Format(99999m);
+        cash.TenderedText = Money.Plain(99999m);
         cash.IsValid.Should().BeTrue("the cashier has now stated what was handed over");
         cash.BuildPayments().Single().Tendered.Should().Be(99999m);
     }
@@ -217,7 +217,7 @@ public sealed class BillingViewModelTests
         await vm.OnNavigatedToAsync(9);
 
         vm.PayHotkeyCommand.Execute("F2");
-        vm.Payment!.TenderedText = Money.Format(700m);
+        vm.Payment!.TenderedText = Money.Plain(700m);
         await vm.ConfirmPaymentCommand.ExecuteAsync(null);
 
         vm.ActivePanel.Should().Be(BillPanel.Done, "the money was taken; a dead printer cannot undo the PAID panel");
@@ -255,7 +255,7 @@ public sealed class BillingViewModelTests
         await vm.OnNavigatedToAsync(9);
 
         vm.PayHotkeyCommand.Execute("F2");
-        vm.Payment!.TenderedText = Money.Format(700m);
+        vm.Payment!.TenderedText = Money.Plain(700m);
         await vm.ConfirmPaymentCommand.ExecuteAsync(null);
         vm.PanelError.Should().Contain("still processing").And.Contain("will not be taken twice");
         await vm.ConfirmPaymentCommand.ExecuteAsync(null);
@@ -484,7 +484,7 @@ public sealed class BillingViewModelTests
 
         await vm.OnNavigatedToAsync(9);
 
-        vm.Lines.Select(l => l.Detail).Should().Equal("Spicy, Extra raita (+30.00 each)", "Medium · Note: Less oil", null);
+        vm.Lines.Select(l => l.Detail).Should().Equal("Spicy, Extra raita (+₹30.00 each)", "Medium · Note: Less oil", null);
         // PX-BILLING (audit 4): these lines carry no DisplayName (an older server, a hand-built line): the dish name still shows.
         vm.Lines.Select(l => l.Name).Should().Equal("Chicken Biryani", "Paneer Tikka", "Butter Naan");
         vm.Subtitle.Should().Contain("1 guest ").And.NotContain("guests");

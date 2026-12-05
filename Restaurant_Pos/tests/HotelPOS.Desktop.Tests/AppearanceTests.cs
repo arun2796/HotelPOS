@@ -15,12 +15,12 @@ namespace HotelPOS.Desktop.Tests;
 public class IndianCultureTests
 {
     [Theory]
-    [InlineData("0", "0.00")]
-    [InlineData("999.5", "999.50")]
-    [InlineData("1234.5", "1,234.50")]
-    [InlineData("123456", "1,23,456.00")]
-    [InlineData("12345678.9", "1,23,45,678.90")]
-    [InlineData("-250000", "-2,50,000.00")]
+    [InlineData("0", "₹0.00")]
+    [InlineData("999.5", "₹999.50")]
+    [InlineData("1234.5", "₹1,234.50")]
+    [InlineData("123456", "₹1,23,456.00")]
+    [InlineData("12345678.9", "₹1,23,45,678.90")]
+    [InlineData("-250000", "-₹2,50,000.00")]
     public void Money_UsesIndianDigitGrouping(string amount, string expected)
     {
         InCulture(() => Money.Format(decimal.Parse(amount, CultureInfo.InvariantCulture)).Should().Be(expected));
@@ -33,6 +33,54 @@ public class IndianCultureTests
         {
             Money.TryParse("1,23,456.50", out var amount).Should().BeTrue();
             amount.Should().Be(123456.50m);
+        });
+    }
+
+    [Theory]
+    [InlineData("0", "0.00")]
+    [InlineData("1134", "1,134.00")]
+    [InlineData("123456", "1,23,456.00")]
+    public void MoneyPlain_IsTheNumberAnAmountBoxHolds_WithoutTheRupeeSign(string amount, string expected)
+    {
+        InCulture(() => Money.Plain(decimal.Parse(amount, CultureInfo.InvariantCulture)).Should().Be(expected));
+    }
+
+    [Theory]
+    [InlineData("1134")]
+    [InlineData("48230")]
+    [InlineData("123456.5")]
+    [InlineData("-27")]
+    [InlineData("0")]
+    public void Money_RoundTrips_TheRupeeFormAndThePlainForm(string text)
+    {
+        InCulture(() =>
+        {
+            var value = decimal.Parse(text, CultureInfo.InvariantCulture);
+            Money.TryParse(Money.Format(value), out var fromRupees).Should().BeTrue(Money.Format(value));
+            fromRupees.Should().Be(value);
+            Money.TryParseTolerant(Money.Format(value), out var tolerant).Should().BeTrue(Money.Format(value));
+            tolerant.Should().Be(value);
+            Money.TryParse(Money.Plain(value), out var fromPlain).Should().BeTrue();
+            fromPlain.Should().Be(value);
+        });
+    }
+
+    [Theory]
+    [InlineData("₹1,134.00", "1134")]
+    [InlineData(" ₹ 1,134 ", "1134")]
+    [InlineData("Rs. 150", "150")]
+    [InlineData("Rs.15", "15")]
+    [InlineData("INR 99.50", "99.50")]
+    [InlineData("−₹27.00", "-27")]
+    public void Money_AcceptsWhatACashierPastes(string pasted, string expected)
+    {
+        InCulture(() =>
+        {
+            var value = decimal.Parse(expected, CultureInfo.InvariantCulture);
+            Money.TryParse(pasted, out var amount).Should().BeTrue();
+            amount.Should().Be(value);
+            Money.TryParseTolerant(pasted, out var tolerant).Should().BeTrue();
+            tolerant.Should().Be(value);
         });
     }
 
