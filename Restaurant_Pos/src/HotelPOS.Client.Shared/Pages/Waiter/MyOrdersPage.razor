@@ -94,7 +94,7 @@ else if (_tab == HeldTab)
                             }
                         </div>
                         <div class="order-card-foot muted small">@TextFormat.Count(o.ItemCount, "item") · @TextFormat.Count(o.GuestCount, "guest")</div>
-                        <div class="order-card-total num-tab" style="margin-top: 4px;">approx. @o.ApproxTotal.ToString("N2")</div>
+                        <div class="order-card-total num-tab" style="margin-top: 4px;">approx. @Rupees.Format(o.ApproxTotal)</div>
                     </div>
                     <div>
                         <button type="button" class="btn primary" data-testid="resume-order" @onclick="() => Resume(o)">Resume</button>

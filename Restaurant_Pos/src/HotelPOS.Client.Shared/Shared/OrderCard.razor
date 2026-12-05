@@ -23,7 +23,7 @@
         <div class="kitchen-progress" data-testid="kitchen-progress"><OrderTimeline Status="Order.Status" /></div>
     }
     <div class="order-card-foot muted small">@TextFormat.Count(Order.ItemCount, "item") · @TextFormat.Count(Order.GuestCount, "guest")@(ShowWaiter && !string.IsNullOrEmpty(Order.WaiterName) ? $" · {Order.WaiterName}" : null)</div>
-    <div class="order-card-total num-tab">approx. @Order.ApproxTotal.ToString("N2")</div>
+    <div class="order-card-total num-tab">approx. @Rupees.Format(Order.ApproxTotal)</div>
 </button>
 
 @code {

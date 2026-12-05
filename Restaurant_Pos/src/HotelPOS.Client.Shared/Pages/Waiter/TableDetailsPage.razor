@@ -82,7 +82,7 @@ else
         }
         @if (table?.CurrentOrderTotal is { } runningTotal)
         {
-            <div class="row between detail-guests" data-testid="table-running-total"><span class="muted">Running total</span><b class="num-tab">@runningTotal.ToString("N2")</b></div>
+            <div class="row between detail-guests" data-testid="table-running-total"><span class="muted">Running total</span><b class="num-tab">@Rupees.Format(runningTotal)</b></div>
         }
     </div>
 
@@ -170,7 +170,7 @@ else
                 <div><dt>Waiter</dt><dd>@order.WaiterName</dd></div>
                 <div><dt>Ordered at</dt><dd class="num-tab">@((order.SubmittedAtUtc ?? order.CreatedAtUtc).ToLocalTime().ToString("HH:mm, d MMM yyyy"))</dd></div>
                 <div><dt>Items</dt><dd>@TextFormat.Count(order.Items.Count(i => i.Status != OrderItemStatus.Cancelled), "item")</dd></div>
-                <div class="total"><dt>Approx. total</dt><dd class="num-tab">@order.ApproxSubtotal.ToString("N2")</dd></div>
+                <div class="total"><dt>Approx. total</dt><dd class="num-tab">@Rupees.Format(order.ApproxSubtotal)</dd></div>
                 @if (!string.IsNullOrWhiteSpace(order.Notes))
                 {
                     <div class="notes"><dt>Order notes</dt><dd data-testid="order-notes-text"><Icon Name="pencil" Size="14" /> @order.Notes</dd></div>

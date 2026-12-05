@@ -45,10 +45,10 @@ public sealed partial class WaiterScreensTests
         page.Find("#cart-lines").TextContent.Should().Contain("Butter Naan");
         page.FindAll("#cart-lines button").Should().NotBeEmpty("the new items stay editable");
 
-        page.Find("[data-testid=existing-subtotal]").TextContent.Should().Contain("360.00");
-        page.Find("[data-testid=new-subtotal]").TextContent.Should().Contain("50.00");
+        page.Find("[data-testid=existing-subtotal]").TextContent.Should().Contain("₹360.00");
+        page.Find("[data-testid=new-subtotal]").TextContent.Should().Contain("₹50.00");
         var combined = page.Find("[data-testid=combined-estimate]");
-        combined.TextContent.Should().Contain("410.00").And.Contain("estimate");
+        combined.TextContent.Should().Contain("₹410.00").And.Contain("estimate");
         await StopRealtimeAsync();
     }
 }

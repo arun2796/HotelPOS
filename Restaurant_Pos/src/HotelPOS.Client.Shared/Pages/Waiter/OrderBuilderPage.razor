@@ -1796,18 +1796,18 @@ else
         @if (ShowsExistingOrder && _activeOrder is { } totalsOrder)
         {
             <div class="workspace-totals small" data-testid="workspace-totals" style="margin: 8px 0;">
-                <div data-testid="existing-subtotal">Already ordered: <span class="num-tab">@OrderWorkspace.ExistingSubtotal(totalsOrder).ToString("N2")</span></div>
-                <div data-testid="new-subtotal">New items: <span class="num-tab">@_cart.ApproxTotal.ToString("N2")</span></div>
+                <div data-testid="existing-subtotal">Already ordered: <span class="num-tab">@Rupees.Format(OrderWorkspace.ExistingSubtotal(totalsOrder))</span></div>
+                <div data-testid="new-subtotal">New items: <span class="num-tab">@Rupees.Format(_cart.ApproxTotal)</span></div>
                 @if (!IsSupplemental)
                 {
-                    <div data-testid="combined-estimate"><b>Combined (estimate): <span class="num-tab">@OrderWorkspace.CombinedEstimate(totalsOrder, _cart.ApproxTotal).ToString("N2")</span></b></div>
+                    <div data-testid="combined-estimate"><b>Combined (estimate): <span class="num-tab">@Rupees.Format(OrderWorkspace.CombinedEstimate(totalsOrder, _cart.ApproxTotal))</span></b></div>
                 }
             </div>
         }
         <div class="review-foot">
             <div class="cart-total-wrap">
                 <span class="muted small">@(IsAppend ? "New items total" : "Total")</span>
-                <b class="cart-total num-tab">@_cart.ApproxTotal.ToString("N2")</b>
+                <b class="cart-total num-tab">@Rupees.Format(_cart.ApproxTotal)</b>
             </div>
             <div class="row">
                 @if (!IsAppend || _editsHeldOrder)

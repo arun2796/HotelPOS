@@ -44,7 +44,7 @@
     </div>
     @if (Price is { } price)
     {
-        <div class="order-line-price num-tab">@price.ToString("N2")</div>
+        <div class="order-line-price num-tab">@Rupees.Format(price)</div>
     }
 </div>
 

@@ -25,7 +25,7 @@
     }
     @if (RunningBill is { } total)
     {
-        <span class="table-total num-tab" data-testid="table-total" aria-label="@($"Running total {total:N2}")">@total.ToString("N2")</span>
+        <span class="table-total num-tab" data-testid="table-total" aria-label="@($"Running total {Rupees.Format(total)}")">@Rupees.Format(total)</span>
     }
     @if (Table.TableGroupId is not null)
     {

@@ -94,7 +94,7 @@ public sealed partial class WaiterScreensTests
         await page.InvokeAsync(() => page.Find(".item-wrap.in-cart [data-testid=item-qty-more]").Click());
         page.WaitForAssertion(() => CardOf(page, "Masala Chai").QuerySelector("[data-testid=item-qty-value]")!.TextContent.Should().Be("2"));
         page.FindAll("[data-testid=options-confirm]").Should().BeEmpty("+ on a dish with one line adds one more of it, no sheet");
-        page.Find("[data-testid=cart-bar]").TextContent.Should().Contain("2 items").And.Contain("60.00");
+        page.Find("[data-testid=cart-bar]").TextContent.Should().Contain("2 items").And.Contain("₹60.00");
 
         await page.InvokeAsync(() => page.Find(".item-wrap.in-cart [data-testid=item-qty-less]").Click());
         page.WaitForAssertion(() => CardOf(page, "Masala Chai").QuerySelector("[data-testid=item-qty-value]")!.TextContent.Should().Be("1"));

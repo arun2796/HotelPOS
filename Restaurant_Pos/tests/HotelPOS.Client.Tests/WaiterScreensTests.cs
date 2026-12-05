@@ -457,7 +457,7 @@ public sealed partial class WaiterScreensTests : TestContext
 
         var sheet = page.Find(".sheet");
         sheet.GetAttribute("aria-label").Should().Be("Chicken Biryani");
-        page.Find("[data-testid=options-price]").TextContent.Should().Be("260.00");
+        page.Find("[data-testid=options-price]").TextContent.Should().Be("₹260.00");
         page.FindAll(".options-group").Select(g => g.GetAttribute("aria-label")).Should().Equal("Spice level", "Add-ons", "Special instructions");
         page.FindAll(".options-head").Select(h => h.TextContent.Trim()).Should().Equal("Spice level Choose 1", "Add-ons Optional · up to 2", "Special instructions optional");
         page.Find("[data-testid=options-confirm]").HasAttribute("disabled").Should().BeTrue("Spice level is required");
@@ -475,7 +475,7 @@ public sealed partial class WaiterScreensTests : TestContext
 
         page.FindAll(".overlay").Should().BeEmpty();
         page.Find(".cart h2").TextContent.Should().Be("Order · 2 items");
-        page.Find(".cart-total").TextContent.Should().Be("620.00", "(260 + 30 + 20) × 2");
+        page.Find(".cart-total").TextContent.Should().Be("₹620.00", "(260 + 30 + 20) × 2");
         page.Find("[data-testid=cart-review]").Click();
         var line = page.Find(".cart-line");
         line.QuerySelector(".order-line-name")!.TextContent.Should().Be("2 × Chicken Biryani");
@@ -638,7 +638,7 @@ public sealed partial class WaiterScreensTests : TestContext
         cards[0].QuerySelectorAll("[data-testid=kitchen-progress] .timeline-step.done").Should().HaveCount(2);
         cards[0].QuerySelector("[data-testid=kitchen-progress] .timeline-step.current")!.GetAttribute("data-step").Should().Be("Ready");
         cards[1].QuerySelector("[data-testid=kitchen-progress] .timeline-step.current")!.GetAttribute("data-step").Should().Be("Preparing");
-        cards[0].TextContent.Should().Contain("4 items · 2 guests").And.Contain("approx. 420.00");
+        cards[0].TextContent.Should().Contain("4 items · 2 guests").And.Contain("approx. ₹420.00");
         handler.Calls.Should().NotContain(c => c.StartsWith("GET /api/orders?waiterId=", StringComparison.Ordinal), "the completed list is read only when its tab opens");
 
         await page.InvokeAsync(() => page.FindAll(".tabs .tab").Single(t => t.TextContent.Contains("Completed")).Click());
@@ -942,7 +942,7 @@ public sealed partial class WaiterScreensTests : TestContext
         page.FindAll("[data-testid=cart-line]").Should().HaveCount(2);
         page.FindAll("[data-testid=cart-line] [data-testid=line-dinein]").Should().ContainSingle();
         page.FindAll("[data-testid=cart-line] [data-testid=line-parcel]").Should().ContainSingle();
-        page.Find(".sheet .cart-total-wrap").TextContent.Should().Contain("New items total").And.Contain("310.00");
+        page.Find(".sheet .cart-total-wrap").TextContent.Should().Contain("New items total").And.Contain("₹310.00");
 
         var placeBtn = page.Find("[data-testid=send]");
         placeBtn.TextContent.Trim().Should().Be("Place order");

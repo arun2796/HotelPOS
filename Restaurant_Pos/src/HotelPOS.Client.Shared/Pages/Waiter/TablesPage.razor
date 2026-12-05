@@ -85,7 +85,7 @@ else
                             </div>
                             @if (table.OrderAmount is { } amt)
                             {
-                                <b class="num-tab">@amt.ToString("N2")</b>
+                                <b class="num-tab">@Rupees.Format(amt)</b>
                             }
                         </div>
                     </button>

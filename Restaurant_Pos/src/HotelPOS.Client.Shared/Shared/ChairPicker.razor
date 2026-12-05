@@ -87,7 +87,7 @@
                     <span class="muted small num-tab">@EffectiveChairs.Count chairs</span>
                     @if (Table.RunningBillTotal is > 0m || Table.CurrentOrderTotal is > 0m)
                     {
-                        <span class="small bold num-tab" data-testid="chair-table-running-total">@(((Table.RunningBillTotal > 0m ? Table.RunningBillTotal : Table.CurrentOrderTotal) ?? 0m).ToString("N2"))</span>
+                        <span class="small bold num-tab" data-testid="chair-table-running-total">@Rupees.Format((Table.RunningBillTotal > 0m ? Table.RunningBillTotal : Table.CurrentOrderTotal) ?? 0m)</span>
                     }
                 </div>
             </div>
@@ -99,7 +99,7 @@
                 <span class="muted small num-tab">@EffectiveChairs.Count chairs</span>
                 @if (Table.RunningBillTotal is > 0m || Table.CurrentOrderTotal is > 0m)
                 {
-                    <span class="small bold num-tab" data-testid="chair-table-running-total">@(((Table.RunningBillTotal > 0m ? Table.RunningBillTotal : Table.CurrentOrderTotal) ?? 0m).ToString("N2"))</span>
+                    <span class="small bold num-tab" data-testid="chair-table-running-total">@Rupees.Format((Table.RunningBillTotal > 0m ? Table.RunningBillTotal : Table.CurrentOrderTotal) ?? 0m)</span>
                 }
             </div>
 
