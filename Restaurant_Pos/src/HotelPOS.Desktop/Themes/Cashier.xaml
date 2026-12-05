@@ -38,7 +38,7 @@
             <Trigger Property="IsChecked" Value="True">
               <Setter TargetName="Root" Property="Background" Value="{DynamicResource Brush.Primary}" />
               <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource Brush.Primary}" />
-              <Setter Property="Foreground" Value="{DynamicResource Brush.PrimaryText}" />
+              <Setter Property="Foreground" Value="{DynamicResource Brush.OnAccent}" />
             </Trigger>
             <Trigger Property="IsPressed" Value="True">
               <Setter TargetName="Root" Property="Opacity" Value="0.88" />

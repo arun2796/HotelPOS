@@ -5,41 +5,42 @@
        stay dark enough for WCAG AA; colours used as text on dark surfaces (link, danger text) are lighter. -->
 
   <!-- Surfaces and layers -->
-  <SolidColorBrush x:Key="Brush.Background" Color="#0F1623" />
-  <SolidColorBrush x:Key="Brush.Surface" Color="#161F2E" />
-  <SolidColorBrush x:Key="Brush.SurfaceAlt" Color="#1B2537" />
-  <SolidColorBrush x:Key="Brush.SurfaceSubtle" Color="#1F2A3D" />
-  <SolidColorBrush x:Key="Brush.LayerHover" Color="#243049" />
-  <SolidColorBrush x:Key="Brush.LayerPressed" Color="#2B3852" />
+  <SolidColorBrush x:Key="Brush.Background" Color="#0B1220" />
+  <SolidColorBrush x:Key="Brush.Surface" Color="#172033" />
+  <SolidColorBrush x:Key="Brush.SurfaceAlt" Color="#1A2538" />
+  <SolidColorBrush x:Key="Brush.SurfaceSubtle" Color="#1E293B" />
+  <SolidColorBrush x:Key="Brush.LayerHover" Color="#243247" />
+  <SolidColorBrush x:Key="Brush.LayerPressed" Color="#2C3B52" />
   <SolidColorBrush x:Key="Brush.HoverOverlay" Color="#14FFFFFF" />
   <SolidColorBrush x:Key="Brush.PressedOverlay" Color="#24FFFFFF" />
   <SolidColorBrush x:Key="Brush.Overlay" Color="#B3000000" />
 
   <!-- Borders -->
-  <SolidColorBrush x:Key="Brush.Border" Color="#33405A" />
-  <SolidColorBrush x:Key="Brush.BorderSubtle" Color="#1F2A3D" />
-  <SolidColorBrush x:Key="Brush.BorderStrong" Color="#3B4A63" />
+  <SolidColorBrush x:Key="Brush.Border" Color="#334155" />
+  <SolidColorBrush x:Key="Brush.BorderSubtle" Color="#1E293B" />
+  <SolidColorBrush x:Key="Brush.BorderStrong" Color="#475569" />
 
   <!-- Text -->
-  <SolidColorBrush x:Key="Brush.TextPrimary" Color="#E6EAF0" />
-  <SolidColorBrush x:Key="Brush.TextSecondary" Color="#A3ACBA" />
-  <SolidColorBrush x:Key="Brush.TextTertiary" Color="#8791A3" />
+  <SolidColorBrush x:Key="Brush.TextPrimary" Color="#F1F5F9" />
+  <SolidColorBrush x:Key="Brush.TextSecondary" Color="#94A3B8" />
+  <SolidColorBrush x:Key="Brush.TextTertiary" Color="#8A97AB" />
 
   <!-- Inputs -->
-  <SolidColorBrush x:Key="Brush.InputBackground" Color="#1B2537" />
-  <SolidColorBrush x:Key="Brush.InputBackgroundFocus" Color="#161F2E" />
+  <SolidColorBrush x:Key="Brush.InputBackground" Color="#1E293B" />
+  <SolidColorBrush x:Key="Brush.InputBackgroundFocus" Color="#172033" />
   <SolidColorBrush x:Key="Brush.InputBorder" Color="#6B7C99" />
   <SolidColorBrush x:Key="Brush.Focus" Color="#93C5FD" />
 
   <!-- Accent and semantic colours -->
-  <SolidColorBrush x:Key="Brush.Primary" Color="#078747" />
-  <SolidColorBrush x:Key="Brush.PrimaryHover" Color="#066B39" />
+  <SolidColorBrush x:Key="Brush.Primary" Color="#34D399" />
+  <SolidColorBrush x:Key="Brush.PrimaryHover" Color="#6EE7B7" />
   <SolidColorBrush x:Key="Brush.PrimaryText" Color="#FFFFFF" />
-  <SolidColorBrush x:Key="Brush.PrimarySoft" Color="#123A26" />
-  <SolidColorBrush x:Key="Brush.Link" Color="#4ADE80" />
-  <SolidColorBrush x:Key="Brush.PrimaryOnSoft" Color="#4ADE80" />
+  <SolidColorBrush x:Key="Brush.OnAccent" Color="#0B1220" />
+  <SolidColorBrush x:Key="Brush.PrimarySoft" Color="#10362D" />
+  <SolidColorBrush x:Key="Brush.Link" Color="#34D399" />
+  <SolidColorBrush x:Key="Brush.PrimaryOnSoft" Color="#34D399" />
   <SolidColorBrush x:Key="Brush.DangerHover" Color="#E11D48" />
-  <SolidColorBrush x:Key="Brush.DisabledBg" Color="#1F2A3D" />
+  <SolidColorBrush x:Key="Brush.DisabledBg" Color="#1E293B" />
   <SolidColorBrush x:Key="Brush.DisabledFg" Color="#7B889A" />
   <SolidColorBrush x:Key="Brush.BillingFluor" Color="#D4FF1E" />
   <SolidColorBrush x:Key="Brush.BillingFluorBorder" Color="#7FB800" />
@@ -64,25 +65,25 @@
   <SolidColorBrush x:Key="Brush.WarningText" Color="#FBBF24" />
   <SolidColorBrush x:Key="Brush.OnWarning" Color="#1F2937" />
   <SolidColorBrush x:Key="Brush.Neutral" Color="#94A3B8" />
-  <SolidColorBrush x:Key="Brush.NeutralSoft" Color="#1F2A3D" />
-  <SolidColorBrush x:Key="Brush.NeutralText" Color="#A3ACBA" />
+  <SolidColorBrush x:Key="Brush.NeutralSoft" Color="#1E293B" />
+  <SolidColorBrush x:Key="Brush.NeutralText" Color="#94A3B8" />
 
-  <SolidColorBrush x:Key="Brush.Chart.0" Color="#22B45F" />
+  <SolidColorBrush x:Key="Brush.Chart.0" Color="#34D399" />
   <SolidColorBrush x:Key="Brush.Chart.1" Color="#60A5FA" />
   <SolidColorBrush x:Key="Brush.Chart.2" Color="#F59E0B" />
   <SolidColorBrush x:Key="Brush.Chart.3" Color="#A78BFA" />
   <SolidColorBrush x:Key="Brush.Chart.4" Color="#2DD4BF" />
   <SolidColorBrush x:Key="Brush.Chart.5" Color="#FB7185" />
 
-  <!-- Sidebar: navy in the light theme (selected item is a filled primary pill), darker navy in the dark theme -->
-  <SolidColorBrush x:Key="Brush.Sidebar" Color="#0A111C" />
+  <!-- Sidebar (owner palette 2026-12-05): clean white rail in light, #111827 in dark; selected = emerald soft fill + emerald bar + emerald text. -->
+  <SolidColorBrush x:Key="Brush.Sidebar" Color="#111827" />
   <SolidColorBrush x:Key="Brush.SidebarText" Color="#CBD5E1" />
-  <SolidColorBrush x:Key="Brush.SidebarTextActive" Color="#FFFFFF" />
-  <SolidColorBrush x:Key="Brush.SidebarTextMuted" Color="#8A9BB2" />
-  <SolidColorBrush x:Key="Brush.SidebarHover" Color="#1B2A40" />
-  <SolidColorBrush x:Key="Brush.SidebarSelected" Color="#078747" />
-  <SolidColorBrush x:Key="Brush.SidebarAccent" Color="#FFFFFF" />
-  <SolidColorBrush x:Key="Brush.SidebarDivider" Color="#273246" />
+  <SolidColorBrush x:Key="Brush.SidebarTextActive" Color="#34D399" />
+  <SolidColorBrush x:Key="Brush.SidebarTextMuted" Color="#94A3B8" />
+  <SolidColorBrush x:Key="Brush.SidebarHover" Color="#1F2937" />
+  <SolidColorBrush x:Key="Brush.SidebarSelected" Color="#10362D" />
+  <SolidColorBrush x:Key="Brush.SidebarAccent" Color="#34D399" />
+  <SolidColorBrush x:Key="Brush.SidebarDivider" Color="#1F2937" />
   <SolidColorBrush x:Key="Brush.SidebarBadge" Color="#2563EB" />
 
   <!-- Table and ticket states (Phase 21 D8): colour = tone. Ready is the solid success fill, Available the soft one
@@ -91,13 +92,13 @@
   <SolidColorBrush x:Key="Brush.Status.Occupied" Color="#2563EB" />
   <SolidColorBrush x:Key="Brush.Status.Ordering" Color="#2563EB" />
   <SolidColorBrush x:Key="Brush.Status.Preparing" Color="#B45309" />
-  <SolidColorBrush x:Key="Brush.Status.Ready" Color="#15803D" />
-  <SolidColorBrush x:Key="Brush.Status.Billing" Color="#F59E0B" />
-  <SolidColorBrush x:Key="Brush.Status.OutOfService" Color="#94A3B8" />
+  <SolidColorBrush x:Key="Brush.Status.Ready" Color="#0F766E" />
+  <SolidColorBrush x:Key="Brush.Status.Billing" Color="#7C3AED" />
+  <SolidColorBrush x:Key="Brush.Status.OutOfService" Color="#DC2626" />
 
   <!-- Phase 13 (UIX-012, UX9): the other states of the twelve (Reserved, Payment pending, Partially paid, Completed, Cleaning, Offline, Error). Accents are the
        same in both themes like the seven above; every state also has a Soft fill and a Text colour (>= 4.5:1 on the soft fill) per theme. -->
-  <SolidColorBrush x:Key="Brush.Status.Reserved" Color="#7C3AED" />
+  <SolidColorBrush x:Key="Brush.Status.Reserved" Color="#4F46E5" />
   <SolidColorBrush x:Key="Brush.Status.PaymentPending" Color="#F59E0B" />
   <SolidColorBrush x:Key="Brush.Status.PartiallyPaid" Color="#0D9488" />
   <SolidColorBrush x:Key="Brush.Status.Completed" Color="#4F46E5" />
@@ -110,12 +111,12 @@
   <SolidColorBrush x:Key="Brush.StatusText.Available" Color="#4ADE80" />
   <SolidColorBrush x:Key="Brush.StatusSoft.Occupied" Color="#0B1E3F" />
   <SolidColorBrush x:Key="Brush.StatusText.Occupied" Color="#93C5FD" />
-  <SolidColorBrush x:Key="Brush.StatusSoft.Reserved" Color="#2A1A55" />
-  <SolidColorBrush x:Key="Brush.StatusText.Reserved" Color="#C4B5FD" />
+  <SolidColorBrush x:Key="Brush.StatusSoft.Reserved" Color="#1E1B4B" />
+  <SolidColorBrush x:Key="Brush.StatusText.Reserved" Color="#A5B4FC" />
   <SolidColorBrush x:Key="Brush.StatusSoft.Preparing" Color="#3A2A0A" />
   <SolidColorBrush x:Key="Brush.StatusText.Preparing" Color="#FBBF24" />
-  <SolidColorBrush x:Key="Brush.StatusSoft.Ready" Color="#123A26" />
-  <SolidColorBrush x:Key="Brush.StatusText.Ready" Color="#4ADE80" />
+  <SolidColorBrush x:Key="Brush.StatusSoft.Ready" Color="#0B3B38" />
+  <SolidColorBrush x:Key="Brush.StatusText.Ready" Color="#5EEAD4" />
   <SolidColorBrush x:Key="Brush.StatusSoft.PaymentPending" Color="#3A2A0A" />
   <SolidColorBrush x:Key="Brush.StatusText.PaymentPending" Color="#FCD34D" />
   <SolidColorBrush x:Key="Brush.StatusSoft.PartiallyPaid" Color="#0B3B38" />
@@ -124,8 +125,8 @@
   <SolidColorBrush x:Key="Brush.StatusText.Completed" Color="#A5B4FC" />
   <SolidColorBrush x:Key="Brush.StatusSoft.Cleaning" Color="#083344" />
   <SolidColorBrush x:Key="Brush.StatusText.Cleaning" Color="#67E8F9" />
-  <SolidColorBrush x:Key="Brush.StatusSoft.OutOfService" Color="#1F2A3D" />
-  <SolidColorBrush x:Key="Brush.StatusText.OutOfService" Color="#A3ACBA" />
+  <SolidColorBrush x:Key="Brush.StatusSoft.OutOfService" Color="#2B0A10" />
+  <SolidColorBrush x:Key="Brush.StatusText.OutOfService" Color="#FB7185" />
   <SolidColorBrush x:Key="Brush.StatusSoft.Offline" Color="#263447" />
   <SolidColorBrush x:Key="Brush.StatusText.Offline" Color="#CBD5E1" />
   <SolidColorBrush x:Key="Brush.StatusSoft.Error" Color="#2B0A10" />

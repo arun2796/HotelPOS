@@ -733,7 +733,7 @@
             <Trigger Property="IsSelected" Value="True">
               <Setter TargetName="Root" Property="Background" Value="{DynamicResource Brush.Primary}" />
               <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource Brush.Primary}" />
-              <Setter TargetName="Root" Property="TextElement.Foreground" Value="{DynamicResource Brush.PrimaryText}" />
+              <Setter TargetName="Root" Property="TextElement.Foreground" Value="{DynamicResource Brush.OnAccent}" />
             </Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
