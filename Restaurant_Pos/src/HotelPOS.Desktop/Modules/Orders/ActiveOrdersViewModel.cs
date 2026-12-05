@@ -157,7 +157,7 @@ public sealed partial class ActiveOrdersViewModel : ViewModelBase, INavigationAw
     {
         foreach (var eventName in new[] { HubEvents.OrderCreated, HubEvents.OrderUpdated, HubEvents.OrderCancelled, HubEvents.TableStatusChanged, HubEvents.OrderReady, HubEvents.OrderServed, HubEvents.BillRequested })
         {
-            _subscriptions.Add(_realtime.Subscribe<object>(eventName, _ => _ = RefreshAsync()));
+            _subscriptions.Add(_realtime.Subscribe<object>(eventName, _ => ScheduleRefresh()));
         }
 
         Drafts?.Reload();
@@ -180,6 +180,18 @@ public sealed partial class ActiveOrdersViewModel : ViewModelBase, INavigationAw
         }
 
         _subscriptions.Clear();
+        _liveRefresh?.Dispose();
+        _liveRefresh = null;
+    }
+
+    // PERF: one order change raises several events (OrderUpdated, TableStatusChanged, OrderReady...). They now make one coalesced,
+    // single-flight reload (250 ms) with a trailing run, instead of a GET per event where events landing mid-load were dropped.
+    private RefreshCoordinator? _liveRefresh;
+
+    private void ScheduleRefresh()
+    {
+        _liveRefresh ??= new RefreshCoordinator(RefreshAsync);
+        _ = _liveRefresh.Request();
     }
 
     public async Task RefreshAsync()
