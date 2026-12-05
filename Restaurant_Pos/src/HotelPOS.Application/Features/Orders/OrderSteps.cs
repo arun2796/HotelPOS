@@ -85,7 +85,10 @@ internal sealed class OrderSteps
     public IQueryable<Order> WithItems() =>
         _db.Orders.Include(o => o.Table).Include(o => o.OrderChairs).ThenInclude(oc => oc.Chair).ThenInclude(c => c!.Table).Include(o => o.Items).ThenInclude(i => i.Modifiers);
 
-    public async Task<(Order? Order, AppError? Error)> LoadForChangeAsync(int id, CancellationToken cancellationToken)
+    // counterCombine: owner decision 2026-12-05 — the counter (billing.operate) may combine waiting bills of DIFFERENT waiters' orders.
+    // Only the bill-combine path passes it; editing another waiter's order (add/cancel/amend items) still needs ownership or orders.edit.any.
+    // Edit locks and every state rule still apply.
+    public async Task<(Order? Order, AppError? Error)> LoadForChangeAsync(int id, CancellationToken cancellationToken, bool counterCombine = false)
     {
         var order = await WithItems().FirstOrDefaultAsync(o => o.Id == id, cancellationToken);
         if (order is null)
@@ -93,7 +96,8 @@ internal sealed class OrderSteps
             return (null, AppErrors.NotFound("Order", id));
         }
 
-        if (!await CanModifyAsync(order, cancellationToken))
+        var counterMayCombine = counterCombine && _currentUser.HasPermission(Permissions.BillingOperate);
+        if (!counterMayCombine && !await CanModifyAsync(order, cancellationToken))
         {
             return (null, AppErrors.Forbidden($"Order {order.OrderNumber} belongs to another waiter. Ask a manager to change it."));
         }

@@ -27,7 +27,7 @@ public sealed record ShiftRow(CashShiftDto Shift)
 
     public string CountedText => Shift.CountedCash is { } c ? Money.Format(c) : "—";
 
-    public string VarianceText => Shift.Variance is { } v ? (v == 0 ? "0.00" : (v < 0 ? "−" : "+") + Money.Format(Math.Abs(v))) : "—";
+    public string VarianceText => Shift.Variance is { } v ? (v == 0 ? Money.Format(0m) : (v < 0 ? "−" : "+") + Money.Format(Math.Abs(v))) : "—";
 
     public string CashNetText => Money.Format(Shift.NetCash);
 
@@ -39,9 +39,9 @@ public sealed record ShiftRow(CashShiftDto Shift)
 
     public string TotalNetText => Money.Format(Shift.NetTotalCollections);
 
-    public string UpiVarianceText => Shift.UpiVariance is { } v ? (v == 0 ? "0.00" : (v < 0 ? "−" : "+") + Money.Format(Math.Abs(v))) : "—";
+    public string UpiVarianceText => Shift.UpiVariance is { } v ? (v == 0 ? Money.Format(0m) : (v < 0 ? "−" : "+") + Money.Format(Math.Abs(v))) : "—";
 
-    public string CardVarianceText => Shift.CardVariance is { } v ? (v == 0 ? "0.00" : (v < 0 ? "−" : "+") + Money.Format(Math.Abs(v))) : "—";
+    public string CardVarianceText => Shift.CardVariance is { } v ? (v == 0 ? Money.Format(0m) : (v < 0 ? "−" : "+") + Money.Format(Math.Abs(v))) : "—";
 
     public string StatusText => Shift.Status switch
     {

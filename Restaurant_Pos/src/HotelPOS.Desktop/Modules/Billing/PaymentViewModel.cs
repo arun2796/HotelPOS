@@ -60,7 +60,7 @@ public sealed partial class PaymentLineViewModel : ObservableObject
     public PaymentLineViewModel(PaymentMethodDto method, decimal amount)
     {
         Method = method;
-        _amountText = amount > 0 ? Money.Format(amount) : string.Empty;
+        _amountText = amount > 0 ? Money.Plain(amount) : string.Empty;
     }
 
     public PaymentMethodDto Method { get; }
@@ -111,7 +111,7 @@ public sealed partial class PaymentViewModel : ObservableObject
         Balance = balance;
         Methods = methods.Where(m => m.IsActive).ToList();
         Method = isSplit ? null : method;
-        _amountText = Money.Format(balance);
+        _amountText = Money.Plain(balance);
         _activeField = IsCash ? nameof(TenderedText) : nameof(AmountText);
         if (isSplit)
         {
@@ -154,7 +154,8 @@ public sealed partial class PaymentViewModel : ObservableObject
         .Select(step => Math.Ceiling(Balance / step) * step)
         .Where(v => v > Balance)
         .Distinct()
-        .Select(v => new QuickTenderOption(Money.Format(v), v))
+        // Whole rupees read as "₹1,150" so the four small tender buttons stay legible with the ₹ sign.
+        .Select(v => new QuickTenderOption(v == decimal.Truncate(v) ? "₹" + v.ToString("#,##0", System.Globalization.CultureInfo.GetCultureInfo("en-IN")) : Money.Format(v), v))
         .Prepend(new QuickTenderOption("Exact", Balance))
         .ToList();
 
@@ -226,7 +227,7 @@ public sealed partial class PaymentViewModel : ObservableObject
             return;
         }
 
-        TenderedText = Money.Format(option.Value);
+        TenderedText = Money.Plain(option.Value);
         _activeField = nameof(TenderedText);
     }
 

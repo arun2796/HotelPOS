@@ -1014,7 +1014,7 @@ public partial class LiveFlowScreenshots
         {
             await H.RunAsync(bill!.PayHotkeyCommand, "F2");
             Check(bill.Payment is { IsCash: true }, "F2 did not open the cash payment");
-            bill.Payment!.TenderedText = Money.Format(Math.Ceiling(bill.Bill!.BalanceDue / 500m) * 500m);
+            bill.Payment!.TenderedText = Money.Plain(Math.Ceiling(bill.Bill!.BalanceDue / 500m) * 500m);
             notifications.Items.Clear();
             await DemoShotAsync("cash-payment");
             return "Shown, not confirmed; the bill is settled by the split payment next.";

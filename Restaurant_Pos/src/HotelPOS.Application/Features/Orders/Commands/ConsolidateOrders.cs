@@ -25,7 +25,8 @@ public sealed record ConsolidateOrdersCommand(
     IReadOnlyList<int> SourceOrderIds,
     IReadOnlyDictionary<int, string> RowVersions,
     string Reason,
-    bool RequireRowVersions = false)
+    bool RequireRowVersions = false,
+    bool FromCounterCombine = false)
     : ICommand<OrderDetailDto>, IRequirePermission, IAuditedCommand
 {
     public string Permission => Permissions.OrdersCreate;
@@ -106,7 +107,7 @@ internal sealed class ConsolidateOrdersHandler : ICommandHandler<ConsolidateOrde
         }
 
         // Every order must be one the caller may change, and nothing is touched before all of them were checked.
-        var (loadedTarget, targetError) = await _orders.LoadForChangeAsync(command.TargetOrderId, cancellationToken);
+        var (loadedTarget, targetError) = await _orders.LoadForChangeAsync(command.TargetOrderId, cancellationToken, command.FromCounterCombine);
         if (targetError is not null)
         {
             return targetError;
@@ -115,7 +116,7 @@ internal sealed class ConsolidateOrdersHandler : ICommandHandler<ConsolidateOrde
         var sources = new List<Order>();
         foreach (var id in sourceIds)
         {
-            var (loaded, error) = await _orders.LoadForChangeAsync(id, cancellationToken);
+            var (loaded, error) = await _orders.LoadForChangeAsync(id, cancellationToken, command.FromCounterCombine);
             if (error is not null)
             {
                 return error;

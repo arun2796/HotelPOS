@@ -246,7 +246,9 @@
                 Visibility="{Binding IsClaimedByOther, Converter={StaticResource BoolToVisibility}}">
           <StackPanel Orientation="Horizontal">
             <controls:Icon Kind="lock" Width="11" Height="11" VerticalAlignment="Center" Margin="0,0,4,0" />
-            <TextBlock Text="{Binding ClaimBadge, StringFormat='Held by {0}'}" />
+            <!-- Capped so the ₹ amount on the right is never pushed out of a narrow (1024 px) card; the tooltip keeps the full name. -->
+            <TextBlock Text="{Binding ClaimBadge, StringFormat='Held by {0}'}" MaxWidth="96" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
+                       ToolTip="{Binding ClaimBadge, StringFormat='Held by {0}'}" />
           </StackPanel>
         </Border>
         <TextBlock Grid.Column="2" Text="{Binding DueText}" FontSize="16" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" Margin="10,0,0,0"

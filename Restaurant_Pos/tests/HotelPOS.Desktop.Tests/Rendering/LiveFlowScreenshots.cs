@@ -264,7 +264,7 @@ public partial class LiveFlowScreenshots
         bill.PayHotkeyCommand.Execute("F2");
         if (bill.Payment is { IsCash: true } cash)
         {
-            cash.TenderedText = Money.Format(Math.Ceiling(bill.Bill!.BalanceDue / 500m) * 500m);
+            cash.TenderedText = Money.Plain(Math.Ceiling(bill.Bill!.BalanceDue / 500m) * 500m);
             notifications.Items.Clear();
             await RenderAsync(terminal, "07-cashier-cash-payment");
         }
@@ -279,9 +279,9 @@ public partial class LiveFlowScreenshots
         var balance = bill.Bill!.BalanceDue;
         var cashPart = Math.Max(10m, Math.Floor(balance / 2m / 10m) * 10m);
         payment.AddLineCommand.Execute(payment.Methods.Single(m => m.Code == PaymentMethodCodes.Cash));
-        payment.Lines[0].AmountText = Money.Format(cashPart);
+        payment.Lines[0].AmountText = Money.Plain(cashPart);
         payment.AddLineCommand.Execute(payment.Methods.Single(m => m.Code == PaymentMethodCodes.Card));
-        payment.Lines[1].AmountText = Money.Format(balance - cashPart);
+        payment.Lines[1].AmountText = Money.Plain(balance - cashPart);
         payment.Lines[1].Reference = "VISA 4421 · APPR 071519";
         notifications.Items.Clear();
         await RenderAsync(terminal, "07-cashier-split-payment");

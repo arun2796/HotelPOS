@@ -113,11 +113,11 @@ public sealed partial class ShiftReportPanelViewModel
         };
         if (report.UpiVariance is { } uv)
         {
-            lines.Add(new ReportLine("UPI variance", uv == 0m ? "0.00" : (uv < 0 ? "−" : "+") + Money.Format(Math.Abs(uv)), IsTotal: true));
+            lines.Add(new ReportLine("UPI variance", uv == 0m ? Money.Format(0m) : (uv < 0 ? "−" : "+") + Money.Format(Math.Abs(uv)), IsTotal: true));
         }
         if (report.CardVariance is { } cv)
         {
-            lines.Add(new ReportLine("Card variance", cv == 0m ? "0.00" : (cv < 0 ? "−" : "+") + Money.Format(Math.Abs(cv)), IsTotal: true));
+            lines.Add(new ReportLine("Card variance", cv == 0m ? Money.Format(0m) : (cv < 0 ? "−" : "+") + Money.Format(Math.Abs(cv)), IsTotal: true));
         }
         return lines;
     }

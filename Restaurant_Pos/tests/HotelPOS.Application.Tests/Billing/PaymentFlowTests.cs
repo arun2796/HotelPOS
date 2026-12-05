@@ -117,8 +117,8 @@ public class PaymentFlowTests : CashTestBase
         split.IsSuccess.Should().BeTrue(split.Error?.Message);
         var parts = await QueryAsync(db => db.Bills.Where(b => b.OrderId == bill.OrderId && b.Status != BillStatus.Voided).OrderBy(b => b.Id).Select(b => b.Id).ToListAsync());
         parts.Should().HaveCount(2);
-        // The merge step edits the waiter's orders: a manager (orders.edit.any) combines here; see the report for the cashier role.
-        AsManager(v, CounterA);
+        // Owner decision 2026-12-05: the counter cashier combines waiting bills even though the orders belong to a waiter.
+        AsCashierA(v);
 
         var partial = await SendAsync(new CombineBillsCommand(new CombineBillsRequest { BillIds = new[] { other.Id, parts[1] } }));
 
@@ -133,6 +133,43 @@ public class PaymentFlowTests : CashTestBase
         all.Value.Items.Sum(i => i.Quantity).Should().Be(3, "both parts and the other order are on the one new bill");
         (await QueryAsync(db => db.Bills.CountAsync(b => (b.OrderId == bill.OrderId || b.OrderId == other.OrderId) && b.Status == BillStatus.Open)))
             .Should().Be(1);
+    }
+
+    // Owner decision 2026-12-05: two groups served by different waiters ask the counter for one bill. The cashier (billing.operate, no
+    // orders.edit.any) may combine their waiting bills; that exception is the combine only — the cashier still cannot change either order.
+    [Fact]
+    public async Task ACashier_CombinesWaitingBillsOfTwoDifferentWaiters_ButStillCannotEditTheirOrders()
+    {
+        var v = await VenueAsync(tableCount: 3);
+        var first = await BillAsync(v, v.Tables[0], quantity: 2);
+        var waiterTwo = (await CreateUserAsync("waiter2", "secret2", Roles.Waiter)).Id;
+        CurrentUser.SignIn(waiterTwo, "waiter2", Roles.Waiter);
+        CurrentUser.DeviceId = null;
+        var secondOrder = await SendAsync(new HotelPOS.Application.Features.Orders.Commands.CreateOrderCommand(new HotelPOS.Contracts.Orders.CreateOrderRequest
+        {
+            TableId = v.Tables[1],
+            GuestCount = 2,
+            Items = new[] { new HotelPOS.Contracts.Orders.OrderItemInput { MenuItemId = v.Biryani, Quantity = 1 } },
+            Submit = true,
+        }));
+        secondOrder.IsSuccess.Should().BeTrue(secondOrder.Error?.Message);
+        var second = await SendAsync(new RequestBillCommand(secondOrder.Value.Id));
+        second.IsSuccess.Should().BeTrue(second.Error?.Message);
+        var third = await BillAsync(v, v.Tables[2], quantity: 1);
+
+        AsCashierA(v);
+        var combined = await SendAsync(new CombineBillsCommand(new CombineBillsRequest { BillIds = new[] { first.Id, second.Value.Id } }));
+
+        combined.IsSuccess.Should().BeTrue(combined.Error?.Message);
+        combined.Value.Items.Sum(i => i.Quantity).Should().Be(3, "both waiters' dishes are on the one bill");
+        (await QueryAsync(db => db.Bills.CountAsync(b => (b.OrderId == first.OrderId || b.OrderId == secondOrder.Value.Id) && b.Status == BillStatus.Open)))
+            .Should().Be(1);
+
+        var edit = await SendAsync(new HotelPOS.Application.Features.Orders.Commands.AppendOrderItemsCommand(third.OrderId, new HotelPOS.Contracts.Orders.AppendOrderItemsRequest
+        {
+            Items = new[] { new HotelPOS.Contracts.Orders.OrderItemInput { MenuItemId = v.Biryani, Quantity = 1 } },
+        }, Guid.NewGuid()));
+        edit.IsSuccess.Should().BeFalse("combining is the only exception; the cashier does not edit a waiter's order");
     }
 
     [Fact]
