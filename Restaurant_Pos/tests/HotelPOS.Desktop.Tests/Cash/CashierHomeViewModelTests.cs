@@ -48,8 +48,8 @@ public class CashierHomeViewModelTests
         vm.Tiles[0].Value.Should().Be("2");
         vm.Tiles[0].Detail.Should().Contain("oldest waiting 9 min");
         vm.Tiles[0].Module.Should().Be(ModuleRegistry.Billing);
-        vm.Tiles[1].Value.Should().Be("4,300.00", "cash and UPI takings of the open shift");
-        vm.Tiles[2].Value.Should().Be("3,550.00");
+        vm.Tiles[1].Value.Should().Be("₹4,300.00", "cash and UPI takings of the open shift");
+        vm.Tiles[2].Value.Should().Be("₹3,550.00");
         vm.Tiles[3].Value.Should().Be("0");
         vm.Tiles[3].Module.Should().Be(ModuleRegistry.PrintLog);
         vm.Tiles[4].Value.Should().Be("Open");
