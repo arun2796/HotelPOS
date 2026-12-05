@@ -337,7 +337,7 @@
       </Border>
       <Grid>
         <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="310" />
+          <ColumnDefinition Width="290" />
           <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
@@ -433,14 +433,14 @@
                       VerticalScrollBarVisibility="Disabled" Visibility="{Binding HasFilteredOrders, Converter={StaticResource BoolToVisibility}}"
                       AutomationProperties.Name="Active orders">
               <DataGrid.Columns>
-                <DataGridTextColumn Header="#" Binding="{Binding Order.OrderNumber}" Width="58" ElementStyle="{StaticResource Text.GridNumber}" />
-                <DataGridTextColumn Header="TABLE" Binding="{Binding Order.TableCode}" Width="66" ElementStyle="{StaticResource Text.GridTrim}" />
+                <DataGridTextColumn Header="#" Binding="{Binding Order.OrderNumber}" Width="Auto" MinWidth="64" ElementStyle="{StaticResource Text.GridNumber}" />
+                <DataGridTextColumn Header="TABLE" Binding="{Binding Order.TableCode}" Width="Auto" MinWidth="64" ElementStyle="{StaticResource Text.GridTrim}" />
                 <DataGridTextColumn Header="WAITER" Binding="{Binding Order.WaiterName}" Width="*" MinWidth="96" ElementStyle="{StaticResource Text.GridTrim}" />
-                <DataGridTextColumn Header="ITEMS" Binding="{Binding Order.ItemCount}" Width="60" ElementStyle="{StaticResource Text.GridNumber}" />
-                <DataGridTextColumn Header="TOTAL" Binding="{Binding TotalText}" Width="112" ElementStyle="{StaticResource Text.GridNumber}" HeaderStyle="{StaticResource DataGrid.NumberHeader}" />
-                <controls:StatusChipColumn Header="STATUS" Binding="{Binding Display}" Width="Auto" MinWidth="150" />
+                <DataGridTextColumn Header="ITEMS" Binding="{Binding Order.ItemCount}" Width="Auto" MinWidth="72" ElementStyle="{StaticResource Text.GridNumber}" />
+                <DataGridTextColumn Header="TOTAL" Binding="{Binding TotalText}" Width="Auto" MinWidth="104" ElementStyle="{StaticResource Text.GridNumber}" HeaderStyle="{StaticResource DataGrid.NumberHeader}" />
+                <controls:StatusChipColumn Header="STATUS" Binding="{Binding Display}" Width="Auto" MinWidth="136" />
                 <DataGridTextColumn Header="ELAPSED" Binding="{Binding ElapsedText}" Width="Auto" MinWidth="96" ElementStyle="{StaticResource Text.GridTrim}" />
-                <DataGridTemplateColumn Header="" Width="72">
+                <DataGridTemplateColumn Header="" Width="64">
                   <DataGridTemplateColumn.CellTemplate>
                     <DataTemplate DataType="{x:Type orders:OrderRow}">
                       <Button Content="View" Style="{StaticResource Button.Link}" CommandParameter="{Binding}"
