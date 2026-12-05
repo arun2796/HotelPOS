@@ -79,6 +79,8 @@
   <Style x:Key="Cashier.QueueItem" TargetType="ListBoxItem">
     <Setter Property="Margin" Value="0,0,0,8" />
     <Setter Property="Cursor" Value="Hand" />
+    <!-- Dark theme: text without its own style (the amount due) inherits the theme ink, not the system black. -->
+    <Setter Property="Foreground" Value="{DynamicResource Brush.TextPrimary}" />
     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
     <Setter Property="FocusVisualStyle" Value="{x:Null}" />
     <Setter Property="Template">
@@ -153,7 +155,8 @@
         </StackPanel>
       </Grid>
       <Grid Grid.Row="2" Margin="0,6,0,0">
-        <TextBlock Text="{Binding DueText}" FontSize="{DynamicResource Font.Size.Amount}" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" />
+        <TextBlock Text="{Binding DueText}" FontSize="{DynamicResource Font.Size.Amount}" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular"
+                   Foreground="{DynamicResource Brush.TextPrimary}" />
         <!-- BIL-012: tick two or more waiting bills to combine them into one. -->
         <CheckBox Content="Combine" IsChecked="{Binding IsMarked, Mode=TwoWay}" HorizontalAlignment="Right" VerticalAlignment="Center"
                   Visibility="{Binding ShowMark, Converter={StaticResource BoolToVisibility}}" AutomationProperties.Name="Tick to combine this bill" />
