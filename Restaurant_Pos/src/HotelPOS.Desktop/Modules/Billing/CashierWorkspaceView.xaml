@@ -26,18 +26,11 @@
   </UserControl.InputBindings>
 
   <Grid>
-  <Grid.RowDefinitions>
-    <RowDefinition Height="*" />
-    <RowDefinition Height="Auto" />
-  </Grid.RowDefinitions>
-  <!-- Phase 20: the three-pane workspace keeps a minimum height (set in code-behind) and scrolls below it, so the bill lines, the totals and the queue list are never squeezed to nothing on a 768 px screen. -->
-  <controls:MinSizeScrollViewer x:Name="Host" MinContentWidth="0" MinContentHeight="640" HorizontalScrollBarVisibility="Disabled" Focusable="False">
-  <Border Padding="16,12">
+  <!-- fa/desk: the workspace fills the page at every size; the queue list, the bill lines and the payment form scroll INSIDE their own cards
+       (headers, totals, Finalize / Void and Complete payment pinned), so the page itself only scrolls below MinPageHeight (code-behind). -->
+  <controls:MinSizeScrollViewer x:Name="Host" MinContentWidth="0" MinContentHeight="360" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+  <Border x:Name="RootPadding" Padding="16,12">
   <Grid x:Name="Root">
-    <Grid.RowDefinitions>
-      <RowDefinition Height="*" />
-      <RowDefinition x:Name="StackedPayRow" Height="0" />
-    </Grid.RowDefinitions>
     <Grid.ColumnDefinitions>
       <ColumnDefinition x:Name="QueueColumn" Width="400" />
       <ColumnDefinition x:Name="GapOneColumn" Width="16" />
@@ -47,7 +40,10 @@
     </Grid.ColumnDefinitions>
 
     <!-- ============ Queue ============ -->
-    <Border Style="{StaticResource Card}" Padding="0" Grid.RowSpan="2">
+    <!-- Master–detail below StackedBelowWidth: while a bill is open the queue collapses; "Bills (n)" in the bill header opens it as a drawer over the bill. -->
+    <Border x:Name="DrawerScrim" Grid.ColumnSpan="5" Background="{DynamicResource Brush.Overlay}" Visibility="Collapsed" Panel.ZIndex="9"
+            MouseLeftButtonDown="OnScrimClicked" Margin="-16,-12" />
+    <Border x:Name="QueueCard" Style="{StaticResource Card}" Padding="0" AutomationProperties.AutomationId="BillQueueCard">
       <Grid>
         <Grid.RowDefinitions>
           <RowDefinition Height="Auto" />
@@ -266,7 +262,7 @@
     </Border>
 
     <!-- ============ Bill ============ -->
-    <Grid x:Name="BillHost" Grid.Column="2" SizeChanged="OnStackedGeometryChanged">
+    <Grid x:Name="BillHost" Grid.Column="2">
       <Border Style="{StaticResource Card}" Visibility="{Binding HasSelection, Converter={StaticResource InverseBoolToVisibility}}">
         <controls:EmptyState Icon="receipt" Title="Select a bill" Message="Pick a bill from the queue to see its items, totals and payment." />
       </Border>
@@ -279,12 +275,12 @@
       <Border Style="{StaticResource PaymentPanel}" VerticalAlignment="Top" Visibility="{Binding HasSelection, Converter={StaticResource InverseBoolToVisibility}}">
         <StackPanel>
           <TextBlock Text="Payment" Style="{StaticResource Text.Subtitle}" />
-          <TextBlock Text="Amount due" Style="{StaticResource Text.Caption}" Margin="0,8,0,0" />
+          <TextBlock Text="Total amount to collect" Style="{StaticResource Text.Caption}" Margin="0,8,0,0" />
           <TextBlock Text="—" Style="{StaticResource PaymentPanel.Due}" Foreground="{DynamicResource Brush.TextTertiary}" />
           <TextBlock Text="The payment form opens with the selected bill." Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="0,8,0,0" />
         </StackPanel>
       </Border>
-      <!-- Disabled scrolling measures the payment form to the column (as before); in the stacked layout it scrolls inside its pinned row. -->
+      <!-- Disabled scrolling measures the payment form to the column: the form scrolls inside the panel, its Complete payment footer stays pinned. -->
       <ScrollViewer x:Name="PayScroll" VerticalScrollBarVisibility="Disabled" HorizontalScrollBarVisibility="Disabled" Focusable="False"
                     Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}">
         <ContentControl Content="{Binding Detail}" ContentTemplate="{StaticResource Cashier.PaymentTemplate}" Focusable="False" />
@@ -295,38 +291,8 @@
   </Border>
   </controls:MinSizeScrollViewer>
 
-    <!-- FPG-UIWIN D4: the stacked layout (page narrower than 1104 DIP: 1024x768, 960x600, 1366x768 at 125 %) pins the primary actions here, outside the
-         scrolling page: Finalize / Reopen / Void on top, the payment panel (its Complete payment footer always in view) below. Hidden in the three-pane layout
-         (the payment panel is then in the right column of Root; code-behind moves it). -->
-    <!-- PX-BILLING: in the stacked layout the page (Host) spans both rows so the queue runs the full height; the Dock overlays only the bill
-         column (its margins follow BillHost, see OnStackedGeometryChanged) and the bill keeps a bottom margin of the Dock's height. -->
-    <Grid x:Name="Dock" Grid.Row="1" Background="{DynamicResource Brush.Background}" VerticalAlignment="Bottom" SizeChanged="OnStackedGeometryChanged">
-      <Grid.RowDefinitions>
-        <RowDefinition Height="Auto" />
-        <RowDefinition Height="Auto" />
-      </Grid.RowDefinitions>
-      <Grid.Style>
-        <Style TargetType="Grid">
-          <Setter Property="Visibility" Value="Collapsed" />
-          <Style.Triggers>
-            <MultiDataTrigger>
-              <MultiDataTrigger.Conditions>
-                <Condition Binding="{Binding Path=(billing:CashierWorkspaceView.IsStackedLayout), RelativeSource={RelativeSource Self}}" Value="True" />
-                <Condition Binding="{Binding HasSelection}" Value="True" />
-              </MultiDataTrigger.Conditions>
-              <Setter Property="Visibility" Value="Visible" />
-            </MultiDataTrigger>
-          </Style.Triggers>
-        </Style>
-      </Grid.Style>
-      <Border BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,1,0,0" Padding="0,8,0,8">
-        <ContentControl x:Name="DockActions" Content="{Binding Detail}" ContentTemplate="{StaticResource Cashier.BillPrimaryActionsTemplate}" Focusable="False" />
-      </Border>
-      <!-- PayHost is moved here by ApplyStacked and back to Root.Column 4 by the three-pane layout. -->
-    </Grid>
-
     <!-- Discount, customer and invoice preview stay overlays; payment and the paid state are inline (right column). -->
-    <Grid Grid.RowSpan="2" Background="{DynamicResource Brush.Overlay}"
+    <Grid Background="{DynamicResource Brush.Overlay}"
           Visibility="{Binding Detail.IsOverlayOpen, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
       <ContentControl Content="{Binding Detail}" ContentTemplate="{StaticResource Cashier.PanelsTemplate}" Focusable="False"
                       HorizontalAlignment="Center" VerticalAlignment="Center" />
