@@ -246,6 +246,12 @@
     {
         get
         {
+            // Adding to an order (no chair picking): its own bill is the one marked, not the letter a new party would get.
+            if (!SelectionMode && ActiveOrderId is { } activeOrder && EffectiveBillLetters.FirstOrDefault(b => b.OrderId == activeOrder) is { } own)
+            {
+                return own.Letter;
+            }
+
             if (!string.IsNullOrWhiteSpace(SelectedBillLetter)
                 && AvailableLetters.Contains(SelectedBillLetter, StringComparer.OrdinalIgnoreCase))
             {
