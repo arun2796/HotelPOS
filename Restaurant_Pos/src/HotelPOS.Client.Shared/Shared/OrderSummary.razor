@@ -1,14 +1,14 @@
 <dl class="order-summary" data-testid="order-summary">
-    <div class="os-row"><dt>Subtotal</dt><dd class="num-tab">@Subtotal.ToString("N2")</dd></div>
+    <div class="os-row"><dt>Subtotal</dt><dd class="num-tab">@Rupees.Format(Subtotal)</dd></div>
     @if (Discount > 0)
     {
-        <div class="os-row discount"><dt>Discount</dt><dd class="num-tab">−@Discount.ToString("N2")</dd></div>
+        <div class="os-row discount"><dt>Discount</dt><dd class="num-tab">−@Rupees.Format(Discount)</dd></div>
     }
     @if (Tax > 0)
     {
-        <div class="os-row"><dt>@TaxLabel</dt><dd class="num-tab">@Tax.ToString("N2")</dd></div>
+        <div class="os-row"><dt>@TaxLabel</dt><dd class="num-tab">@Rupees.Format(Tax)</dd></div>
     }
-    <div class="os-row total"><dt>@TotalLabel</dt><dd class="num-tab">@Total.ToString("N2")</dd></div>
+    <div class="os-row total"><dt>@TotalLabel</dt><dd class="num-tab">@Rupees.Format(Total)</dd></div>
 </dl>
 
 @code {

@@ -105,7 +105,7 @@ else
                         </div>
                         @if (table.OrderAmount is { } amt)
                         {
-                            <b class="num-tab">@amt.ToString("N2")</b>
+                            <b class="num-tab">@Rupees.Format(amt)</b>
                         }
                     </div>
                 </button>
@@ -131,7 +131,7 @@ else
                             <div class="row between">
                                 <div>
                                     <div class="bold">@GroupLabel(g)</div>
-                                    <div class="muted small">@TextFormat.Count(g.ItemCount, "item") · @g.ApproxTotal.ToString("N2")</div>
+                                    <div class="muted small">@TextFormat.Count(g.ItemCount, "item") · @Rupees.Format(g.ApproxTotal)</div>
                                 </div>
                                 <StatusBadge Display="StatusPresentation.For(g.Status)" />
                             </div>
@@ -214,7 +214,7 @@ else
                                 <div class="bold">@GroupLabel(b)</div>
                                 <span class="chip warning">Payment pending</span>
                             </div>
-                            <div class="muted small">@b.ApproxTotal.ToString("N2")</div>
+                            <div class="muted small">@Rupees.Format(b.ApproxTotal)</div>
                         </button>
                     }
                 </div>

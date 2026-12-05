@@ -81,7 +81,7 @@ public sealed partial class WaiterScreensTests
         // Select Quarter portion in sheet
         await page.InvokeAsync(() => page.FindAll("[data-testid=sheet-portion]")[0].Click());
         page.FindAll("[data-testid=sheet-portion]").Select(c => c.GetAttribute("aria-checked")).Should().Equal("true", "false", "false");
-        page.Find("[data-testid=options-price]")!.TextContent.Trim().Should().Be("100.00");
+        page.Find("[data-testid=options-price]")!.TextContent.Trim().Should().Be("₹100.00");
 
         // Add Quarter to order
         await page.InvokeAsync(() => page.Find("[data-testid=options-confirm]")!.Click());
@@ -91,7 +91,7 @@ public sealed partial class WaiterScreensTests
         await page.InvokeAsync(() => page.FindAll("[data-testid=sheet-portion]")[2].Click());
         await page.InvokeAsync(() => page.Find("[data-testid=options-confirm]")!.Click());
 
-        page.Find("[data-testid=cart-bar] .cart-total").TextContent.Should().Be("420.00", "PQuarter 100 + PFull 320");
+        page.Find("[data-testid=cart-bar] .cart-total").TextContent.Should().Be("₹420.00", "PQuarter 100 + PFull 320");
         await page.InvokeAsync(() => page.Find("[data-testid=cart-review]").Click());
         page.FindAll("[data-testid=cart-line] .order-line-name").Select(n => n.TextContent.Trim()).Should().Equal("1 × Mutton Biryani (Quarter)", "1 × Mutton Biryani (Full)");
         await StopRealtimeAsync();
@@ -108,7 +108,7 @@ public sealed partial class WaiterScreensTests
         page.FindAll("[data-testid=sheet-portion]").Should().BeEmpty();
         await page.InvokeAsync(() => page.Find("[data-testid=options-confirm]")!.Click());
 
-        page.Find("[data-testid=cart-bar] .cart-total").TextContent.Should().Be("50.00");
+        page.Find("[data-testid=cart-bar] .cart-total").TextContent.Should().Be("₹50.00");
         await StopRealtimeAsync();
     }
 
@@ -133,17 +133,17 @@ public sealed partial class WaiterScreensTests
         await page.InvokeAsync(() => PortionCard(page, "Chicken Biryani").QuerySelector("button.item-card")!.Click());
 
         page.FindAll("[data-testid=sheet-portion]").Select(b => (b.QuerySelector("b")!.TextContent, b.GetAttribute("aria-checked"))).Should().Equal(("Quarter", "false"), ("Half", "true"));
-        page.Find("[data-testid=options-price]").TextContent.Should().Be("180.00");
+        page.Find("[data-testid=options-price]").TextContent.Should().Be("₹180.00");
 
         // Select Quarter
         await page.InvokeAsync(() => page.FindAll("[data-testid=sheet-portion]")[0].Click());
-        page.Find("[data-testid=options-price]").TextContent.Should().Be("100.00");
+        page.Find("[data-testid=options-price]").TextContent.Should().Be("₹100.00");
 
         // Select Spice level option
         await page.InvokeAsync(() => page.FindAll(".options-group[aria-label='Spice level'] button.option-btn")[0].Click());
         await page.InvokeAsync(() => page.Find("[data-testid=options-confirm]").Click());
 
-        page.Find("[data-testid=cart-bar] .cart-total").TextContent.Should().Be("100.00");
+        page.Find("[data-testid=cart-bar] .cart-total").TextContent.Should().Be("₹100.00");
         await StopRealtimeAsync();
     }
 
@@ -217,7 +217,7 @@ public sealed partial class WaiterScreensTests
         await page.InvokeAsync(() => page.Find("[data-testid=options-confirm]").Click());
 
         page.FindAll("[data-testid=cart-line] .order-line-name").Select(n => n.TextContent.Trim()).Should().Equal("1 × Mutton Biryani (Full)", "1 × Butter Naan");
-        page.Find("[data-testid=cart-bar] .cart-total").TextContent.Should().Be("370.00");
+        page.Find("[data-testid=cart-bar] .cart-total").TextContent.Should().Be("₹370.00");
         await StopRealtimeAsync();
     }
 }

@@ -114,12 +114,12 @@ html, body { touch-action: manipulation; } /* pinch zoom stays on; double-tap zo
    the first dish sat below the fold. The status legend, the "available bills" line and the drawn table box repeat what the
    bill letters and the chair buttons already say (each chair names its own status), so they go on a phone; tablets keep them. ---- */
 @media (max-width: 599.98px), (max-height: 900px) {
-  .dish-prefs .chair-legend,
-  .dish-prefs [data-testid="available-bills-line"],
-  .dish-prefs .chair-stage:not(.sketch-6) > .chair-table-surface:not(.sketch-table) { display: none; }
-  .dish-prefs .chair-picker-head { margin-bottom: 4px; }
-  .dish-prefs .chair-stage { padding: 6px; gap: 6px; }
-  .dish-prefs .chair-node { min-height: 48px; }
+  :is(.dish-prefs, .order-context) .chair-legend,
+  :is(.dish-prefs, .order-context) [data-testid="available-bills-line"],
+  :is(.dish-prefs, .order-context) .chair-stage:not(.sketch-6) > .chair-table-surface:not(.sketch-table) { display: none; }
+  :is(.dish-prefs, .order-context) .chair-picker-head { margin-bottom: 4px; }
+  :is(.dish-prefs, .order-context) .chair-stage { padding: 6px; gap: 6px; }
+  :is(.dish-prefs, .order-context) .chair-node { min-height: 48px; }
 }
 /* A phone held sideways: the sticky cart bar becomes one slim row so it leaves room for dishes. */
 @media (max-height: 480px) {

@@ -7,7 +7,7 @@
             <h2>Order · @TextFormat.Count(Cart.ItemCount, "item")</h2>
             <div class="cart-total-wrap">
                 <span class="muted small">Total</span>
-                <b class="cart-total num-tab">@Cart.ApproxTotal.ToString("N2")</b>
+                <b class="cart-total num-tab">@Rupees.Format(Cart.ApproxTotal)</b>
             </div>
         </div>
         <button type="button" class="btn primary lg" data-testid="cart-review" disabled="@(Cart.IsEmpty || Busy)" @onclick="OnReview"><Icon Name="receipt" /> @ReviewLabel</button>

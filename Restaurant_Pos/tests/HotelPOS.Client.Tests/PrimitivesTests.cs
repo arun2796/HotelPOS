@@ -160,7 +160,7 @@ public sealed class PrimitivesTests : TestContext
         line.Find(".order-line-mods").TextContent.Should().Be("Extra ghee");
         line.Find(".order-line-note").TextContent.Should().Contain("No onion");
         line.Find(".order-line-initials").TextContent.Should().Be("MD");
-        line.Find(".order-line-price").TextContent.Should().Be(240m.ToString("N2"));
+        line.Find(".order-line-price").TextContent.Should().Be("₹240.00");
         line.FindAll("img").Should().BeEmpty();
     }
 
@@ -168,7 +168,7 @@ public sealed class PrimitivesTests : TestContext
     public void OrderSummary_ComputesTotal_AndShowsDiscountOnlyWhenSet()
     {
         var summary = RenderComponent<OrderSummary>(p => p.Add(c => c.Subtotal, 100m).Add(c => c.Discount, 10m).Add(c => c.Tax, 5m));
-        summary.Find(".os-row.total dd").TextContent.Should().Be(95m.ToString("N2"));
+        summary.Find(".os-row.total dd").TextContent.Should().Be("₹95.00");
         summary.FindAll(".os-row.discount").Should().HaveCount(1);
         RenderComponent<OrderSummary>(p => p.Add(c => c.Subtotal, 50m)).FindAll(".os-row.discount").Should().BeEmpty();
     }
