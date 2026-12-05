@@ -11,6 +11,8 @@
 
   <ItemGroup>
     <PackageReference Include="NSubstitute" />
+    <!-- EndToEnd: drops the per-run e2e database after the test. -->
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
   </ItemGroup>
 
   <ItemGroup>
