@@ -91,7 +91,7 @@ public sealed partial class CashierWorkspaceViewModel
     /// <summary>Two to six waiting bills of at least two orders are ticked: they can be combined into one.</summary>
     public bool CanCombine => _marked.Count is >= 2 and <= MaxCombineBills && MarkedOrderCount >= 2;
 
-    public string CombineText => $"Combine {_marked.Count} bills";
+    public string CombineText => _marked.Count == 1 ? "Combine 1 bill" : $"Combine {_marked.Count} bills";
 
     /// <summary>The combine strip shows as soon as one bill is ticked, so a disabled Combine always says why.</summary>
     public bool ShowCombineBar => _marked.Count > 0;

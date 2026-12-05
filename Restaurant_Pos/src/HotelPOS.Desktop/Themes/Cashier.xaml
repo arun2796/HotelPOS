@@ -223,7 +223,7 @@
           </Border>
         </StackPanel>
         <TextBlock Grid.Column="1" Text="{Binding OrderNumberText}" Style="{StaticResource Text.Body}" Foreground="{DynamicResource Brush.TextSecondary}"
-                   VerticalAlignment="Center" Margin="8,0,8,0" TextTrimming="CharacterEllipsis" />
+                   VerticalAlignment="Center" Margin="8,0,8,0" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
         <controls:StatusBadge Grid.Column="2" Display="{Binding Display}" />
       </Grid>
       <!-- PX-BILLING (audit 5): two rows instead of three, so more bills fit in the visible height. Row 2: waiter · wait, then the
@@ -235,7 +235,7 @@
           <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-          <TextBlock Text="{Binding WaiterName}" Style="{StaticResource Text.Caption}" TextTrimming="CharacterEllipsis" MaxWidth="120" />
+          <TextBlock Text="{Binding WaiterName}" Style="{StaticResource Text.Caption}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" MaxWidth="120" />
           <controls:Icon Kind="clock" Width="12" Height="12" Foreground="{DynamicResource Brush.TextSecondary}" VerticalAlignment="Center" Margin="8,0,0,0" />
           <TextBlock Text="{Binding WaitingText}" Style="{StaticResource Text.Caption}" Margin="4,0,0,0" />
         </StackPanel>
