@@ -1,8 +1,9 @@
 <div class="order-line @(Cancelled ? "cancelled" : null)" data-testid="order-line">
-    <span class="order-line-img">
+    @* Android audit: a picture that fails to load hides itself; the initials (data-initials, drawn by CSS) show instead of a broken-image glyph. *@
+    <span class="order-line-img @(string.IsNullOrEmpty(ImageUrl) ? null : "has-img")" data-initials="@(string.IsNullOrEmpty(ImageUrl) ? null : Initials)">
         @if (!string.IsNullOrEmpty(ImageUrl))
         {
-            <img src="@ImageUrl" alt="" loading="lazy" />
+            <img src="@ImageUrl" alt="" loading="lazy" onerror="this.hidden=true" />
         }
         else
         {

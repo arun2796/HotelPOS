@@ -412,3 +412,13 @@
   .items-row .item-qty { top: 50%; bottom: auto; right: 6px; transform: translateY(-50%); height: 36px; }
   .items-row .item-qty-btn { width: 36px; height: 36px; }
 }
+
+/* Review lines: the same picture fallback as the menu cards (initials under the picture, a failed <img> hides itself). */
+.order-line-img { position: relative; display: inline-flex; align-items: center; justify-content: center; }
+.order-line-img.has-img::before { content: attr(data-initials); content: attr(data-initials) / ""; font-weight: 700; color: var(--text-2); }
+.order-line-img.has-img img { position: absolute; inset: 0; }
+.order-line-img img[hidden], .sheet-item-hero[hidden] { display: none; }
+/* Picture cards in the order: the initials move up so the − n + pill on the picture's lower edge never covers them. */
+@media (min-width: 600px) {
+  .items-row .in-cart .item-img { align-items: flex-start; padding-top: 14px; }
+}
