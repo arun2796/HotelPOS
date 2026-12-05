@@ -37,4 +37,14 @@ public static class StatusLabels
         StatusTone.Info => "Brush.Info",
         _ => "Brush.Neutral",
     };
+
+    /// <summary>
+    /// The one status-to-colour map of the desktop (chips, chart series, legend dots, column headers): a status with a semantic state uses
+    /// <c>Brush.Status.{State}</c> (Draft neutral, Preparing amber, Ready teal, Bill requested / Billing purple, Paid green, Occupied blue,
+    /// Reserved indigo, Out of service red); any other status uses its tone's solid colour. StatusChip colours itself from the same keys.
+    /// </summary>
+    public static string AccentBrushKey(StatusDisplay display) =>
+        StatusStates.Of(display) is { } state ? AccentBrushKey(state) : SolidBrushKey(display.Tone);
+
+    public static string AccentBrushKey(StatusState state) => $"Brush.Status.{state}";
 }

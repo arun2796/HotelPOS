@@ -324,7 +324,7 @@
                   </ItemsControl.ItemsPanel>
                   <ItemsControl.ItemTemplate>
                     <DataTemplate DataType="{x:Type dashboard:StatusSlice}">
-                      <Path Data="{Binding Shape}" Style="{StaticResource Chart.Swatch}" Stretch="None" ToolTip="{Binding Display.Label}" />
+                      <Path Data="{Binding Shape}" controls:StatusPaint.Display="{Binding Display}" Stretch="None" ToolTip="{Binding Display.Label}" />
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
@@ -343,7 +343,7 @@
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="44" />
                       </Grid.ColumnDefinitions>
-                      <Ellipse Width="10" Height="10" Style="{StaticResource Chart.Swatch}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                      <Ellipse Width="10" Height="10" controls:StatusPaint.Display="{Binding Display}" VerticalAlignment="Center" Margin="0,0,8,0" />
                       <controls:StatusChip Grid.Column="1" Display="{Binding Display}" />
                       <TextBlock Grid.Column="2" Text="{Binding CountText}" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center" />
                       <TextBlock Grid.Column="3" Text="{Binding PercentText}" Style="{StaticResource Text.Caption}" TextAlignment="Right" VerticalAlignment="Center" />
