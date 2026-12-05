@@ -302,9 +302,10 @@ public class DashboardViewModelTests
         DashboardViewModel.ConnectionDisplayFor(ConnectionStatus.Disconnected).Label.Should().Be("Offline");
         DashboardView.KpiColumnsFor(1366 - 248 - 48).Should().Be(5, "one row of five at 1366 px with the sidebar open (Phase 25 pass 3)");
         DashboardView.KpiColumnsFor(1600).Should().Be(5, "one row of five on a wide screen");
-        DashboardView.KpiColumnsFor(999).Should().Be(3, "under 1000 px the five cards go 3 + 2");
+        DashboardView.KpiColumnsFor(980).Should().Be(5, "1366 px at 125 % scaling with the rail collapsed keeps one row of five");
+        DashboardView.KpiColumnsFor(899).Should().Be(3, "under 900 px the five cards go 3 + 2 (the last row stretched)");
         DashboardView.KpiColumnsFor(800).Should().Be(3);
-        DashboardView.KpiColumnsFor(600).Should().Be(2);
+        DashboardView.KpiColumnsFor(599).Should().Be(2);
         DashboardView.PanelColumnsFor(1366 - 248 - 48).Should().Be(2, "1366 px with the sidebar open is the two-column layout");
         DashboardView.PanelColumnsFor(1600).Should().Be(3);
     }

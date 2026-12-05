@@ -34,7 +34,7 @@
 
   <!-- KPI card of the admin dashboard: a little taller than the default so the occupancy bar has its own row. -->
   <Style x:Key="Admin.Kpi" TargetType="controls:KpiTile" BasedOn="{StaticResource {x:Type controls:KpiTile}}">
-    <Setter Property="MinHeight" Value="136" />
+    <Setter Property="MinHeight" Value="108" />
   </Style>
 
   <!-- Occupancy bar drawn over the bottom of the Occupied tables card (inside its 16 px padding; 16 px gutter right and below). -->
