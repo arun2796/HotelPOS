@@ -134,8 +134,8 @@ public sealed partial class BillingQueueViewModel : ViewModelBase, INavigationAw
 
     public async Task OnNavigatedToAsync(object? parameter)
     {
-        _subscriptions.Add(_realtime.Subscribe<BillRequestedEvent>(HubEvents.BillRequested, notice => _ = RefreshAsync()));
-        _subscriptions.Add(_realtime.Subscribe<BillUpdatedEvent>(HubEvents.BillUpdated, notice => _ = RefreshAsync()));
+        _subscriptions.Add(_realtime.Subscribe<BillRequestedEvent>(HubEvents.BillRequested, notice => ScheduleRefresh()));
+        _subscriptions.Add(_realtime.Subscribe<BillUpdatedEvent>(HubEvents.BillUpdated, notice => ScheduleRefresh()));
         _subscriptions.Add(_realtime.Subscribe<PaymentCompletedEvent>(HubEvents.PaymentCompleted, e => Remove(e.BillId)));
         await RefreshAsync();
         _timer = new CancellationTokenSource();
@@ -155,6 +155,18 @@ public sealed partial class BillingQueueViewModel : ViewModelBase, INavigationAw
         _timer?.Cancel();
         _timer?.Dispose();
         _timer = null;
+        _liveRefresh?.Dispose();
+        _liveRefresh = null;
+    }
+
+    // PERF: a bill request raises BillRequested and BillUpdated together; one coalesced, single-flight reload (250 ms) instead of
+    // two overlapping full reloads that each clear and rebuild the list.
+    private RefreshCoordinator? _liveRefresh;
+
+    private void ScheduleRefresh()
+    {
+        _liveRefresh ??= new RefreshCoordinator(RefreshAsync);
+        _ = _liveRefresh.Request();
     }
 
     public async Task RefreshAsync()

@@ -177,7 +177,7 @@ public sealed partial class CashierWorkspaceViewModel
     // ---- kitchen events strip (Phase 9 gap: cashier monitoring of the Phase 8 events) ----
 
     private readonly List<WorkspaceRowViewModel> _kitchenEvents = new();
-    private CancellationTokenSource? _refreshDelay;
+    private HotelPOS.Contracts.Realtime.RefreshCoordinator? _liveRefresh;
 
     private void RecordKitchenEvent(string title, string detail, string badge)
     {
@@ -189,25 +189,13 @@ public sealed partial class CashierWorkspaceViewModel
         }
     }
 
-    // A burst of events (one order sends several tickets) becomes one reload.
+    // A burst of events (one order sends several tickets; a bill request sends BillRequested and BillUpdated) becomes one reload.
+    // PERF: single-flight with a trailing run and 250 ms coalescing (RefreshCoordinator, as the table map), instead of one full
+    // reload (pending + extras, three GETs) per bill event.
     private void ScheduleRefresh()
     {
-        _refreshDelay?.Cancel();
-        _refreshDelay?.Dispose();
-        var delay = _refreshDelay = new CancellationTokenSource();
-        _ = DelayedRefreshAsync(delay.Token);
-    }
-
-    private async Task DelayedRefreshAsync(CancellationToken cancellationToken)
-    {
-        try
-        {
-            await Task.Delay(TimeSpan.FromMilliseconds(500), cancellationToken);
-            await RefreshAsync();
-        }
-        catch (OperationCanceledException)
-        {
-        }
+        _liveRefresh ??= new HotelPOS.Contracts.Realtime.RefreshCoordinator(RefreshAsync);
+        _ = _liveRefresh.Request();
     }
 
 

@@ -654,17 +654,9 @@ else
     // The tables joined to this one, with their chairs, so the picker can draw one block per table (MT3, MT4).
     private async Task<IReadOnlyList<TableDto>> LoadCompanionsAsync(TableDto table)
     {
-        var list = new List<TableDto>();
-        foreach (var id in table.MergedTableIds)
-        {
-            var companion = await Api.GetTableAsync(id);
-            if (companion.Success && companion.Data is { } detail)
-            {
-                list.Add(detail.Table);
-            }
-        }
-
-        return list;
+        // PERF: one read per joined table, all at once; the list keeps the joined tables' order.
+        var results = await Task.WhenAll(table.MergedTableIds.Select(id => Api.GetTableAsync(id)));
+        return results.Where(r => r.Success && r.Data is not null).Select(r => r.Data!.Table).ToList();
     }
 
     private async Task LockChairsAsync((string BillLetter, IReadOnlyList<ChairDto> Chairs) args)
@@ -930,8 +922,7 @@ else
                 _error = null;
                 _hasDraft = false;
                 _order = order;
-                await LoadCapabilitiesAsync(order);
-                await LoadBillAsync(order.Bill?.Id);
+                await Task.WhenAll(LoadCapabilitiesAsync(order), LoadBillAsync(order.Bill?.Id));
                 SetShell($"Order #{order.OrderNumber}", $"{order.TableCode} · {order.OrderType}", BackHref);
                 if (_tab == TimelineTab)
                 {
@@ -953,12 +944,16 @@ else
         }
 
         _detail = result.Data;
+        // PERF: the joined tables and the current order do not depend on each other, so they are read at the same time.
+        var currentTask = order is null && !_detail.Table.HasSeveralGroups && _detail.Table.CurrentOrderId is { } currentId
+            ? Api.GetOrderAsync(currentId)
+            : null;
         _companions = await LoadCompanionsAsync(_detail.Table);
         _error = null;
         _hasDraft = OrderId is null && (await Drafts.ListAsync(Auth.User?.Id ?? 0)).Any(d => d.Key.Kind == HotelPOS.Contracts.Drafts.DraftKind.DineInNew && d.Key.TableId == tableId);
-        if (order is null && !_detail.Table.HasSeveralGroups && _detail.Table.CurrentOrderId is { } currentId)
+        if (currentTask is not null)
         {
-            var current = await Api.GetOrderAsync(currentId);
+            var current = await currentTask;
             order = current.Success ? current.Data : null;
         }
 
@@ -970,8 +965,8 @@ else
         }
 
         _order = order;
-        await LoadCapabilitiesAsync(order);
-        await LoadBillAsync(order?.Bill?.Id);
+        // PERF: the order's capabilities and its bill are independent reads (they set different fields); run them together.
+        await Task.WhenAll(LoadCapabilitiesAsync(order), LoadBillAsync(order?.Bill?.Id));
         var shellSub = _order is { } ord
             ? (!string.IsNullOrWhiteSpace(ord.SeatingLabel) ? ord.SeatingLabel : _detail.Table.SectionName)
             : (_detail.Table.GuestCount is { } g ? $"{_detail.Table.Code} · {TextFormat.Count(g, "guest")}" : _detail.Table.SectionName);
@@ -1004,9 +999,9 @@ else
         await InvokeAsync(StateHasChanged);
         var tickets = new List<KitchenTicketDto>();
         var failed = false;
-        foreach (var ticket in order.Tickets)
+        // PERF: every ticket of the order is read at once; the results keep the order's ticket order.
+        foreach (var result in await Task.WhenAll(order.Tickets.Select(ticket => Api.GetTicketAsync(ticket.Id))))
         {
-            var result = await Api.GetTicketAsync(ticket.Id);
             if (result.Success && result.Data is { } dto)
             {
                 tickets.Add(dto);
@@ -1319,11 +1314,14 @@ else
             return;
         }
 
-        var billResult = await Api.GetBillAsync(id);
+        // PERF: the bill and its capabilities are read together; the capabilities are still used only when the bill loaded.
+        var billTask = Api.GetBillAsync(id);
+        var capsTask = Api.GetBillCapabilitiesAsync(id);
+        var billResult = await billTask;
+        var caps = await capsTask;
         if (billResult.Success && billResult.Data is { } detail)
         {
             _bill = detail;
-            var caps = await Api.GetBillCapabilitiesAsync(id);
             _billCaps = caps.Success ? caps.Data : null;
         }
     }

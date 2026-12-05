@@ -29,6 +29,7 @@ public sealed class DpapiSecureStore : ISecureStore
 
     public void Save(string name, string value)
     {
+        _cache.TryRemove(name, out _);
         try
         {
             var path = PathFor(name);
@@ -42,18 +43,32 @@ public sealed class DpapiSecureStore : ISecureStore
         }
     }
 
+    // PERF: the device secret is read for every API call (AuthDelegatingHandler), often on the UI thread. The decrypted value is kept
+    // while the file's size and write time are unchanged, so a call costs one file stat instead of a read plus a DPAPI decrypt; a write
+    // by this or another process (re-enrolment) changes the stamp and is read again.
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, (DateTime WrittenUtc, long Length, string Value)> _cache = new();
+
     public string? Load(string name)
     {
         var path = PathFor(name);
-        if (!File.Exists(path))
+        var file = new FileInfo(path);
+        if (!file.Exists)
         {
+            _cache.TryRemove(name, out _);
             return null;
+        }
+
+        if (_cache.TryGetValue(name, out var cached) && cached.WrittenUtc == file.LastWriteTimeUtc && cached.Length == file.Length)
+        {
+            return cached.Value;
         }
 
         try
         {
             var bytes = ProtectedData.Unprotect(File.ReadAllBytes(path), Entropy, DataProtectionScope.CurrentUser);
-            return Encoding.UTF8.GetString(bytes);
+            var value = Encoding.UTF8.GetString(bytes);
+            _cache[name] = (file.LastWriteTimeUtc, file.Length, value);
+            return value;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or CryptographicException)
         {
@@ -65,6 +80,7 @@ public sealed class DpapiSecureStore : ISecureStore
 
     public void Delete(string name)
     {
+        _cache.TryRemove(name, out _);
         try
         {
             File.Delete(PathFor(name));
