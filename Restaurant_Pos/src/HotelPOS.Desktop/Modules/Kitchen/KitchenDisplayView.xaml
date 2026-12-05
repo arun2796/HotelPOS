@@ -5,6 +5,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:kitchen="clr-namespace:HotelPOS.Desktop.Modules.Kitchen"
              xmlns:ui="clr-namespace:HotelPOS.Desktop.Services.Ui"
+             xmlns:controls="clr-namespace:HotelPOS.Desktop.Controls"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance kitchen:KitchenDisplayViewModel}"
              d:DesignWidth="1100" d:DesignHeight="700">
@@ -23,7 +24,7 @@
         <StackPanel>
           <Grid>
             <StackPanel Orientation="Horizontal">
-              <TextBlock Text="{Binding Ticket.TableCode}" FontSize="26" FontWeight="Bold" Foreground="{DynamicResource Brush.TextPrimary}" />
+              <TextBlock Text="{Binding Ticket.TableCode}" FontSize="32" FontWeight="Bold" Foreground="{DynamicResource Brush.TextPrimary}" />
               <Border Background="{DynamicResource Brush.PrimarySoft}" BorderBrush="{DynamicResource Brush.Primary}" BorderThickness="1" CornerRadius="8" Padding="8,2"
                       Margin="10,0,0,0" VerticalAlignment="Center" Visibility="{Binding HasSeatGroup, Converter={StaticResource BoolToVisibility}}">
                 <TextBlock Text="{Binding SeatText}" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource Brush.PrimaryOnSoft}" />
@@ -57,7 +58,7 @@
             </StackPanel>
             <Border x:Name="Timer" HorizontalAlignment="Right" VerticalAlignment="Center" CornerRadius="10" Padding="10,3"
                     Background="{DynamicResource Brush.SurfaceAlt}">
-              <TextBlock x:Name="TimerText" Text="{Binding ElapsedText}" FontWeight="Bold" FontSize="15" Foreground="{DynamicResource Brush.TextPrimary}" />
+              <TextBlock x:Name="TimerText" Text="{Binding ElapsedText}" FontWeight="Bold" FontSize="22" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource Brush.TextPrimary}" />
             </Border>
           </Grid>
           <Border Background="{DynamicResource Brush.SurfaceSubtle}" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1"
@@ -118,8 +119,8 @@
                     Background="{DynamicResource Brush.Primary}" BorderBrush="{DynamicResource Brush.Primary}" Foreground="{DynamicResource Brush.OnAccent}"
                     Command="{Binding DataContext.AcceptCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                     Visibility="{Binding ShowAccept, Converter={StaticResource BoolToVisibility}}" />
-            <Button Style="{StaticResource TicketButton}" Content="Ready" CommandParameter="{Binding}"
-                    Background="{DynamicResource Brush.Warning}" BorderBrush="{DynamicResource Brush.Warning}" Foreground="{DynamicResource Brush.OnWarning}"
+            <Button Style="{StaticResource TicketButton}" Content="Mark ready" CommandParameter="{Binding}" AutomationProperties.Name="Ready"
+                    Background="{DynamicResource Brush.Status.Ready}" BorderBrush="{DynamicResource Brush.Status.Ready}" Foreground="{DynamicResource Brush.PrimaryText}"
                     Command="{Binding DataContext.ReadyCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                     Visibility="{Binding ShowReady, Converter={StaticResource BoolToVisibility}}" />
             <Button Style="{StaticResource TicketButton}" Content="Served" CommandParameter="{Binding}"
@@ -235,10 +236,16 @@
       </StackPanel>
     </Grid>
 
-    <Border Grid.Row="1" Grid.ColumnSpan="5" Style="{StaticResource Banner.Info}" Margin="0,0,0,10"
+    <!-- Admin monitoring: a one-line info chip (the full sentence is the tooltip) so the ticket columns keep their height. -->
+    <Border Grid.Row="1" Grid.ColumnSpan="5" HorizontalAlignment="Left" Margin="0,0,0,10" Padding="10,4" CornerRadius="12"
+            Background="{DynamicResource Brush.InfoSoft}" BorderBrush="{DynamicResource Brush.Info}" BorderThickness="1"
+            ToolTip="Read-only monitoring mode — Admin sessions view live tickets, station status, elapsed timers, delays and picked history without mutating tickets."
             Visibility="{Binding IsReadOnlyMonitoring, Converter={StaticResource BoolToVisibility}}">
-      <TextBlock Text="Read-only monitoring mode — Admin sessions view live tickets, station status, elapsed timers, delays and picked history without mutating tickets."
-                 FontWeight="SemiBold" Foreground="{DynamicResource Brush.TextPrimary}" TextWrapping="Wrap" />
+      <StackPanel Orientation="Horizontal">
+        <controls:Icon Kind="info" Width="14" Height="14" Margin="0,0,6,0" Foreground="{DynamicResource Brush.InfoText}" VerticalAlignment="Center" />
+        <TextBlock Text="Read-only monitoring · tickets cannot be changed from an Admin session" FontWeight="SemiBold" FontSize="13"
+                   Foreground="{DynamicResource Brush.InfoText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+      </StackPanel>
     </Border>
 
     <Border Grid.Row="2" Grid.ColumnSpan="5" Style="{StaticResource Banner.Error}" Margin="0,0,0,12"
@@ -251,11 +258,11 @@
       <ItemsControl Style="{StaticResource TicketColumn}" ItemsSource="{Binding NewTickets}" />
     </DockPanel>
     <DockPanel Grid.Row="3" Grid.Column="2">
-      <TextBlock DockPanel.Dock="Top" Text="{Binding PreparingHeader}" Style="{StaticResource Text.Subtitle}" Foreground="{DynamicResource Brush.WarningText}" Margin="0,0,0,8" />
+      <TextBlock DockPanel.Dock="Top" Text="{Binding PreparingHeader}" Style="{StaticResource Text.Subtitle}" Foreground="{DynamicResource Brush.StatusText.Preparing}" Margin="0,0,0,8" />
       <ItemsControl Style="{StaticResource TicketColumn}" ItemsSource="{Binding PreparingTickets}" />
     </DockPanel>
     <DockPanel Grid.Row="3" Grid.Column="4">
-      <TextBlock DockPanel.Dock="Top" Text="{Binding ReadyHeader}" Style="{StaticResource Text.Subtitle}" Foreground="{DynamicResource Brush.Success}" Margin="0,0,0,8" />
+      <TextBlock DockPanel.Dock="Top" Text="{Binding ReadyHeader}" Style="{StaticResource Text.Subtitle}" Foreground="{DynamicResource Brush.StatusText.Ready}" Margin="0,0,0,8" />
       <ItemsControl Style="{StaticResource TicketColumn}" ItemsSource="{Binding ReadyTickets}" />
     </DockPanel>
 

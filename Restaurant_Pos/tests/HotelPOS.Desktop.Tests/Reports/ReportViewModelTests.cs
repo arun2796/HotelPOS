@@ -54,7 +54,7 @@ public sealed class ReportViewModelTests
         vm.Table!.Columns.Cast<System.Data.DataColumn>().Select(c => c.ColumnName).Should().StartWith(new[] { "Day", "Bills", "Covers" });
         vm.Table.Rows.Count.Should().Be(2);
         vm.Table.Rows[0]["Net sales"].Should().Be("950.00");
-        vm.Totals.Should().Contain("Bills: 5").And.Contain("Net sales: 1,450.00");
+        vm.Totals.Should().Contain("Bills: 5").And.Contain("Net sales: ₹1,450.00");
         vm.Table.Rows[0]["Day"].Should().Be("06-10-2026");
         vm.NumericColumns.Should().Contain(new[] { "Bills", "Net sales" }).And.NotContain("Day");
         vm.SummaryText.Should().Contain("2 rows");
@@ -124,7 +124,7 @@ public sealed class ReportViewModelTests
         vm.RefreshCount.Should().Be(2, "the initial load plus one debounced reload for the burst");
         vm.IsManagerView.Should().BeTrue();
         vm.Cards.Should().HaveCount(5, "Phase 21: sales, orders, average order value, occupied tables; Phase 22 F4: expenses today");
-        vm.Cards[0].Value.Should().Be("12,345.00");
+        vm.Cards[0].Value.Should().Be("₹12,345.00");
         vm.Cards[3].Value.Should().Be("4 / 15");
         vm.Cards[4].Title.Should().Be("Expenses today");
         vm.Cards[4].Parameter.Should().Be(ReportKeys.ProfitLoss, "the card deep-links to the P&L report");
@@ -134,7 +134,7 @@ public sealed class ReportViewModelTests
         vm.DayBars[^1].IsToday.Should().BeTrue();
         vm.TopItems[0].Share.Should().Be(1);
         vm.PaymentSlices.Select(s => (s.Label, s.PercentText)).Should().Equal(("Cash", "75%"), ("Card", "25%"));
-        vm.PaymentTotal.Should().Be("10K");
+        vm.PaymentTotal.Should().Be("₹10K");
         vm.Dispose();
     }
 
@@ -166,7 +166,7 @@ public sealed class ReportViewModelTests
         await vm.OnNavigatedToAsync(null);
 
         vm.IsManagerView.Should().BeFalse();
-        vm.Cards.Select(t => t.Value).Should().Equal("6", "2,400.00", "2");
+        vm.Cards.Select(t => t.Value).Should().Equal("6", "₹2,400.00", "2");
         await api.DidNotReceive().GetDashboardAsync(Arg.Any<CancellationToken>());
         vm.Dispose();
     }

@@ -103,9 +103,9 @@
   <!-- Phase 13 (UIX-012, UX9): the other states of the twelve (Reserved, Payment pending, Partially paid, Completed, Cleaning, Offline, Error). Accents are the
        same in both themes like the seven above; every state also has a Soft fill and a Text colour (>= 4.5:1 on the soft fill) per theme. -->
   <SolidColorBrush x:Key="Brush.Status.Reserved" Color="#4F46E5" />
-  <SolidColorBrush x:Key="Brush.Status.PaymentPending" Color="#F59E0B" />
-  <SolidColorBrush x:Key="Brush.Status.PartiallyPaid" Color="#0D9488" />
-  <SolidColorBrush x:Key="Brush.Status.Completed" Color="#4F46E5" />
+  <SolidColorBrush x:Key="Brush.Status.PaymentPending" Color="#7C3AED" />
+  <SolidColorBrush x:Key="Brush.Status.PartiallyPaid" Color="#7C3AED" />
+  <SolidColorBrush x:Key="Brush.Status.Completed" Color="#15803D" />
   <SolidColorBrush x:Key="Brush.Status.Cleaning" Color="#0891B2" />
   <SolidColorBrush x:Key="Brush.Status.Offline" Color="#64748B" />
   <SolidColorBrush x:Key="Brush.Status.Error" Color="#DC2626" />
@@ -121,12 +121,12 @@
   <SolidColorBrush x:Key="Brush.StatusText.Preparing" Color="#B45309" />
   <SolidColorBrush x:Key="Brush.StatusSoft.Ready" Color="#E6F7F5" />
   <SolidColorBrush x:Key="Brush.StatusText.Ready" Color="#0F766E" />
-  <SolidColorBrush x:Key="Brush.StatusSoft.PaymentPending" Color="#FFF7E6" />
-  <SolidColorBrush x:Key="Brush.StatusText.PaymentPending" Color="#92400E" />
-  <SolidColorBrush x:Key="Brush.StatusSoft.PartiallyPaid" Color="#E6F7F5" />
-  <SolidColorBrush x:Key="Brush.StatusText.PartiallyPaid" Color="#0F766E" />
-  <SolidColorBrush x:Key="Brush.StatusSoft.Completed" Color="#EEF2FF" />
-  <SolidColorBrush x:Key="Brush.StatusText.Completed" Color="#4338CA" />
+  <SolidColorBrush x:Key="Brush.StatusSoft.PaymentPending" Color="#F5F3FF" />
+  <SolidColorBrush x:Key="Brush.StatusText.PaymentPending" Color="#6D28D9" />
+  <SolidColorBrush x:Key="Brush.StatusSoft.PartiallyPaid" Color="#F5F3FF" />
+  <SolidColorBrush x:Key="Brush.StatusText.PartiallyPaid" Color="#6D28D9" />
+  <SolidColorBrush x:Key="Brush.StatusSoft.Completed" Color="#E9F8EF" />
+  <SolidColorBrush x:Key="Brush.StatusText.Completed" Color="#15803D" />
   <SolidColorBrush x:Key="Brush.StatusSoft.Cleaning" Color="#ECFEFF" />
   <SolidColorBrush x:Key="Brush.StatusText.Cleaning" Color="#0E7490" />
   <SolidColorBrush x:Key="Brush.StatusSoft.OutOfService" Color="#FEF2F2" />

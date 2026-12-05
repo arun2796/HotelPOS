@@ -116,7 +116,7 @@
     <Setter Property="ItemsPanel">
       <Setter.Value>
         <ItemsPanelTemplate>
-          <UniformGrid Columns="{Binding Columns, RelativeSource={RelativeSource AncestorType=controls:KpiStrip}}" />
+          <controls:KpiStripPanel Columns="{Binding Columns, RelativeSource={RelativeSource AncestorType=controls:KpiStrip}}" />
         </ItemsPanelTemplate>
       </Setter.Value>
     </Setter>
