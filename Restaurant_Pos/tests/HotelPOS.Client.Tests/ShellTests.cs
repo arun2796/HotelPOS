@@ -176,7 +176,7 @@ public sealed class ShellTests : TestContext
 
         // Sign-out asks first: nothing happens until it is confirmed.
         _signOuts.Should().Be(0);
-        layout.Find("[data-testid=confirm-sign-out]").Click();
+        layout.WaitForElement("[data-testid=confirm-sign-out]").Click();
         layout.WaitForAssertion(() => _signOuts.Should().Be(1));
         Services.GetRequiredService<NavigationManager>().Uri.Should().EndWith("signin");
         await Services.GetRequiredService<WebRealtimeClient>().StopAsync();
@@ -193,10 +193,10 @@ public sealed class ShellTests : TestContext
         layout.Find("header button[aria-label='Sign out']").Click();
 
         // Sign-out asks first; Cancel keeps the session, confirming ends it.
-        layout.Find("[data-testid=cancel-sign-out]").Click();
+        layout.WaitForElement("[data-testid=cancel-sign-out]").Click(); // the dialog renders after the click (flaky on slow CI when found at once)
         _signOuts.Should().Be(0);
         layout.Find("header button[aria-label='Sign out']").Click();
-        layout.Find("[data-testid=confirm-sign-out]").Click();
+        layout.WaitForElement("[data-testid=confirm-sign-out]").Click();
         layout.WaitForAssertion(() => _signOuts.Should().Be(1));
         await Services.GetRequiredService<WebRealtimeClient>().StopAsync();
     }

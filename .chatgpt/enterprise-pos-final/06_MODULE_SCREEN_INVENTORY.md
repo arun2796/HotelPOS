@@ -17,7 +17,7 @@ Shell: adaptive sidebar (232 DIP, 68 DIP rail below the auto-collapse width, BD-
 | Service | Tables (floor map, table details, chair chips, seat/join/move/combine) | Admin, Manager, Waiter, Cashier | `TableMapViewModelTests`, `ChairGroupsTests`, `CombineOrdersTests`, `JoinedTableChairsTests`, `TableOverviewAndMyTablesTests` | p20 table map x2 |
 | Service | Order builder (dine-in, takeaway, delivery, append, held, quick bill) | Admin, Manager, Waiter, Cashier | `OrderBuilderTests`, `OrderBuilderChairTests`, `AppendRulesTests`, `HeldOrderTests`, `QuickBillTests`, `FrequentChipTests`, `CancelItemDispositionTests` | not captured |
 | Service | Takeaway | Admin, Manager, Waiter, Cashier | `OrderBuilderTests` | - |
-| Service | Reservations (and waiting list) | Admin, Manager, Waiter, Cashier | Application `ReservationTests`, `ReservationIntegrityTests`; Desktop render only. No promote button yet (wave 2 pending) | - |
+| Service | Reservations (and waiting list) | Admin, Manager, Waiter, Cashier | Application `ReservationTests`, `ReservationIntegrityTests`; Desktop render only. Promote button: Desktop `WaitlistPromotionViewModelTests` (8), Android/web table page Client `WaiterScreensTests.Waitlist` (4); no waiting-list list/add screen | - |
 | Service | My Orders | Admin, Manager, Waiter, Cashier | `WaiterHomeTests` (pickup history) | - |
 | Service | Orders (active orders, management) | Admin, Manager | render only | dashboard grid fixed in p20 |
 | Service | Kitchen Display | Admin (read-only), Manager, Kitchen | `KitchenDisplayViewModelTests`, `AdminMonitoringAndPickupTests` | p20 kitchen 1366 |
@@ -58,5 +58,5 @@ Not on Android by decision BD-17: payment collection, refunds, cash shift, day e
 
 ## C. Gaps in this inventory
 - No screen was operated by a restaurant user (UAT, 35). No real-phone or physical-tablet run exists.
-- Wave 2 adds waitlist promote buttons and paid-order cards on the waiter "My tables" list; this table does not include them until merged and tested.
-- Pending: Windows UI verification and Android UI verification results (see 15, 34).
+- Wave 2 (merged) added the "Seat next waiting party" button (Desktop reservations screen: table picker; Android/web table details page: only with a free chair) and keeps paid orders on the waiter "My tables" cards (`fpg-wave2-notes.md`). No waiting-list list or add screen exists on either client, and the new buttons were not eye-checked in WPF or on an emulator.
+- Windows UI verification (render harness, `fpg-uiwin-notes.md`) and Android emulator verification (`fpg-uiandroid-notes.md`) are done and summarised in 15 and 34; open Windows items D6-D10 and the Android items "phone landscape scrolls" and "Send behind the keyboard" are listed there. Physical devices remain PENDING.

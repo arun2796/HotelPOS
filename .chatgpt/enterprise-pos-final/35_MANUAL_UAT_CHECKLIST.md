@@ -1,10 +1,10 @@
 # 35 Manual UAT Checklist: one full multi-device business day (spec §14)
 
 **Status: NOT RUN.** Every box below is open. Nothing in this file has been performed by an agent; no physical device, printer or restaurant user has taken part in any step. Automated tests (08) cover the same rules
-in-process; this checklist is the part that needs people, phones, printers and a real network. Use the build under test (rebuild from the release commit first, see 36 section 2), not the 0.2.0/0.2.1 files.
+in-process; this checklist is the part that needs people, phones, printers and a real network. Use the 0.3.0 build (36 sections 8-11), not the 0.2.0/0.2.1 files; rebuild first if code changed after b5d554d + e40c17d.
 Mark each step PASS / FAIL / N/A with initials, time and a note; a FAIL needs a screenshot or log and an entry in the issue list at the end. A step is not "passed" because its automated twin is green.
 
-**Pending placeholder:** results of wave 2, Windows UI verification, Android UI verification, performance + soak and CI are recorded in 03/15/25/37, not here; do not start UAT before wave 2 is merged and the release candidate is rebuilt.
+**Where results live:** wave 2, Windows and Android UI verification, performance + soak, the 0.3.0 build and CI are recorded in 03/15/25/36/37, not here. Wave 2 is merged and 0.3.0 is built (36 sections 8-11), so the precondition "rebuild from the release commit" is met only for the 0.3.0 files; use `C:-personalelease-0.3.0`, and rebuild again if any code changes after it. The 0.3.0 production APK, real printers, phones and the LAN are still missing, so UAT is not ready (37).
 
 ## A. Preparation
 | # | Step | Expected | Result |

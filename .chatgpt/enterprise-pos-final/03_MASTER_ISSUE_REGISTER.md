@@ -5,7 +5,7 @@ Source audits (2026-12-02, read-only, `main` @ 6e770eb): 09 floor, 11 orders/dra
 
 **Reconciliation basis.** Every row below was re-judged on 2026-12-04 against the code on `feature/final-production-gap-closure` @ 221e23b and the test evidence in
 `evidence/` (Phase 19 notes `p19-*-notes.md`, Phase 20 `p20-regression-summary.txt`, gap-closure notes `fpg-*-notes.md`, gate `fpg-gate-progress.txt`:
-build 0 errors; Domain 813, Application 633, Api 338, Client 485, Desktop 716 (+2 skipped), 0 failed). The old labels ("Fixed", "Coded (untested)", "Part-coded",
+build 0 errors; Domain 813, Application 633, Api 338, Client 485, Desktop 716 (+2 skipped), 0 failed; later runs on the merged code are listed in 33 and CI is green on 9f5c82c). The old labels ("Fixed", "Coded (untested)", "Part-coded",
 "Open") are gone. A status is one of the seven values below, nothing else.
 
 | Status | Meaning |
@@ -18,23 +18,22 @@ build 0 errors; Domain 813, Application 633, Api 338, Client 485, Desktop 716 (+
 | OWNER DECISION REQUIRED | code (if any) is done; the closure needs an owner or accountant decision or action |
 | NOT APPLICABLE | the defect no longer exists in this scope |
 
-**Pending, not yet merged into these statuses** (clearly marked, do not read as results): wave 2 code fixes (waiter table cards for paid orders with outstanding food;
-waitlist promote buttons), Windows UI verification, Android UI verification, release builds, CI result (the performance and soak re-run is done, 25 section 8). See "Pending placeholders" at the end.
+**Merged after the reconciliation (2026-12-04, main @ 9f5c82c):** wave 2 code fixes, Windows UI verification, Android emulator verification, 0.3.0 release builds, the performance and soak re-run (25 section 8) and the CI result are recorded in "Merged results and what is still open" at the end of this file, with their evidence files. Two rows were added (RT-011, RPT-011, found only by CI) and SEC-012 moved to verified; no other status changed. Still open and not a result: physical devices, printers, real LAN, production APK, UAT.
 
-## Counts (150 rows)
+## Counts (152 rows)
 
 | Status | Rows |
 |---|---|
-| IMPLEMENTED AND VERIFIED | 111 |
-| IMPLEMENTED BUT NOT VERIFIED | 28 |
+| IMPLEMENTED AND VERIFIED | 114 |
+| IMPLEMENTED BUT NOT VERIFIED | 27 |
 | PARTIALLY IMPLEMENTED | 7 |
 | NOT IMPLEMENTED | 0 |
 | BLOCKED | 1 |
 | OWNER DECISION REQUIRED | 3 |
 | NOT APPLICABLE | 0 |
-| **Total** | **150** |
+| **Total** | **152** |
 
-Severity: **P0** money/data corruption or wrong customer, **P1** core workflow broken or auth bypass, **P2** degraded or edge, **P3** polish. Totals by severity: P0 7, P1 38, P2 67, P3 38.
+Severity: **P0** money/data corruption or wrong customer, **P1** core workflow broken or auth bypass, **P2** degraded or edge, **P3** polish. Totals by severity: P0 7, P1 38, P2 68, P3 39.
 Some rows restate another ID ("->" or "(= ...)"); the P0s collapse to 6 distinct defects. Phase column = plan in 30. "Verified" never means hardware, device, printer, UAT or production.
 
 Evidence shorthand: `p19-app`/`p19-api`/`p19-client`/`p19-desktop`/`p19-domain` = `evidence/p19-*-notes.md`; `fpg-floor|kitchen|billing|security|migration` = `evidence/fpg-*-notes.md`;
@@ -56,7 +55,7 @@ Evidence shorthand: `p19-app`/`p19-api`/`p19-client`/`p19-desktop`/`p19-domain` 
 | STK-003 | P1 | Merge into held draft then submit deducts twice -> ORD-004 | 2B | IMPLEMENTED AND VERIFIED | `MergeOrdersTests` |
 | KIT-002 | P1 | -> BIL-001 | 2B | IMPLEMENTED AND VERIFIED | as BIL-001 |
 | FLR-007 | P1 | MergeOrders destroys kitchen state, no preview | 2B/5 | IMPLEMENTED AND VERIFIED | `ConsolidationTests` (preview, original order and KOT kept, no second stock call); Api `ConsolidationApiTests` |
-| KIT-004 | P1 | No real Picked/handover model; Completed conflates pickup, bulk serve, settle | 3 | IMPLEMENTED AND VERIFIED | Domain `Complete_RecordsWaiterPickup`, `HandOver_RecordsCounterHandover_OnlyFromReady`; Application `KitchenFlowTests` (counter handover), `SettleKitchenMatrixTests`; Desktop `CompletedOrdersTests` (pickup wording) |
+| KIT-004 | P1 | No real Picked/handover model; Completed conflates pickup, bulk serve, settle | 3 | IMPLEMENTED AND VERIFIED | Domain `Complete_RecordsWaiterPickup`, `HandOver_RecordsCounterHandover_OnlyFromReady`; Application `KitchenFlowTests` (counter handover), `SettleKitchenMatrixTests`; Desktop `CompletedOrdersTests` (pickup wording); waiter cards keep a paid order until food is picked up and the party is Departed: Application `WaiterTableCardsAfterPaymentTests` (7, `fpg-wave2-notes.md`) |
 | KIT-009 | P3 | Legacy intermediate state/buttons; pickup button shown to rejected roles | 3 | IMPLEMENTED AND VERIFIED | Client `KitchenBoard_...`, `Details_ConfirmPickup_IsOfferedOnlyToWaitersAndManagers`; Desktop `KitchenBoard_HasNoStartButton_AndShowsAcceptedInPreparing` |
 | FLR-013 | P2 | Table status + guest count driven by one pointer order | 3 | IMPLEMENTED AND VERIFIED | Domain `TableOccupancyTests` (16), Application `Floor.TableOccupancyTests` (6) |
 | FLR-002 | P1 | Occupancy without chair allocation (desktop Occupy, reservation seat); BD-30: keypad Occupy is now an adapter over SeatParty | 4 | IMPLEMENTED AND VERIFIED | fpg-floor `ChairedSeatingPathTests` (14: `NoSeatingPath_CanSeatAChairedTableWithoutChairs` x5); Api `FloorSeatingApiTests`. Residual UI nit: Desktop ShowRelease still keys on `Occupied && no order` for a keypad-seated table (not a data defect) |
@@ -68,9 +67,9 @@ Evidence shorthand: `p19-app`/`p19-api`/`p19-client`/`p19-desktop`/`p19-domain` 
 | FLR-012 | P2 | Abandoned drafts hold chairs and bill letters forever | 4 | IMPLEMENTED AND VERIFIED | `DraftHoldTests` (7) |
 | FLR-017 | P2 | Server lets a new group take Reserved/Cleaning chairs | 4 | IMPLEMENTED AND VERIFIED | `ChairAllocationTests.ReservedChair_OnlyTheReservationCanTakeIt` |
 | FLR-018 | P2 | Reservation integrity: chair holds, seating, capacity, overlap race (BD-31: one table per booking) | 4 | PARTIALLY IMPLEMENTED | Built and tested: exclusion constraint, capacity, named clash, hold job (`ReservationIntegrityTests`, `ReservationHoldJobTests`). NOT built: multi-table bookings (no approved scope) |
-| FLR-019 | P2 | Waitlist "seat" is bookkeeping only | 4 | IMPLEMENTED AND VERIFIED | `ChairAllocationTests.WaitlistSeat_AllocatesChairs`; `ReservationHoldJobTests.WaitingListPromotion_...` (BD-32, API only; promote buttons = wave 2 pending) |
+| FLR-019 | P2 | Waitlist "seat" is bookkeeping only | 4 | IMPLEMENTED AND VERIFIED | `ChairAllocationTests.WaitlistSeat_AllocatesChairs`; `ReservationHoldJobTests.WaitingListPromotion_...` (BD-32); promote buttons: Desktop `WaitlistPromotionViewModelTests` (8), Client `WaiterScreensTests.Waitlist` (4) (`fpg-wave2-notes.md`). No waiting-list list/add screen on either client |
 | FLR-020 | P2 | OrderItem.ChairId never validated | 4 | IMPLEMENTED AND VERIFIED | `ChairAllocationTests` (33 P4 Task 4) |
-| FLR-022 | P3 | DB chair-conflict message does not name the chair | 4 | IMPLEMENTED AND VERIFIED | Api `TableBillLetterChairSeatingTests` (`CHAIR_CONFLICT` naming C2); `ChairScenarioTests.ConcurrentSelection...NamingTheChair` |
+| FLR-022 | P3 | DB chair-conflict message does not name the chair | 4 | IMPLEMENTED AND VERIFIED | Api `TableBillLetterChairSeatingTests` (`CHAIR_CONFLICT` naming C2); `ChairScenarioTests.ConcurrentSelection...NamingTheChair`; Application `ReservationIntegrityTests.ALostRace_NamesTheChairs_EvenWhenTheTransactionIsUnusable` (race lost as a deadlock, found by Linux CI, commit f9d8d9b) |
 | FLR-024 | P3 | Reducing table capacity deletes allocation history | 4 | IMPLEMENTED AND VERIFIED | `ChairHistoryTests.ReducingCapacity_KeepsAllocationHistory` |
 | FLR-025 | P3 | Group A's order id broadcast to every terminal | 4 | IMPLEMENTED AND VERIFIED | `ChairHistoryTests.TableStatusEvent_HasNoOrderIdentity` |
 | FLR-005 | P1 | Chair resolution scoped to one table; joined companions' chairs unusable | 5 | IMPLEMENTED AND VERIFIED | `JoinedTableOrderTests` (11); Client `WaiterScreensTests.JoinedTables` |
@@ -150,33 +149,34 @@ Evidence shorthand: `p19-app`/`p19-api`/`p19-client`/`p19-desktop`/`p19-domain` 
 | SEC-008 | P3 | No server-provided action capabilities | 12 | IMPLEMENTED AND VERIFIED | Api `CapabilitiesApiTests` (5); Client `WaiterScreensTests.AndroidWave`; Desktop `CashierMoneyActionsTests` |
 | SEC-010 | P2 | `.tokcache.json` in history (expired tokens; rotation needs owner OK) | 12 | OWNER DECISION REQUIRED | fpg-security section 4 (masked): file removed from tree; 7 expired JWTs verify against the dev signing key; two developer DB passwords remain in reachable history. Rotation and any history purge not done (runbook docs/ops/13). Owner must rotate and enable secret scanning |
 | SEC-011 | P3 | Android cleartext + user CAs trusted | 12 | IMPLEMENTED AND VERIFIED | Api `TransportSecurityConfigTests` (2); p21-android (release APK system CAs only, LAN cleartext documented) |
-| SEC-012 | P3 | CI dependency scan covers only Api + Client.Shared | 12 | IMPLEMENTED BUT NOT VERIFIED | CI workflow and `.github/dependabot.yml` exist; no CI run was observed. CI result is a pending placeholder |
+| SEC-012 | P3 | CI dependency scan covers only Api + Client.Shared | 12 | IMPLEMENTED AND VERIFIED | `.github/workflows/ci.yml` runs `scripts/ci/vulnerability-scan.sh` in all three jobs (Linux, Windows desktop, Android) and `.github/dependabot.yml` exists; CI observed green on main (9f5c82c) and PR #8 (run 47379506968). Step logs not archived here |
 | SEC-013 | P3 | Android release keystore password handling | 21 | BLOCKED | Needs the owner's release keystore and password; the 0.2.0 APK is debug-signed only (p21-android) |
 | UIX-012 | P3 | Status tokens incomplete; two pairs indistinguishable | 13 | IMPLEMENTED AND VERIFIED | Client `StatusChipTests` (28), Domain `PhaseAdditionsTests` (StatusStates), Desktop `ThemeTokenContractTests`; p20 screenshots eyeballed in part. Available = Ready and Occupied = Ordering share a hue by ruling |
-| UIX-006 | P3 | Nav focus state, fill-only active indicator, focus ring overlap | 13 | IMPLEMENTED BUT NOT VERIFIED | No test; p20 sidebar screenshots eyeballed only |
+| UIX-006 | P3 | Nav focus state, fill-only active indicator, focus ring overlap | 13 | IMPLEMENTED BUT NOT VERIFIED | Automated static check (every focused button has a focus visual; opt-in FinalWin test) and a real keyboard focus walk reach the primary actions; focus rings not eyeballed in a PNG (`fpg-uiwin-notes.md`) |
 | AND-008 | P3 | Reduced-motion coverage partial | 13 | IMPLEMENTED AND VERIFIED | Client `KitchenUncollectedAndMotionTests` (CSS rules); Desktop ProgressBar fix found by `ScreenRenderingTests` (p19-desktop). Android WebView setting not checked on a device |
 | UIX-001 | P1 | Window minimum 1024x680 exceeds effective screen at 125 %/200 % | 14 | IMPLEMENTED AND VERIFIED | `ScreenRenderingTests.KeyScreens_RenderAtSupportedResolutionsAndDpi_...` incl. 960x600@192; p20 captures (34). No real monitor at 125/150/200 % |
 | UIX-002 | P2 | Sidebar never collapses; dead collapse code | 14 | IMPLEMENTED AND VERIFIED | Desktop `Sidebar_AutoCollapsesBelow1440`; p20 rail screenshots |
-| UIX-003 | P2 | Connection/terminal/version shown 2-3x; duplicate bells | 14 | IMPLEMENTED BUT NOT VERIFIED | No test; p20 dashboard screenshots eyeballed |
-| UIX-004 | P2 | Top bar lacks breadcrumb, business date, shift, quick actions | 14 | IMPLEMENTED BUT NOT VERIFIED | `TopBarSearch_ShrinksOnNarrowWindows_...` covers only the search width |
-| UIX-005 | P3 | Shell overlays not modal to whole window | 14 | IMPLEMENTED BUT NOT VERIFIED | No test; not eye-checked |
+| UIX-003 | P2 | Connection/terminal/version shown 2-3x; duplicate bells | 14 | IMPLEMENTED BUT NOT VERIFIED | No test; p20 and `screens-final-win` screenshots eyeballed (`fpg-uiwin-notes.md`) |
+| UIX-004 | P2 | Top bar lacks breadcrumb, business date, shift, quick actions | 14 | IMPLEMENTED BUT NOT VERIFIED | `TopBarSearch_ShrinksOnNarrowWindows_...` covers only the search width; Windows verification eye-checked the top bar (breadcrumb, long names ellipsised with tooltip, overflow menu icon fixed D1), `fpg-uiwin-notes.md` |
+| UIX-005 | P3 | Shell overlays not modal to whole window | 14 | IMPLEMENTED BUT NOT VERIFIED | No test for modality; the editor drawer overlay was asserted and eye-checked at 960 and 1024 (`fpg-uiwin-notes.md`) |
 | UIX-007 | P2 | Admin nav flat 35 items; footer ~200 DIP | 14 | IMPLEMENTED AND VERIFIED | Desktop `NavigationGroupTests.Admin_SeesTheEightGroupsInOrder_...` |
 | UIX-008 | P2 | Money/time columns left-aligned, sorted as strings | 14 | IMPLEMENTED BUT NOT VERIFIED | Formatting tests exist (`Money_UsesIndianDigitGrouping`); column alignment and numeric sort have no test |
-| UIX-009 | P2 | Grids clip columns at 1024 | 14 | PARTIALLY IMPLEMENTED | Horizontal scrollbar and editor drawer coded; p20 fixed clipped cells (dashboard, devices) by hand. Column MinWidth trims not done; real overlay drawer behaviour not verified (p20) |
+| UIX-009 | P2 | Grids clip columns at 1024 | 14 | PARTIALLY IMPLEMENTED | Horizontal scrollbar and editor drawer coded; Windows verification fixed clipped cells (D2 Day End exceptions, D3 dashboard My Tables) and the drawer overlay at 1024 and 960 is asserted by a FinalWin test (`fpg-uiwin-notes.md`); open D8: the My Tables Open column is off screen at 1366 until scrolled. Real monitor DPI and touch not tried |
 | UIX-010 | P3 | Inconsistent loading/empty/error states | 14 | PARTIALLY IMPLEMENTED | DataPage on 24 grid views; not on Users, Devices, Active orders, Kitchen stock (ruling), Denominations, widgets, Gst hub, Reports, Import errors |
 | UIX-011 | P3 | Page headers hand-rolled on 30/40 pages | 14 | PARTIALLY IMPLEMENTED | PageHeader on 14 headers; filter-toolbar headers left by ruling; others not converted |
-| AND-001 | P2 | No nav rail on tablets; bottom bar stretched | 15 | IMPLEMENTED BUT NOT VERIFIED | bUnit sees breakpoint flags only; emulator spot-check of 600x960 order builder (p21-android), not a test |
-| AND-002 | P2 | Order builder single-column on tablets | 15 | IMPLEMENTED BUT NOT VERIFIED | Emulator spot-check at 800x1280 and 1280x800 (p21-android screens); no automated layout test |
-| AND-003 | P2 | Kitchen/waiter top bar overflow at 320/360 px | 15 | IMPLEMENTED BUT NOT VERIFIED | Not run at 320/360 (34); Android UI verification pending |
-| AND-004 | P2 | IME insets ignored under edge-to-edge | 15 | IMPLEMENTED BUT NOT VERIFIED | Fix applied from API 30 and seen working on emulator API 34 (p21-android fix 2); no test, no real phone |
-| AND-005 | P3 | px-only type; pinch zoom disabled | 15 | IMPLEMENTED BUT NOT VERIFIED | No test, no device |
+| AND-001 | P2 | No nav rail on tablets; bottom bar stretched | 15 | IMPLEMENTED BUT NOT VERIFIED | bUnit sees breakpoint flags only; emulator checks of the rail at 600x960, 800x1280, 1280x800 and 852x393 (five items visible), `fpg-uiandroid-notes.md`; not a test |
+| AND-002 | P2 | Order builder single-column on tablets | 15 | IMPLEMENTED BUT NOT VERIFIED | Emulator checks at 800x1280 and 1280x800; landscape-tablet chair picker compacted after the check (`fpg-uiandroid-notes.md` defect 5, screens 22-24); no automated layout test |
+| AND-003 | P2 | Kitchen/waiter top bar overflow at 320/360 px | 15 | IMPLEMENTED BUT NOT VERIFIED | 360x640 and 600x960 kitchen top bar checked on the emulator after fix 3 (`fpg-uiandroid-notes.md`); 320 px not run; no test |
+| AND-004 | P2 | IME insets ignored under edge-to-edge | 15 | IMPLEMENTED BUT NOT VERIFIED | Keyboard insets checked on the emulator (server field, sign-in, item note sheet, review notes); the Send button is still hidden behind the keyboard in the review sheet (open). No test, no real phone |
+| AND-005 | P3 | px-only type; pinch zoom disabled | 15 | IMPLEMENTED BUT NOT VERIFIED | Font scale 1.3 checked on the emulator (kitchen board, waiter home, builder, dark): no clipping (`fpg-uiandroid-notes.md`); no test, no device |
 | AND-006 | P3 | Role/multi-role coverage of Android shell | 15 | IMPLEMENTED AND VERIFIED | Client `ShellModeAndBackTests` (31: `ShellModes.ForRoute/MayOpen`, route guard, More sheet) |
-| AND-007 | P3 | Hardware Back ignores open sheets | 15 | IMPLEMENTED AND VERIFIED | Client `ShellModeAndBackTests` (`ShellState.HandleBackAsync`, BackLayer). The Activity's hardware Back is not tested |
+| AND-007 | P3 | Hardware Back ignores open sheets | 15 | IMPLEMENTED AND VERIFIED | Client `ShellModeAndBackTests` (`ShellState.HandleBackAsync`, BackLayer). The Activity bypassed it (web view history took the key); fixed in `MainActivity.DispatchKeyEvent` and checked on emulator API 34 (`fpg-uiandroid-notes.md` defect 1, screens 17-19). Android 15/16 predictive back and a real phone not tried |
 | RT-003 | P2 | Desktop table map full reload per event; drop-if-busy without trailing refresh | 17 | IMPLEMENTED AND VERIFIED | Desktop `TableMapViewModelTests` (coalesced reload, newer event kept) |
 | RT-004 | P2 | Android pages: concurrent reloads, last-response-wins | 17 | IMPLEMENTED BUT NOT VERIFIED | No test names the guard |
 | RT-006 | P2 | No gap detection for dropped events | 17 | IMPLEMENTED AND VERIFIED | Desktop `ReconnectCoordinatorTests.Reconnect_RefreshesPage_ReloadsShellData_AndMarksTheGapOnce`; Api `SeatGroupOrders_ReachEveryRoleLive_AndAClientThatWasOffline_CatchesUpAfterReconnecting` |
 | RT-007 | P2 | Desktop reconnect refresh skips non-IRefreshable pages (order builder) | 17 | IMPLEMENTED AND VERIFIED | `ReconnectCoordinatorTests` (page that cannot refresh still marks the gap); Desktop `OrderBuilderViewModelTests` (`ARestoredUnconfirmedSend_Replays...`) |
 | RT-009 | P3 | Reconnected multicast awaits only last handler | 17 | IMPLEMENTED BUT NOT VERIFIED | No test |
+| RT-011 | P2 | Every hub event delivered twice or more to a connection in several target groups (since Phase 12; found by Linux CI) | 12 | IMPLEMENTED AND VERIFIED | Api `HubTests.Publish_ToAnAudienceTheConnectionMatchesSeveralWays_DeliversOneCopy_AndOthersGetNone` (RED 3 copies, then 1), `OrdersApiTests.CreateSubmitAppendCancel_PublishesEveryEventToOtherTerminals` now asserts exactly once; Api suite 339/339 three times (`fpg-dupevents-notes.md`, commit 9d4f26d). No client-side de-duplication by ruling |
 | RPT-002 | P1 | Sales vs collections use different clocks | 18 | IMPLEMENTED AND VERIFIED | `MoneyScenarioTests` (reports of a seeded day equal raw sums), `ReportTests.DailySales_SplitsBillsByBusinessDay_AndNetsRefunds` |
 | RPT-003 | P1 | GST return dates invoices by settlement; omits unpaid invoices | 18 | IMPLEMENTED AND VERIFIED | `GstReportTests`, `PeriodCloseTests` (BD-08/09 dating), `MoneyScenarioTests` (outstanding = invoiced minus paid) |
 | RPT-004 | P2 | Cancellations report drops takeaway/delivery; misstates value | 18 | IMPLEMENTED BUT NOT VERIFIED | `ReportTests.Cancellations_AndKitchenAverages_...` pins timestamps only; takeaway/delivery inclusion has no test |
@@ -186,6 +186,7 @@ Evidence shorthand: `p19-app`/`p19-api`/`p19-client`/`p19-desktop`/`p19-domain` 
 | RPT-008 | P2 | Day-end mixes shift business day and payment window | 18 | IMPLEMENTED AND VERIFIED | `DayEndTests`, `MoneyScenarioTests`, Desktop `DayEndSummaryAndOutstandingTests.NoShiftPayments_FromTheSummaryExceptions_...` (red first) |
 | RPT-009 | P3 | Waiter AOV mixes gross and split parts | 18 | IMPLEMENTED BUT NOT VERIFIED | No test |
 | RPT-010 | P2 | Receipt business date / invoice period ignore cut-off | 18 | IMPLEMENTED AND VERIFIED | `ReportTests.DayOf_StartsTheBusinessDayAtTheConfiguredLocalTime`, Domain `PhaseAdditionsTests` (BusinessTimeZone), `BillPhase10Tests` (PeriodKey) |
+| RPT-011 | P3 | Report CSV line endings depend on the server OS (found only by Linux CI) | 18 | IMPLEMENTED AND VERIFIED | `ReportCsv` always ends records with CRLF (RFC 4180, commit 54b8ae8); Application `ReportTests.Ranges_AreValidated_AndCsvHasABomHeaderAndTotals` failed on Linux CI, green after (CI run 47379506968) |
 | PRN-003 | P2 | One serial print queue per terminal; dead printer delays all | 18 | IMPLEMENTED BUT NOT VERIFIED | Desktop `PrintQueueTests.AFailingPrinter_IsRetried...` covers retry only; per-printer lanes and breaker have no test; no printer |
 | PRN-004 | P2 | "Printed" = bytes accepted; no printer status | 18 | IMPLEMENTED BUT NOT VERIFIED | Needs a physical printer; no test |
 | PRN-006 | P2 | No cash drawer support | 18 | IMPLEMENTED BUT NOT VERIFIED | Settings UI tested (`PrinterSettingsViewModelTests`: drawer option only for thermal printers); no drawer hardware |
@@ -196,8 +197,14 @@ Evidence shorthand: `p19-app`/`p19-api`/`p19-client`/`p19-desktop`/`p19-domain` 
 ## Requirement gaps without a defect ID
 Tracked row by row in `13_REQUIREMENT_VERIFICATION_MATRIX.md` (WT1-5, MT3, CA1-4, KT2, PS2, RP1, PF1, SC1, UX9 and every other ID of 04).
 
-## Pending placeholders (to be filled by the parallel agents; nothing below is a result)
-- **pending: wave 2** - waiter "My tables" cards for paid orders with outstanding food (fpg-kitchen "Not done"; follow-up of KIT-004 and WT2/WT4) and waitlist promote buttons (FLR-019 UI). Rows stay as above until wave 2 is merged and tested.
-- **pending: UI verification** - Windows (34 UX10 cells, real DPI, touch, maximize) and Android emulator/device (34 UX11): decides AND-001..005, UIX-003..006, UIX-009.
-- **performance + soak: DONE 2026-12-04** on the 0.3.0 build, see 25 section 8 (PERF-001 stays PARTIALLY IMPLEMENTED; a multi-hour soak, the real LAN and every client-side number are still not measured).
-- **pending: release builds / CI** - 0.2.1 client installer run, Authenticode, release-signed APK (SEC-013), CI result (SEC-012).
+## Merged results and what is still open (2026-12-04, after the reconciliation; evidence cited, nothing assumed)
+- **Wave 2 - merged** (`fpg-wave2-notes.md`, commits 87d42bd, 6c4d034, 2a9b801): waiter "My tables" cards keep a paid order while food is open or chairs are held (BD-04b/BD-29; Application `WaiterTableCardsAfterPaymentTests` 7); waitlist "Seat next waiting party" button on the Desktop reservations screen (`WaitlistPromotionViewModelTests` 8) and the Android/web table page (Client bUnit `WaiterScreensTests.Waitlist` 4). No waiting-list list/add screen exists on either client (server routes only); no WPF eye-check or emulator run of the new buttons. Rows FLR-019 and KIT-004 stay IMPLEMENTED AND VERIFIED with the added evidence.
+- **Windows UI verification - done in a render harness** (`fpg-uiwin-notes.md`, `screens-final-win/`): defects D1-D5 fixed (D4: cashier Finalize / Void / Complete payment visible at 960x600@192, 1024x768, 1093x614@120, asserted by `FinalWin_CashierPrimaryActions_AreInsideTheWindow_...`); D6-D10 open (compact-rail footer height, duplicate rail icons, My Tables Open column off screen at 1366, ellipsised waiter name, 28 DIP status-bar targets). Real monitor DPI, touch, maximize and the real popup windows were NOT physically tried. UIX rows keep their statuses (UIX-009 stays PARTIALLY IMPLEMENTED because of D8).
+- **Android UI verification - done on one emulator (API 34), debug-signed 0.2.1 build** (`fpg-uiandroid-notes.md`, `screens-final-android/`): 6 viewports plus rotation, keyboard, font scale 1.3, dark theme, order and item notes, notifications, logout, drafts and resume; 5 defects fixed (Back key bypassed the sheet back stack, kitchen search pre-filled, kitchen top bar at 600-899 dp, chair picker pushing dishes off phones, landscape cart bar). Open: phone landscape is a scrolled layout, Send button hidden behind the keyboard in the review sheet. **Physical devices remain PENDING** (no phone, tablet, real Wi-Fi, OEM battery settings, Android 15/16 predictive back, production signing). AND rows stay IMPLEMENTED BUT NOT VERIFIED (emulator evidence is not an automated test).
+- **Performance + soak: DONE** on the 0.3.0 build (25 section 8): PERF-001 stays PARTIALLY IMPLEMENTED (throughput 27-29 vs 43 bills/s not met; cold-burst request bill 888 ms and first Excel export 4.5 s not met; UI-thread and Android targets not measured; 1 h soak 24,132 bills, 0 errors, no leak signature, p95 drift +45 %).
+- **Release 0.3.0 - built** (36 sections 8-11): installers and a debug-signed APK; one fresh sandbox install Healthy. Production APK (SEC-013 BLOCKED), Authenticode, real PC, upgrade and battery are NOT verified.
+- **CI - observed green** on main (run for 9f5c82c) and on PR #8 (run 47379506968: Linux, Windows desktop, Android, GitGuardian). SEC-012 moves to IMPLEMENTED AND VERIFIED (the scan steps are in all three jobs and the jobs passed; the step logs are not archived here).
+
+## Defects found only by CI (new rows RT-011 and RPT-011 plus infrastructure fixes), all fixed with tests
+- RT-011 duplicate realtime delivery since Phase 12 (`fpg-dupevents-notes.md`); RPT-011 report CSV used the OS line ending (RFC 4180 CRLF now); FLR-022 follow-up: a booking race lost as a PostgreSQL deadlock must still name the chairs (`RaceLostAsync`, commit f9d8d9b).
+- Not product rows: SkiaSharp native assets missing on Linux (4 Application tests threw `DllNotFoundException`, commit 54b8ae8); WPF test start-up deadlock between parallel test classes hung the Windows job at 45 minutes (Desktop tests serialised, progress-based render watchdog, `fpg-cihang-notes.md`, commit aa3456c); a CI workflow YAML typo (commit 9297ed7).
