@@ -1,0 +1,46 @@
+1093x614 light: page area y=120..584, page scrolls by 0
+  Bill header: x=103..722 y=145..203 inView=True
+  Total row: x=103..716 y=473..502 inView=True
+  First dish line: x=103..708 y=215..303 inView=True
+  Complete payment: x=764..1060 y=507..563 inView=True
+  First payment method: x=764..905 y=293..337 inView=True
+  Bills drawer toggle: x=573..668 y=145..185 inView=True
+  Queue drawer: x=84..424 y=132..574 inView=True
+1093x614 dark: page area y=120..584, page scrolls by 0
+  Bill header: x=103..722 y=145..203 inView=True
+  Total row: x=103..716 y=473..502 inView=True
+  First dish line: x=103..708 y=215..303 inView=True
+  Complete payment: x=764..1060 y=507..563 inView=True
+  First payment method: x=764..905 y=293..337 inView=True
+  Bills drawer toggle: x=573..668 y=145..185 inView=True
+  Queue drawer: x=84..424 y=132..574 inView=True
+1180x640 light: page area y=120..610, page scrolls by 0
+  Bill header: x=459..795 y=145..279 inView=True
+  Total row: x=459..789 y=499..528 inView=True
+  First dish line: x=459..781 y=291..393 inView=True
+  Complete payment: x=841..1147 y=533..589 inView=True
+  First payment method: x=841..987 y=293..337 inView=True
+  Queue column: x=84..424 y=132..600 inView=True
+1180x640 dark: page area y=120..610, page scrolls by 0
+  Bill header: x=459..795 y=145..279 inView=True
+  Total row: x=459..789 y=499..528 inView=True
+  First dish line: x=459..781 y=291..393 inView=True
+  Complete payment: x=841..1147 y=533..589 inView=True
+  First payment method: x=841..987 y=293..337 inView=True
+  Queue column: x=84..424 y=132..600 inView=True
+1024x600 light: page area y=120..570, page scrolls by 0
+  Bill header: x=103..683 y=145..225 inView=True
+  Total row: x=103..677 y=459..488 inView=True
+  First dish line: x=103..669 y=237..325 inView=True
+  Complete payment: x=725..991 y=493..549 inView=True
+  First payment method: x=725..851 y=293..337 inView=True
+  Bills drawer toggle: x=534..629 y=145..185 inView=True
+  Queue drawer: x=84..424 y=132..560 inView=True
+1024x600 dark: page area y=120..570, page scrolls by 0
+  Bill header: x=103..683 y=145..225 inView=True
+  Total row: x=103..677 y=459..488 inView=True
+  First dish line: x=103..669 y=237..325 inView=True
+  Complete payment: x=725..991 y=493..549 inView=True
+  First payment method: x=725..851 y=293..337 inView=True
+  Bills drawer toggle: x=534..629 y=145..185 inView=True
+  Queue drawer: x=84..424 y=132..560 inView=True

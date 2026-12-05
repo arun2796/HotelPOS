@@ -31,6 +31,28 @@ public sealed partial class PaymentMethodButton : ObservableObject
 
     public bool IsCash => Method.IsCash;
 
+    /// <summary>The icon of the method tile (Resources/Icons.xaml): cash, card, UPI (phone) or wallet; any other method shows the wallet.</summary>
+    public string IconKind => IconFor(Method);
+
+    public static string IconFor(PaymentMethodDto method)
+    {
+        if (method.IsCash)
+        {
+            return "cash";
+        }
+
+        var text = $"{method.Code} {method.Name}";
+        if (text.Contains("upi", StringComparison.OrdinalIgnoreCase) || text.Contains("qr", StringComparison.OrdinalIgnoreCase))
+        {
+            return "upi";
+        }
+
+        return text.Contains("card", StringComparison.OrdinalIgnoreCase) || text.Contains("credit", StringComparison.OrdinalIgnoreCase)
+            || text.Contains("debit", StringComparison.OrdinalIgnoreCase)
+            ? "card"
+            : "wallet";
+    }
+
     [ObservableProperty]
     private bool _isSelected;
 
