@@ -442,6 +442,17 @@ public sealed class BillingViewModelTests
     }
 
 
+    // PX-BILLING (audit 4): a bill or order line is never nameless: the server's DisplayName wins, otherwise name + portion.
+    [Fact]
+    public void LineDisplayName_FallsBackToTheItemNameAndPortion_WhenTheServerSentNone()
+    {
+        new BillItemDto { ItemName = "Chicken Biryani", PortionName = "Half" }.DisplayName.Should().Be("Chicken Biryani (Half)");
+        new BillItemDto { ItemName = "Chicken Biryani (Parcel)", PortionName = "Half" }.DisplayName.Should().Be("Chicken Biryani (Half) (Parcel)");
+        new BillItemDto { ItemName = "Chicken Biryani", DisplayName = "Biryani (Full)" }.DisplayName.Should().Be("Biryani (Full)");
+        new Contracts.Orders.OrderItemDto { ItemName = "Butter Naan", DisplayName = " " }.DisplayName.Should().Be("Butter Naan");
+        System.Text.Json.JsonSerializer.Deserialize<BillItemDto>("{\"ItemName\":\"Masala Dosa\",\"Quantity\":2}")!.DisplayName.Should().Be("Masala Dosa");
+    }
+
     [Fact]
     public async Task BillLines_ShowTheChosenOptionsAndTheNote_FromTheOrder()
     {
@@ -474,6 +485,8 @@ public sealed class BillingViewModelTests
         await vm.OnNavigatedToAsync(9);
 
         vm.Lines.Select(l => l.Detail).Should().Equal("Spicy, Extra raita (+30.00 each)", "Medium · Note: Less oil", null);
+        // PX-BILLING (audit 4): these lines carry no DisplayName (an older server, a hand-built line): the dish name still shows.
+        vm.Lines.Select(l => l.Name).Should().Equal("Chicken Biryani", "Paneer Tikka", "Butter Naan");
         vm.Subtitle.Should().Contain("1 guest ").And.NotContain("guests");
         vm.Dispose();
     }

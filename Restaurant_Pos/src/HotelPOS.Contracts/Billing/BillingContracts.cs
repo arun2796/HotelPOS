@@ -95,7 +95,16 @@ public sealed record BillItemDto
     public string? PortionName { get; init; }
     public decimal? PortionQuantity { get; init; }
     public string? PortionUnit { get; init; }
-    public string DisplayName { get; init; } = string.Empty;
+
+    // PX-BILLING (audit 4): never blank. The server fills it; a payload without it (an older server, a hand-built line)
+    // falls back to the frozen item name and portion, so a line never reads "2 ×" with no dish.
+    public string DisplayName
+    {
+        get => string.IsNullOrWhiteSpace(_displayName) ? Menu.ItemDisplayName.Compose(ItemName, PortionName) : _displayName;
+        init => _displayName = value;
+    }
+
+    private readonly string _displayName = string.Empty;
     public int Quantity { get; init; }
     public decimal UnitPrice { get; init; }
     public decimal ModifiersAmount { get; init; }
