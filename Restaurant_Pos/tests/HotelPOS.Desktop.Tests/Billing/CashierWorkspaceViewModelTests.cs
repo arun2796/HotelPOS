@@ -105,6 +105,40 @@ public sealed class CashierWorkspaceViewModelTests
         workspace.Dispose();
     }
 
+    // The server (CombineBills) needs bills of two different orders, and every part of a split order must be waiting and unpaid:
+    // the tick never offers a combine the API would refuse.
+    [Fact]
+    public async Task TheCombineTick_FollowsTheServerRules_ForSplitBills()
+    {
+        _api.GetPendingAsync(Arg.Any<CancellationToken>()).Returns(ApiResult<List<BillSummaryDto>>.Ok(new List<BillSummaryDto>
+        {
+            Summary(1, "T05", BillStatus.Open, total: 300m, minutesAgo: 9) with { OrderId = 50 },
+            Summary(2, "T05", BillStatus.Open, total: 330m, minutesAgo: 8) with { OrderId = 50, SplitIndex = 1 },
+        }));
+        var workspace = Create();
+        await workspace.OnNavigatedToAsync(null);
+
+        workspace.Bills.Should().OnlyContain(b => !b.ShowMark, "two parts of one split order are not two orders");
+
+        _api.GetPendingAsync(Arg.Any<CancellationToken>()).Returns(ApiResult<List<BillSummaryDto>>.Ok(new List<BillSummaryDto>
+        {
+            Summary(1, "T05", BillStatus.Open, total: 300m, minutesAgo: 9) with { OrderId = 50 },
+            Summary(2, "T05", BillStatus.Open, total: 330m, minutesAgo: 8) with { OrderId = 50, SplitIndex = 1 },
+            Summary(3, "T06", BillStatus.Open, total: 210m, minutesAgo: 3) with { OrderId = 60 },
+            Summary(4, "T07", BillStatus.Open, total: 100m, minutesAgo: 3) with { OrderId = 70 },
+            Summary(5, "T07", BillStatus.Finalized, total: 100m, minutesAgo: 3, paid: 50m) with { OrderId = 70, SplitIndex = 1 },
+        }));
+        await workspace.RefreshAsync();
+
+        workspace.Bills.Where(b => b.ShowMark).Select(b => b.Id).Should().BeEquivalentTo(new[] { 1, 2, 3 }, "order 70 has a part already being paid");
+        workspace.Bills.Single(b => b.Id == 1).IsMarked = true;
+        workspace.Bills.Single(b => b.Id == 2).IsMarked = true;
+        workspace.CanCombine.Should().BeFalse("both ticks are the same order");
+        workspace.Bills.Single(b => b.Id == 3).IsMarked = true;
+        workspace.CanCombine.Should().BeTrue();
+        workspace.Dispose();
+    }
+
     [Fact]
     public async Task Search_MatchesOrderTableBillInvoiceAndWaiter()
     {
@@ -314,6 +348,7 @@ public sealed class CashierWorkspaceViewModelTests
         string? claimedBy = null, string? invoice = null, string waiter = "Arun") => new()
     {
         Id = id,
+        OrderId = id,
         BillNumber = id,
         InvoiceNumber = invoice ?? (status == BillStatus.Open ? null : $"INV-{id:000}"),
         OrderNumber = 1000 + id,

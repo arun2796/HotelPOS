@@ -112,6 +112,22 @@ public sealed class KitchenDisplayViewModelTests : IDisposable
         new TicketCardViewModel(Ticket(4, KitchenOrderStatus.Preparing)).ShowServe.Should().BeFalse();
     }
 
+    // Takeaway Ready offers ONE primary action: Hand over when the viewer holds kitchen.handover, otherwise Served.
+    [Fact]
+    public void TakeawayReady_ShowsHandoverInsteadOfServed_AndHonestPickupText()
+    {
+        var withHandover = new TicketCardViewModel(Ticket(5, KitchenOrderStatus.Ready) with { OrderType = OrderType.Takeaway }, canHandover: true);
+        withHandover.ShowHandover.Should().BeTrue();
+        withHandover.ShowServe.Should().BeFalse();
+        withHandover.WaitingPickupText.Should().Be("Ready — tap Hand over at counter");
+
+        var kitchenOnly = new TicketCardViewModel(Ticket(6, KitchenOrderStatus.Ready) with { OrderType = OrderType.Takeaway });
+        kitchenOnly.WaitingPickupText.Should().Be("Ready — tap Served or Hand over at counter");
+
+        new TicketCardViewModel(Ticket(7, KitchenOrderStatus.Ready), isReadOnly: true).WaitingPickupText.Should().Be("Waiting for pickup / handover");
+        new TicketCardViewModel(Ticket(8, KitchenOrderStatus.Ready)).StatusText.Should().Be("Ready to hand out");
+    }
+
     [Fact]
     public void TimerColour_FollowsTheWarnAndLateThresholds()
     {

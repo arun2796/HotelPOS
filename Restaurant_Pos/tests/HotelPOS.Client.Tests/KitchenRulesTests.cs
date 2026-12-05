@@ -41,6 +41,26 @@ public class KitchenRulesTests
         string.Join(",", KitchenRules.ActionsFor(status)).Should().Be(actions);
     }
 
+    [Theory]
+    // Takeaway Ready: Hand over is the single primary action when the viewer holds kitchen.handover; Served would close it a second way.
+    [InlineData(OrderType.Takeaway, true, true, "handover,recall", KitchenRules.ReadyHandoverHint)]
+    [InlineData(OrderType.Delivery, true, true, "handover,recall", KitchenRules.ReadyHandoverHint)]
+    // Kitchen role (kitchen.operate only) keeps Served for takeaway; the cashier (handover only) keeps Hand over.
+    [InlineData(OrderType.Takeaway, true, false, "serve,recall", KitchenRules.ReadyTakeawayHint)]
+    [InlineData(OrderType.Takeaway, false, true, "handover", KitchenRules.ReadyHandoverHint)]
+    [InlineData(OrderType.DineIn, true, true, "serve,recall", KitchenRules.ReadyDineInHint)]
+    // Read-only Admin monitoring: no buttons, neutral wording.
+    [InlineData(OrderType.DineIn, false, false, "", KitchenRules.WaitingHint)]
+    [InlineData(OrderType.Takeaway, false, false, "", KitchenRules.WaitingHint)]
+    public void ReadyTicket_OffersOnePrimaryAction_AndMatchingHint(OrderType type, bool canOperate, bool canHandover, string actions, string hint)
+    {
+        var ticket = new KitchenTicketDto { Id = 1, Status = KitchenOrderStatus.Ready, OrderType = type };
+
+        string.Join(",", KitchenRules.ActionsFor(ticket, canOperate, canRecall: true, canHandover)).Should().Be(actions);
+        KitchenRules.PickupHint(ticket, canOperate, canHandover).Should().Be(hint);
+        hint.Should().NotContain("Waiting for waiter pickup");
+    }
+
     [Fact]
     public void CompletedAndCancelled_HaveNoColumnAndNoActions()
     {
