@@ -44,8 +44,9 @@ public sealed class WebApiClient
     /// <summary>A file answer (a PDF) rather than an envelope. Same bearer token and refresh-and-retry as every other call; an error comes back as the usual envelope.</summary>
     public async Task<ApiResult<byte[]>> GetBytesAsync(string path, CancellationToken cancellationToken = default)
     {
+        var session = _auth.SessionGeneration;
         var result = await GetBytesOnceAsync(path, cancellationToken);
-        if (result.StatusCode == HttpStatusCode.Unauthorized && await _auth.RefreshAsync())
+        if (result.StatusCode == HttpStatusCode.Unauthorized && await _auth.RefreshIfUnchangedAsync(session))
         {
             result = await GetBytesOnceAsync(path, cancellationToken);
         }
@@ -102,8 +103,9 @@ public sealed class WebApiClient
     /// </summary>
     public async Task<ApiResult<T>> UploadAsync<T>(string path, byte[] content, string fileName, string contentType, IReadOnlyDictionary<string, string> fields, CancellationToken cancellationToken = default)
     {
+        var session = _auth.SessionGeneration;
         var result = await UploadOnceAsync<T>(path, content, fileName, contentType, fields, cancellationToken);
-        if (result.StatusCode == HttpStatusCode.Unauthorized && await _auth.RefreshAsync())
+        if (result.StatusCode == HttpStatusCode.Unauthorized && await _auth.RefreshIfUnchangedAsync(session))
         {
             result = await UploadOnceAsync<T>(path, content, fileName, contentType, fields, cancellationToken);
         }
@@ -159,8 +161,9 @@ public sealed class WebApiClient
     /// <summary>A file answer of any type (a CSV or Excel export). An error comes back as the usual envelope.</summary>
     public async Task<ApiResult<byte[]>> DownloadAsync(string path, CancellationToken cancellationToken = default)
     {
+        var session = _auth.SessionGeneration;
         var result = await DownloadOnceAsync(path, cancellationToken);
-        if (result.StatusCode == HttpStatusCode.Unauthorized && await _auth.RefreshAsync())
+        if (result.StatusCode == HttpStatusCode.Unauthorized && await _auth.RefreshIfUnchangedAsync(session))
         {
             result = await DownloadOnceAsync(path, cancellationToken);
         }
@@ -213,8 +216,9 @@ public sealed class WebApiClient
 
     public async Task<ApiResult<T>> SendAsync<T>(HttpMethod method, string path, object? body, Guid? idempotencyKey, CancellationToken cancellationToken)
     {
+        var session = _auth.SessionGeneration;
         var result = await SendOnceAsync<T>(method, path, body, idempotencyKey, cancellationToken);
-        if (result.StatusCode == HttpStatusCode.Unauthorized && await _auth.RefreshAsync())
+        if (result.StatusCode == HttpStatusCode.Unauthorized && await _auth.RefreshIfUnchangedAsync(session))
         {
             result = await SendOnceAsync<T>(method, path, body, idempotencyKey, cancellationToken);
         }

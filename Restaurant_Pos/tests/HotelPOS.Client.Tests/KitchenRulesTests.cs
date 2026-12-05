@@ -79,6 +79,9 @@ public class KitchenRulesTests
         KitchenRules.ElapsedText(created, created.AddMinutes(12)).Should().Be("12 min");
         KitchenRules.ElapsedText(created, created.AddMinutes(83)).Should().Be("1 h 23 min");
         KitchenRules.ElapsedText(created, created.AddMinutes(-2)).Should().Be("0 min");
+        KitchenRules.ElapsedText(created, created.AddHours(23).AddMinutes(59)).Should().Be("23 h 59 min");
+        KitchenRules.ElapsedText(created, created.AddHours(24)).Should().Be("1 d 0 h");
+        KitchenRules.ElapsedText(created, created.AddHours(246).AddMinutes(24)).Should().Be("10 d 6 h", "not 246 h 24 min");
         KitchenRules.IsAddedItems(new KitchenTicketDto { BatchNumber = 2 }).Should().BeTrue();
         KitchenRules.IsAddedItems(new KitchenTicketDto { BatchNumber = 1 }).Should().BeFalse();
     }

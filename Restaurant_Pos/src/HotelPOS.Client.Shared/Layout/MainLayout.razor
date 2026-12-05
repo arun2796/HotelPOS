@@ -74,8 +74,8 @@
         <nav class="bottomnav" aria-label="Primary">
             <NavLink href="home" aria-current="@Current("home")"><Icon Name="home" Size="24" /><span>Home</span></NavLink>
             <NavLink href="tables" Match="NavLinkMatch.Prefix" aria-current="@Current("tables")"><Icon Name="table" Size="24" /><span>Tables</span></NavLink>
-            <NavLink href="my-orders" aria-current="@Current("my-orders")"><Icon Name="receipt" Size="24" /><span>Orders</span></NavLink>
-            <button type="button" class="tabbtn tab-new" aria-haspopup="dialog" @onclick="() => _pick = true"><Icon Name="plus" Size="24" /><span>New order</span></button>
+            <NavLink href="my-orders" class="@(OnAnOrder ? "active" : null)" aria-current="@(Current("my-orders") ?? (OnAnOrder ? "page" : null))"><Icon Name="receipt" Size="24" /><span>Orders</span></NavLink>
+            <button type="button" class="tabbtn tab-new @(OnNewOrder ? "active" : null)" aria-haspopup="dialog" @onclick="() => _pick = true"><Icon Name="plus" Size="24" /><span>New order</span></button>
             <button type="button" class="tabbtn" aria-haspopup="dialog" @onclick="() => _more = true"><Icon Name="more" Size="24" /><span>More</span></button>
         </nav>
 
@@ -160,6 +160,19 @@
         var on = exact ? rel == path : rel == path || rel.StartsWith(path + "/", StringComparison.Ordinal);
         return on ? "page" : null;
     }
+
+    // Android audit: an order opened from My orders (orders/12, orders/12/add) keeps the Orders tab marked, and the table-less
+    // builder (orders/new, reached from New order) marks New order, so the bar always says where the waiter is.
+    private bool OnAnOrder
+    {
+        get
+        {
+            var rel = RelativePath.Split('?', '#')[0].TrimEnd('/');
+            return rel.StartsWith("orders/", StringComparison.Ordinal) && !OnNewOrder;
+        }
+    }
+
+    private bool OnNewOrder => RelativePath.Split('?', '#')[0].TrimEnd('/') == "orders/new";
 
     private void OnMoreRequested() => _ = InvokeAsync(() => { _more = true; StateHasChanged(); });
 

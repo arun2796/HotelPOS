@@ -139,3 +139,22 @@
 .ticket.uncollected.flash { animation: kds-uncollected-flash 0.9s ease-in-out 6; }
 @keyframes kds-uncollected-flash { 0%, 100% { box-shadow: 0 0 0 3px var(--warning); } 50% { box-shadow: 0 0 0 8px var(--warning-soft), 0 0 0 3px var(--warning); } }
 @media (prefers-reduced-motion: reduce) { .ticket.uncollected.flash { animation: none; box-shadow: 0 0 0 5px var(--warning); } }
+
+/* ---- Android audit (live APK, 411 dp phone): five KPI cards in a 2-column grid pushed the first ticket to ~57 % of the screen.
+   On a phone the KPIs become one row of small tone pills ("7 New", "1 Delayed"...) that scrolls sideways, with the Delayed /
+   Oldest-first switches and the refresh time in the same row, so the tickets start near the top. Tablets are unchanged. ---- */
+@media (max-width: 599.98px) {
+  .kds-bar { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch;
+    scrollbar-width: none; margin: 0 -12px 8px; padding: 2px 12px; }
+  .kds-bar::-webkit-scrollbar { display: none; }
+  .kds-bar .kds-kpis { display: flex; flex: none; gap: 6px; }
+  .kds-kpis .kpi, .kds-kpis .kpi:last-child { grid-column: auto; flex: none; min-height: 40px; padding: 0 12px; gap: 6px; border-radius: 999px;
+    border-color: transparent; background: var(--tb); box-shadow: none; }
+  .kds-kpis .kpi-icon { display: none; }
+  .kds-kpis .kpi-body { display: flex; align-items: baseline; gap: 4px; }
+  .kds-kpis .kpi-value { font-size: var(--fs-16); color: var(--tc); }
+  .kds-kpis .kpi-label { font-size: var(--fs-13); color: var(--tc); font-weight: 600; overflow: visible; }
+  .kds-bar .kds-toolbar { flex: none; flex-wrap: nowrap; margin-top: 0; gap: 6px; }
+  .kds-bar .kds-toolbar .filter-chip { min-height: 40px; padding: 0 12px; }
+  .kds-bar .kds-updated { flex-basis: auto; white-space: nowrap; padding-right: 4px; }
+}

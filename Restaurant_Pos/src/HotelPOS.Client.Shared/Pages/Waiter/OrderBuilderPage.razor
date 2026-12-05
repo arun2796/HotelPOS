@@ -193,7 +193,8 @@ else
                 @foreach (var item in row.Cards)
                 {
                     var i = item;
-                    <MenuItemCard @key="i.Id" Item="i" ImageUrl="@Host.ImageUrl(i.ImageUrl)" Pinned="@Favourites.IsPinned(i.Id)" OnPick="() => Pick(i)" OnPickPortion="p => Pick(i, p)" OnTogglePin="() => TogglePinAsync(i)" />
+                    <MenuItemCard @key="i.Id" Item="i" ImageUrl="@Host.ImageUrl(i.ImageUrl)" Pinned="@Favourites.IsPinned(i.Id)" OnPick="() => Pick(i)" OnPickPortion="p => Pick(i, p)" OnTogglePin="() => TogglePinAsync(i)"
+                                  Quantity="@QuantityInCart(i.Id)" OnIncrease="() => CardMore(i)" OnDecrease="() => CardLess(i)" />
                 }
             </div>
         </Virtualize>
@@ -470,9 +471,12 @@ else
     // PF5: the dishes on show are worked out once per change of menu, chip, search text, favourites or frequent list, not on every
     // render (a cart tap re-renders the whole page). The cards themselves are windowed: the dishes are chunked into fixed-height
     // rows (MenuRowHeight) of as many cards as fit (MenuGridWatcher measures it) and Virtualize builds only the rows near the viewport.
-    private const int MenuRowHeight = 176;
+    // Android audit: the row height is what the CSS draws (--menu-row-px: compact rows on a phone, picture cards on a tablet), reported
+    // with the column count by MenuGridWatcher, so Virtualize's ItemSize and the drawn rows cannot drift apart.
+    private int _menuRowHeight = MenuGridWatcher.DefaultRowHeight;
     private const int MenuGap = 10; // = --menu-gap in app.css
-    private const float MenuRowStride = MenuRowHeight + MenuGap;
+    private int MenuRowHeight => _menuRowHeight;
+    private float MenuRowStride => _menuRowHeight + MenuGap;
     private List<MenuEntryDto> _visible = new();
     private MenuDto? _visibleMenu;
     private int _visibleCategory = -1;
@@ -494,7 +498,7 @@ else
     private bool _refreshRows;
 
     // A new chip, search text or column count starts a fresh window (and scroll position); other changes (a pin, a sold-out flag) refresh in place.
-    private string GridKey => $"{_categoryId}|{SearchText}|{_menuCols}";
+    private string GridKey => $"{_categoryId}|{SearchText}|{_menuCols}|{_menuRowHeight}";
 
     private List<MenuRow> Rows
     {
@@ -527,8 +531,8 @@ else
         {
             _watchedGridId = _gridEl.Id;
             _gridWatcher?.Dispose();
-            _gridWatcher = new MenuGridWatcher(Js, cols => _ = InvokeAsync(() => SetMenuColumns(cols)));
-            SetMenuColumns(await _gridWatcher.StartAsync(_gridEl));
+            _gridWatcher = new MenuGridWatcher(Js, layout => _ = InvokeAsync(() => SetMenuLayout(layout)));
+            SetMenuLayout(await _gridWatcher.StartAsync(_gridEl));
         }
 
         if (_refreshRows && _rowsVirtualize is { } virtualize)
@@ -538,12 +542,74 @@ else
         }
     }
 
-    private void SetMenuColumns(int cols)
+    private void SetMenuLayout(MenuGridLayout layout)
     {
-        if (!_disposed && cols != _menuCols)
+        if (!_disposed && (layout.Columns != _menuCols || layout.RowHeight != _menuRowHeight))
         {
-            _menuCols = cols;
+            (_menuCols, _menuRowHeight) = (layout.Columns, layout.RowHeight);
             StateHasChanged();
+        }
+    }
+
+    // Android audit: the card stepper. The count is every line of the dish in the order being built (portions, options and chairs
+    // included); + adds one more of the same line when there is exactly one, otherwise it opens the options sheet as a tap on the card
+    // does; − takes one off the single line, or opens the review (where each line has its own stepper) when the dish is on several.
+    private int QuantityInCart(int menuItemId)
+    {
+        var total = 0;
+        foreach (var line in _cart.Lines)
+        {
+            if (line.MenuItemId == menuItemId)
+            {
+                total += line.Quantity;
+            }
+        }
+
+        return total;
+    }
+
+    private CartLine? SingleLineOf(MenuEntryDto item)
+    {
+        CartLine? found = null;
+        foreach (var line in _cart.Lines)
+        {
+            if (line.MenuItemId != item.Id)
+            {
+                continue;
+            }
+
+            if (found is not null)
+            {
+                return null;
+            }
+
+            found = line;
+        }
+
+        return found;
+    }
+
+    private void CardMore(MenuEntryDto item)
+    {
+        if (SingleLineOf(item) is { } line)
+        {
+            Change(() => _cart.Increase(line));
+        }
+        else
+        {
+            Pick(item);
+        }
+    }
+
+    private void CardLess(MenuEntryDto item)
+    {
+        if (SingleLineOf(item) is { } line)
+        {
+            Change(() => _cart.Decrease(line));
+        }
+        else if (!TwoPane)
+        {
+            _review = true;
         }
     }
 

@@ -106,9 +106,16 @@ public class KitchenBoardTests : TestContext
         return handler;
     }
 
-    private async Task<IRenderedComponent<KitchenPage>> RenderBoardAsync(KitchenHandler handler, bool showPictures = false)
+    private async Task<IRenderedComponent<KitchenPage>> RenderBoardAsync(KitchenHandler handler, bool showPictures = false, int? viewportWidth = null, string serverBase = "http://127.0.0.1:1/")
     {
-        var host = new FakeClientHost { ServerBase = new Uri("http://127.0.0.1:1/") };
+        if (viewportWidth is { } width)
+        {
+            var viewport = new ViewportState();
+            viewport.Apply(width);
+            Services.AddSingleton(viewport);
+        }
+
+        var host = new FakeClientHost { ServerBase = new Uri(serverBase) };
         var auth = new WebAuthState(new StubTransport(), host);
         await auth.SignInAsync("kitchen1", "x", "WEB-K", DeviceType.Kitchen);
         var storage = new FakeBrowserStorage();
@@ -343,5 +350,33 @@ public class KitchenBoardTests : TestContext
         page.WaitForAssertion(() => page.FindAll("article.ticket").Should().HaveCount(3));
         page.Find(".kds-back").TextContent.Should().Contain("Kitchen board");
         await Services.GetRequiredService<WebRealtimeClient>().StopAsync();
+    }
+    
+    // Android audit (live APK): "Kitchen Disp..." / "New, preparing an..." were cut off next to the header icons on a phone.
+    [Theory]
+    [InlineData(411, "Kitchen", null)]
+    [InlineData(1280, "Kitchen Display", "New, preparing and ready tickets")]
+    public async Task TheTitle_IsShortOnAPhone_AndKeepsTheSubtitleOnATablet(int width, string title, string? subtitle)
+    {
+        await RenderBoardAsync(Board(), viewportWidth: width);
+
+        var shell = Services.GetRequiredService<ShellState>();
+        shell.Title.Should().Be(title);
+        shell.Subtitle.Should().Be(subtitle);
+        await Services.GetRequiredService<WebRealtimeClient>().StopAsync();
+    }
+
+    // Android audit (live APK: ~7 s from sign-in to the first tickets): the first read does not wait for the hub connection. The
+    // hub here points at an address that never answers (the TCP connect hangs), while the API calls are answered by the handler:
+    // the tickets must show long before the hub gives up.
+    [Fact]
+    public async Task TheBoard_LoadsTheTickets_WithoutWaitingForTheHub()
+    {
+        var started = DateTime.UtcNow;
+        var page = await RenderBoardAsync(Board(), serverBase: "http://10.255.255.1:5999/");
+
+        page.WaitForAssertion(() => page.FindAll("article.ticket").Should().NotBeEmpty(), TimeSpan.FromSeconds(8));
+        (DateTime.UtcNow - started).Should().BeLessThan(TimeSpan.FromSeconds(8), "the board does not wait for the hub");
+        _ = Services.GetRequiredService<WebRealtimeClient>().StopAsync();
     }
 }

@@ -369,3 +369,56 @@
 .items-row .item-card { height: 100%; display: flex; flex-direction: column; }
 .items-row .item-img { aspect-ratio: auto; flex: 1 1 auto; min-height: 0; }
 .items-row .item-body { flex: none; height: 4.4em; overflow: hidden; }
+
+/* ---- Android audit: picture fallback, the card's quantity stepper, compact phone rows. ----
+   --menu-row-px is the row height the cards below really draw; menugrid.js reports it to the page with the column count, and the
+   page feeds it back as --menu-row-h and as Virtualize's ItemSize, so change it only together with the card layout. */
+.items { --menu-row-px: 176; }
+.item-img { overflow: hidden; }
+/* A picture that is missing or fails to load: the initials sit underneath it (drawn from data-initials), the <img> hides itself on
+   error, so a broken-image glyph is never shown. The image covers them while it loads and once it has loaded. */
+.item-img.has-img::before { content: attr(data-initials); content: attr(data-initials) / ""; font-size: var(--fs-24); font-weight: 700;
+  color: var(--text-2); letter-spacing: 0.02em; }
+.item-img.has-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: var(--surface-subtle); }
+.item-img img[hidden] { display: none; }
+
+/* In the order: a − n + pill instead of the round +. On a picture card it sits on the picture's bottom-right corner. */
+.item-qty { position: absolute; right: 6px; bottom: 6px; z-index: 2; display: inline-flex; align-items: center; height: 40px; padding: 0 2px;
+  border-radius: 999px; background: var(--primary); color: var(--on-accent); box-shadow: var(--shadow-card); }
+.items-row .item-qty { bottom: calc(4.4em + 6px); }
+.item-qty-btn { width: 40px; height: 40px; border: 0; border-radius: 50%; background: transparent; color: inherit; font-size: var(--fs-20);
+  font-weight: 700; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.item-qty-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.item-qty-btn:active:not(:disabled) { background: color-mix(in srgb, var(--on-accent) 18%, transparent); }
+.item-qty-btn:focus-visible { outline: 2px solid var(--on-accent); outline-offset: -4px; }
+.item-qty-value { min-width: 22px; text-align: center; font-weight: 700; font-size: var(--fs-16); font-variant-numeric: tabular-nums; }
+.item-wrap.in-cart .item-card { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary) inset; }
+
+/* Phones: one column of compact rows, a 56 px thumbnail, the name (two lines at most), price, then pin and + / stepper on the right.
+   About twice as many dishes on screen as the picture cards, as in the waiter reference. */
+@media (max-width: 599.98px) {
+  .items { --menu-card-min: 100000px; --menu-row-px: 72; }
+  .items-row .item-card { flex-direction: row; align-items: center; gap: 10px; padding: 8px 94px 8px 8px; }
+  .items-row .item-wrap.in-cart .item-card { padding-right: 148px; }
+  .items-row .item-img { flex: none; width: 56px; height: 56px; border-radius: var(--radius-sm, 8px); }
+  .items-row .item-img .sold { top: auto; bottom: 2px; left: 2px; right: 2px; padding: 0 4px; justify-content: center; font-size: 10px; }
+  .items-row .item-initials, .items-row .item-img.has-img::before { font-size: var(--fs-16); }
+  .items-row .item-body { flex: 1 1 auto; min-width: 0; height: auto; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+  .items-row .item-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; max-height: 2.5em; }
+  .items-row .item-meta { justify-content: flex-start; padding-right: 0; flex-wrap: nowrap; overflow: hidden; white-space: nowrap; }
+  .items-row .item-add { top: 50%; bottom: auto; right: 10px; transform: translateY(-50%); width: 36px; height: 36px; }
+  .items-row .item-star { top: 50%; right: 48px; transform: translateY(-50%); width: 44px; height: 44px; }
+  .items-row .in-cart .item-star { right: 104px; }
+  .items-row .item-qty { top: 50%; bottom: auto; right: 6px; transform: translateY(-50%); height: 36px; }
+  .items-row .item-qty-btn { width: 36px; height: 36px; }
+}
+
+/* Review lines: the same picture fallback as the menu cards (initials under the picture, a failed <img> hides itself). */
+.order-line-img { position: relative; display: inline-flex; align-items: center; justify-content: center; }
+.order-line-img.has-img::before { content: attr(data-initials); content: attr(data-initials) / ""; font-weight: 700; color: var(--text-2); }
+.order-line-img.has-img img { position: absolute; inset: 0; }
+.order-line-img img[hidden], .sheet-item-hero[hidden] { display: none; }
+/* Picture cards in the order: the initials move up so the − n + pill on the picture's lower edge never covers them. */
+@media (min-width: 600px) {
+  .items-row .in-cart .item-img { align-items: flex-start; padding-top: 14px; }
+}

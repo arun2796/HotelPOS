@@ -47,7 +47,7 @@ html, body { touch-action: manipulation; } /* pinch zoom stays on; double-tap zo
     padding: 8px 4px; background: var(--sidebar); border-top: 0; border-right: 1px solid var(--sidebar-divider); overflow-y: auto; }
   .shell.waiter > .bottomnav a, .shell.waiter > .bottomnav .tabbtn { flex: none; width: 100%; min-width: 0; min-height: 64px; justify-content: center;
     padding: 8px 2px; border-radius: var(--radius-button); color: var(--sidebar-text); text-align: center; }
-  .shell.waiter > .bottomnav a.active { background: var(--sidebar-selected); color: var(--sidebar-text-active); font-weight: 600; }
+  .shell.waiter > .bottomnav a.active, .shell.waiter > .bottomnav .tabbtn.active { background: var(--sidebar-selected); color: var(--sidebar-text-active); font-weight: 600; }
   .shell.waiter > .bottomnav .tab-new { color: var(--sidebar-text-active); font-weight: 600; }
   .shell.waiter > .bottomnav .tab-new svg { margin: 0; }
   .shell.waiter > .bottomnav a:hover, .shell.waiter > .bottomnav .tabbtn:hover { background: var(--sidebar-hover); }
@@ -161,7 +161,7 @@ html, body { max-width: 100%; overflow-x: hidden; }
   .shell.waiter > .bottomnav { position: relative; z-index: 25; padding-bottom: var(--safe-bottom); padding-left: env(safe-area-inset-left, 0px);
     padding-right: env(safe-area-inset-right, 0px); box-shadow: var(--shadow-bar); border-top: 1px solid var(--border); }
   .shell.waiter > .bottomnav a, .shell.waiter > .bottomnav .tabbtn { min-height: var(--bar-h); padding-top: 6px; position: relative; }
-  .shell.waiter > .bottomnav a.active::before { content: ""; position: absolute; top: 0; left: 28%; right: 28%; height: 3px;
+  .shell.waiter > .bottomnav a.active::before, .shell.waiter > .bottomnav .tabbtn.active::before { content: ""; position: absolute; top: 0; left: 28%; right: 28%; height: 3px;
     border-radius: 0 0 3px 3px; background: var(--primary); }
 
   /* Menu category chips: one compact row that scrolls sideways (44 px targets, never wraps the page). */
@@ -187,7 +187,7 @@ html, body { max-width: 100%; overflow-x: hidden; }
   .shell.waiter > .bottomnav { background: var(--nav-bg); border-right-color: var(--nav-divider);
     padding-top: max(8px, env(safe-area-inset-top, 0px)); padding-bottom: max(8px, var(--safe-bottom)); padding-left: max(4px, env(safe-area-inset-left, 0px)); }
   .shell.waiter > .bottomnav a, .shell.waiter > .bottomnav .tabbtn { color: var(--nav-text); font-weight: 500; }
-  .shell.waiter > .bottomnav a.active { background: var(--sidebar-selected); color: var(--nav-text-active); }
+  .shell.waiter > .bottomnav a.active, .shell.waiter > .bottomnav .tabbtn.active { background: var(--sidebar-selected); color: var(--nav-text-active); }
   .shell.waiter > .bottomnav .tab-new { color: var(--nav-text-active); }
   .shell.waiter > .bottomnav a:hover, .shell.waiter > .bottomnav .tabbtn:hover { background: var(--nav-hover); }
   .shell.waiter > .bottomnav a.active:hover { background: var(--sidebar-selected); }
@@ -237,4 +237,10 @@ html, body { max-width: 100%; overflow-x: hidden; }
   .ticket-table { font-size: 36px; }
   .ticket-elapsed { font-size: var(--fs-28); }
   .ticket-lines { font-size: 24px; }
+}
+
+/* ---- Android audit: while the on-screen keyboard is up on a phone (viewport.js sets .kb-open), the bottom navigation steps aside so
+   the focused search field and the sticky cart bar (Review order / Place order) both stay in the space left above the keyboard. ---- */
+@media (max-width: 599.98px) {
+  .kb-open .shell.waiter > .bottomnav { display: none; }
 }
