@@ -152,10 +152,10 @@ public sealed class DayEndSummaryAndOutstandingTests
         await vm.OnNavigatedToAsync(null);
 
         vm.Rows.Select(r => r.Row.BillNumber).Should().Equal(3, 2, 1);
-        vm.TotalText.Should().Be(Money.Format(600m + 700m + 300m));
+        vm.TotalText.Should().Be(HotelPOS.Desktop.Modules.Common.Rupees.Format(600m + 700m + 300m));
         vm.CountText.Should().Be("3 bills");
         vm.OldestText.Should().Be("4 days");
-        vm.Summary.Should().Be($"3 bills · {Money.Format(1600m)} owed · oldest 4 days");
+        vm.Summary.Should().Be($"3 bills · {HotelPOS.Desktop.Modules.Common.Rupees.Format(1600m)} owed · oldest 4 days");
         vm.Rows[0].PlaceText.Should().Be("Counter", "a bill with no table is a counter sale");
         vm.Rows[0].BillText.Should().Be("#3");
         vm.Rows[1].BillText.Should().Be("INV-2 · #2");
@@ -166,7 +166,7 @@ public sealed class DayEndSummaryAndOutstandingTests
 
         vm.SearchText = "ravi";
         vm.Rows.Select(r => r.Row.BillNumber).Should().Equal(2);
-        vm.Summary.Should().Be($"1 bill · {Money.Format(700m)} owed · oldest 30 h");
+        vm.Summary.Should().Be($"1 bill · {HotelPOS.Desktop.Modules.Common.Rupees.Format(700m)} owed · oldest 30 h");
     }
 
     [Fact]

@@ -8,7 +8,8 @@
     @if (!string.IsNullOrEmpty(ImageUrl))
     {
         <div class="sheet-item-hero">
-            <img src="@ImageUrl" alt="@Item.Name" />
+            @* Android audit: a picture that fails to load takes the hero away instead of showing a broken-image glyph. *@
+            <img src="@ImageUrl" alt="@Item.Name" onerror="this.parentNode.hidden=true" />
         </div>
     }
     <div class="options-price num-tab" data-testid="options-price">@CurrentPrice.ToString("N2")</div>

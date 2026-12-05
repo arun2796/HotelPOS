@@ -17,7 +17,9 @@ public partial class DashboardView : UserControl
     // about 225 px each, so one row needs ~1150 px; below that they go 3 + 2, and under 700 px they pair up.
     // Five figures in one row from 1000 px (a 1366 px window with the sidebar open): the strip reads as one line of
     // numbers instead of three tiles and two orphans. The tile's Viewbox shrinks the value when the column is narrow.
-    public static int KpiColumnsFor(double width) => width < 700 ? 2 : width < 1000 ? 3 : 5;
+    // Phase px: one row of five from 900 px, which covers a 1366 px window at 125 % scaling with the rail collapsed (about 980 px
+    // of content); a shorter last row is stretched by KpiStripPanel, so 3 + 2 never leaves an empty slot.
+    public static int KpiColumnsFor(double width) => width < 600 ? 2 : width < 900 ? 3 : 5;
 
     public static int PanelColumnsFor(double width) => width < CompactWidth ? 2 : 3;
 

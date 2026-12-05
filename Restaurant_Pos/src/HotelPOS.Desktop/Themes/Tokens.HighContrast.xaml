@@ -4,7 +4,7 @@
   <!-- Phase 13 gap (forced colours): merged LAST by ThemeService while Windows high-contrast is on (SystemParameters.HighContrast).
        The structural brushes follow the user's Windows high-contrast palette, so text, borders, selection and focus are never lower
        contrast than the user asked for. Status colours stay (every state also has an icon and a label), and so do the brand fills of
-       the billing-fluor and teal surfaces. -->
+       the billing-purple and teal surfaces. -->
   <SolidColorBrush x:Key="Brush.Background" Color="{x:Static SystemColors.WindowColor}" />
   <SolidColorBrush x:Key="Brush.Surface" Color="{x:Static SystemColors.WindowColor}" />
   <SolidColorBrush x:Key="Brush.SurfaceAlt" Color="{x:Static SystemColors.WindowColor}" />

@@ -71,7 +71,7 @@ public sealed partial class OutstandingViewModel : ViewModelBase, INavigationAwa
     [ObservableProperty]
     private DateTime _to = DateTime.Today;
 
-    public string TotalText => Money.Format(Rows.Sum(r => r.Row.Balance));
+    public string TotalText => Rupees.Format(Rows.Sum(r => r.Row.Balance));
 
     public string CountText => Plural.Count(Rows.Count, "bill");
 

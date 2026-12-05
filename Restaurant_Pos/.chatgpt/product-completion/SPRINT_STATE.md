@@ -1,48 +1,64 @@
-# Sprint state — final enterprise product polish (2026-12-05)
+# Sprint state — product excellence pass (2026-12-05 evening)
 
-- Branch: `feature/final-enterprise-product-polish` (from main ffe3a7b; origin/main unchanged at start)
-- Version: 0.3.2 (a899cee) — demo candidate
-- Deadline: client demo 17:30 IST (grace 18:00)
-- Milestone: 4 — demo candidate built: C:/a-personal/release-0.3.2 (server/client installers, debug-signed APK)
+- Branch: `feature/product-excellence` (from main e69b5ad = 0.3.2). Version still 0.3.2 (no new release built).
+- Previous sprint (0.3.2 demo polish) is merged in main via PR #11.
 
-## Integrated work
-| Commit | Stream | What |
+## Confirmed defects fixed (each reproduced first)
+| Area | Defect | Fix / evidence |
 |---|---|---|
-| aeef43d, eb2f697 | shell / android css | sidebar alignment, one icon size, accent bar, title trimming; phone/tablet/kitchen-tablet CSS |
-| a873287, d01e66d, de43eed | design system | owner palette light/dark (WPF + web tokens, contract tests), light sidebar, `OnAccent` token, cashier pay row at 1024x768, dark bill-amount fix |
-| 0fd81cc, 8096a8b, 50afa97 | workflow | kitchen Ready wording, one primary action on takeaway (Hand over), no double completion test, Combine tick follows server rules |
-| b457457, c201e67, 36eca45 | performance | desktop refresh coalescing, DPAPI secret cache, parallel loads on table details/order builder, Android credential cache, closed-page subscription leak |
-| df7f614 | lead | kitchen primary buttons readable in dark mode |
+| Billing | Combine pulled in UNSELECTED sibling split bills | server refuses unless every part is chosen; UI ticks all parts; confirmation lists every affected bill. `PaymentFlowTests.CombiningOnePartOfASplitBill_IsRefused_UntilEveryPartIsChosen` |
+| Billing | 2–6 bill limit not enforced in UI | Combine disabled with reason. `Combine_IsDisabledWithAReason_OutsideTwoToSixBills` |
+| Billing | `TwoPaymentsAtOnce` flake = real race: bill+order read unlocked, loser got INVALID_STATE_TRANSITION | bill row `FOR UPDATE` before read; stress test 8 bills x 3 concurrent payers, DB-level one payment + one invoice each. Money was never wrong |
+| Billing | Blank dish names on bill lines | DTO fallback DisplayName → name + portion; fixtures realistic |
+| Cashier UI | ~18 stacked queue controls, competing actions | compact queue (segmented status, dropdowns, More menu), one primary action; 1024x768 queue full height |
+| Desktop | Status colours differed between donut/legend/chips | one state→colour map (`StatusPaint`) |
+| Desktop | Truncated waiter/status/elapsed; "246 h 05" | grid widths + tooltip; "10 d 6 h" |
+| Desktop | Money without ₹; KPI cards 3+2 oversized at 1366 (live app) | `Rupees.Format` ₹ Indian grouping; one row of 5 compact cards |
+| Desktop | Manager had no operations view | "Operations now" strip from existing data |
+| Desktop | Tables toolbar 3 rows, legend cut by footer (live app) | 1–2 rows, legend popup |
+| Android | Broken-image glyph for missing pictures | initials placeholder + onerror |
+| Android | Large menu cards on phones | 72 px rows, steppers on card, sticky cart above bottom nav |
+| Android | Device credential races (32 Keystore reads, id/secret torn read, 401 storm) | single-flight store + session generation; 4 tests failed before |
+| Android | Kitchen phone: KPI cards took 57% of screen (real APK on emulator) | pill row; tickets start much higher (live screenshot) |
+| Android | First screen waited for SignalR (~7 s after sign-in) | data loads in parallel with hub |
+| API perf | Server bound IPv4 only: localhost clients waited ~2 s per new connection (2.3 s login, 4 s "Connecting") | Kestrel `[::]` dual-mode; `[::1]` 2.04 s fail → 14 ms |
+| API perf | First Excel export 5,874 ms | document warm-up at start → 273 ms (pdf 655 → 129 ms) |
 
-## Confirmed defects fixed
-- Kitchen "Waiting for waiter pickup" contradicted the Served action (Android + WPF).
-- Takeaway Ready ticket showed both Served and Hand over.
-- Combine tick counted bills, not orders (split-order / part-paid sibling offered a combine the API rejects).
-- Cashier Change due scrolled out of view at 1024x768.
-- Bill-queue amount black on dark card.
-- Desktop billing/cashier/active-orders reloaded once per hub event (bill request = 2 overlapping full reloads).
-- Waiter pages could keep live handlers after leaving during connection start.
+## Verified, no change
+- Parcel 4×40+5 = 165 (tests). Repeat order → new KOT batch with only new lines, seen live on the device (KOT 1004-2, +ADD, B2).
+- Kitchen Accept on the real APK: immediate busy state, ticket moves to Preparing, no fake success.
+- Kitchen Served / waiter pickup / counter handover: no duplicate completion (tests from 0.3.2).
+- Scenario coverage (PostgreSQL integration): one table/three groups, chair conflicts, partial departure, paid-but-seated, ten guests T01+T02, consolidation, refunds in later shift/after day-end, full business day over HTTP.
 
-## Verified (no change needed)
-- Parcel 4 x 40 + 5 = 165 (ParcelChargePerLineTests); repeat KOT batches add only new lines, stock taken once.
-- Completed ticket cannot be completed again by another pickup path; payment never completes a ticket.
-- Phase 31 -> 50 upgrade on a scratch copy of hotelpos_dev (hotelpos_demo_1205): 20 migrations applied, PackagingPerLine present, /health Healthy.
+## Round 2 (owner "yes" to the 9.5 plan) — 0.3.3
+- Android badges: shared `StatusTone.Billing` (purple) on desktop + Android; Paid green on both; lime floor tile removed.
+- Live owner scenarios over HTTP as real roles on a FRESH demo DB (scenarios2.ps1): 27/28 checks PASS — A (T03: Bills A/B/C on chairs 1-2/3/4, chair conflict 409, Continue Order = new KOT with only 2 extra, Accept→Preparing, kitchen Served + waiter pickup, late Served changes nothing, UPI+cash settle, PaidSeated until Departed, Departed frees only 1-2), B (T04 4 + T12 6 joined, 10 guests, one order, other table opens same order, items for T12 same order, one bill, paid, all 10 chairs released), drills (same idempotency key → same order / one payment), X-report drawer = cash only (UPI 273 excluded). The 1 FAIL was a harness status-code check (201); the line itself was correct.
+- Parcel rule LIVE: item ₹40 + ₹5 packing, qty 4 → line 165.00, bill food 160 + parcel 5 = subtotal 165, GST 8.25, total 173.
+- Server restart drill: order sent, API killed and restarted (4 s), same request replayed → same order #1012, token still valid.
+- Wi-Fi drop + app kill drill (emulator, real APK): offline banner, Send disabled (no fake success); app killed offline, network back, reopened → "Unsent items from earlier were restored" → sent → server has exactly 1 item / 1 KOT.
+- Live defects found and fixed: (1) Draft order had no "Continue order" (stranded local items) → fixed + test; (2) takeaway queue card text wrapped 1 letter per line → NoWrap; (3) "Combine 1 bills" → "Combine 1 bill".
+- Live desktop note: this laptop runs 125% scaling; a 1366x768 window = 1093x614 DIP → stacked cashier layout hides bill lines; maximised (1536x864 DIP) the 3-column cashier is correct (live-cashier-maximized-1920x1080-125pct.png).
+- Windows Sandbox (clean Win 11): fresh 0.3.3 install Healthy; 0.3.2 install then upgrade to 0.3.3 Healthy, apiVersion 0.3.3, cluster kept.
+- Release 0.3.3 files: C:\a-personal\release-0.3.3 (Server, Client installers, android\HotelPOS-Staff-0.3.3-debugsigned.apk, sandbox\out logs + screenshots).
 
-## Test evidence
-- Agents' filtered runs: Domain 377, Application(PG) 158, Client 197+59+53, Desktop 188+220+106 — all pass.
-- Full regression on df7f614 (code = 0.3.2): Domain 821/821, Application 641/642 (BillingTests.TwoPaymentsAtOnce flaked under build load; 30/30 billing x3 re-runs pass), Api 341/341, Client 501/501, Desktop 761/763 (2 skipped).
-- Android compiles (Release, SDK 10.0.300) — 0 errors.
+## Test evidence (0.3.3 candidate, final run)
+Domain 821/821 · Application 644/644 · Api 341/341 · Client 542/542 · Desktop 790/792 (2 skipped). Android Release build 0 errors (SDK 10.0.300).
 
-## Performance evidence
-- evidence/perf.md: table details with bill (bUnit, 80 ms/call) 549 -> 264 ms; desktop secret read 0.996 -> 0.362 ms/call. Real devices not measured.
+## Performance evidence (evidence/perf/px-realistic.*; 5 clients, 3 s think time, dev laptop with builds running)
+table map p95 373 ms · submit order p95 360 ms · payment p95 400 ms · request bill p95 244 ms · kitchen event to client p95 357 ms · common reports cold ≤ 92 ms · xlsx first 5.9 s → 0.27 s after fix. Live single calls: order 158 ms, append 100 ms. Real-phone timings not measured (emulator only).
 
 ## Screenshots (evidence/screens)
-- palette-shell-dashboard-{light,dark}, palette-cashier-bill-1366-light, palette-cashier-overtender-1024-light, palette-cashier-rail-collapsed-dark (WPF rendering harness, real XAML, fixture data)
-- android-* (bUnit markup + real CSS in headless Chromium; no MainLayout chrome; menu columns pinned to 1 by the test)
+- Live desktop (real app, scratch DB): live-admin-{dashboard,tables,billing,kitchen}-1366.png (before fixes)
+- Live Android (real APK, emulator 1080x2400): live-android-kitchen-phone-1080x2400.png (before), live-android-kitchen-phone-after-fix.png, live-android-kitchen-after-accept.png, live-android-signin-keyboard.png
+- Harness renders after fixes: px-cashier-*, px-desktop-*, px-android-*
 
-## Environment limits
-- Owner's 4-panel reference image not available here; design follows the written spec.
-- No physical printer, phone, LAN or emulator run in this sprint. Android workload only on SDK 10.0.300.
+## Open / blocked
+- OWNER DECISION: default Cashier cannot combine dine-in bills of different waiters (merge needs orders.edit.any). Allow for Cashier?
+- Cashier screens show amounts without ₹ (shared Billing.Money formatter; dashboard uses ₹). Tables toolbar 2 rows at 1366 with sidebar open.
+- Phone order builder keeps the chair picker above the menu after chairs are locked (pushes dishes below the fold) — UX polish candidate.
+- Release-signed APK needs the owner keystore password (debug-signed only).
+- No physical phone/tablet, printer, cash drawer or real Wi-Fi LAN in this pass (emulator + localhost only).
+- Reference 4-panel image not available in this environment.
 
 ## Next action
-Owner: run the demo on 0.3.2; push branch + PR for CI when approved; release-signed APK needs keystore password.
+Owner: PR for feature/product-excellence (CI), cashier-combine decision, keystore, 1-hour real-hardware session.

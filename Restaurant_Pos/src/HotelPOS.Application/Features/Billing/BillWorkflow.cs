@@ -112,6 +112,16 @@ internal sealed class BillWorkflow
     {
         _numberBill = null;
         _afterNumber.Clear();
+
+        // PX-BILLING (audit 3): the bill and its order are read in separate statements. Without the row lock another command on
+        // this bill (a second counter's payment) could commit between them: the bill would still match the caller's row version
+        // while the order was already Paid, and the step failed with "invalid state" instead of a clean conflict. With the lock
+        // the second command waits, then reads the committed bill and gets CONCURRENCY_CONFLICT from the version check below.
+        if (_db.Database.CurrentTransaction is not null)
+        {
+            await _db.LockBillAsync(id, cancellationToken);
+        }
+
         var scope = await _bills.LoadAsync(id, cancellationToken);
         if (scope is null)
         {

@@ -866,6 +866,31 @@ public sealed partial class WaiterScreensTests : TestContext
         await StopRealtimeAsync();
     }
 
+    // Live emulator run 2026-12-05: chairs locked, a dish added, then the phone went offline and the app was closed before Send.
+    // Back on the table the Draft order offered no way to the builder where the kept dishes wait.
+    [Fact]
+    public async Task Details_OfADraftOrder_OffersContinueOrder_BackToTheBuilder()
+    {
+        var handler = new RouteHandler
+        {
+            Respond = r => r.RequestUri!.AbsolutePath switch
+            {
+                "/api/tables/5" => Table5(TableStatus.Occupied, 1),
+                "/api/orders/1" => Detail(OrderStatus.Draft, true),
+                _ => null,
+            },
+        };
+        var page = await RenderDetailsAsync(handler);
+
+        var continueBtn = page.Find("[data-action=add-items]");
+        continueBtn.TextContent.Trim().Should().Be("Continue order");
+        continueBtn.ClassList.Should().Contain("primary");
+
+        await page.InvokeAsync(() => continueBtn.Click());
+        Services.GetRequiredService<NavigationManager>().Uri.Should().EndWith("tables/5/order/1/add");
+        await StopRealtimeAsync();
+    }
+
     [Fact]
     public async Task Builder_ContinueOrder_PerItemDineInOrParcel_DisablesPlaceOrderWhileSending_AndAppendsWithOrderType()
     {

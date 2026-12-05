@@ -85,10 +85,28 @@ public sealed partial class CashierWorkspaceViewModel
 
     public int MarkedCount => _marked.Count;
 
-    /// <summary>Two or more waiting bills are ticked: they can be combined into one.</summary>
-    public bool CanCombine => _marked.Count >= 2 && MarkedOrderCount >= 2;
+    /// <summary>The server combines two to six chosen bills (CombineBillsRequestValidator); the counter enforces the same range.</summary>
+    public const int MaxCombineBills = 6;
 
-    public string CombineText => $"Combine {_marked.Count} bills";
+    /// <summary>Two to six waiting bills of at least two orders are ticked: they can be combined into one.</summary>
+    public bool CanCombine => _marked.Count is >= 2 and <= MaxCombineBills && MarkedOrderCount >= 2;
+
+    public string CombineText => _marked.Count == 1 ? "Combine 1 bill" : $"Combine {_marked.Count} bills";
+
+    /// <summary>The combine strip shows as soon as one bill is ticked, so a disabled Combine always says why.</summary>
+    public bool ShowCombineBar => _marked.Count > 0;
+
+    /// <summary>Why Combine is disabled (null while it is enabled).</summary>
+    public string? CombineHint => _marked.Count switch
+    {
+        0 => null,
+        > MaxCombineBills => $"At most {MaxCombineBills} bills can be combined at once ({_marked.Count} ticked).",
+        1 => "Tick one more waiting bill to combine.",
+        _ when MarkedOrderCount < 2 => "These are the parts of one split bill. Tick a bill of another order too.",
+        _ => null,
+    };
+
+    public bool HasCombineHint => CombineHint is not null;
 
     public bool CanOpenShift => Session?.User?.Permissions.Contains(Permissions.ShiftOperate) == true;
 
@@ -452,8 +470,28 @@ public sealed partial class CashierWorkspaceViewModel
             _marked.Remove(item.Id);
         }
 
+        // PX-BILLING (audit 1): the parts of a split bill go together. The server changes every part of a chosen order and refuses a
+        // combine that leaves one out, so ticking (or unticking) one part ticks the others: the cashier sees every bill that changes.
+        if (!_syncingMarks)
+        {
+            _syncingMarks = true;
+            try
+            {
+                foreach (var sibling in _pending.Where(b => !ReferenceEquals(b, item) && b.Bill.OrderId == item.Bill.OrderId && b.CanMark))
+                {
+                    sibling.IsMarked = item.IsMarked;
+                }
+            }
+            finally
+            {
+                _syncingMarks = false;
+            }
+        }
+
         NotifyMarks();
     }
+
+    private bool _syncingMarks;
 
     private void PruneMarks()
     {
@@ -478,22 +516,45 @@ public sealed partial class CashierWorkspaceViewModel
         OnPropertyChanged(nameof(MarkedCount));
         OnPropertyChanged(nameof(CanCombine));
         OnPropertyChanged(nameof(CombineText));
+        OnPropertyChanged(nameof(ShowCombineBar));
+        OnPropertyChanged(nameof(CombineHint));
+        OnPropertyChanged(nameof(HasCombineHint));
+    }
+
+    /// <summary>
+    /// The confirmation text: every bill the server will take back (bill number, part, table or channel, order, total) and their
+    /// sum. The server combines exactly the chosen bills (it refuses a split order with a part left out), so this list is the
+    /// whole effect of the command.
+    /// </summary>
+    public string CombinePreview(IReadOnlyList<BillQueueItemViewModel> chosen)
+    {
+        var culture = System.Globalization.CultureInfo.CurrentCulture;
+        var lines = chosen.Select(b =>
+        {
+            var part = b.Bill.SplitIndex > 0 || _pending.Count(p => p.Bill.OrderId == b.Bill.OrderId) > 1
+                ? $" (part {(char)('A' + b.Bill.SplitIndex)})"
+                : string.Empty;
+            var place = b.Bill.OrderType == OrderType.DineIn ? b.Bill.SeatingLabel ?? b.Bill.TableCode : $"{ChannelName(b.Bill.OrderType)} {b.Bill.TableCode}".Trim();
+            return string.Create(culture, $"•  Bill {b.Bill.BillNumber}{part} · {place} · order #{b.Bill.OrderNumber} · {Money.Format(b.Bill.GrandTotal)}");
+        });
+        var orders = chosen.Select(b => b.Bill.OrderId).Distinct().Count();
+        return $"These {chosen.Count} waiting bills ({orders} orders) are taken back and replaced by ONE new bill:\n\n"
+            + string.Join("\n", lines)
+            + $"\n\nTotal of these bills: {Money.Format(chosen.Sum(b => b.Bill.GrandTotal))}. Tax and round-off are worked out again on the new bill. No other bill changes.";
     }
 
     [RelayCommand]
     private async Task CombineAsync()
     {
-        var ids = _pending.Where(b => b.IsMarked && b.CanMark).OrderBy(b => b.Bill.RequestedAtUtc).Select(b => b.Id).ToList();
-        if (ids.Count < 2)
+        var chosen = _pending.Where(b => b.IsMarked && b.CanMark).OrderBy(b => b.Bill.RequestedAtUtc).ToList();
+        if (!CanCombine || chosen.Count < 2)
         {
             return;
         }
 
+        var ids = chosen.Select(b => b.Id).ToList();
         var dialogs = _services.GetService<IDialogService>();
-        if (dialogs is not null && !await dialogs.ConfirmAsync(
-                "Combine bills",
-                $"Combine {ids.Count} waiting bills into one? Each bill is taken back, the orders are merged and one new bill is requested for the total.",
-                "Combine"))
+        if (dialogs is not null && !await dialogs.ConfirmAsync($"Combine {ids.Count} bills", CombinePreview(chosen), "Combine"))
         {
             return;
         }

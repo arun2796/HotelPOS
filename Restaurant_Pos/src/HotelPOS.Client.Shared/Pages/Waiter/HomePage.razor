@@ -38,7 +38,7 @@ else
             <KpiTile Label="Ready to serve" Value="@ReadyOrders.Count.ToString()" Icon="check" Tone="StatusTone.Success" />
         </button>
         <button type="button" class="kpi-link" id="home-bills" @onclick="@(() => Navigation.NavigateTo("my-orders"))">
-            <KpiTile Label="Bills requested" Value="@BillRequestsCount.ToString()" Icon="receipt" Tone="StatusTone.Warning" />
+            <KpiTile Label="Bills requested" Value="@BillRequestsCount.ToString()" Icon="receipt" Tone="StatusTone.Billing" />
         </button>
     </div>
 

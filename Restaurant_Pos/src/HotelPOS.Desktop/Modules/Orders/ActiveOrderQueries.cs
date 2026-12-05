@@ -1,4 +1,5 @@
 using System.Globalization;
+using HotelPOS.Desktop.Modules.Common;
 using HotelPOS.Contracts.Enums;
 using HotelPOS.Contracts.Orders;
 
@@ -68,9 +69,6 @@ public static class ActiveOrderQueries
     /// <summary>"12 min" or "1 h 05 min" since the given moment; never negative.</summary>
     public static string Elapsed(DateTime sinceUtc, DateTime nowUtc)
     {
-        var minutes = Math.Max(0, (int)(nowUtc - sinceUtc).TotalMinutes);
-        return minutes < 60
-            ? $"{minutes} min"
-            : string.Create(CultureInfo.CurrentCulture, $"{minutes / 60} h {minutes % 60:00} min");
+        return ElapsedFormat.Minutes((int)(nowUtc - sinceUtc).TotalMinutes, minuteSuffix: true);
     }
 }

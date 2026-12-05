@@ -439,8 +439,8 @@ if (-not $certPath) {
 }
 if (-not (Test-Path $certPath)) { throw "Certificate file not found: $certPath" }
 if (-not $certPassword) { throw 'A certificate password is needed (-CertificatePassword).' }
-$settings.Kestrel.Endpoints.Http.Url = "http://0.0.0.0:$Port"
-$settings.Kestrel.Endpoints.Https.Url = "https://0.0.0.0:$HttpsPort"
+$settings.Kestrel.Endpoints.Http.Url = "http://[::]:$Port"
+$settings.Kestrel.Endpoints.Https.Url = "https://[::]:$HttpsPort"
 $settings.Kestrel.Endpoints.Https.Certificate.Path = $certPath
 $settings.Kestrel.Endpoints.Https.Certificate.Password = $certPassword
 $settings.Logging.Directory = Join-Path $DataRoot 'Api\logs'

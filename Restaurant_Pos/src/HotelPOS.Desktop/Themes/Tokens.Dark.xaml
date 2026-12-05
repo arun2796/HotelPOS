@@ -42,9 +42,10 @@
   <SolidColorBrush x:Key="Brush.DangerHover" Color="#E11D48" />
   <SolidColorBrush x:Key="Brush.DisabledBg" Color="#1E293B" />
   <SolidColorBrush x:Key="Brush.DisabledFg" Color="#7B889A" />
-  <SolidColorBrush x:Key="Brush.BillingFluor" Color="#D4FF1E" />
-  <SolidColorBrush x:Key="Brush.BillingFluorBorder" Color="#7FB800" />
-  <SolidColorBrush x:Key="Brush.BillingFluorText" Color="#10200A" />
+  <!-- Billing tone: the purple accent stays #7C3AED (white text 5.7:1); soft fill and text as the PaymentPending chip. -->
+  <SolidColorBrush x:Key="Brush.Billing" Color="#7C3AED" />
+  <SolidColorBrush x:Key="Brush.BillingSoft" Color="#2E1065" />
+  <SolidColorBrush x:Key="Brush.BillingText" Color="#C4B5FD" />
   <SolidColorBrush x:Key="Brush.Info" Color="#60A5FA" />
   <SolidColorBrush x:Key="Brush.InfoSoft" Color="#0B1E3F" />
   <SolidColorBrush x:Key="Brush.Danger" Color="#E11D48" />
@@ -87,7 +88,7 @@
   <SolidColorBrush x:Key="Brush.SidebarBadge" Color="#2563EB" />
 
   <!-- Table and ticket states (Phase 21 D8): colour = tone. Ready is the solid success fill, Available the soft one
-       (SuccessSoft + this colour as border); Preparing stays amber 700, Billing takes the warning orange. Identical in both themes. -->
+       (SuccessSoft + this colour as border); Preparing stays amber 700, Billing is purple (Brush.Billing). Identical in both themes. -->
   <SolidColorBrush x:Key="Brush.Status.Available" Color="#15803D" />
   <SolidColorBrush x:Key="Brush.Status.Occupied" Color="#2563EB" />
   <SolidColorBrush x:Key="Brush.Status.Ordering" Color="#2563EB" />
@@ -99,9 +100,9 @@
   <!-- Phase 13 (UIX-012, UX9): the other states of the twelve (Reserved, Payment pending, Partially paid, Completed, Cleaning, Offline, Error). Accents are the
        same in both themes like the seven above; every state also has a Soft fill and a Text colour (>= 4.5:1 on the soft fill) per theme. -->
   <SolidColorBrush x:Key="Brush.Status.Reserved" Color="#4F46E5" />
-  <SolidColorBrush x:Key="Brush.Status.PaymentPending" Color="#F59E0B" />
-  <SolidColorBrush x:Key="Brush.Status.PartiallyPaid" Color="#0D9488" />
-  <SolidColorBrush x:Key="Brush.Status.Completed" Color="#4F46E5" />
+  <SolidColorBrush x:Key="Brush.Status.PaymentPending" Color="#7C3AED" />
+  <SolidColorBrush x:Key="Brush.Status.PartiallyPaid" Color="#7C3AED" />
+  <SolidColorBrush x:Key="Brush.Status.Completed" Color="#15803D" />
   <SolidColorBrush x:Key="Brush.Status.Cleaning" Color="#0891B2" />
   <SolidColorBrush x:Key="Brush.Status.Offline" Color="#64748B" />
   <SolidColorBrush x:Key="Brush.Status.Error" Color="#DC2626" />
@@ -117,12 +118,12 @@
   <SolidColorBrush x:Key="Brush.StatusText.Preparing" Color="#FBBF24" />
   <SolidColorBrush x:Key="Brush.StatusSoft.Ready" Color="#0B3B38" />
   <SolidColorBrush x:Key="Brush.StatusText.Ready" Color="#5EEAD4" />
-  <SolidColorBrush x:Key="Brush.StatusSoft.PaymentPending" Color="#3A2A0A" />
-  <SolidColorBrush x:Key="Brush.StatusText.PaymentPending" Color="#FCD34D" />
-  <SolidColorBrush x:Key="Brush.StatusSoft.PartiallyPaid" Color="#0B3B38" />
-  <SolidColorBrush x:Key="Brush.StatusText.PartiallyPaid" Color="#5EEAD4" />
-  <SolidColorBrush x:Key="Brush.StatusSoft.Completed" Color="#1E1B4B" />
-  <SolidColorBrush x:Key="Brush.StatusText.Completed" Color="#A5B4FC" />
+  <SolidColorBrush x:Key="Brush.StatusSoft.PaymentPending" Color="#2E1065" />
+  <SolidColorBrush x:Key="Brush.StatusText.PaymentPending" Color="#C4B5FD" />
+  <SolidColorBrush x:Key="Brush.StatusSoft.PartiallyPaid" Color="#2E1065" />
+  <SolidColorBrush x:Key="Brush.StatusText.PartiallyPaid" Color="#C4B5FD" />
+  <SolidColorBrush x:Key="Brush.StatusSoft.Completed" Color="#123A26" />
+  <SolidColorBrush x:Key="Brush.StatusText.Completed" Color="#4ADE80" />
   <SolidColorBrush x:Key="Brush.StatusSoft.Cleaning" Color="#083344" />
   <SolidColorBrush x:Key="Brush.StatusText.Cleaning" Color="#67E8F9" />
   <SolidColorBrush x:Key="Brush.StatusSoft.OutOfService" Color="#2B0A10" />

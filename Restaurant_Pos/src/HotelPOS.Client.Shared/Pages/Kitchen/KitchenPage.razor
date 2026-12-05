@@ -9,6 +9,7 @@
 @inject WebRealtimeClient Realtime
 @inject ShellState Shell
 @inject ToastService Toasts
+@inject IServiceProvider Services
 
 <PageTitle>Kitchen · HotelPOS</PageTitle>
 
@@ -210,8 +211,18 @@ else
 
     protected override async Task OnInitializedAsync()
     {
-        Shell.Set("Kitchen Display", "New, preparing and ready tickets");
-        await Realtime.StartAsync();
+        SetTitle();
+        if (Viewport is { } viewport)
+        {
+            viewport.Changed += OnViewportChanged;
+        }
+
+        // Android audit (first data after sign-in took ~7 s): the hub connection used to be awaited before any ticket was loaded.
+        // It now starts alongside the first HTTP reads; the board shows as soon as the tickets arrive, and is read once more when
+        // the hub comes up after them (so nothing sent between the two is missed).
+        _stationId = await Api.GetStationPreferenceAsync();
+        _showPictures = await Api.GetShowPicturesAsync();
+        var hubStart = Realtime.StartAsync();
         // KIT-008: an uncollected-food reminder makes that card flash for a few seconds and keeps it outlined while it waits.
         _subscriptions.Add(Realtime.Subscribe<KitchenTicketUncollectedEvent>(HubEvents.KitchenTicketUncollected, e => OnUncollected(e.TicketId)));
         _subscriptions.Add(Realtime.Subscribe<KitchenTicketCreatedEvent>(HubEvents.KitchenTicketCreated, _ => ScheduleRefresh()));
@@ -226,18 +237,29 @@ else
 (HubEvents.MenuChanged, _ => ScheduleRefresh()));
         Realtime.Reconnected += RefreshAsync;
 
-        _stationId = await Api.GetStationPreferenceAsync();
-        _showPictures = await Api.GetShowPicturesAsync();
-        await Realtime.JoinStationAsync(_stationId);
+        var firstLoad = RefreshAsync();
+        var stationsCall = Api.GetStationsAsync();
+        var settingsCall = Api.GetPublicSettingsAsync();
 
-        var stations = await Api.GetStationsAsync();
+        var stations = await stationsCall;
         if (stations.Success && stations.Data is { } list)
         {
             _stations = list.Where(s => s.IsActive).OrderBy(s => s.SortOrder).ToList();
         }
 
-        var settings = await Api.GetPublicSettingsAsync();
+        var settings = await settingsCall;
         (_warn, _late) = KitchenRules.ReadTiming(settings.Data);
+        await firstLoad;
+        // The first tickets may have been read before the timing settings arrived: take the silent "already late" baseline again
+        // with the real thresholds, so opening the page still never sounds an alarm for old news.
+        _lateSeen.Clear();
+        _lateBaselined = false;
+        AnnounceNewlyLate();
+        StateHasChanged();
+
+        var hubWasLate = !hubStart.IsCompleted;
+        await hubStart;
+        await Realtime.JoinStationAsync(_stationId);
 
         // Re-colour the tickets every 30 s even when nothing changes on the server. RT-005: a dropped hub event must not leave the
         // board stale, so every second tick (60 s) reloads it, and every tick (15 s here, 30 s timer) while the hub is not connected.
@@ -253,8 +275,25 @@ else
 
             StateHasChanged();
         }), null, TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30));
-        await RefreshAsync();
+        // The tickets were read before the hub was listening: read them once more so an event in that gap is not lost.
+        if (hubWasLate)
+        {
+            await RefreshAsync();
+        }
     }
+
+    // Android audit: a phone has room for a short title only, next to the header icons; tablets keep the subtitle. The width is
+    // measured after the first render (ViewportState), so the title follows when the layout changes.
+    private ViewportState? Viewport => Services.GetService(typeof(ViewportState)) as ViewportState;
+
+    private void SetTitle()
+    {
+        // Not measured yet (width 0) answers like a phone; a tablet flips HasRail on its first measure and Changed sets the long title.
+        var phone = Viewport is { IsPhone: true };
+        Shell.Set(phone ? "Kitchen" : "Kitchen Display", phone ? null : "New, preparing and ready tickets");
+    }
+
+    private void OnViewportChanged() => _ = InvokeAsync(SetTitle);
 
     private async Task SetStationAsync(int? stationId)
     {
@@ -543,6 +582,11 @@ else
     public void Dispose()
     {
         Realtime.Reconnected -= RefreshAsync;
+        if (Viewport is { } viewport)
+        {
+            viewport.Changed -= OnViewportChanged;
+        }
+
         _liveRefresh?.Dispose();
         _clock?.Dispose();
         _flashEnd?.Dispose();

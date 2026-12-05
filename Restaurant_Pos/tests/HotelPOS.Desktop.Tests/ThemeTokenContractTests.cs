@@ -122,6 +122,7 @@ public sealed class ThemeTokenContractTests
         light["Brush.Status.Preparing"].Should().Be("#B45309", "Preparing is amber 700");
         light["Brush.Status.Ready"].Should().Be("#0F766E", "Ready is teal 700");
         light["Brush.Status.Billing"].Should().Be("#7C3AED", "Billing is purple");
+        light["Brush.Billing"].Should().Be(light["Brush.Status.Billing"], "the Billing tone (chips, badges, KPI icons) is the same purple as the Billing table state");
         light["Brush.Status.Reserved"].Should().Be("#4F46E5", "Reserved is indigo");
         light["Brush.Status.OutOfService"].Should().Be(light["Brush.Danger"], "Out of service is red");
 
@@ -149,6 +150,10 @@ public sealed class ThemeTokenContractTests
             // text on the solid fills
             ("Brush.OnAccent", "Brush.Primary"),
             ("Brush.PrimaryText", "Brush.Status.Billing"), ("Brush.PrimaryText", "Brush.Status.Ready"),
+            ("Brush.PrimaryText", "Brush.Billing"),
+            // Billing tone: purple text on the purple soft fill (chips, table tiles)
+            ("Brush.BillingText", "Brush.BillingSoft"), ("Brush.BillingText", "Brush.Surface"),
+            ("Brush.StatusText.PaymentPending", "Brush.StatusSoft.PaymentPending"), ("Brush.StatusText.Completed", "Brush.StatusSoft.Completed"),
             // state chips: text on its soft fill
             ("Brush.StatusText.Ready", "Brush.StatusSoft.Ready"), ("Brush.StatusText.Reserved", "Brush.StatusSoft.Reserved"),
             ("Brush.StatusText.OutOfService", "Brush.StatusSoft.OutOfService"),
@@ -208,7 +213,7 @@ public sealed class ThemeTokenContractTests
             .Where(k => k is not null)
             .ToHashSet(StringComparer.Ordinal)!;
 
-    private static Dictionary<string, string> Colours(string file) =>
+    internal static Dictionary<string, string> Colours(string file) =>
         XDocument.Load(ThemePath(file)).Root!.Elements()
             .Where(e => e.Attribute(X + "Key") is not null && e.Attribute("Color") is not null)
             .ToDictionary(e => (string)e.Attribute(X + "Key")!, e => ((string)e.Attribute("Color")!).ToUpperInvariant(), StringComparer.Ordinal);

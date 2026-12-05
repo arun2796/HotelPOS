@@ -23,26 +23,52 @@
       <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
 
-    <!-- wraps to a second line when the details panel narrows the map, instead of clipping the last button -->
-    <WrapPanel Margin="0,0,0,8">
-      <ListBox Style="{StaticResource ChipList}" ItemsSource="{Binding Filters}" SelectedItem="{Binding SelectedFilter}" Margin="0,0,16,0"
-               Visibility="{Binding IsStandardFloorMode, Converter={StaticResource BoolToVisibility}}">
-        <ListBox.ItemTemplate>
-          <DataTemplate DataType="{x:Type tables:SectionFilter}">
-            <TextBlock Text="{Binding Name}" />
-          </DataTemplate>
-        </ListBox.ItemTemplate>
-      </ListBox>
-      <StackPanel Orientation="Horizontal" VerticalAlignment="Top">
-        <TextBlock Text="{Binding SummaryText}" Style="{StaticResource Text.Caption}" FontSize="14"
-                   VerticalAlignment="Top" Margin="16,13,16,0" TextTrimming="CharacterEllipsis" MaxWidth="260"
-                   Visibility="{Binding IsStandardFloorMode, Converter={StaticResource BoolToVisibility}}" />
-        <ListBox Style="{StaticResource ChipList}" ItemsSource="{Binding ViewModes}" SelectedItem="{Binding ViewMode}"
-                 Margin="0,0,16,0" AutomationProperties.Name="List or map view" ToolTip="Switch between floor List, Map, My Tables, or live Order Overview" />
-      </StackPanel>
-      <Grid VerticalAlignment="Top" Margin="0,0,8,0"
+    <!-- One toolbar row from 1280 px: section dropdown + view switch on the left; Legend, refresh, takeaway, delivery (compact icon
+         buttons with tooltips) and the primary "New dine-in order" on the right. Narrower, the left group wraps under the actions. -->
+    <DockPanel Margin="0,0,0,8" LastChildFill="True">
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+        <Grid VerticalAlignment="Top" Margin="0,0,8,0" Visibility="{Binding IsStandardFloorMode, Converter={StaticResource BoolToVisibility}}">
+          <ToggleButton x:Name="LegendButton" Style="{StaticResource Toggle.Chip}" ToolTip="What the table colours mean" AutomationProperties.Name="Legend">
+            <StackPanel Orientation="Horizontal">
+              <controls:Icon Kind="info" Width="14" Height="14" Margin="0,0,6,0" />
+              <TextBlock Text="Legend" />
+            </StackPanel>
+          </ToggleButton>
+          <Popup IsOpen="{Binding IsChecked, ElementName=LegendButton, Mode=TwoWay}" PlacementTarget="{Binding ElementName=LegendButton}"
+                 Placement="Bottom" StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade">
+            <Border Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1"
+                    CornerRadius="8" Padding="12" Margin="8" Effect="{DynamicResource Shadow.Popup}">
+              <StackPanel>
+                <TextBlock Text="Table status" Style="{StaticResource Text.Subtitle}" Margin="0,0,0,8" />
+                <controls:StatusChip Status="{x:Static enums:TableStatus.Available}" Margin="0,0,0,6" HorizontalAlignment="Left" />
+                <controls:StatusChip Status="{x:Static enums:TableStatus.Occupied}" Margin="0,0,0,6" HorizontalAlignment="Left" />
+                <controls:StatusChip Status="{x:Static enums:TableStatus.Ordering}" Margin="0,0,0,6" HorizontalAlignment="Left" />
+                <controls:StatusChip Status="{x:Static enums:TableStatus.Preparing}" Margin="0,0,0,6" HorizontalAlignment="Left" />
+                <controls:StatusChip Status="{x:Static enums:TableStatus.Ready}" Margin="0,0,0,6" HorizontalAlignment="Left" />
+                <controls:StatusChip Status="{x:Static enums:TableStatus.Billing}" Margin="0,0,0,6" HorizontalAlignment="Left" />
+                <controls:StatusChip Status="{x:Static enums:TableStatus.OutOfService}" HorizontalAlignment="Left" />
+              </StackPanel>
+            </Border>
+          </Popup>
+        </Grid>
+        <Button Command="{Binding RefreshMapCommand}" ToolTip="Reload from the server" AutomationProperties.Name="Refresh" VerticalAlignment="Top" Margin="0,0,8,0">
+          <TextBlock Text="&#xE72C;" Style="{StaticResource Text.Icon}" />
+        </Button>
+        <Border VerticalAlignment="Top" Margin="0,0,8,0" Visibility="{Binding IsStandardFloorMode, Converter={StaticResource BoolToVisibility}}">
+          <Button Command="{Binding NewTakeawayOrderCommand}" ToolTip="Start takeaway order" AutomationProperties.Name="Takeaway"
+                  Visibility="{Binding CanTakeOrders, Converter={StaticResource BoolToVisibility}}">
+            <controls:Icon Kind="shopping-bag" Width="18" Height="18" />
+          </Button>
+        </Border>
+        <Border VerticalAlignment="Top" Visibility="{Binding IsStandardFloorMode, Converter={StaticResource BoolToVisibility}}">
+          <Button Command="{Binding NewDeliveryOrderCommand}" ToolTip="Start delivery order" AutomationProperties.Name="Delivery"
+                  Visibility="{Binding CanTakeOrders, Converter={StaticResource BoolToVisibility}}">
+            <controls:Icon Kind="truck" Width="18" Height="18" />
+          </Button>
+        </Border>
+      <Grid VerticalAlignment="Top" Margin="8,0,0,0"
             Visibility="{Binding IsStandardFloorMode, Converter={StaticResource BoolToVisibility}}">
-        <Button x:Name="DineInButton" Command="{Binding NewDineInOrderCommand}" ToolTip="Start a dine-in order: pick a free table"
+        <Button x:Name="DineInButton" Style="{StaticResource Button.Primary}" Command="{Binding NewDineInOrderCommand}" ToolTip="Start a dine-in order: pick a free table"
                 Visibility="{Binding CanTakeOrders, Converter={StaticResource BoolToVisibility}}">
           <StackPanel Orientation="Horizontal">
             <controls:Icon Kind="plus" Width="14" Height="14" Margin="0,0,6,0" />
@@ -81,30 +107,18 @@
           </Border>
         </Popup>
       </Grid>
-      <Border Grid.Column="0" VerticalAlignment="Top" Margin="0,0,8,0"
-              Visibility="{Binding IsStandardFloorMode, Converter={StaticResource BoolToVisibility}}">
-        <Button Command="{Binding NewTakeawayOrderCommand}" ToolTip="Start takeaway order"
-                Visibility="{Binding CanTakeOrders, Converter={StaticResource BoolToVisibility}}">
-          <StackPanel Orientation="Horizontal">
-            <controls:Icon Kind="shopping-bag" Width="14" Height="14" Margin="0,0,6,0" />
-            <TextBlock Text="Takeaway" />
-          </StackPanel>
-        </Button>
-      </Border>
-      <Border VerticalAlignment="Top" Margin="0,0,8,0"
-              Visibility="{Binding IsStandardFloorMode, Converter={StaticResource BoolToVisibility}}">
-        <Button Command="{Binding NewDeliveryOrderCommand}" ToolTip="Start delivery order"
-                Visibility="{Binding CanTakeOrders, Converter={StaticResource BoolToVisibility}}">
-          <StackPanel Orientation="Horizontal">
-            <controls:Icon Kind="truck" Width="14" Height="14" Margin="0,0,6,0" />
-            <TextBlock Text="Delivery" />
-          </StackPanel>
-        </Button>
-      </Border>
-      <Button Command="{Binding RefreshMapCommand}" ToolTip="Reload from the server" VerticalAlignment="Top">
-        <TextBlock Text="&#xE72C;" Style="{StaticResource Text.Icon}" />
-      </Button>
-    </WrapPanel>
+      </StackPanel>
+      <WrapPanel>
+        <ComboBox ItemsSource="{Binding Filters}" SelectedItem="{Binding SelectedFilter}" DisplayMemberPath="Name" MinWidth="160" MaxWidth="240"
+                  VerticalAlignment="Top" Margin="0,0,12,8" AutomationProperties.Name="Section" ToolTip="Show one section or all"
+                  Visibility="{Binding IsStandardFloorMode, Converter={StaticResource BoolToVisibility}}" />
+        <ListBox Style="{StaticResource ChipList}" ItemsSource="{Binding ViewModes}" SelectedItem="{Binding ViewMode}" VerticalAlignment="Top"
+                 Margin="0,0,12,0" AutomationProperties.Name="List or map view" ToolTip="Switch between floor List, Map, My Tables, or live Order Overview" />
+        <TextBlock Text="{Binding SummaryText}" Style="{StaticResource Text.Caption}" FontSize="14"
+                   VerticalAlignment="Top" Margin="0,11,16,0" TextTrimming="CharacterEllipsis" MaxWidth="260"
+                   Visibility="{Binding IsStandardFloorMode, Converter={StaticResource BoolToVisibility}}" />
+      </WrapPanel>
+    </DockPanel>
 
     <Border Grid.Row="1" Style="{StaticResource Banner.Error}" Margin="0,0,0,12"
             Visibility="{Binding ErrorMessage, Converter={StaticResource StringToVisibility}}">
@@ -515,17 +529,6 @@
       <ProgressBar IsIndeterminate="True" Height="3" VerticalAlignment="Top"
                    Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
     </Grid>
-    <WrapPanel Grid.Row="3" Margin="0,12,0,0"
-               Visibility="{Binding IsStandardFloorMode, Converter={StaticResource BoolToVisibility}}">
-      <TextBlock Text="Legend:" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" Margin="0,0,8,0" />
-      <controls:StatusChip Status="{x:Static enums:TableStatus.Available}" Margin="0,0,8,4" />
-      <controls:StatusChip Status="{x:Static enums:TableStatus.Occupied}" Margin="0,0,8,4" />
-      <controls:StatusChip Status="{x:Static enums:TableStatus.Ordering}" Margin="0,0,8,4" />
-      <controls:StatusChip Status="{x:Static enums:TableStatus.Preparing}" Margin="0,0,8,4" />
-      <controls:StatusChip Status="{x:Static enums:TableStatus.Ready}" Margin="0,0,8,4" />
-      <controls:StatusChip Status="{x:Static enums:TableStatus.Billing}" Margin="0,0,8,4" />
-      <controls:StatusChip Status="{x:Static enums:TableStatus.OutOfService}" Margin="0,0,8,4" />
-    </WrapPanel>
 
     <tables:TableDetailsView Grid.Column="1" Grid.RowSpan="4" controls:EditorDrawer.Enabled="True" Width="360" Margin="20,0,0,0"
                              DataContext="{Binding Details}"

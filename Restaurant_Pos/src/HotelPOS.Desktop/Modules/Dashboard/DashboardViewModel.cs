@@ -83,6 +83,12 @@ public sealed record StatusSlice(StatusDisplay Display, int Count, string Percen
     public string CountText => Count.ToString(CultureInfo.CurrentCulture);
 }
 
+// Manager command centre: one live operational figure (tables, kitchen, pickups, bills, shifts) as a compact tile; Tone flags attention.
+public sealed record OpsItem(string Label, string Value, string Detail, string Icon, StatusTone Tone, string? Module = null)
+{
+    public string DotBrushKey => StatusLabels.SolidBrushKey(Tone);
+}
+
 // Table status summary (A5): one count per table status that occurs on the floor.
 public sealed record TableStatusCount(StatusDisplay Display, int Count)
 {
@@ -126,7 +132,7 @@ public sealed record WaiterGroupRow(
             : string.IsNullOrWhiteSpace(dto.TableCode) ? $"Order #{dto.OrderNumber}" : $"{dto.TableCode} · Order #{dto.OrderNumber}",
         StatusPresentation.For(dto.Status),
         dto.Status,
-        Money.Format(dto.ApproxTotal),
+        Rupees.Format(dto.ApproxTotal),
         Plural.Count(dto.ItemCount, "item"));
 }
 
@@ -212,7 +218,7 @@ public sealed record MyTableRow(
         dto.BillRequestStatus,
         dto.HasBillRequested,
         dto.LastActivityUtc.ToLocalTime().ToString("HH:mm", CultureInfo.CurrentCulture),
-        dto.OrderAmount is { } amt ? Money.Format(amt) : "—",
+        dto.OrderAmount is { } amt ? Rupees.Format(amt) : "—",
         dto.HasOtherWaiterOrders ? $"+{Plural.Count(dto.OtherWaiterOrderCount, "other waiter order")}" : string.Empty);
 }
 
@@ -332,6 +338,13 @@ public sealed partial class DashboardViewModel : ViewModelBase, INavigationAware
     // ----- Live order status (A3) and the active orders table (A4)
 
     public ObservableCollection<StatusSlice> OrderStatusSlices { get; } = new();
+
+    /// <summary>Manager command centre: live operations from data the dashboard already loads (no extra endpoint).</summary>
+    public ObservableCollection<OpsItem> Operations { get; } = new();
+
+    public bool HasOperations => Operations.Count > 0;
+
+    private DashboardDto? _lastDashboard;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasActiveOrders))]
@@ -695,26 +708,28 @@ public sealed partial class DashboardViewModel : ViewModelBase, INavigationAware
         var d = result.Data;
         ErrorMessage = null;
         RefreshCount++;
+        _lastDashboard = d;
         ReservationsToday = d.ReservationsToday;
         BusinessDayText = "Business day " + d.BusinessDay.ToString("ddd d MMM", CultureInfo.CurrentCulture);
         UpdatedText = "Updated " + d.GeneratedAtUtc.ToLocalTime().ToString("HH:mm:ss", CultureInfo.CurrentCulture);
         Replace(Cards, BuildCards(d));
+        BuildOperations();
         var best = d.TopItems.Count == 0 ? 0m : d.TopItems.Max(t => t.Amount);
         Replace(TopItems, d.TopItems.Select((t, i) => new TopItemRow(i + 1, t.ItemName, t.Quantity.ToString(CultureInfo.CurrentCulture),
-            Money.Format(t.Amount), best == 0 ? 0 : (double)(t.Amount / best))));
+            Rupees.Format(t.Amount), best == 0 ? 0 : (double)(t.Amount / best))));
         var max = d.LastDays.Count == 0 ? 0m : d.LastDays.Max(p => p.NetSales);
         Replace(DayBars, d.LastDays.Select(p => new DayBar(
             p.Day.ToString("ddd", CultureInfo.CurrentCulture),
-            Money.Format(p.NetSales),
+            Rupees.Format(p.NetSales),
             max == 0 ? 0 : (double)(p.NetSales / max),
             p.Day == d.BusinessDay,
             p.NetSales == 0 ? string.Empty : Money.Compact(p.NetSales))));
         var maxHourly = d.HourlyToday.Count == 0 ? 0m : d.HourlyToday.Max(h => h.NetSales);
         var peakPoint = maxHourly > 0 ? d.HourlyToday.FirstOrDefault(h => h.NetSales == maxHourly) : null;
-        PeakHourText = peakPoint is not null ? $"Peak: {peakPoint.Label} ({Money.Format(peakPoint.NetSales)})" : string.Empty;
+        PeakHourText = peakPoint is not null ? $"Peak: {peakPoint.Label} ({Rupees.Format(peakPoint.NetSales)})" : string.Empty;
         Replace(HourlyBars, d.HourlyToday.Select(h => new HourBar(
             h.Hour switch { 0 => "12a", 12 => "12p", < 12 => $"{h.Hour}a", _ => $"{h.Hour - 12}p" },
-            Money.Format(h.NetSales),
+            Rupees.Format(h.NetSales),
             maxHourly == 0 ? 0 : (double)(h.NetSales / maxHourly),
             maxHourly > 0 && h.NetSales == maxHourly,
             h.NetSales == 0 ? string.Empty : Money.Compact(h.NetSales))));
@@ -740,24 +755,24 @@ public sealed partial class DashboardViewModel : ViewModelBase, INavigationAware
         var delta = SalesDelta(d.TodaySales, yesterday);
         var salesDetail = delta is null
             ? Plural.Count(d.BillsToday, "bill") + " settled"
-            : $"vs {Money.Format(yesterday!.Value)} yesterday";
+            : $"vs {Rupees.Format(yesterday!.Value)} yesterday";
         var aov = AverageOrderValue(d.TodaySales, d.BillsToday);
         var occupancy = Occupancy(d.ActiveTables, d.TotalTables);
         return new[]
         {
-            new KpiCard("Today's sales", Money.Format(d.TodaySales), salesDetail, "receipt", StatusTone.Success,
+            new KpiCard("Today's sales", Rupees.Format(d.TodaySales), salesDetail, "receipt", StatusTone.Success,
                 ModuleRegistry.Reports, ReportKeys.DailySales, delta),
             new KpiCard("Orders today", d.OrdersToday.ToString(CultureInfo.CurrentCulture), $"{d.OpenOrders} open now", "utensils", StatusTone.Info,
                 ModuleRegistry.Orders),
-            new KpiCard("Average order value", aov is { } value ? Money.Format(value) : "—",
+            new KpiCard("Average order value", aov is { } value ? Rupees.Format(value) : "—",
                 aov is null ? "no bills settled yet" : $"sales ÷ {Plural.Count(d.BillsToday, "bill")} settled", "star", StatusTone.Info,
                 ModuleRegistry.Reports, ReportKeys.DailySales),
             new KpiCard("Occupied tables", $"{d.ActiveTables} / {d.TotalTables}", $"{occupancy * 100:0}% occupancy", "table", StatusTone.Warning,
                 ModuleRegistry.Tables, Progress: occupancy),
 
             // Phase 22 F4: today's live expenses; the detail is "sales minus expenses" so far, the card opens the P&L.
-            new KpiCard("Expenses today", Money.Format(d.ExpensesToday),
-                d.ExpensesToday == 0 ? "none recorded yet" : $"{Money.Format(d.TodaySales - d.ExpensesToday)} after expenses", "shopping-bag",
+            new KpiCard("Expenses today", Rupees.Format(d.ExpensesToday),
+                d.ExpensesToday == 0 ? "none recorded yet" : $"{Rupees.Format(d.TodaySales - d.ExpensesToday)} after expenses", "shopping-bag",
                 StatusTone.Neutral, ModuleRegistry.Reports, ReportKeys.ProfitLoss),
         };
     }
@@ -775,6 +790,7 @@ public sealed partial class DashboardViewModel : ViewModelBase, INavigationAware
         _activeOrders = result.Data;
         ActiveOrderCount = _activeOrders.Count;
         BuildOrderStatusSlices();
+        BuildOperations();
         RebuildOrderFilters();
         ApplyOrderFilters();
     }
@@ -794,6 +810,46 @@ public sealed partial class DashboardViewModel : ViewModelBase, INavigationAware
         }
 
         Replace(OrderStatusSlices, slices);
+    }
+
+    /// <summary>Orders in the kitchen longer than this are "late" on the command centre (the KDS default late threshold).</summary>
+    public const int LateOrderMinutes = 20;
+
+    private void BuildOperations()
+    {
+        var d = _lastDashboard;
+        var now = DateTime.UtcNow;
+        var items = new List<OpsItem>();
+        if (d is not null)
+        {
+            var free = Math.Max(0, d.TotalTables - d.ActiveTables);
+            items.Add(new OpsItem("Tables", $"{d.ActiveTables} / {d.TotalTables}", free == 0 ? "floor is full" : $"{free} free", "table",
+                free == 0 && d.TotalTables > 0 ? StatusTone.Warning : StatusTone.Info, ModuleRegistry.Tables));
+            items.Add(new OpsItem("Kitchen queue", d.PendingKitchenTickets.ToString(CultureInfo.CurrentCulture),
+                d.AverageTicketMinutes > 0 ? $"avg {d.AverageTicketMinutes:0} min per ticket" : "tickets waiting", "flame",
+                d.PendingKitchenTickets > 0 ? StatusTone.Warning : StatusTone.Neutral, ModuleRegistry.KitchenDisplay));
+        }
+
+        var late = _activeOrders.Count(o => o.Status is OrderStatus.Submitted or OrderStatus.Accepted or OrderStatus.Preparing
+            && (now - ActiveOrderQueries.Since(o)).TotalMinutes >= LateOrderMinutes);
+        items.Add(new OpsItem("Late orders", late.ToString(CultureInfo.CurrentCulture), $"in kitchen over {LateOrderMinutes} min", "clock",
+            late > 0 ? StatusTone.Danger : StatusTone.Success, ModuleRegistry.KitchenDisplay));
+        var ready = _activeOrders.Count(o => o.Status == OrderStatus.Ready);
+        items.Add(new OpsItem("Pickups pending", ready.ToString(CultureInfo.CurrentCulture), "ready, not yet served", "check",
+            ready > 0 ? StatusTone.Warning : StatusTone.Neutral, ModuleRegistry.Orders));
+        var billing = _activeOrders.Where(o => o.Status is OrderStatus.BillRequested or OrderStatus.Billed).ToList();
+        items.Add(new OpsItem("Bills waiting", billing.Count.ToString(CultureInfo.CurrentCulture),
+            billing.Count == 0 ? "none to settle" : Rupees.Format(billing.Sum(o => o.ApproxTotal)) + " to collect", "receipt",
+            billing.Count > 0 ? StatusTone.Billing : StatusTone.Neutral, ModuleRegistry.Billing));
+        if (d is not null)
+        {
+            var shifts = d.StaffOnDuty.Count(s => s.HasOpenShift);
+            items.Add(new OpsItem("Cash shifts", shifts.ToString(CultureInfo.CurrentCulture), shifts == 0 ? "no counter open" : "open now", "lock",
+                shifts == 0 ? StatusTone.Warning : StatusTone.Success));
+        }
+
+        Replace(Operations, items);
+        OnPropertyChanged(nameof(HasOperations));
     }
 
     partial void OnSelectedOrderFilterChanged(OrderStatusFilter? value)
@@ -846,7 +902,7 @@ public sealed partial class DashboardViewModel : ViewModelBase, INavigationAware
         }
 
         Replace(ActiveOrderRows, ActiveOrderQueries.Page(visible, OrderPageIndex, OrdersPageSize)
-            .Select(o => new OrderRow(o, ActiveOrderQueries.Elapsed(ActiveOrderQueries.Since(o), now), Money.Format(o.ApproxTotal))));
+            .Select(o => new OrderRow(o, ActiveOrderQueries.Elapsed(ActiveOrderQueries.Since(o), now), Rupees.Format(o.ApproxTotal))));
     }
 
     private async Task LoadTablesAsync()
@@ -961,7 +1017,7 @@ public sealed partial class DashboardViewModel : ViewModelBase, INavigationAware
     {
         var result = await _api.GetRowsAsync<WaiterPerformanceRowDto>(ReportKeys.Waiters, day, day);
         var rows = result is { Success: true, Data: not null } ? result.Data.OrderByDescending(r => r.NetSales).Take(6) : Enumerable.Empty<WaiterPerformanceRowDto>();
-        Replace(Staff, rows.Select(r => new StaffRow(r.WaiterName, r.Orders.ToString(CultureInfo.CurrentCulture), Money.Format(r.NetSales))));
+        Replace(Staff, rows.Select(r => new StaffRow(r.WaiterName, r.Orders.ToString(CultureInfo.CurrentCulture), Rupees.Format(r.NetSales))));
         OnPropertyChanged(nameof(HasStaff));
     }
 
@@ -997,13 +1053,13 @@ public sealed partial class DashboardViewModel : ViewModelBase, INavigationAware
         foreach (var (row, index) in rows.Select((r, i) => (r, i)))
         {
             var sweep = (double)(row.Net / total) * 360;
-            slices.Add(new ChartSlice(row.Method, Money.Format(row.Net), $"{row.Net / total * 100:0}%", index % ChartColours,
+            slices.Add(new ChartSlice(row.Method, Rupees.Format(row.Net), $"{row.Net / total * 100:0}%", index % ChartColours,
                 ChartGeometry.RingSegment(angle, sweep, 72, 20)));
             angle += sweep;
         }
 
         Replace(PaymentSlices, slices);
-        PaymentTotal = Money.Compact(total);
+        PaymentTotal = Rupees.Compact(total);
         OnPropertyChanged(nameof(HasPayments));
     }
 
@@ -1048,7 +1104,7 @@ public sealed partial class DashboardViewModel : ViewModelBase, INavigationAware
             Replace(MyTables, overview.Tables.Select(MyTableRow.From));
             MyTablesSummary = overview.TableCount == 0
                 ? "No active tables assigned to you."
-                : $"{Plural.Count(overview.TableCount, "table")} · {Plural.Count(overview.TotalGuestCount, "guest")} · {Plural.Count(overview.ActiveOrderCount, "active order")} · {Money.Format(overview.TotalOrderAmount)}";
+                : $"{Plural.Count(overview.TableCount, "table")} · {Plural.Count(overview.TotalGuestCount, "guest")} · {Plural.Count(overview.ActiveOrderCount, "active order")} · {Rupees.Format(overview.TotalOrderAmount)}";
             OnPropertyChanged(nameof(HasMyTables));
         }
 
@@ -1075,7 +1131,7 @@ public sealed partial class DashboardViewModel : ViewModelBase, INavigationAware
         Replace(Cards, new[]
         {
             new KpiCard("My orders today", d.OrdersToday.ToString(CultureInfo.CurrentCulture), $"{activeOrders} still open", "utensils", StatusTone.Info, ModuleRegistry.MyOrders),
-            new KpiCard("My sales today", Money.Format(d.SalesToday), "settled bills", "receipt", StatusTone.Success),
+            new KpiCard("My sales today", Rupees.Format(d.SalesToday), "settled bills", "receipt", StatusTone.Success),
             new KpiCard("My tables", servingTables.ToString(CultureInfo.CurrentCulture), guestSummary, "table", StatusTone.Warning, ModuleRegistry.Tables, TableMapViewModel.MyTablesMode),
         });
     }

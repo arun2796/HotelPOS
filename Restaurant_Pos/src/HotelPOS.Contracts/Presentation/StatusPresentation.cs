@@ -2,7 +2,12 @@ using HotelPOS.Contracts.Enums;
 
 namespace HotelPOS.Contracts.Presentation;
 
-/// <summary>Colour family of a status. Both clients map a tone to their own brushes / CSS variables (Phase 21 design system).</summary>
+/// <summary>
+/// Colour family of a status. Both clients map a tone to their own brushes / CSS variables (Phase 21 design system).
+/// Billing (owner palette 2026-12-05) is the purple of every bill-related state (bill requested, awaiting payment, unpaid,
+/// partially paid): desktop Brush.Billing / BillingSoft / BillingText, web --billing / -soft / -text and the .billing class.
+/// It is the last member so the integer values of the older tones never change.
+/// </summary>
 public enum StatusTone
 {
     Neutral,
@@ -10,6 +15,7 @@ public enum StatusTone
     Success,
     Warning,
     Danger,
+    Billing,
 }
 
 /// <summary>Soft = tinted background with tone text; Solid = tone-coloured background with white text.</summary>
@@ -51,8 +57,8 @@ public static class StatusPresentation
         OrderStatus.Preparing => new("Preparing", StatusTone.Warning, "flame"),
         OrderStatus.Ready => new("Ready", StatusTone.Success, "check", StatusFill.Solid),
         OrderStatus.Served => new("Served", StatusTone.Info, "utensils"),
-        OrderStatus.BillRequested => new("Bill requested", StatusTone.Warning, "receipt"),
-        OrderStatus.Billed => new("Awaiting payment", StatusTone.Warning, "clock"),
+        OrderStatus.BillRequested => new("Bill requested", StatusTone.Billing, "receipt"),
+        OrderStatus.Billed => new("Awaiting payment", StatusTone.Billing, "clock"),
         OrderStatus.Paid => new("Paid", StatusTone.Success, "check", StatusFill.Solid),
         OrderStatus.Completed => new("Completed", StatusTone.Success, "check", StatusFill.Solid),
         OrderStatus.Cancelled => new("Cancelled", StatusTone.Danger, "ban"),
@@ -105,7 +111,7 @@ public static class StatusPresentation
         TableStatus.Ordering => new("Ordering", StatusTone.Info, "pencil"),
         TableStatus.Preparing => new("Preparing", StatusTone.Warning, "flame"),
         TableStatus.Ready => new("Ready", StatusTone.Success, "check", StatusFill.Solid),
-        TableStatus.Billing => new("Bill requested", StatusTone.Warning, "receipt"),
+        TableStatus.Billing => new("Bill requested", StatusTone.Billing, "receipt"),
         TableStatus.OutOfService => new("Out of service", StatusTone.Neutral, "ban"),
         TableStatus.Cleaning => new("Cleaning", StatusTone.Neutral, "sparkles"),
         _ => throw Unmapped(status),
@@ -114,7 +120,7 @@ public static class StatusPresentation
     public static StatusDisplay For(BillStatus status) => status switch
     {
         BillStatus.Open => new("Open", StatusTone.Info, "receipt"),
-        BillStatus.Finalized => new("Awaiting payment", StatusTone.Warning, "clock"),
+        BillStatus.Finalized => new("Awaiting payment", StatusTone.Billing, "clock"),
         BillStatus.Settled => new("Paid", StatusTone.Success, "check"),
         BillStatus.Voided => new("Voided", StatusTone.Danger, "ban"),
         _ => throw Unmapped(status),
@@ -122,8 +128,8 @@ public static class StatusPresentation
 
     public static StatusDisplay For(PaymentStatus status) => status switch
     {
-        PaymentStatus.Pending => new("Unpaid", StatusTone.Warning, "clock"),
-        PaymentStatus.PartiallyPaid => new("Partially paid", StatusTone.Warning, "pie"),
+        PaymentStatus.Pending => new("Unpaid", StatusTone.Billing, "clock"),
+        PaymentStatus.PartiallyPaid => new("Partially paid", StatusTone.Billing, "pie"),
         PaymentStatus.Paid => new("Paid", StatusTone.Success, "check"),
         PaymentStatus.Refunded => new("Refunded", StatusTone.Info, "undo"),
         PaymentStatus.Cancelled => new("Cancelled", StatusTone.Danger, "ban"),

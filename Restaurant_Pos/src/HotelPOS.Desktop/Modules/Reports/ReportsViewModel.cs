@@ -338,7 +338,7 @@ public sealed partial class ReportsViewModel : ViewModelBase, INavigationAware, 
         {
             foreach (var column in columns.Where(c => c.HasTotal))
             {
-                Totals.Add($"{column.Header}: {Display(TotalOf(rows, column), column.Header)}");
+                Totals.Add($"{column.Header}: {TotalText(TotalOf(rows, column), column.Header)}");
             }
         }
 
@@ -370,6 +370,10 @@ public sealed partial class ReportsViewModel : ViewModelBase, INavigationAware, 
         DateOnly d => d.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture),
         _ => ReportSchema.Format(value),
     };
+
+    // A money total reads as rupees ("Net sales: ₹48,230.00"); the cells stay plain numbers under their header (exports read them).
+    public static string TotalText(object? value, string? header) =>
+        value is decimal d && !IsPercent(header) && !IsMinutes(header) ? Rupees.Format(d) : Display(value, header);
 
     private static bool IsPercent(string? header) => header?.Contains("percent", StringComparison.OrdinalIgnoreCase) == true;
 

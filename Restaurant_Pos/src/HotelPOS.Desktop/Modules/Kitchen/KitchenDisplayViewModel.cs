@@ -287,7 +287,7 @@ public sealed partial class TicketCardViewModel : ObservableObject
     {
         var since = Ticket.Status == KitchenOrderStatus.Ready && Ticket.ReadyAtUtc is { } ready ? ready : Ticket.CreatedAtUtc;
         var minutes = Math.Max(0, (int)(serverNowUtc - since).TotalMinutes);
-        ElapsedText = minutes < 60 ? $"{minutes} min" : string.Create(CultureInfo.CurrentCulture, $"{minutes / 60} h {minutes % 60:00}");
+        ElapsedText = ElapsedFormat.Minutes(minutes);
         Urgency = Ticket.Status == KitchenOrderStatus.Ready ? TicketUrgency.Normal
             : minutes >= lateMinutes ? TicketUrgency.Late
             : minutes >= warnMinutes ? TicketUrgency.Warn

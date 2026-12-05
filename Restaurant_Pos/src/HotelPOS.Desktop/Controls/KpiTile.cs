@@ -201,3 +201,78 @@ public sealed class KpiStrip : ItemsControl
         set => SetValue(ColumnsProperty, value);
     }
 }
+
+/// <summary>
+/// The KpiStrip's panel: up to <see cref="Columns"/> tiles per row, every row as tall as its tallest tile, and a shorter last row
+/// stretched across the full width (five tiles in three columns read 3 + 2 wide tiles, never 3 + 2 + one empty slot).
+/// </summary>
+public sealed class KpiStripPanel : Panel
+{
+    public static readonly DependencyProperty ColumnsProperty =
+        DependencyProperty.Register(nameof(Columns), typeof(int), typeof(KpiStripPanel),
+            new FrameworkPropertyMetadata(5, FrameworkPropertyMetadataOptions.AffectsMeasure | FrameworkPropertyMetadataOptions.AffectsArrange));
+
+    public int Columns
+    {
+        get => (int)GetValue(ColumnsProperty);
+        set => SetValue(ColumnsProperty, value);
+    }
+
+    private readonly List<double> _rowHeights = new();
+
+    // (first child index, count) of each row.
+    private IEnumerable<(int Start, int Count)> Rows()
+    {
+        var n = InternalChildren.Count;
+        var columns = Math.Max(1, Math.Min(Columns, n));
+        for (var start = 0; start < n; start += columns)
+        {
+            yield return (start, Math.Min(columns, n - start));
+        }
+    }
+
+    protected override Size MeasureOverride(Size availableSize)
+    {
+        _rowHeights.Clear();
+        var width = double.IsInfinity(availableSize.Width) ? 0 : availableSize.Width;
+        var widest = 0d;
+        foreach (var (start, count) in Rows())
+        {
+            var cell = width > 0 ? width / count : double.PositiveInfinity;
+            var height = 0d;
+            var rowWidth = 0d;
+            for (var i = start; i < start + count; i++)
+            {
+                var child = InternalChildren[i];
+                child.Measure(new Size(cell, double.PositiveInfinity));
+                height = Math.Max(height, child.DesiredSize.Height);
+                rowWidth += child.DesiredSize.Width;
+            }
+
+            widest = Math.Max(widest, rowWidth);
+            _rowHeights.Add(height);
+        }
+
+        return new Size(width > 0 ? width : widest, _rowHeights.Sum());
+    }
+
+    protected override Size ArrangeOverride(Size finalSize)
+    {
+        var y = 0d;
+        var row = 0;
+        foreach (var (start, count) in Rows())
+        {
+            var cell = finalSize.Width / count;
+            var height = row < _rowHeights.Count ? _rowHeights[row] : 0;
+            for (var i = start; i < start + count; i++)
+            {
+                InternalChildren[i].Arrange(new Rect((i - start) * cell, y, cell, height));
+            }
+
+            y += height;
+            row++;
+        }
+
+        return finalSize;
+    }
+}

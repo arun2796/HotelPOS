@@ -302,10 +302,43 @@
       </Border>
 
       <!-- Live Order Status (A3) and the Active Orders table (A4). -->
-      <Grid Grid.Row="3" Visibility="{Binding IsManagerView, Converter={StaticResource BoolToVisibility}}">
+      <StackPanel Grid.Row="3" Visibility="{Binding IsManagerView, Converter={StaticResource BoolToVisibility}}">
+      <!-- Manager command centre: what needs a manager right now, from data the dashboard already loads. One compact strip. -->
+      <Border Style="{StaticResource Admin.Panel}" Padding="16,12" AutomationProperties.AutomationId="OperationsNow"
+              Visibility="{Binding HasOperations, Converter={StaticResource BoolToVisibility}}">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Left" Width="132" VerticalAlignment="Center" Margin="0,0,12,0">
+            <TextBlock Text="Operations now" Style="{StaticResource Admin.PanelTitle}" />
+            <TextBlock Text="Live, needs attention first" Style="{StaticResource Text.Caption}" TextWrapping="Wrap" />
+          </StackPanel>
+          <ItemsControl ItemsSource="{Binding Operations}" Focusable="False">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <controls:KpiStripPanel Columns="6" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="{x:Type dashboard:OpsItem}">
+                <Border BorderThickness="1,0,0,0" BorderBrush="{DynamicResource Brush.Border}" Padding="12,2,8,2" ToolTip="{Binding Detail}"
+                        AutomationProperties.Name="{Binding Label}">
+                  <StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                      <Ellipse Width="8" Height="8" Margin="0,0,6,0" VerticalAlignment="Center" controls:StatusPaint.Tone="{Binding Tone}" />
+                      <TextBlock Text="{Binding Label}" Style="{StaticResource Text.Caption}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding Value}" FontSize="20" FontWeight="Bold" Typography.NumeralAlignment="Tabular" Margin="0,2,0,0" />
+                    <TextBlock Text="{Binding Detail}" Style="{StaticResource Text.Caption}" TextTrimming="CharacterEllipsis" />
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </DockPanel>
+      </Border>
+      <Grid>
         <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="1*" MinWidth="300" />
-          <ColumnDefinition Width="2*" />
+          <ColumnDefinition Width="270" />
+          <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
         <Border Style="{StaticResource Admin.Panel}">
@@ -324,7 +357,7 @@
                   </ItemsControl.ItemsPanel>
                   <ItemsControl.ItemTemplate>
                     <DataTemplate DataType="{x:Type dashboard:StatusSlice}">
-                      <Path Data="{Binding Shape}" Style="{StaticResource Chart.Swatch}" Stretch="None" ToolTip="{Binding Display.Label}" />
+                      <Path Data="{Binding Shape}" controls:StatusPaint.Display="{Binding Display}" Stretch="None" ToolTip="{Binding Display.Label}" />
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
@@ -343,7 +376,7 @@
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="44" />
                       </Grid.ColumnDefinitions>
-                      <Ellipse Width="10" Height="10" Style="{StaticResource Chart.Swatch}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                      <Ellipse Width="10" Height="10" controls:StatusPaint.Display="{Binding Display}" VerticalAlignment="Center" Margin="0,0,8,0" />
                       <controls:StatusChip Grid.Column="1" Display="{Binding Display}" />
                       <TextBlock Grid.Column="2" Text="{Binding CountText}" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center" />
                       <TextBlock Grid.Column="3" Text="{Binding PercentText}" Style="{StaticResource Text.Caption}" TextAlignment="Right" VerticalAlignment="Center" />
@@ -396,18 +429,18 @@
             </Border>
             <controls:EmptyState Grid.Row="4" Icon="search" Title="No matching orders" Message="Try another status or clear the search."
                                  Margin="0,16,0,0" Visibility="{Binding HasFilteredOrders, Converter={StaticResource InverseBoolToVisibility}}" />
-            <DataGrid Grid.Row="4" ItemsSource="{Binding ActiveOrderRows}" IsReadOnly="True" SelectionMode="Single" HorizontalScrollBarVisibility="Disabled"
+            <DataGrid Grid.Row="4" ItemsSource="{Binding ActiveOrderRows}" IsReadOnly="True" SelectionMode="Single" HorizontalScrollBarVisibility="Auto"
                       VerticalScrollBarVisibility="Disabled" Visibility="{Binding HasFilteredOrders, Converter={StaticResource BoolToVisibility}}"
                       AutomationProperties.Name="Active orders">
               <DataGrid.Columns>
-                <DataGridTextColumn Header="#" Binding="{Binding Order.OrderNumber}" Width="64" ElementStyle="{StaticResource Text.GridNumber}" />
-                <DataGridTextColumn Header="TABLE" Binding="{Binding Order.TableCode}" Width="72" />
-                <DataGridTextColumn Header="WAITER" Binding="{Binding Order.WaiterName}" Width="1*" MinWidth="70" ElementStyle="{StaticResource Text.GridTrim}" />
-                <DataGridTextColumn Header="ITEMS" Binding="{Binding Order.ItemCount}" Width="68" ElementStyle="{StaticResource Text.GridNumber}" />
-                <DataGridTextColumn Header="TOTAL" Binding="{Binding TotalText}" Width="100" ElementStyle="{StaticResource Text.GridNumber}" HeaderStyle="{StaticResource DataGrid.NumberHeader}" />
-                <controls:StatusChipColumn Header="STATUS" Binding="{Binding Display}" Width="1.4*" MinWidth="104" />
-                <DataGridTextColumn Header="ELAPSED" Binding="{Binding ElapsedText}" Width="84" />
-                <DataGridTemplateColumn Header="" Width="72">
+                <DataGridTextColumn Header="#" Binding="{Binding Order.OrderNumber}" Width="68" ElementStyle="{StaticResource Text.GridNumber}" />
+                <DataGridTextColumn Header="TABLE" Binding="{Binding Order.TableCode}" Width="64" ElementStyle="{StaticResource Text.GridTrim}" />
+                <DataGridTextColumn Header="WAITER" Binding="{Binding Order.WaiterName}" Width="*" MinWidth="72" ElementStyle="{StaticResource Text.GridTrim}" />
+                <DataGridTextColumn Header="ITEMS" Binding="{Binding Order.ItemCount}" Width="64" ElementStyle="{StaticResource Text.GridNumber}" />
+                <DataGridTextColumn Header="TOTAL" Binding="{Binding TotalText}" Width="104" ElementStyle="{StaticResource Text.GridNumber}" HeaderStyle="{StaticResource DataGrid.NumberHeader}" />
+                <controls:StatusChipColumn Header="STATUS" Binding="{Binding Display}" Width="136" />
+                <DataGridTextColumn Header="ELAPSED" Binding="{Binding ElapsedText}" Width="96" ElementStyle="{StaticResource Text.GridTrim}" />
+                <DataGridTemplateColumn Header="" Width="76">
                   <DataGridTemplateColumn.CellTemplate>
                     <DataTemplate DataType="{x:Type orders:OrderRow}">
                       <Button Content="View" Style="{StaticResource Button.Link}" CommandParameter="{Binding}"
@@ -424,6 +457,7 @@
           </Grid>
         </Border>
       </Grid>
+      </StackPanel>
 
       <!-- Table status cards (A5) and Recent activity (A6). -->
       <Grid Grid.Row="4" Visibility="{Binding IsManagerView, Converter={StaticResource BoolToVisibility}}">

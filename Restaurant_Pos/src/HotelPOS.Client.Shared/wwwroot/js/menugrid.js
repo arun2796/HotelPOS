@@ -1,22 +1,25 @@
-// Windowed order-builder menu: reports how many card columns fit in the grid element, each time its width changes.
-// The page chunks the dishes into rows of that many cards and lets Blazor's Virtualize build only the rows near the viewport.
+// Windowed order-builder menu: reports how many card columns fit in the grid element, and how tall one row of cards is, each time
+// its width (or the layout breakpoint) changes. Both come from the grid's CSS (--menu-card-min, --menu-gap, --menu-row-px) so the
+// phone's compact rows and the tablet's picture cards each give Blazor's Virtualize the row height the CSS really draws.
 window.hotelposMenuGrid = {
     _watchers: new Map(),
-    _columns: function (el) {
+    _layout: function (el) {
         var cs = getComputedStyle(el);
         var min = parseFloat(cs.getPropertyValue('--menu-card-min')) || 150;
         var gap = parseFloat(cs.getPropertyValue('--menu-gap')) || 10;
+        var rowHeight = Math.round(parseFloat(cs.getPropertyValue('--menu-row-px'))) || 176;
         var width = el.clientWidth;
-        return Math.max(1, Math.floor((width + gap) / (min + gap)));
+        return { columns: Math.max(1, Math.floor((width + gap) / (min + gap))), rowHeight: rowHeight };
     },
     watch: function (el, ref) {
         this.unwatch(el);
-        var last = 0;
+        var last = '';
         var report = function () {
-            var n = window.hotelposMenuGrid._columns(el);
-            if (n !== last) {
-                last = n;
-                try { ref.invokeMethodAsync('OnColumns', n); } catch { /* the page is gone */ }
+            var l = window.hotelposMenuGrid._layout(el);
+            var key = l.columns + 'x' + l.rowHeight;
+            if (key !== last) {
+                last = key;
+                try { ref.invokeMethodAsync('OnLayout', l.columns, l.rowHeight); } catch { /* the page is gone */ }
             }
         };
         var observer = null;
@@ -25,7 +28,9 @@ window.hotelposMenuGrid = {
             observer.observe(el);
         } catch { /* very old web view: the first measure stays */ }
         this._watchers.set(el, observer);
-        return this._columns(el);
+        var first = this._layout(el);
+        last = first.columns + 'x' + first.rowHeight;
+        return first;
     },
     unwatch: function (el) {
         var observer = this._watchers.get(el);

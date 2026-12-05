@@ -27,7 +27,7 @@ public class TransportSecurityConfigTests
         doc.Should().Contain("Cleartext on the LAN");
 
         var settings = File.ReadAllText(Path.Combine(Root(), "src", "HotelPOS.Api", "appsettings.json"));
-        settings.Should().Contain("http://0.0.0.0:5000", "the supported LAN baseline is HTTP; HTTPS is added through Kestrel:Endpoints:Https");
+        settings.Should().Contain("http://[::]:5000", "the supported LAN baseline is HTTP on IPv4 and IPv6 (dual-mode, so localhost never waits for an IPv6 retry); HTTPS is added through Kestrel:Endpoints:Https");
     }
 
     private static string Root()

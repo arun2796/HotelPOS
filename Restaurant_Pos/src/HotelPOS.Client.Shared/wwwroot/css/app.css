@@ -48,7 +48,7 @@ h3 { font-size: var(--fs-16); }
   padding-bottom: var(--safe-bottom); }
 .bottomnav a { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 56px;
   font-size: var(--fs-12); color: var(--text-2); }
-.bottomnav a.active { color: var(--primary-fg); font-weight: 600; }
+.bottomnav a.active, .bottomnav .tabbtn.active { color: var(--primary-fg); font-weight: 600; }
 .bottomnav a .ico { font-size: var(--fs-20); line-height: 1; }
 
 /* Connection pill (always visible): the same quiet badge as the desktop shell, dot + hairline in the state's colour. */
@@ -71,6 +71,7 @@ h3 { font-size: var(--fs-16); }
 .chip.warning { background: var(--warning-soft); color: var(--warning-text); }
 .chip.danger { background: var(--danger-soft); color: var(--danger-text); }
 .chip.info { background: var(--info-soft); color: var(--info-text); }
+.chip.billing { background: var(--billing-soft); color: var(--billing-text); }
 .chip.primary { background: var(--primary-soft); color: var(--primary-fg); }
 .chip.lg { font-size: var(--fs-14); padding: 4px 12px; }
 
@@ -283,6 +284,8 @@ svg.ic { flex: none; vertical-align: middle; }
 .status-badge.warning, .kpi.warning { --tc: var(--warning-text); --tb: var(--warning-soft); --ts: var(--warning); }
 .status-badge.danger, .kpi.danger { --tc: var(--danger-text); --tb: var(--danger-soft); --ts: var(--danger); }
 .status-badge.info, .kpi.info { --tc: var(--info-text); --tb: var(--info-soft); --ts: var(--info); }
+/* Billing (owner palette 2026-12-05): bill requested, awaiting payment, unpaid, partially paid are purple on both clients (desktop Brush.Billing*). */
+.status-badge.billing, .kpi.billing { --tc: var(--billing-text); --tb: var(--billing-soft); --ts: var(--billing); }
 
 /* Phase 25: a quiet tag, not a sticker — tinted fill, hairline border in the tone, a 6 px dot and the word in medium
    weight, 6 px corners. Solid keeps the strong fill, white text and the icon. */
@@ -392,7 +395,7 @@ svg.ic { flex: none; vertical-align: middle; }
    24 px icon (negative margin), so its label lines up with Home, Tables, Orders and More. */
 .bottomnav a, .bottomnav .tabbtn { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px; min-height: 56px; min-width: var(--touch);
   padding: 8px 0 4px; border: 0; background: transparent; font-size: var(--fs-12); color: var(--text-2); cursor: pointer; }
-.bottomnav a.active { color: var(--primary-fg); font-weight: 600; }
+.bottomnav a.active, .bottomnav .tabbtn.active { color: var(--primary-fg); font-weight: 600; }
 .bottomnav .tab-new svg { color: var(--on-accent); background: var(--primary); border-radius: 50%; padding: 5px; width: 32px; height: 32px; margin: -4px 0; }
 .bottomnav .tab-new { color: var(--primary-fg); font-weight: 600; }
 
@@ -431,7 +434,8 @@ svg.ic { flex: none; vertical-align: middle; }
 .picker-title { display: flex; align-items: center; gap: 6px; }
 .picker-table.st-available, .picker-table.st-ready { --tbd: var(--success); }
 .picker-table.st-occupied, .picker-table.st-ordering { --tbd: var(--info); }
-.picker-table.st-preparing, .picker-table.st-billing { --tbd: var(--warning); }
+.picker-table.st-preparing { --tbd: var(--warning); }
+.picker-table.st-billing { --tbd: var(--st-billing); }
 .picker-table.st-outofservice { --tbd: var(--neutral); }
 .picker-table[aria-pressed="true"] { border-color: var(--state-selected-border); background: var(--state-selected-bg);
   box-shadow: inset 0 3px 0 0 var(--tbd), 0 0 0 1px var(--state-selected-border); }

@@ -2,15 +2,18 @@
    the initials stand in (D11: no stock photos). The whole card adds the item; the star pins it to Favourites.
    Portions: an item sold in two or more portions (Quarter, Half, Full...) shows them as chips, the default selected. Tapping a
    chip only highlights it and changes the price on the Add button; the Add button puts that portion in the order. An item with
-   one price keeps the single tap on the whole card. *@
+   one price keeps the single tap on the whole card.
+   Android audit: a picture that is missing or fails to load (offline, deleted file, server moved) never shows the browser's
+   broken-image glyph: the initials are drawn underneath (CSS, from data-initials) and the <img> hides itself on error. Once the
+   dish is in the order the card shows a − n + stepper (Quantity); phones draw the menu as compact rows with a small thumbnail. *@
 @using HotelPOS.Contracts.Menu
 
-<div class="item-wrap">
+<div class="item-wrap @(InCart ? "in-cart" : null)">
     <button type="button" class="item-card" data-testid="menu-item" disabled="@(!Item.IsAvailable)" @onclick="PickCard">
-        <div class="item-img">
-            @if (!string.IsNullOrEmpty(ImageUrl))
+        <div class="item-img @(HasImage ? "has-img" : null)" data-initials="@(HasImage ? TextFormat.Initials(Item.Name) : null)">
+            @if (HasImage)
             {
-                <img src="@ImageUrl" alt="" loading="lazy" />
+                <img src="@ImageUrl" alt="" loading="lazy" decoding="async" onerror="this.hidden=true;this.parentNode.classList.add('img-failed')" />
             }
             else
             {
@@ -39,11 +42,19 @@
                 }
             </div>
         </div>
-        @if (Item.IsAvailable)
+        @if (Item.IsAvailable && !InCart)
         {
             <span class="item-add" aria-hidden="true"><Icon Name="plus" Size="18" /></span>
         }
     </button>
+    @if (InCart)
+    {
+        <div class="item-qty" role="group" data-testid="item-qty" aria-label="@($"{Item.Name} in this order")">
+            <button type="button" class="item-qty-btn" data-testid="item-qty-less" aria-label="@($"One less {Item.Name}")" @onclick="OnDecrease">−</button>
+            <span class="item-qty-value num-tab" data-testid="item-qty-value" aria-live="polite">@Quantity</span>
+            <button type="button" class="item-qty-btn" data-testid="item-qty-more" aria-label="@($"One more {Item.Name}")" disabled="@(!Item.IsAvailable)" @onclick="OnIncrease">+</button>
+        </div>
+    }
     <button type="button" class="item-star @(Pinned ? "on" : null)" aria-label="@((Pinned ? "Unpin " : "Pin ") + Item.Name)" aria-pressed="@(Pinned ? "true" : "false")" @onclick="OnTogglePin">
         <Icon Name="star" Size="20" />
     </button>
@@ -65,6 +76,19 @@
 
     [Parameter] public EventCallback OnTogglePin { get; set; }
 
+    /// <summary>How many of this dish the order being built already holds (every line of it); 0 hides the stepper.</summary>
+    [Parameter] public int Quantity { get; set; }
+
+    /// <summary>The stepper's + (the page decides: one more of the same line, or the options sheet).</summary>
+    [Parameter] public EventCallback OnIncrease { get; set; }
+
+    /// <summary>The stepper's − (the page decides: one less of the single line, or the review sheet when there are several).</summary>
+    [Parameter] public EventCallback OnDecrease { get; set; }
+
+    private bool InCart => Quantity > 0;
+
+    private bool HasImage => !string.IsNullOrEmpty(ImageUrl);
+
     // Two or more portions on sale.
     private bool HasPortions => Item.Portions.Count > 1;
 
@@ -80,15 +104,16 @@
     private MenuEntryDto? _renderedItem;
     private string? _renderedImage;
     private bool _renderedPinned;
+    private int _renderedQuantity;
 
     protected override bool ShouldRender()
     {
-        if (ReferenceEquals(_renderedItem, Item) && _renderedImage == ImageUrl && _renderedPinned == Pinned)
+        if (ReferenceEquals(_renderedItem, Item) && _renderedImage == ImageUrl && _renderedPinned == Pinned && _renderedQuantity == Quantity)
         {
             return false;
         }
 
-        (_renderedItem, _renderedImage, _renderedPinned) = (Item, ImageUrl, Pinned);
+        (_renderedItem, _renderedImage, _renderedPinned, _renderedQuantity) = (Item, ImageUrl, Pinned, Quantity);
         return true;
     }
 

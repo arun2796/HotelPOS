@@ -1166,10 +1166,10 @@
         <Setter Property="Foreground" Value="{DynamicResource Brush.PrimaryText}" />
       </DataTrigger>
       <DataTrigger Binding="{Binding Status}" Value="Billing">
-        <Setter Property="Background" Value="{DynamicResource Brush.BillingFluor}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush.BillingFluorBorder}" />
+        <Setter Property="Background" Value="{DynamicResource Brush.BillingSoft}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Status.Billing}" />
         <Setter Property="BorderThickness" Value="2" />
-        <Setter Property="Foreground" Value="{DynamicResource Brush.BillingFluorText}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.BillingText}" />
       </DataTrigger>
       <DataTrigger Binding="{Binding Status}" Value="OutOfService">
         <Setter Property="Background" Value="{DynamicResource Brush.NeutralSoft}" />
@@ -1215,10 +1215,10 @@
         <Setter Property="TextElement.Foreground" Value="{DynamicResource Brush.PrimaryText}" />
       </DataTrigger>
       <DataTrigger Binding="{Binding Status}" Value="Billing">
-        <Setter Property="Background" Value="{DynamicResource Brush.BillingFluor}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush.BillingFluorBorder}" />
+        <Setter Property="Background" Value="{DynamicResource Brush.BillingSoft}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Status.Billing}" />
         <Setter Property="BorderThickness" Value="2" />
-        <Setter Property="TextElement.Foreground" Value="{DynamicResource Brush.BillingFluorText}" />
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource Brush.BillingText}" />
       </DataTrigger>
       <DataTrigger Binding="{Binding Status}" Value="OutOfService">
         <Setter Property="Background" Value="{DynamicResource Brush.NeutralSoft}" />
@@ -1258,7 +1258,7 @@
       <DataTrigger Binding="{Binding Status}" Value="Ordering"><Setter Property="Foreground" Value="{DynamicResource Brush.InfoText}" /></DataTrigger>
       <DataTrigger Binding="{Binding Status}" Value="Preparing"><Setter Property="Foreground" Value="{DynamicResource Brush.WarningText}" /></DataTrigger>
       <DataTrigger Binding="{Binding Status}" Value="Ready"><Setter Property="Foreground" Value="{DynamicResource Brush.PrimaryText}" /></DataTrigger>
-      <DataTrigger Binding="{Binding Status}" Value="Billing"><Setter Property="Foreground" Value="{DynamicResource Brush.BillingFluorText}" /></DataTrigger>
+      <DataTrigger Binding="{Binding Status}" Value="Billing"><Setter Property="Foreground" Value="{DynamicResource Brush.BillingText}" /></DataTrigger>
       <DataTrigger Binding="{Binding Status}" Value="OutOfService"><Setter Property="Foreground" Value="{DynamicResource Brush.NeutralText}" /></DataTrigger>
     </Style.Triggers>
   </Style>
@@ -1289,8 +1289,8 @@
         <Setter Property="TextElement.Foreground" Value="{DynamicResource Brush.PrimaryText}" />
       </DataTrigger>
       <DataTrigger Binding="{Binding Status}" Value="Billing">
-        <Setter Property="Background" Value="{DynamicResource Brush.WarningSoft}" />
-        <Setter Property="TextElement.Foreground" Value="{DynamicResource Brush.WarningText}" />
+        <Setter Property="Background" Value="{DynamicResource Brush.BillingSoft}" />
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource Brush.BillingText}" />
       </DataTrigger>
       <DataTrigger Binding="{Binding Status}" Value="OutOfService">
         <Setter Property="Background" Value="{DynamicResource Brush.NeutralSoft}" />

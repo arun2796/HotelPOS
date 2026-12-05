@@ -305,6 +305,46 @@ public class BillingTests : DatabaseTestBase
         (await QueryAsync(db => db.Payments.CountAsync())).Should().Be(1);
     }
 
+    // PX-BILLING (audit 3): the test above failed once under machine load with a loser that was NOT a concurrency conflict.
+    // Root cause: a bill command read the bill and its order in two statements without a lock (READ COMMITTED), so the
+    // winner could commit in between; the loser then held a bill that still matched its row version but an order that was
+    // already Paid, and settling it threw "invalid state" before the row-version check of the save could say "conflict".
+    // Many bills paid three times at once, half of them still open (finalize + invoice number in the same command), widen
+    // that window: every bill gets exactly one payment and one invoice number, and every loser gets a plain conflict.
+    [Fact]
+    public async Task ParallelPayments_OnManyBills_NeverDoubleCharge_AndEveryLoserGetsAConflict()
+    {
+        var s = await SetupAsync(tableCount: 8);
+        var bills = new List<BillDetailDto>();
+        foreach (var table in s.Tables)
+        {
+            bills.Add(await BillAsync(s, table));
+        }
+
+        AsCashier(s, CounterOne);
+        for (var i = 0; i < bills.Count; i += 2)
+        {
+            bills[i] = (await SendAsync(new FinalizeBillCommand(bills[i].Id, new BillActionRequest { RowVersion = bills[i].RowVersion }))).Value;
+        }
+
+        var attempts = bills.SelectMany(b => Enumerable.Range(0, 3).Select(_ => (b.Id, Task: SendAsync(new AddPaymentCommand(b.Id, Upi(b.RowVersion, 630m), Guid.NewGuid()))))).ToList();
+        await Task.WhenAll(attempts.Select(a => a.Task));
+
+        foreach (var group in attempts.GroupBy(a => a.Id))
+        {
+            var results = group.Select(a => a.Task.Result).ToList();
+            results.Count(r => r.IsSuccess).Should().Be(1, $"bill {group.Key} is paid once");
+            results.Where(r => r.IsFailure).Select(r => r.Error!.Code).Should().OnlyContain(c => c == ErrorCodes.ConcurrencyConflict,
+                string.Join(", ", results.Where(r => r.IsFailure).Select(r => $"{r.Error!.Code}: {r.Error.Message}")));
+        }
+
+        var ids = bills.Select(b => b.Id).ToList();
+        (await QueryAsync(db => db.Payments.CountAsync(p => ids.Contains(p.BillId)))).Should().Be(bills.Count, "no double payment");
+        var invoices = await QueryAsync(db => db.Bills.Where(b => ids.Contains(b.Id)).Select(b => b.InvoiceNumber).ToListAsync());
+        invoices.Should().OnlyHaveUniqueItems().And.NotContainNulls().And.HaveCount(bills.Count, "no double invoice");
+        (await QueryAsync(db => db.Bills.CountAsync(b => ids.Contains(b.Id) && b.Status == BillStatus.Settled))).Should().Be(bills.Count);
+    }
+
     [Fact]
     public async Task AFailureAfterThePaymentInsert_RollsBackBillOrderTableAndInvoiceNumber()
     {
