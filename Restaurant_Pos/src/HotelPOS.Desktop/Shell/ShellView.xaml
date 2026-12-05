@@ -181,12 +181,14 @@
       <!-- UIX-004: one merged, dismissible strip for the licence note, the update offer and the business-day notice. -->
       <Border Grid.Row="1" Margin="16,8,16,0" Style="{StaticResource Banner.Warning}"
               Visibility="{Binding IsStripVisible, Converter={StaticResource BoolToVisibility}}" AutomationProperties.AutomationId="BannerStrip">
-        <StackPanel>
+        <!-- Compact strip: the dismiss button sits beside the rows instead of on a row of its own (saves ~36 DIP at 768 high). -->
+        <Grid>
+        <Button Style="{StaticResource Button.Icon}" Width="28" Height="28" MinWidth="28" MinHeight="28" HorizontalAlignment="Right" VerticalAlignment="Center"
+                Command="{Binding DismissStripCommand}" ToolTip="Dismiss" AutomationProperties.Name="Dismiss notes">
+          <controls:Icon Kind="x" Width="12" Height="12" Foreground="{DynamicResource Brush.TextSecondary}" />
+        </Button>
+        <StackPanel Margin="0,0,36,0">
           <DockPanel>
-            <Button DockPanel.Dock="Right" Style="{StaticResource Button.Icon}" Width="28" Height="28" MinWidth="28" MinHeight="28"
-                    Command="{Binding DismissStripCommand}" ToolTip="Dismiss" AutomationProperties.Name="Dismiss notes">
-              <controls:Icon Kind="x" Width="12" Height="12" Foreground="{DynamicResource Brush.TextSecondary}" />
-            </Button>
             <Button DockPanel.Dock="Right" Content="Details" Command="{Binding ToggleStripCommand}" Style="{StaticResource Button.Ghost}"
                     Margin="0,0,8,0" Visibility="{Binding IsStripMulti, Converter={StaticResource BoolToVisibility}}" />
             <TextBlock Text="{Binding StripSummary}" Style="{StaticResource Text.Body}" TextWrapping="Wrap" VerticalAlignment="Center"
@@ -213,6 +215,7 @@
             </DockPanel>
           </StackPanel>
         </StackPanel>
+        </Grid>
       </Border>
 
       <!-- Top bar (64 DIP, UIX-004): Group > Title breadcrumb, business-date chip, shift chip (billing terminals), search (an icon below 1280 DIP),
