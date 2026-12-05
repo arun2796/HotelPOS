@@ -86,7 +86,7 @@ public sealed partial class CashierWorkspaceViewModel
     public int MarkedCount => _marked.Count;
 
     /// <summary>Two or more waiting bills are ticked: they can be combined into one.</summary>
-    public bool CanCombine => _marked.Count >= 2;
+    public bool CanCombine => _marked.Count >= 2 && MarkedOrderCount >= 2;
 
     public string CombineText => $"Combine {_marked.Count} bills";
 
@@ -469,15 +469,21 @@ public sealed partial class CashierWorkspaceViewModel
 
     private void PruneMarks()
     {
-        _marked.RemoveWhere(id => !_pending.Any(b => b.Id == id && b.CanMark));
-        var combinable = _pending.Count(b => b.CanMark) >= 2;
+        // Mirror the server (CombineBills): bills of at least two DIFFERENT orders, and every listed bill of a chosen order (the
+        // parts of a split) must itself be waiting, unpaid and not held elsewhere, or the whole combine is refused.
+        var combinableOrders = _pending.GroupBy(b => b.Bill.OrderId).Where(g => g.All(b => b.CanMark)).Select(g => g.Key).ToHashSet();
+        var hasPartner = combinableOrders.Count >= 2;
+        _marked.RemoveWhere(id => !_pending.Any(b => b.Id == id && b.CanMark && combinableOrders.Contains(b.Bill.OrderId)));
         foreach (var bill in _pending)
         {
-            bill.HasCombinePartner = combinable;
+            bill.HasCombinePartner = hasPartner && combinableOrders.Contains(bill.Bill.OrderId);
         }
 
         NotifyMarks();
     }
+
+    // The server needs two different orders: two parts of one split bill are not a combine.
+    private int MarkedOrderCount => _pending.Where(b => _marked.Contains(b.Id)).Select(b => b.Bill.OrderId).Distinct().Count();
 
     private void NotifyMarks()
     {
