@@ -55,6 +55,25 @@ internal sealed class GetMyTablesHandler : IQueryHandler<GetMyTablesQuery, Waite
                                     || k.Status == KitchenOrderStatus.Preparing || k.Status == KitchenOrderStatus.Ready))))))
             .ToListAsync(cancellationToken);
 
+        // Owner decision 2026-12-05 (counter combine): when the counter combines this waiter's order into another waiter's order, the guests
+        // and their food stay at this waiter's table. That table stays on this waiter's cards, showing the combined group, while the group
+        // still holds chairs there or a ticket that came from this waiter's order is still open.
+        var handedOver = await _db.Orders.AsNoTracking()
+            .Where(s => s.WaiterId == waiterId && s.Status == OrderStatus.Cancelled && s.ConsolidatedIntoOrderId != null && s.TableId != null
+                && (_db.OrderChairs.Any(oc => oc.OrderId == s.ConsolidatedIntoOrderId && oc.IsActive && oc.Chair!.TableId == s.TableId)
+                    || _db.KitchenOrders.Any(k => k.MergedFromOrderId == s.Id
+                        && (k.Status == KitchenOrderStatus.New || k.Status == KitchenOrderStatus.Accepted
+                            || k.Status == KitchenOrderStatus.Preparing || k.Status == KitchenOrderStatus.Ready))))
+            .Select(s => new { TableId = s.TableId!.Value, TargetId = s.ConsolidatedIntoOrderId!.Value })
+            .ToListAsync(cancellationToken);
+        var missingTargets = handedOver.Select(h => h.TargetId).Where(id => activeOrders.All(o => o.Id != id)).Distinct().ToList();
+        if (missingTargets.Count > 0)
+        {
+            activeOrders.AddRange(await _db.Orders.AsNoTracking()
+                .Where(o => missingTargets.Contains(o.Id) && o.TableId != null && o.Status != OrderStatus.Cancelled)
+                .ToListAsync(cancellationToken));
+        }
+
         if (activeOrders.Count == 0)
         {
             return new WaiterTablesOverviewDto { ServerTimeUtc = serverTime };
@@ -67,17 +86,28 @@ internal sealed class GetMyTablesHandler : IQueryHandler<GetMyTablesQuery, Waite
             .Where(t => t.IsActive && t.Status != TableStatus.Available)
             .ToDictionaryAsync(t => t.Id, cancellationToken);
 
-        // Normalize companion tables to their primary table so merged tables aggregate cleanly as one party.
-        var byEffectiveTable = new Dictionary<int, List<Order>>();
-        foreach (var order in activeOrders)
-        {
-            if (order.TableId is not { } rawTableId || !tables.TryGetValue(rawTableId, out var rawTable))
-            {
-                continue;
-            }
+        // A combined order can also hold chairs on a table that is neither its own nor joined to it: it is a group on that table too.
+        var activeIds = activeOrders.Select(o => o.Id).ToList();
+        var chairTables = await _db.OrderChairs.AsNoTracking()
+            .Where(oc => oc.IsActive && activeIds.Contains(oc.OrderId))
+            .Select(oc => new { oc.OrderId, oc.Chair!.TableId })
+            .Distinct()
+            .ToListAsync(cancellationToken);
 
-            var effectiveTableId = rawTable.MergedIntoTableId ?? rawTable.Id;
-            if (!tables.ContainsKey(effectiveTableId))
+        int EffectiveTableId(int rawTableId) =>
+            tables.TryGetValue(rawTableId, out var raw) && tables.ContainsKey(raw.MergedIntoTableId ?? raw.Id) ? raw.MergedIntoTableId ?? raw.Id : 0;
+
+        // Normalize companion tables to their primary table so merged tables aggregate cleanly as one party.
+        var ordersById = activeOrders.ToDictionary(o => o.Id);
+        var placements = activeOrders.Select(o => (TableId: o.TableId!.Value, OrderId: o.Id))
+            .Concat(chairTables.Select(c => (c.TableId, c.OrderId)))
+            .Concat(handedOver.Where(h => ordersById.ContainsKey(h.TargetId)).Select(h => (h.TableId, OrderId: h.TargetId)));
+        var byEffectiveTable = new Dictionary<int, List<Order>>();
+        var tablesOfOrder = new Dictionary<int, HashSet<int>>();
+        foreach (var (rawTableId, orderId) in placements)
+        {
+            var effectiveTableId = EffectiveTableId(rawTableId);
+            if (effectiveTableId == 0)
             {
                 continue;
             }
@@ -88,11 +118,39 @@ internal sealed class GetMyTablesHandler : IQueryHandler<GetMyTablesQuery, Waite
                 byEffectiveTable[effectiveTableId] = list;
             }
 
-            list.Add(order);
+            var order = ordersById[orderId];
+            if (!list.Contains(order))
+            {
+                list.Add(order);
+            }
+
+            if (!tablesOfOrder.TryGetValue(orderId, out var placed))
+            {
+                placed = new HashSet<int>();
+                tablesOfOrder[orderId] = placed;
+            }
+
+            placed.Add(effectiveTableId);
+        }
+
+        var handedTo = handedOver.Select(h => (TableId: EffectiveTableId(h.TableId), OrderId: h.TargetId)).ToHashSet();
+        bool IsMine(Order o, int tableId) => o.WaiterId == waiterId || handedTo.Contains((tableId, o.Id));
+
+        // A ticket shows on the table its KOT header names when its order sits on several tables; otherwise on the order's own table.
+        int TicketTableId(Domain.Kitchen.KitchenOrder ticket, Order order)
+        {
+            var placed = tablesOfOrder.GetValueOrDefault(order.Id);
+            if (placed is null || placed.Count <= 1)
+            {
+                return placed?.FirstOrDefault() ?? 0;
+            }
+
+            var labelled = placed.FirstOrDefault(id => string.Equals(tables[id].Code, ticket.TableLabelAtCreate, StringComparison.OrdinalIgnoreCase));
+            return labelled != 0 ? labelled : EffectiveTableId(order.TableId!.Value);
         }
 
         var ownedEntries = byEffectiveTable
-            .Where(kv => kv.Value.Any(o => o.WaiterId == waiterId))
+            .Where(kv => kv.Value.Any(o => IsMine(o, kv.Key)))
             .ToList();
 
         if (ownedEntries.Count == 0)
@@ -101,7 +159,8 @@ internal sealed class GetMyTablesHandler : IQueryHandler<GetMyTablesQuery, Waite
         }
 
         var myOrderIds = ownedEntries
-            .SelectMany(kv => kv.Value.Where(o => o.WaiterId == waiterId).Select(o => o.Id))
+            .SelectMany(kv => kv.Value.Where(o => IsMine(o, kv.Key)).Select(o => o.Id))
+            .Distinct()
             .ToList();
 
         var ticketsByOrder = (await _db.KitchenOrders.AsNoTracking()
@@ -130,14 +189,20 @@ internal sealed class GetMyTablesHandler : IQueryHandler<GetMyTablesQuery, Waite
             }
         }
 
+        decimal AmountOf(int orderId)
+        {
+            var orderBills = billsByOrder[orderId].ToList();
+            return orderBills.Count > 0 ? orderBills.Sum(b => b.GrandTotal) : approxByOrder.GetValueOrDefault(orderId);
+        }
+
         var rows = new List<MyTableDto>(ownedEntries.Count);
         foreach (var (tableId, allOrdersOnTable) in ownedEntries)
         {
             var table = tables[tableId];
-            var myOrders = allOrdersOnTable.Where(o => o.WaiterId == waiterId).ToList();
+            var myOrders = allOrdersOnTable.Where(o => IsMine(o, tableId)).ToList();
             var otherCount = allOrdersOnTable.Count - myOrders.Count;
 
-            var myTickets = myOrders.SelectMany(o => ticketsByOrder[o.Id]).ToList();
+            var myTickets = myOrders.SelectMany(o => ticketsByOrder[o.Id].Where(t => TicketTableId(t, o) == tableId)).ToList();
             var readyTickets = myTickets.Where(t => t.Status == KitchenOrderStatus.Ready).ToList();
             var readyItemCount = readyTickets.SelectMany(t => t.Items).Where(i => !i.IsCancelled).Sum(i => i.Quantity);
 
@@ -153,13 +218,8 @@ internal sealed class GetMyTablesHandler : IQueryHandler<GetMyTablesQuery, Waite
                 .ThenByDescending(o => o.SubmittedAt ?? o.CreatedAt)
                 .First();
 
-            decimal? amount = showOrderAmounts
-                ? myOrders.Sum(o =>
-                {
-                    var orderBills = billsByOrder[o.Id].ToList();
-                    return orderBills.Count > 0 ? orderBills.Sum(b => b.GrandTotal) : approxByOrder.GetValueOrDefault(o.Id);
-                })
-                : null;
+            // An order that spans two tables shows its amount on both cards; the totals below count it once.
+            decimal? amount = showOrderAmounts ? myOrders.Sum(o => AmountOf(o.Id)) : null;
 
             var lastActivity = ComputeLastActivity(table.OccupiedAt, myOrders, myTickets, myBills);
             var guestCount = table.GuestCount ?? myOrders.Max(o => o.GuestCount);
@@ -198,10 +258,10 @@ internal sealed class GetMyTablesHandler : IQueryHandler<GetMyTablesQuery, Waite
             Tables = rows,
             TableCount = rows.Count,
             TotalGuestCount = rows.Sum(r => r.GuestCount),
-            ActiveOrderCount = rows.Sum(r => r.ActiveOrderCount),
+            ActiveOrderCount = myOrderIds.Count,
             ReadyItemCount = rows.Sum(r => r.ReadyItemCount),
             BillRequestedCount = rows.Count(r => r.HasBillRequested),
-            TotalOrderAmount = rows.Sum(r => r.OrderAmount ?? 0m),
+            TotalOrderAmount = showOrderAmounts ? myOrderIds.Sum(AmountOf) : 0m,
             ServerTimeUtc = serverTime,
         };
     }

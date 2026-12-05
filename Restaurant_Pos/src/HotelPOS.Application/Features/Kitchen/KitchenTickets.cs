@@ -205,13 +205,39 @@ internal sealed class KitchenTickets
         }
 
         var newlyReady = !wasReady && ticket.Status == KitchenOrderStatus.Ready ? new[] { ticket.TicketNumber } : Array.Empty<string>();
-        _afterCommit.Enqueue(() => _sync.PublishAsync(order, table, kitchenChange, Array.Empty<KitchenOrder>(), new[] { ticket }, newlyReady));
+        var readyOrigin = newlyReady.Length > 0 ? await ReadyOriginAsync(ticket, order, cancellationToken) : null;
+        _afterCommit.Enqueue(() => _sync.PublishAsync(order, table, kitchenChange, Array.Empty<KitchenOrder>(), new[] { ticket }, newlyReady, readyOrigin));
         if (afterCommit is not null)
         {
             _afterCommit.Enqueue(() => afterCommit(ticket));
         }
 
         return await GetAsync(id, cancellationToken);
+    }
+
+    // Owner decision 2026-12-05 (counter combine): the waiter of the order a ticket was combined out of, or null for a ticket that never moved.
+    public Task<int?> OriginWaiterIdAsync(int ticketId, CancellationToken cancellationToken) =>
+        _db.KitchenOrders.AsNoTracking()
+            .Where(k => k.Id == ticketId && k.MergedFromOrderId != null)
+            .Select(k => _db.Orders.Where(o => o.Id == k.MergedFromOrderId).Select(o => (int?)o.WaiterId).FirstOrDefault())
+            .FirstOrDefaultAsync(cancellationToken);
+
+    // A moved ticket that turns Ready is announced to the waiter and table it was ordered for (its frozen KOT header), not to the
+    // order it was combined into: the guests did not move, so the food goes to their table.
+    private async Task<ReadyOrigin?> ReadyOriginAsync(KitchenOrder ticket, HotelPOS.Domain.Orders.Order order, CancellationToken cancellationToken)
+    {
+        if (ticket.MergedFromOrderId is not { } fromId)
+        {
+            return null;
+        }
+
+        var source = await _db.Orders.AsNoTracking().Where(o => o.Id == fromId).Select(o => new { o.WaiterId, o.TableId }).FirstOrDefaultAsync(cancellationToken);
+        if (source is null || (source.WaiterId == order.WaiterId && source.TableId == order.TableId))
+        {
+            return null;
+        }
+
+        return new ReadyOrigin(source.WaiterId, source.TableId, string.IsNullOrWhiteSpace(ticket.TableLabelAtCreate) ? null : ticket.TableLabelAtCreate);
     }
 
     // The seat the dish is for goes first on every ticket view ("Seat 4A · no onion").

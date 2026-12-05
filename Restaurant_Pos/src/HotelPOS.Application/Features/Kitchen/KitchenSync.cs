@@ -16,6 +16,9 @@ namespace HotelPOS.Application.Features.Kitchen;
 
 public sealed record KitchenChange(OrderStatus OrderBefore, OrderStatus OrderAfter, TableStatus TableBefore, TableStatus TableAfter);
 
+// Owner decision 2026-12-05 (counter combine): the waiter and table a ticket moved by a combine was ordered for (its frozen KOT header).
+public sealed record ReadyOrigin(int WaiterId, int? TableId, string? TableCode);
+
 public sealed class KitchenSync
 {
     private readonly IAppDbContext _db;
@@ -72,7 +75,8 @@ public sealed class KitchenSync
         KitchenChange change,
         IEnumerable<KitchenOrder> created,
         IEnumerable<KitchenOrder> updated,
-        IReadOnlyCollection<string> newlyReady)
+        IReadOnlyCollection<string> newlyReady,
+        ReadyOrigin? readyOrigin = null)
     {
         var now = _clock.UtcNow;
         var tableCode = table?.Code ?? OrderChannels.TableLabel(order.OrderType, order.OrderNumber, null);
@@ -109,7 +113,25 @@ public sealed class KitchenSync
         }
 
         var floorAudience = new RealtimeAudience { Permissions = new[] { Permissions.KitchenPickup, Permissions.KitchenHandover }, UserIds = new[] { order.WaiterId } };
-        if (newlyReady.Count > 0)
+        if (newlyReady.Count > 0 && readyOrigin is not null)
+        {
+            // Owner decision 2026-12-05 (counter combine): the guests of a combined-in order stayed at their table, so the Ready notice names
+            // that table and their waiter (the client shows a progress notice to the event's WaiterId); the combined order's owner hears it too.
+            await _realtime.PublishAsync(HubEvents.OrderReady, new OrderProgressEvent
+            {
+                OccurredAtUtc = now,
+                EntityId = order.Id,
+                EntityVersion = RowVersions.Encode(order.RowVersion),
+                OrderId = order.Id,
+                OrderNumber = order.OrderNumber,
+                TableId = readyOrigin.TableId ?? table?.Id,
+                TableCode = readyOrigin.TableCode ?? tableCode,
+                WaiterId = readyOrigin.WaiterId,
+                Status = order.Status,
+                ReadyTicketNumbers = newlyReady.ToList(),
+            }, new RealtimeAudience { Permissions = floorAudience.Permissions, UserIds = new[] { readyOrigin.WaiterId, order.WaiterId } }, CancellationToken.None);
+        }
+        else if (newlyReady.Count > 0)
         {
             await PublishProgressAsync(HubEvents.OrderReady, order, table, floorAudience, newlyReady);
         }
