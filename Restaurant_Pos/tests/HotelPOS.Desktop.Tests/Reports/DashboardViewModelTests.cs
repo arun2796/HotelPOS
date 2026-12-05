@@ -118,17 +118,17 @@ public class DashboardViewModelTests
         await vm.OnNavigatedToAsync(null);
 
         vm.Cards.Select(c => c.Title).Should().Equal("Today's sales", "Orders today", "Average order value", "Occupied tables", "Expenses today");
-        vm.Cards[4].Value.Should().Be("0.00");
+        vm.Cards[4].Value.Should().Be("₹0.00");
         vm.Cards[4].Detail.Should().Be("none recorded yet", "Phase 22 F4: no expenses in the fixture");
         vm.Cards[4].Module.Should().Be(ModuleRegistry.Reports);
         vm.Cards[4].Parameter.Should().Be(ReportKeys.ProfitLoss);
         vm.Cards[0].Delta.Should().BeApproximately(12.0, 0.01);
-        vm.Cards[0].Detail.Should().Be("vs 38,259.00 yesterday");
+        vm.Cards[0].Detail.Should().Be("vs ₹38,259.00 yesterday");
         vm.Cards[0].Module.Should().Be(ModuleRegistry.Reports);
         vm.Cards[0].Parameter.Should().Be(ReportKeys.DailySales);
         vm.Cards[1].Value.Should().Be("190");
         vm.Cards[1].Module.Should().Be(ModuleRegistry.Orders);
-        vm.Cards[2].Value.Should().Be((42_850m / 186).ToString("N2"));
+        vm.Cards[2].Value.Should().Be(HotelPOS.Desktop.Modules.Common.Rupees.Format(42_850m / 186));
         vm.Cards[2].Detail.Should().Be("sales ÷ 186 bills settled", "the derivation is said out loud");
         vm.Cards[2].Delta.Should().BeNull("no trend without history");
         vm.Cards[3].Value.Should().Be("12 / 24");
@@ -347,11 +347,11 @@ public class DashboardViewModelTests
         await vm.OnNavigatedToAsync(null);
 
         vm.HasPayments.Should().BeTrue();
-        vm.PaymentTotal.Should().Be("3K");
+        vm.PaymentTotal.Should().Be("₹3K");
         vm.PaymentSlices.Select(s => (s.Label, s.AmountText)).Should().Equal(
-            ("UPI", "1,300.00"),
-            ("Cash", "1,000.00"),
-            ("Card", "700.00"));
+            ("UPI", "₹1,300.00"),
+            ("Cash", "₹1,000.00"),
+            ("Card", "₹700.00"));
         vm.Dispose();
     }
 }
