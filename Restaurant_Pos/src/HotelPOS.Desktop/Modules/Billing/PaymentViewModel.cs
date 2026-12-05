@@ -154,7 +154,8 @@ public sealed partial class PaymentViewModel : ObservableObject
         .Select(step => Math.Ceiling(Balance / step) * step)
         .Where(v => v > Balance)
         .Distinct()
-        .Select(v => new QuickTenderOption(Money.Format(v), v))
+        // Whole rupees read as "₹1,150" so the four small tender buttons stay legible with the ₹ sign.
+        .Select(v => new QuickTenderOption(v == decimal.Truncate(v) ? "₹" + v.ToString("#,##0", System.Globalization.CultureInfo.GetCultureInfo("en-IN")) : Money.Format(v), v))
         .Prepend(new QuickTenderOption("Exact", Balance))
         .ToList();
 
