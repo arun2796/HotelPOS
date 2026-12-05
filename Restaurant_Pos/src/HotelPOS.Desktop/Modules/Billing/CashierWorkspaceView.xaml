@@ -134,11 +134,11 @@
           </Grid.ColumnDefinitions>
           <Button Content="Quick bill" Command="{Binding QuickBillCommand}" Style="{StaticResource Button.Secondary}" MinHeight="40"
                   ToolTip="Counter sale of items that need no kitchen" AutomationProperties.Name="Quick bill" />
-          <Button Grid.Column="2" Command="{Binding NewTakeawayCommand}" Style="{StaticResource Button.PrimaryOutline}" MinHeight="40"
-                  ToolTip="Start a takeaway order" AutomationProperties.Name="New takeaway">
+          <Button Grid.Column="2" Command="{Binding NewTakeawayCommand}" Style="{StaticResource Button.PrimaryOutline}" MinHeight="40" Padding="8,0"
+                  ToolTip="Start a new takeaway order" AutomationProperties.Name="New takeaway">
             <StackPanel Orientation="Horizontal">
               <controls:Icon Kind="plus" Width="14" Height="14" VerticalAlignment="Center" Margin="0,0,6,0" />
-              <TextBlock Text="New takeaway" VerticalAlignment="Center" />
+              <TextBlock Text="Takeaway" VerticalAlignment="Center" />
             </StackPanel>
           </Button>
         </Grid>
@@ -148,29 +148,43 @@
                               Placeholder="Search order, table or bill number" AutomationProperties.Name="Search bills" />
 
           <!-- The one status filter: All · Waiting · Partly paid · Paid (counts after the label). -->
-          <Border Style="{StaticResource Cashier.SegmentHost}" Margin="0,8,0,0" HorizontalAlignment="Stretch" AutomationProperties.AutomationId="QueueStatusFilter">
-            <ItemsControl ItemsSource="{Binding PrimaryChips}" Focusable="False">
-              <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate>
-                  <UniformGrid Rows="1" />
-                </ItemsPanelTemplate>
-              </ItemsControl.ItemsPanel>
-              <ItemsControl.ItemTemplate>
-                <DataTemplate DataType="{x:Type billing:QueueFilterChip}">
-                  <ToggleButton Style="{StaticResource Cashier.Segment}" IsChecked="{Binding IsSelected, Mode=OneWay}" Padding="4,0"
-                                Command="{Binding DataContext.SelectFilterCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                CommandParameter="{Binding Filter}" AutomationProperties.Name="{Binding Label}">
-                    <Viewbox StretchDirection="DownOnly" Stretch="Uniform">
-                      <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="{Binding Label}" />
-                        <TextBlock Text="{Binding Count}" Margin="5,0,0,0" FontWeight="Normal" Opacity="0.8"
-                                   Visibility="{Binding HasCount, Converter={StaticResource BoolToVisibility}}" />
-                      </StackPanel>
-                    </Viewbox>
-                  </ToggleButton>
+          <Border x:Name="StatusHost" Style="{StaticResource Cashier.SegmentHost}" Margin="0,8,0,0" HorizontalAlignment="Stretch" AutomationProperties.AutomationId="QueueStatusFilter">
+            <!-- Weighted columns: "Partly paid 2" needs more room than "All", so no label has to shrink. -->
+            <Grid x:Name="StatusSegments">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="0.6*" />
+                <ColumnDefinition Width="1.05*" />
+                <ColumnDefinition Width="1.45*" />
+                <ColumnDefinition Width="0.75*" />
+              </Grid.ColumnDefinitions>
+              <Grid.Resources>
+                <DataTemplate x:Key="SegmentContent" DataType="{x:Type billing:QueueFilterChip}">
+                  <Viewbox StretchDirection="DownOnly" Stretch="Uniform">
+                    <StackPanel Orientation="Horizontal">
+                      <TextBlock Text="{Binding Label}" />
+                      <TextBlock Text="{Binding Count}" Margin="4,0,0,0" FontWeight="Normal" Opacity="0.8"
+                                 Visibility="{Binding HasCount, Converter={StaticResource BoolToVisibility}}" />
+                    </StackPanel>
+                  </Viewbox>
                 </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
+              </Grid.Resources>
+              <ToggleButton Grid.Column="0" Style="{StaticResource Cashier.Segment}" Padding="2,0" DataContext="{Binding PrimaryChips[0]}"
+                            IsChecked="{Binding IsSelected, Mode=OneWay}" Content="{Binding}" ContentTemplate="{StaticResource SegmentContent}"
+                            Command="{Binding DataContext.SelectFilterCommand, ElementName=StatusHost}"
+                            CommandParameter="{Binding Filter}" AutomationProperties.Name="{Binding Label}" />
+              <ToggleButton Grid.Column="1" Style="{StaticResource Cashier.Segment}" Padding="2,0" DataContext="{Binding PrimaryChips[1]}"
+                            IsChecked="{Binding IsSelected, Mode=OneWay}" Content="{Binding}" ContentTemplate="{StaticResource SegmentContent}"
+                            Command="{Binding DataContext.SelectFilterCommand, ElementName=StatusHost}"
+                            CommandParameter="{Binding Filter}" AutomationProperties.Name="{Binding Label}" />
+              <ToggleButton Grid.Column="2" Style="{StaticResource Cashier.Segment}" Padding="2,0" DataContext="{Binding PrimaryChips[2]}"
+                            IsChecked="{Binding IsSelected, Mode=OneWay}" Content="{Binding}" ContentTemplate="{StaticResource SegmentContent}"
+                            Command="{Binding DataContext.SelectFilterCommand, ElementName=StatusHost}"
+                            CommandParameter="{Binding Filter}" AutomationProperties.Name="{Binding Label}" />
+              <ToggleButton Grid.Column="3" Style="{StaticResource Cashier.Segment}" Padding="2,0" DataContext="{Binding PrimaryChips[3]}"
+                            IsChecked="{Binding IsSelected, Mode=OneWay}" Content="{Binding}" ContentTemplate="{StaticResource SegmentContent}"
+                            Command="{Binding DataContext.SelectFilterCommand, ElementName=StatusHost}"
+                            CommandParameter="{Binding Filter}" AutomationProperties.Name="{Binding Label}" />
+            </Grid>
           </Border>
 
           <Grid Margin="0,8,0,0">

@@ -458,10 +458,11 @@
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
               </Grid.ColumnDefinitions>
-              <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <controls:Icon Kind="user" Width="16" Height="16" Foreground="{DynamicResource Brush.TextSecondary}" />
-                <TextBlock Text="{Binding CustomerText}" Style="{StaticResource Text.Body}" Margin="8,0,0,0" TextTrimming="CharacterEllipsis" MaxWidth="320" />
-              </StackPanel>
+              <DockPanel VerticalAlignment="Center">
+                <controls:Icon Kind="user" Width="16" Height="16" Foreground="{DynamicResource Brush.TextSecondary}" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding CustomerText}" Style="{StaticResource Text.Body}" Margin="8,0,0,0" TextWrapping="Wrap" MaxHeight="40"
+                           TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip="{Binding CustomerText}" />
+              </DockPanel>
               <!-- PX-BILLING (audit 6): splitting is a secondary tool, a quiet ghost next to Customer… instead of a full-width button. -->
               <Button Grid.Column="1" Content="Split bill…" Command="{Binding ShowSplitCommand}" Style="{StaticResource Button.Ghost}" MinHeight="40" Margin="8,0,4,0"
                       IsEnabled="{Binding CanSplit}" AutomationProperties.Name="Split bill by seat"
