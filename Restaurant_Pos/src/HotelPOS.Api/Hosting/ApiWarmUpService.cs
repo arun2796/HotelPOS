@@ -43,6 +43,12 @@ public sealed class ApiWarmUpService : BackgroundService
             var watch = System.Diagnostics.Stopwatch.StartNew();
             await Task.WhenAll(Enumerable.Range(0, Connections).Select(i => WarmAsync(i == 0, stoppingToken)));
             _logger.LogInformation("API warm-up finished in {ElapsedMs} ms", watch.ElapsedMilliseconds);
+
+            // The first Excel export of the day paid ~4.5-5.9 s for ClosedXML's start-up (fonts, styles, JIT) and the first
+            // PDF ~0.65 s (perf runs of 2026-12-05). Build one throw-away workbook and PDF here, off the request path.
+            watch.Restart();
+            await Task.Run(() => WarmDocuments(), stoppingToken);
+            _logger.LogInformation("Document warm-up finished in {ElapsedMs} ms", watch.ElapsedMilliseconds);
         }
         catch (OperationCanceledException)
         {
@@ -51,6 +57,28 @@ public sealed class ApiWarmUpService : BackgroundService
         {
             _logger.LogWarning(ex, "API warm-up failed; the first requests will be slower, nothing else is affected");
         }
+    }
+
+    private void WarmDocuments()
+    {
+        using var scope = _scopes.CreateScope();
+        var table = new ReportTable
+        {
+            Title = "Warm-up",
+            Columns = new[]
+            {
+                new ReportTableColumn("Day", ReportCellKind.Date, false),
+                new ReportTableColumn("Item", ReportCellKind.Text, false),
+                new ReportTableColumn("Qty", ReportCellKind.Integer, true),
+                new ReportTableColumn("Amount", ReportCellKind.Money, true),
+            },
+            Rows = new[] { new object?[] { DateOnly.FromDateTime(DateTime.Today), "Idli", 4L, 165m } },
+            Totals = new object?[] { "Total", null, 4L, 165m },
+            GeneratedAtLocal = DateTime.Now,
+        };
+        var letterhead = new Letterhead { RestaurantName = "Warm-up" };
+        scope.ServiceProvider.GetService<IExcelExporter>()?.Report(table, letterhead);
+        scope.ServiceProvider.GetService<IPdfRenderer>()?.Report(table, letterhead);
     }
 
     private async Task WarmAsync(bool hashPassword, CancellationToken cancellationToken)
