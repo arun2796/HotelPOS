@@ -129,6 +129,14 @@
   --state-disabled-bg: var(--surface-subtle);
   --state-disabled-fg: var(--text-3);
   --focus-ring: 0 0 0 2px var(--surface), 0 0 0 4px var(--focus);
+
+  /* Android/tablet polish (web-only, outside the desktop contract): charcoal navigation rail, one card / bar elevation, bar heights,
+     kitchen column tones. */
+  --nav-bg: #1F2630; --nav-hover: #2C3542; --nav-divider: #323C4A; --nav-text: #C7CED8; --nav-text-active: #FFFFFF;
+  --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.05);
+  --shadow-bar: 0 -1px 0 rgba(16, 24, 40, 0.06), 0 -4px 12px rgba(16, 24, 40, 0.06);
+  --bar-h: 56px; --topbar-h: 52px;
+  --kds-new: var(--info); --kds-preparing: var(--warning); --kds-ready: var(--success); --kds-lane: var(--surface-alt);
 }
 
 @media (max-width: 599px) {
@@ -201,6 +209,7 @@
     /* Dark theme accents lifted to >= 3:1 on the dark surface (dot, border, icon): Completed was 2.6:1, Offline 3.5:1 on the lighter card fill. */
     --st-completed: #818CF8;
     --st-offline: #94A3B8;
+    --nav-bg: #0B1016; --nav-hover: #1A222D; --nav-divider: #222B37; --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35); --shadow-bar: 0 -1px 0 rgba(0, 0, 0, 0.4), 0 -4px 12px rgba(0, 0, 0, 0.35); --kds-lane: #131B28;
   }
 }
 
@@ -269,6 +278,7 @@
   /* Dark theme accents lifted to >= 3:1 on the dark surface (dot, border, icon): Completed was 2.6:1, Offline 3.5:1 on the lighter card fill. */
   --st-completed: #818CF8;
   --st-offline: #94A3B8;
+  --nav-bg: #0B1016; --nav-hover: #1A222D; --nav-divider: #222B37; --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35); --shadow-bar: 0 -1px 0 rgba(0, 0, 0, 0.4), 0 -4px 12px rgba(0, 0, 0, 0.35); --kds-lane: #131B28;
 }
 
 /* Focus (UIX-006): a visible ring for every control that has no ring of its own. Zero specificity (:where), so any component rule
