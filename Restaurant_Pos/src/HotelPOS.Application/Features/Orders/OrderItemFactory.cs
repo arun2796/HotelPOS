@@ -143,15 +143,16 @@ internal sealed class OrderItemFactory
                 return AppErrors.Validation(field, portionError);
             }
 
-            // A parcel pays the item's packaging charge. It is folded into the unit price, so the bill, GST and every
-            // total follow without a separate line; the name says Parcel on the KOT and the invoice.
+            // A parcel pays the item's packaging charge ONCE per line, whatever the quantity (Idli x4 parcel = 4 x 40 + 5): the unit
+            // price stays the food price and the line carries the packaging (PackagingPerLine), so the bill, GST and every total
+            // follow without a separate line; the name says Parcel on the KOT and the invoice.
             var isParcel = input.EffectiveIsParcel;
             var packaging = !isParcel ? 0m : menuItem.PackagingCharge > 0m ? menuItem.PackagingCharge : defaultPackaging;
             var lineName = isParcel ? ParcelName(menuItem.Name) : menuItem.Name;
             var line = new OrderItem(
                 menuItem.Id,
                 lineName,
-                (portion?.Price ?? menuItem.Price) + packaging,
+                portion?.Price ?? menuItem.Price,
                 input.Quantity,
                 input.Notes,
                 menuItem.TaxId,
@@ -161,7 +162,8 @@ internal sealed class OrderItemFactory
                 isParcel,
                 packaging,
                 seatCode,
-                input.ChairId);
+                input.ChairId,
+                packagingPerLine: isParcel);
             // Only an item that has more than one portion defined keeps the portion on the line: an item with one price
             // reads exactly as it did before portions existed.
             if (portion is not null && menuItem.Portions.Count > 1)

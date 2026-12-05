@@ -9,7 +9,7 @@ Version **0.1.2**. One database migration (`Phase32_ItemPortions`). Read § 2 an
 | Menu (Windows admin) | The item form's single **Price** is replaced by **Portions & prices**: 1 to 12 rows (Quarter, Half, Full, 1 KG, 500 GM, 250 ML...), each with its own price, an optional quantity + unit label, a default, and an On switch. The photo can be chosen while the item is new. The list shows each item's picture, its portions and prices. |
 | Ordering — web, Android | An item with two or more portions on sale shows chips on its card, the default selected; tapping a chip changes the price on the **Add** button ("Add Half · 180.00"). Two portions of one dish are two cart lines. An item with one price works exactly as before (one tap). |
 | Ordering — Windows (captain, cashier) | A tile of such an item opens the existing picker with a **Portion** group first. |
-| Kitchen, KOT, bill, invoice | The portion is printed with the dish: `Chicken Biryani (Half) × 2`, `Chicken Biryani (Half) (Parcel)`. Tax, discount, packing charge and modifiers work as before; packing is charged per unit once, on the portion's price. |
+| Kitchen, KOT, bill, invoice | The portion is printed with the dish: `Chicken Biryani (Half) × 2`, `Chicken Biryani (Half) (Parcel)`. Tax, discount, packing charge and modifiers work as before; packing is charged once per line (Phase 50: Idli x4 parcel = 4 x price + packing), not per unit. |
 | Prices of past orders | The portion and its price are **frozen on the order line and the bill line**. Changing a price later never changes an order, bill or invoice already made. |
 | Reports | **Item sales** has a **Portion** column after the item name (Half and Full are separate rows; blank for items with one price and for sales before this release). The dashboard's top items add all portions of an item together. CSV/Excel exports gain the same column, so column positions after "Item name" move by one. |
 | Stock | Unchanged: every portion sold takes **1** off the item's count (Exact and Approximate modes as before). |
@@ -54,7 +54,7 @@ A `pg_dump -Fc` of the development database taken before it was cleared (11,362 
 4. **Send.** Kitchen display and the printed KOT read `Chicken Biryani (Quarter) × 1`.
 5. **Request bill, discount 10 %, pay.** The invoice line reads `Chicken Biryani (Quarter) | 1 | 100.00 | 100.00`; GST and the discount are on the portion's price.
 6. **Change the price** of Quarter to 150. Open the bill and invoice from step 5: still 100.00. A new order is 150.00.
-7. **Parcel:** a parcel of the Half reads `Chicken Biryani (Half) (Parcel)`, price 180 + the packing charge.
+7. **Parcel:** a parcel of the Half reads `Chicken Biryani (Half) (Parcel)`, price 180 each, with the packing charge added once to the line.
 8. **Stale app:** on an app older than 0.1.2 the sign-in shows "Update required".
 9. **Reports:** Reports → Item sales shows Quarter and Full as separate rows with a Portion column.
 

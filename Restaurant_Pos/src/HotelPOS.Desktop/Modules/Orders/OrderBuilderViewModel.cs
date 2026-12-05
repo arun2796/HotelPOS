@@ -1513,7 +1513,8 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
                             {
                                 MenuItemId = item.MenuItemId,
                                 Name = item.IsParcel && item.ItemName.EndsWith(" (Parcel)", StringComparison.Ordinal) ? item.ItemName[..^" (Parcel)".Length] : item.ItemName,
-                                UnitPrice = item.UnitPrice - item.PackagingCharge,
+                                // An older line folded the packaging into UnitPrice; a per-line one did not.
+                                UnitPrice = item.PackagingPerLine ? item.UnitPrice : item.UnitPrice - item.PackagingCharge,
                                 IsParcel = item.IsParcel,
                                 PackagingCharge = item.PackagingCharge,
                                 SeatCode = item.SeatCode,

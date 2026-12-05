@@ -79,6 +79,32 @@ public sealed class CashierWorkspaceViewModelTests
         workspace.Dispose();
     }
 
+    // BIL-012: the "Combine" tick only shows when there is another waiting, unpaid bill to combine with.
+    [Fact]
+    public async Task TheCombineTick_OnlyShows_WhenTwoWaitingBillsCanBeCombined()
+    {
+        _api.GetPendingAsync(Arg.Any<CancellationToken>()).Returns(ApiResult<List<BillSummaryDto>>.Ok(new List<BillSummaryDto>
+        {
+            Summary(1, "T05", BillStatus.Open, total: 630m, minutesAgo: 9),
+            Summary(2, "T07", BillStatus.Finalized, total: 1200m, minutesAgo: 4, invoice: "INV-202610-000002"),
+        }));
+        var workspace = Create();
+        await workspace.OnNavigatedToAsync(null);
+
+        workspace.Bills.Should().OnlyContain(b => !b.ShowMark, "one waiting bill has nothing to combine with");
+
+        _api.GetPendingAsync(Arg.Any<CancellationToken>()).Returns(ApiResult<List<BillSummaryDto>>.Ok(new List<BillSummaryDto>
+        {
+            Summary(1, "T05", BillStatus.Open, total: 630m, minutesAgo: 9),
+            Summary(5, "T06", BillStatus.Open, total: 210m, minutesAgo: 3),
+            Summary(2, "T07", BillStatus.Finalized, total: 1200m, minutesAgo: 4, invoice: "INV-202610-000002"),
+        }));
+        await workspace.RefreshAsync();
+
+        workspace.Bills.Where(b => b.ShowMark).Select(b => b.Id).Should().BeEquivalentTo(new[] { 1, 5 }, "an invoiced bill is never combined");
+        workspace.Dispose();
+    }
+
     [Fact]
     public async Task Search_MatchesOrderTableBillInvoiceAndWaiter()
     {

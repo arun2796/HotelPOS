@@ -49,7 +49,7 @@ public sealed partial class CartItemViewModel : ObservableObject
         NeedsPortionChoice = false;
     }
 
-    // What the menu charges to pack one of this item; added to the price while the line is a parcel.
+    // What the menu charges for packing; added ONCE to the line (not per unit) while the line is a parcel, as the server bills it.
     public decimal PackagingCharge { get; }
 
     [ObservableProperty]
@@ -69,7 +69,7 @@ public sealed partial class CartItemViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(DetailText), nameof(HasDetail))]
     private string? _notes;
 
-    public decimal LineTotal => (UnitPrice + (IsParcel ? PackagingCharge : 0m) + ModifierTotal) * Quantity;
+    public decimal LineTotal => ((UnitPrice + ModifierTotal) * Quantity) + (IsParcel ? PackagingCharge : 0m);
 
     public string DisplayName => HotelPOS.Contracts.Menu.ItemDisplayName.Compose(IsParcel ? $"{Name} (Parcel)" : Name, PortionName);
 

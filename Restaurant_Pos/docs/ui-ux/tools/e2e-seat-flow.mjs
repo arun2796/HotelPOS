@@ -196,7 +196,7 @@ try {
   orderId = summary.id;
   const detail = (await api('manager1', 'GET', `/api/orders/${orderId}`)).data;
   const parcel = detail.items.find(i => i.isParcel);
-  check('parcel line carries packaging charge 10 in its price', parcel && parcel.packagingCharge === 10 && Math.abs(parcel.unitPrice - (dishB.price + 10)) < 0.001, JSON.stringify(parcel));
+  check('parcel line carries packaging charge 10 once per line (Phase 50)', parcel && parcel.packagingCharge === 10 && parcel.packagingPerLine === true && Math.abs(parcel.unitPrice - dishB.price) < 0.001 && Math.abs(parcel.lineTotal - (dishB.price * parcel.quantity + 10)) < 0.001, JSON.stringify(parcel));
   check('seat codes saved on the lines', detail.items.map(i => i.seatCode).sort().join() === [PRIMARY + 'A', PRIMARY + 'B', COMPANION + 'A'].sort().join() && detail.items.find(i => i.seatCode === PRIMARY + 'A').quantity === 2, detail.items.map(i => i.seatCode + 'x' + i.quantity).join());
   const stock = (await api('waiter1', 'GET', '/api/menu')).data.items.find(i => i.id === dishA.id);
   check('stock counted down by the two portions sent (10 -> 8)', stock.stockRemaining === 8, stock.stockRemaining);

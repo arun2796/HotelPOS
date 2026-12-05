@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using HotelPOS.Api.Common;
 using HotelPOS.Api.Tests.Support;
 using HotelPOS.Contracts.Admin;
+using HotelPOS.Contracts.Billing;
 using HotelPOS.Contracts.Common;
 using HotelPOS.Contracts.Enums;
 using HotelPOS.Contracts.Kitchen;
@@ -110,16 +111,30 @@ public class Phase27ApiTests : IClassFixture<ApiFactory>
             TableId = table.Id, GuestCount = 1, Submit = true,
             Items = new[]
             {
-                new OrderItemInput { MenuItemId = item.Id, Quantity = 1, IsParcel = true },
+                new OrderItemInput { MenuItemId = item.Id, Quantity = 4, IsParcel = true },
                 new OrderItemInput { MenuItemId = item.Id, Quantity = 1 },
             },
         });
 
+        // Phase 50: the packing is charged once per line, whatever the quantity.
         var parcel = order.Items.Single(i => i.IsParcel);
-        parcel.UnitPrice.Should().Be(item.Price + 10m);
+        parcel.UnitPrice.Should().Be(item.Price);
         parcel.PackagingCharge.Should().Be(10m);
+        parcel.PackagingPerLine.Should().BeTrue();
+        parcel.LineTotal.Should().Be((item.Price * 4) + 10m);
         parcel.ItemName.Should().EndWith("(Parcel)");
         order.Items.Single(i => !i.IsParcel).UnitPrice.Should().Be(item.Price);
+
+        var kitchen = await _factory.CreateAuthenticatedClientAsync("kitchen1", ApiFactory.DemoPassword);
+        foreach (var ticket in order.Tickets)
+        {
+            (await SendAsync(kitchen, $"/api/kitchen/orders/{ticket.Id}/start", new { })).EnsureSuccessStatusCode();
+            (await SendAsync(kitchen, $"/api/kitchen/orders/{ticket.Id}/ready", new { })).EnsureSuccessStatusCode();
+        }
+
+        var bill = await PostAsync<BillDetailDto>(waiter, $"/api/orders/{order.Id}/request-bill", new { });
+        bill.Subtotal.Should().Be((item.Price * 5) + 10m, "4 parcels + 1 dine-in, packing once");
+        bill.ParcelCharges.Should().Be(10m);
     }
 
     [Fact]
@@ -149,7 +164,8 @@ public class Phase27ApiTests : IClassFixture<ApiFactory>
             Items = new[] { new OrderItemInput { MenuItemId = itemId, Quantity = 1, IsParcel = true } },
         });
         order.Items.Single().PackagingCharge.Should().Be(7.5m);
-        order.Items.Single().UnitPrice.Should().Be(menuItem.Price + 7.5m);
+        order.Items.Single().UnitPrice.Should().Be(menuItem.Price);
+        order.Items.Single().LineTotal.Should().Be(menuItem.Price + 7.5m);
 
         var tooMuch = await admin.PutAsJsonAsync("/api/admin/settings",
             new UpdateSettingsRequest { Items = new[] { new SettingValue { Key = SettingKeys.DefaultPackagingCharge, Value = "-1" } } }, PosJson.Options);

@@ -470,6 +470,12 @@ public sealed partial class CashierWorkspaceViewModel
     private void PruneMarks()
     {
         _marked.RemoveWhere(id => !_pending.Any(b => b.Id == id && b.CanMark));
+        var combinable = _pending.Count(b => b.CanMark) >= 2;
+        foreach (var bill in _pending)
+        {
+            bill.HasCombinePartner = combinable;
+        }
+
         NotifyMarks();
     }
 

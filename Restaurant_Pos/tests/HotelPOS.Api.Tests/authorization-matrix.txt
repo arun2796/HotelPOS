@@ -95,6 +95,7 @@ AMWK-  GET    api/kitchen/orders/{ticketId:int}/amendments
 -MW--  POST   api/kitchen/orders/{ticketId:int}/pickup
 -M-K-  POST   api/kitchen/orders/{ticketId:int}/ready
 -M-K-  POST   api/kitchen/orders/{ticketId:int}/recall
+-M-K-  POST   api/kitchen/orders/{ticketId:int}/serve
 -M-K-  POST   api/kitchen/orders/{ticketId:int}/start
 AMWKC  GET    api/license
 A----  POST   api/license/apply

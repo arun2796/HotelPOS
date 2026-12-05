@@ -721,6 +721,7 @@ public sealed class BillItem
         PortionUnit = line.PortionUnit;
         IsParcel = line.IsParcel;
         PackagingCharge = line.PackagingCharge;
+        PackagingPerLine = line.PackagingPerLine;
         ModifiersSummary = line.ModifiersSummary;
         HsnSac = line.HsnSac;
         ItemDiscountAmount = line.ItemDiscountAmount;
@@ -735,6 +736,7 @@ public sealed class BillItem
     }
 
     // Moves `quantity` units to a new line with the same snapshot; this line keeps the rest. A line discount follows the units.
+    // A once-per-line packaging charge is not split: it stays on this line, and the moved units carry none (still marked parcel).
     internal BillItem SplitQuantity(int quantity)
     {
         var moved = new BillItem
@@ -750,7 +752,8 @@ public sealed class BillItem
             PortionQuantity = PortionQuantity,
             PortionUnit = PortionUnit,
             IsParcel = IsParcel,
-            PackagingCharge = PackagingCharge,
+            PackagingCharge = PackagingPerLine ? 0m : PackagingCharge,
+            PackagingPerLine = PackagingPerLine,
             ModifiersSummary = ModifiersSummary,
             HsnSac = HsnSac,
             ItemDiscountReason = ItemDiscountReason,
@@ -771,6 +774,16 @@ public sealed class BillItem
     public string? PortionUnit { get; private set; }
     public bool IsParcel { get; private set; }
     public decimal PackagingCharge { get; private set; }
+
+    // Copied from the order line: true = PackagingCharge is charged once on the line and UnitPrice excludes it; false = an
+    // older line whose UnitPrice already holds the packaging per unit.
+    public bool PackagingPerLine { get; private set; }
+
+    public decimal LinePackaging => PackagingPerLine ? PackagingCharge : 0m;
+
+    // All the packaging this line pays, for the "parcel charges" figure.
+    public decimal ParcelChargeTotal => PackagingPerLine ? PackagingCharge : PackagingCharge * Quantity;
+
     public string? ModifiersSummary { get; private set; }
 
     // HSN/SAC of the menu item when the bill was requested (BIL-007, RPT-006); null on older bills.
@@ -784,7 +797,7 @@ public sealed class BillItem
     public int? ItemDiscountApprovedBy { get; private set; }
 
     // Price of the line before any discount; the base a line discount is taken from.
-    public decimal LineGross => BillCalculator.Money((UnitPrice + ModifiersAmount) * Quantity);
+    public decimal LineGross => BillCalculator.Money(((UnitPrice + ModifiersAmount) * Quantity) + LinePackaging);
 
     public string DisplayName => HotelPOS.Contracts.Menu.ItemDisplayName.Compose(ItemName, PortionName);
 
@@ -821,7 +834,8 @@ public sealed class BillItem
         ModifiersSummary,
         HsnSac,
         ItemDiscountAmount,
-        ItemDiscountReason);
+        ItemDiscountReason,
+        PackagingPerLine);
 
     internal void Apply(BillLineResult result)
     {

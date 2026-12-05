@@ -217,7 +217,7 @@ internal sealed class OrderSteps
             Status = o.Status,
             ItemCount = o.Items.Where(i => i.Status != OrderItemStatus.Cancelled).Sum(i => i.Quantity),
             ApproxTotal = o.Items.Where(i => i.Status != OrderItemStatus.Cancelled)
-                .Sum(i => (i.UnitPrice + i.Modifiers.Sum(m => m.PriceDelta)) * i.Quantity),
+                .Sum(i => ((i.UnitPrice + i.Modifiers.Sum(m => m.PriceDelta)) * i.Quantity) + (i.PackagingPerLine ? i.PackagingCharge : 0m)),
             CreatedAtUtc = o.CreatedAt,
             SubmittedAtUtc = o.SubmittedAt,
         });
@@ -296,6 +296,7 @@ internal sealed class OrderSteps
                     Status = i.Status,
                     IsParcel = i.IsParcel,
                     PackagingCharge = i.PackagingCharge,
+                    PackagingPerLine = i.PackagingPerLine,
                     SeatCode = i.SeatCode,
                     ChairId = i.ChairId,
                     ServingTableId = i.ServingTableId,

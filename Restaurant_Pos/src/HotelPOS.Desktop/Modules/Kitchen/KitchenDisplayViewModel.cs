@@ -91,7 +91,7 @@ public sealed partial class TicketCardViewModel : ObservableObject
     }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Lines), nameof(ShowAccept), nameof(ShowReady), nameof(ShowDone), nameof(ShowRecall), nameof(ShowHandover), nameof(DetailText), nameof(NowAtText), nameof(HasNowAt), nameof(ShowDelayed),
+    [NotifyPropertyChangedFor(nameof(Lines), nameof(ShowAccept), nameof(ShowReady), nameof(ShowDone), nameof(ShowRecall), nameof(ShowHandover), nameof(ShowServe), nameof(DetailText), nameof(NowAtText), nameof(HasNowAt), nameof(ShowDelayed),
         nameof(ShowAmended), nameof(AmendedText), nameof(ShowWaitingForPickup), nameof(WaitingPickupText), nameof(IsAddBatch), nameof(StatusText), nameof(HasOrderNotes), nameof(OrderNotesText))]
     private KitchenTicketDto _ticket;
 
@@ -194,6 +194,9 @@ public sealed partial class TicketCardViewModel : ObservableObject
 
     // BD-05: takeaway/delivery food is handed over at the counter by someone holding kitchen.handover.
     public bool ShowHandover => !_isReadOnly && _canHandover && Ticket.Status == KitchenOrderStatus.Ready && Ticket.OrderType != OrderType.DineIn;
+
+    // The kitchen screen's one-tap "Served": the cook gave the Ready food out (any order type). Never on the read-only Admin board.
+    public bool ShowServe => !_isReadOnly && Ticket.Status == KitchenOrderStatus.Ready;
 
     public bool ShowAccept => !_isReadOnly && Ticket.Status == KitchenOrderStatus.New;
 
@@ -621,6 +624,10 @@ public sealed partial class KitchenDisplayViewModel : ViewModelBase, INavigation
 
     [RelayCommand(CanExecute = nameof(CanActOnTicket))]
     private Task DoneAsync(TicketCardViewModel? card) => Task.CompletedTask;
+
+    // The food went out from the pass: clears the Ready ticket (dine-in or takeaway) in one tap.
+    [RelayCommand(CanExecute = nameof(CanActOnTicket))]
+    private Task ServeAsync(TicketCardViewModel? card) => ActAsync(card, KitchenActions.Serve);
 
     // KIT-005: a recall needs a reason, which the waiter is shown.
     [RelayCommand(CanExecute = nameof(CanActOnTicket))]

@@ -141,6 +141,9 @@ public sealed record TableOverviewItemDto
     public int Quantity { get; init; }
     public decimal UnitPrice { get; init; }
     public decimal PackagingCharge { get; init; }
+
+    // True: PackagingCharge is charged once on the line and UnitPrice is the food price alone. False (older lines): UnitPrice already holds the packaging per unit.
+    public bool PackagingPerLine { get; init; }
     public bool IsParcel { get; init; }
     public decimal LineTotal { get; init; }
     public OrderItemStatus Status { get; init; }

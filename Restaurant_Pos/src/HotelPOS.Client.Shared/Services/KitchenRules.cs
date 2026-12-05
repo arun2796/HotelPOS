@@ -35,6 +35,9 @@ public static class KitchenRules
     public const string Recall = "recall";
     public const string Handover = "handover";
 
+    // The kitchen screen's one-tap "Served" (kitchen.operate): the cook gave the Ready food out; clears the ticket, dine-in or takeaway.
+    public const string Serve = "serve";
+
     public static (int Warn, int Late) ReadTiming(IEnumerable<SettingDto>? settings)
     {
         var warn = ReadInt(settings, SettingKeys.KitchenWarnMinutes, DefaultWarnMinutes);
@@ -68,12 +71,12 @@ public static class KitchenRules
         _ => null,
     };
 
-    /// <summary>Simplified KDS flow: NEW → Accept (starts preparing); Preparing → Mark ready; Ready → Recall (waiter confirms pickup).</summary>
+    /// <summary>Simplified KDS flow: NEW → Accept (starts preparing); Preparing → Mark ready; Ready → Served (the kitchen gave it out) or Recall.</summary>
     public static IReadOnlyList<string> ActionsFor(KitchenOrderStatus status) => status switch
     {
         KitchenOrderStatus.New => new[] { Accept },
         KitchenOrderStatus.Accepted or KitchenOrderStatus.Preparing => new[] { Ready },
-        KitchenOrderStatus.Ready => new[] { Recall },
+        KitchenOrderStatus.Ready => new[] { Serve, Recall },
         _ => Array.Empty<string>(),
     };
 
@@ -118,6 +121,7 @@ public static class KitchenRules
         PickupKind.CounterHandover => "counter handover",
         PickupKind.SettledHandover => "settled at the till",
         PickupKind.ManagerOverride => "manager",
+        PickupKind.KitchenServed => "served by kitchen",
         _ => string.Empty,
     };
 
@@ -139,6 +143,7 @@ public static class KitchenRules
         Complete => "Picked",
         Recall => "Recall",
         Handover => "Hand over",
+        Serve => "Served",
         _ => action.ToUpperInvariant(),
     };
 

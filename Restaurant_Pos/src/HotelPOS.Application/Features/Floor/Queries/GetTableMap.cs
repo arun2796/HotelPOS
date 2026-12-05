@@ -75,7 +75,7 @@ internal sealed class GetTableMapHandler : IQueryHandler<GetTableMapQuery, Table
                     o.BillLetter,
                     o.GuestCount,
                     Total = o.Items.Where(i => i.Status != HotelPOS.Contracts.Enums.OrderItemStatus.Cancelled)
-                        .Sum(i => (i.UnitPrice + i.Modifiers.Sum(m => m.PriceDelta)) * i.Quantity),
+                        .Sum(i => ((i.UnitPrice + i.Modifiers.Sum(m => m.PriceDelta)) * i.Quantity) + (i.PackagingPerLine ? i.PackagingCharge : 0m)),
                 })
                 .ToListAsync(cancellationToken))
                 .Select(x => new ActiveTableOrderInfo(x.Id, x.TableId, x.OrderNumber, x.WaiterId, x.WaiterName, x.BillLetter, x.GuestCount, x.Total))

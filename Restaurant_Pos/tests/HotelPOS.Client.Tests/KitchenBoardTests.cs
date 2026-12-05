@@ -264,7 +264,7 @@ public class KitchenBoardTests : TestContext
         Actions("T01").Should().Equal("accept");
         Actions("T05").Should().Equal("accept");
         Actions("T02").Should().Equal("ready");
-        Actions("T03").Should().Equal("recall");
+        Actions("T03").Should().Equal("serve", "recall");
         page.Find("article[data-ticket='3'] [data-testid=waiting-pickup]").TextContent.Should().Contain("Waiting for waiter pickup");
         page.Find("[data-testid=picked-section]").TextContent.Should().Contain("Picked");
         page.Find("button[data-action=ready]").TextContent.Should().Be("Mark ready");

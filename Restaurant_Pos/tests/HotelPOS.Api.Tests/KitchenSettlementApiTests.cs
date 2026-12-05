@@ -130,4 +130,28 @@ public class KitchenSettlementApiTests : IClassFixture<ApiFactory>
         (handed.Data!.Status, handed.Data.PickupKind).Should().Be((KitchenOrderStatus.Completed, PickupKind.CounterHandover));
         (await OrderAsync(order.Id)).Status.Should().Be(OrderStatus.Completed);
     }
+
+    // The kitchen screen's one-tap "Served": the cook gives the Ready food out and clears the ticket, dine-in or takeaway. It needs
+    // kitchen.operate, so the read-only Admin board and the cashier cannot use it.
+    [Theory]
+    [InlineData(OrderType.Takeaway, null)]
+    [InlineData(OrderType.DineIn, "FK3")]
+    public async Task TheKitchen_CanMarkReadyFoodServed_ButAdminAndCashierCannot(OrderType type, string? tableCode)
+    {
+        var (order, ticketId) = await PaidReadyOrderAsync(type, tableCode);
+
+        var admin = await _factory.CreateAuthenticatedClientAsync("admin", ApiFactory.AdminPassword);
+        (await Post(admin, $"/api/kitchen/orders/{ticketId}/serve")).StatusCode.Should().Be(HttpStatusCode.Forbidden, "the Admin kitchen board is read-only");
+        var counter = await _factory.CreateTerminalClientAsync("cashier1", ApiFactory.DemoPassword, "BILLING-FK");
+        (await Post(counter, $"/api/kitchen/orders/{ticketId}/serve")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+
+        var kitchen = await _factory.CreateAuthenticatedClientAsync("kitchen1", ApiFactory.DemoPassword);
+        var served = await (await Post(kitchen, $"/api/kitchen/orders/{ticketId}/serve")).ReadEnvelopeAsync<KitchenTicketDto>();
+
+        served.Success.Should().BeTrue(served.Message);
+        (served.Data!.Status, served.Data.PickupKind).Should().Be((KitchenOrderStatus.Completed, PickupKind.KitchenServed));
+        (await OrderAsync(order.Id)).Status.Should().Be(OrderStatus.Completed, "the order was paid and its food is out");
+        var again = await (await Post(kitchen, $"/api/kitchen/orders/{ticketId}/serve")).ReadEnvelopeAsync<KitchenTicketDto>();
+        again.Success.Should().BeTrue("a second tap (or a retry) is harmless");
+    }
 }

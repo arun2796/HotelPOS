@@ -54,6 +54,12 @@ public sealed class KitchenController : ApiControllerBase
     public async Task<IActionResult> Ready(int ticketId, CancellationToken cancellationToken) =>
         FromResult(await Sender.Send(new MarkKitchenTicketReadyCommand(ticketId), cancellationToken));
 
+    // The kitchen screen's one-tap "Served": the cook gives the Ready food out and clears the ticket (kitchen.operate; never Admin).
+    [HttpPost("{ticketId:int}/serve")]
+    [Authorize(Policy = Permissions.KitchenOperate)]
+    public async Task<IActionResult> Serve(int ticketId, CancellationToken cancellationToken) =>
+        FromResult(await Sender.Send(new ServeKitchenTicketCommand(ticketId), cancellationToken));
+
     [HttpPost("{ticketId:int}/complete")]
     [Authorize(Policy = Permissions.KitchenPickup)]
     public async Task<IActionResult> Complete(int ticketId, CancellationToken cancellationToken) =>

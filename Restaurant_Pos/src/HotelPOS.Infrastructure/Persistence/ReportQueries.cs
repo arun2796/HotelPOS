@@ -274,7 +274,8 @@ public sealed class ReportQueries : IReportQueries
                    (SELECT COALESCE(SUM(oi."Quantity"), 0) FROM "OrderItems" oi
                      WHERE oi."OrderId" = o."Id" AND oi."Status" = 3 AND oi."CancelledBy" IS NOT DISTINCT FROM o."CancelledBy"
                        AND oi."CancelReason" IS NOT DISTINCT FROM o."CancelReason")::int AS "Items",
-                   (SELECT COALESCE(SUM((oi."UnitPrice" + COALESCE((SELECT SUM(m."PriceDelta") FROM "OrderItemModifiers" m WHERE m."OrderItemId" = oi."Id"), 0)) * oi."Quantity"), 0)
+                   (SELECT COALESCE(SUM((oi."UnitPrice" + COALESCE((SELECT SUM(m."PriceDelta") FROM "OrderItemModifiers" m WHERE m."OrderItemId" = oi."Id"), 0)) * oi."Quantity"
+                                        + CASE WHEN oi."PackagingPerLine" THEN oi."PackagingCharge" ELSE 0 END), 0)
                       FROM "OrderItems" oi
                      WHERE oi."OrderId" = o."Id" AND oi."Status" = 3 AND oi."CancelledBy" IS NOT DISTINCT FROM o."CancelledBy"
                        AND oi."CancelReason" IS NOT DISTINCT FROM o."CancelReason") AS "ApproxAmount"

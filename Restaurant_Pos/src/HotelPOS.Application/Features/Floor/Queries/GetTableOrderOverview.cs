@@ -290,7 +290,7 @@ internal sealed class GetTableOrderOverviewHandler : IQueryHandler<GetTableOrder
         {
             var subtotal = bills.Sum(b => b.Subtotal);
             parcelCharges = bills.SelectMany(b => b.Items)
-                .Sum(bi => Money(itemPackagingMap.GetValueOrDefault(bi.OrderItemId) * bi.Quantity));
+                .Sum(bi => Money(bi.PackagingPerLine ? bi.PackagingCharge : itemPackagingMap.GetValueOrDefault(bi.OrderItemId) * bi.Quantity));
             foodValue = Math.Max(0m, subtotal - parcelCharges);
             discounts = bills.Sum(b => b.DiscountAmount);
             gstAmount = bills.Sum(b => b.TaxAmount);
@@ -304,7 +304,7 @@ internal sealed class GetTableOrderOverviewHandler : IQueryHandler<GetTableOrder
         else
         {
             var approxTotal = activeItems.Sum(i => i.LineTotal);
-            parcelCharges = activeItems.Sum(i => Money(i.PackagingCharge * i.Quantity));
+            parcelCharges = activeItems.Sum(i => Money(i.ParcelChargeTotal));
             foodValue = Math.Max(0m, approxTotal - parcelCharges);
             estimatedUnbilled = approxTotal;
             outstanding = approxTotal;
@@ -348,6 +348,7 @@ internal sealed class GetTableOrderOverviewHandler : IQueryHandler<GetTableOrder
                 Quantity = i.Quantity,
                 UnitPrice = i.UnitPrice,
                 PackagingCharge = i.PackagingCharge,
+                PackagingPerLine = i.PackagingPerLine,
                 IsParcel = i.IsParcel,
                 LineTotal = i.LineTotal,
                 Status = i.Status,
