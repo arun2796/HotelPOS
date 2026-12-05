@@ -59,6 +59,12 @@ public static class KitchenRules
             span = TimeSpan.Zero;
         }
 
+        // A day or more (a ticket left open overnight) reads "10 d 6 h", not "246 h 24 min"; same wording as the desktop KDS.
+        if (span.TotalDays >= 1)
+        {
+            return $"{(int)span.TotalDays} d {span.Hours} h";
+        }
+
         return span.TotalHours >= 1 ? $"{(int)span.TotalHours} h {span.Minutes} min" : $"{(int)span.TotalMinutes} min";
     }
 
