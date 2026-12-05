@@ -83,7 +83,7 @@
     @if (Ticket.Status == KitchenOrderStatus.Ready)
     {
         <div class="ticket-pickup-note" data-testid="waiting-pickup">
-            <span class="chip warning">@(Ticket.OrderType == OrderType.DineIn ? "Waiting for waiter pickup" : "Waiting for counter handover")</span>
+            <span class="chip warning">@KitchenRules.PickupHint(Ticket, !ReadOnly, CanHandover)</span>
         </div>
     }
     @{ var actions = KitchenRules.ActionsFor(Ticket, !ReadOnly, CanRecall, CanHandover); }

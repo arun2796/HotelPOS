@@ -141,7 +141,7 @@ public sealed partial class TicketCardViewModel : ObservableObject
     public string StatusText => Ticket.Status switch
     {
         KitchenOrderStatus.Completed => "Picked",
-        KitchenOrderStatus.Ready => "Ready · Waiting pickup",
+        KitchenOrderStatus.Ready => "Ready to hand out",
         _ => Ticket.Status.ToString(),
     };
 
@@ -149,8 +149,13 @@ public sealed partial class TicketCardViewModel : ObservableObject
 
     public bool ShowWaitingForPickup => Ticket.Status == KitchenOrderStatus.Ready;
 
+    // The kitchen has a one-tap Served now, so an operator is told which button clears the ticket; the read-only Admin board
+    // only sees that the food is waiting to go out. Same wording as the shared KitchenRules.PickupHint (Android).
     public string WaitingPickupText => Ticket.Status != KitchenOrderStatus.Ready ? string.Empty
-        : Ticket.OrderType == OrderType.DineIn ? "Waiting for waiter pickup" : "Waiting for counter handover";
+        : Ticket.OrderType == OrderType.DineIn ? (ShowServe ? "Ready — tap Served when handed out, or waiter picks up" : "Waiting for pickup / handover")
+        : ShowServe ? "Ready — tap Served or Hand over at counter"
+        : ShowHandover ? "Ready — tap Hand over at counter"
+        : "Waiting for pickup / handover";
 
     // Phase 8 (KT2, KIT-008, KIT-010): KOT number, batch, bill, chairs and cook time on the card; the header is the one frozen at creation.
     public string DetailText
@@ -196,7 +201,9 @@ public sealed partial class TicketCardViewModel : ObservableObject
     public bool ShowHandover => !_isReadOnly && _canHandover && Ticket.Status == KitchenOrderStatus.Ready && Ticket.OrderType != OrderType.DineIn;
 
     // The kitchen screen's one-tap "Served": the cook gave the Ready food out (any order type). Never on the read-only Admin board.
-    public bool ShowServe => !_isReadOnly && Ticket.Status == KitchenOrderStatus.Ready;
+    // Takeaway/delivery offers ONE primary action: when Hand over is shown (records who collected) Served is hidden, as both
+    // would close the same ticket. A viewer without kitchen.handover keeps Served (same rule as KitchenRules.ActionsFor).
+    public bool ShowServe => !_isReadOnly && Ticket.Status == KitchenOrderStatus.Ready && !ShowHandover;
 
     public bool ShowAccept => !_isReadOnly && Ticket.Status == KitchenOrderStatus.New;
 
