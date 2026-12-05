@@ -3,7 +3,7 @@
 - Branch: `feature/final-enterprise-product-polish` (from main ffe3a7b; origin/main unchanged at start)
 - Version: 0.3.2 (a899cee) — demo candidate
 - Deadline: client demo 17:30 IST (grace 18:00)
-- Milestone: 3 — integrated; full regression + release build running
+- Milestone: 4 — demo candidate built: C:-personalelease-0.3.2 (server/client installers, debug-signed APK)
 
 ## Integrated work
 | Commit | Stream | What |
@@ -30,7 +30,7 @@
 
 ## Test evidence
 - Agents' filtered runs: Domain 377, Application(PG) 158, Client 197+59+53, Desktop 188+220+106 — all pass.
-- Full per-project regression on the integrated branch: see final report.
+- Full regression on df7f614 (code = 0.3.2): Domain 821/821, Application 641/642 (BillingTests.TwoPaymentsAtOnce flaked under build load; 30/30 billing x3 re-runs pass), Api 341/341, Client 501/501, Desktop 761/763 (2 skipped).
 - Android compiles (Release, SDK 10.0.300) — 0 errors.
 
 ## Performance evidence
@@ -45,4 +45,4 @@
 - No physical printer, phone, LAN or emulator run in this sprint. Android workload only on SDK 10.0.300.
 
 ## Next action
-Finish regression, installers + debug APK 0.3.2 in ../HotelPOS-rel032, report.
+Owner: run the demo on 0.3.2; push branch + PR for CI when approved; release-signed APK needs keystore password.
