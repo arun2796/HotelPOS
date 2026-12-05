@@ -20,7 +20,7 @@ public sealed class ApiProcess : IAsyncDisposable
 {
     // A fresh database per run (EF creates it on start-up), dropped afterwards. A fixed name was reused across runs, so after
     // seven days the Development trial stored in it had expired and sign-in failed ("The 7-day trial has ended").
-    private readonly string Database = $"hotelpos_e2e_{Guid.NewGuid():N}";
+    private readonly string _database = $"hotelpos_e2e_{Guid.NewGuid():N}";
     private readonly string _dll;
     private Process? _process;
 
@@ -66,7 +66,7 @@ public sealed class ApiProcess : IAsyncDisposable
         {
             await using var connection = new Npgsql.NpgsqlConnection($"{HotelPOS.Testing.TestPostgres.Server.TrimEnd(';')};Database=postgres");
             await connection.OpenAsync();
-            await using var drop = new Npgsql.NpgsqlCommand($"DROP DATABASE IF EXISTS \"{Database}\" WITH (FORCE)", connection);
+            await using var drop = new Npgsql.NpgsqlCommand($"DROP DATABASE IF EXISTS \"{_database}\" WITH (FORCE)", connection);
             await drop.ExecuteNonQueryAsync();
         }
         catch (Npgsql.NpgsqlException)
@@ -116,7 +116,7 @@ public sealed class ApiProcess : IAsyncDisposable
         };
         info.Environment["ASPNETCORE_ENVIRONMENT"] = "Development";
         info.Environment["ConnectionStrings__HotelPOS"] =
-            $"{HotelPOS.Testing.TestPostgres.Server.TrimEnd(';')};Database={Database}";
+            $"{HotelPOS.Testing.TestPostgres.Server.TrimEnd(';')};Database={_database}";
         info.Environment["Logging__Directory"] = Path.Combine(Path.GetTempPath(), "hotelpos-e2e-logs");
 
         _process = Process.Start(info) ?? throw new InvalidOperationException("Could not start the API process.");

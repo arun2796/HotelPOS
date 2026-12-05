@@ -334,7 +334,9 @@ else
                 return;
             }
 
-            Navigation.NavigateTo($"tables/{tableId}");
+            // A lettered group (Bill A/B/C on a shared table) opens its own order: the table page alone shows every group and asks
+            // which one first (live emulator walk-through 2026-12-06: one extra tap after choosing the order in My orders).
+            Navigation.NavigateTo(order.BillLetter is { Length: > 0 } ? $"orders/{order.Id}" : $"tables/{tableId}");
         }
         else
         {

@@ -336,7 +336,8 @@ svg.ic { flex: none; vertical-align: middle; }
 /* Chips that cannot be used right now are flat and neutral, like a disabled button. */
 .chip-btn:disabled, .filter-chip:disabled { background: var(--state-disabled-bg); border-color: var(--border); color: var(--state-disabled-fg); opacity: 0.52; cursor: not-allowed; }
 
-.timeline { list-style: none; margin: 0; padding: 0; display: flex; align-items: flex-start; }
+.timeline { list-style: none; margin: 0; padding: 0; display: flex; align-items: flex-start; width: 100%; gap: 4px; }
+.timeline-label { display: block; max-width: 100%; padding: 0 2px; overflow-wrap: anywhere; line-height: 1.2; }
 .timeline-step { flex: 1; position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; color: var(--text-2); font-size: var(--fs-caption); }
 .timeline-step::before { content: ""; position: absolute; top: 15px; right: 50%; width: 100%; height: 2px; background: var(--border); }
 .timeline-step:first-child::before { display: none; }
