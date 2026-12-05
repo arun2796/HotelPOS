@@ -116,6 +116,31 @@ else
         </div>
     }
 
+    @* Android fa: once the party's chairs are settled (an order on chairs, chairs brought from the table screen, a restored draft) the
+       table / bill / chair picker shrinks to this one customer line; "Chairs" opens the picker again on demand. *@
+    @if (HasChairContext)
+    {
+        <section class="order-context" data-testid="order-context" aria-label="Customer">
+            <div class="order-context-row">
+                <div class="order-context-text" data-testid="order-context-text"><b>@ContextWhere</b>@foreach (var part in ContextParts) {<span class="order-context-sep" aria-hidden="true"> · </span><span>@part</span>}</div>
+                <button type="button" class="btn small outline order-context-btn" data-testid="order-context-chairs" aria-expanded="@(_chairPickerOpen ? "true" : "false")" @onclick="ToggleChairPicker">
+                    <Icon Name="@(_chairPickerOpen ? "check" : "users")" Size="16" /> @(_chairPickerOpen ? "Done" : EffectiveOrderId is null ? "Change" : "Chairs")
+                </button>
+            </div>
+            @if (ActiveItemChairNumber is { } taggedChair && !_chairPickerOpen)
+            {
+                <div class="order-context-tag" data-testid="order-context-tag">
+                    <span>Next dishes for chair @taggedChair</span>
+                    <button type="button" class="btn small ghost" data-testid="order-context-tag-clear" @onclick="() => _activeItemChairId = null">Clear</button>
+                </div>
+            }
+            @if (_chairPickerOpen)
+            {
+                @ChairPickerBlock
+            }
+        </section>
+    }
+
     <SearchBox Id="menu-search" @bind-Value="SearchText" Placeholder="Search dishes (name or code)" AriaLabel="Search items" />
 
     @* While searching, the results span every category, so no chip is shown as selected. *@
@@ -136,38 +161,12 @@ else
     </div>
 
     @* Chairs (HPOS-F007) apply to dine-in dishes; Parcel toggle is hidden on Dine-In orders and shown only for Takeaway/Delivery. *@
-    @if ((ShowChairPicker && _table is not null) || _orderType != OrderType.DineIn || IsAppend)
+    @if ((ShowChairPicker && _table is not null && !HasChairContext) || _orderType != OrderType.DineIn || IsAppend)
     {
         <div class="dish-prefs" data-testid="dish-prefs">
-            @if (ShowChairPicker && _table is not null)
+            @if (ShowChairPicker && _table is not null && !HasChairContext)
             {
-                <div class="chair-picker-panel" data-testid="chair-picker-panel">
-                    <ChairPicker Table="_table" Companions="_companions"
-                                 SelectedChairIds="_selectedChairIds"
-                                 SelectedChairIdsChanged="OnSelectedChairsChanged"
-                                 @bind-SelectedBillLetter="_selectedBillLetter"
-                                 ActiveOrderId="EffectiveOrderId"
-                                 ActiveItemChairId="_activeItemChairId"
-                                 SelectionMode="@(EffectiveOrderId is null)"
-                                 OnChairClicked="OnChairClicked"
-                                 Busy="_sending" />
-                    @if (EffectiveOrderId is null && _freeChairs.Count == 0 && _table.Chairs.Count > 0)
-                    {
-                        <div class="muted small seat-hint" data-testid="no-free-chairs">All chairs on this table already have open orders until billed.</div>
-                    }
-                    else if (EffectiveOrderId is null && _table.Chairs.Count > 0 && _selectedChairIds.Count == 0)
-                    {
-                        <div class="muted small seat-hint" data-testid="chair-select-hint">Select free chair(s) for this party before adding dishes.</div>
-                    }
-                    else if (EffectiveOrderId is not null)
-                    {
-                        <div class="muted small seat-hint" data-testid="chair-order-hint">
-                            @(ActiveOrderChairNumbers.Count > 0
-                                ? $"Order #{_activeOrderNumber} · Chairs {string.Join(",", ActiveOrderChairNumbers)}. Tap one of this order's chairs to tag a dish."
-                                : _activeOrderNumber is { } ordNo ? $"Order #{ordNo}" : "Adding items to active order.")
-                        </div>
-                    }
-                </div>
+                @ChairPickerBlock
             }
             @if (IsAppend)
             {
@@ -398,7 +397,90 @@ else
         if (EffectiveOrderId is { } oid && chair.ActiveOrderId == oid)
         {
             _activeItemChairId = _activeItemChairId == chair.Id ? null : chair.Id;
+
+            // The chair to tag is picked: the picker folds back into the customer line, which names the chair.
+            if (HasChairContext && _chairPickerOpen)
+            {
+                CloseChairPicker();
+            }
         }
+    }
+
+    // ---- Customer context (Android fa) -------------------------------------------------------------------------------------------
+    // The full chair picker (bill letters, legend, every chair) is for choosing the party's chairs. Once they are settled it pushed the
+    // menu below the fold on a phone, so it folds into one line: "T04 · Bill A · Chairs 1, 2 · 2 guests · Dine-in · #1013".
+    private bool _chairPickerOpen;
+
+    // A new order's chairs are settled when they came with the screen (the table screen, a restored draft) or the waiter pressed Done.
+    private bool _chairsSettled;
+    private BackLayer? _chairPickerBack;
+
+    private bool HasChairContext =>
+        ShowChairPicker && _table is not null
+        && (EffectiveOrderId is not null ? ActiveOrderChairNumbers.Count > 0 : _chairsSettled && _selectedChairIds.Count > 0);
+
+    private IReadOnlyList<int> ContextChairNumbers => EffectiveOrderId is not null ? ActiveOrderChairNumbers : SelectedChairNumbers;
+
+    // Joined tables name the whole group: "T04+T12 · Group G1".
+    private string ContextWhere =>
+        _table is { TableGroupId: { } groupId, GroupTableCodes.Count: > 1 } joined
+            ? $"{string.Join("+", joined.GroupTableCodes)} · Group G{groupId}"
+            : _tableCode ?? string.Empty;
+
+    private IEnumerable<string> ContextParts
+    {
+        get
+        {
+            var letter = EffectiveOrderId is not null ? _activeOrderBillLetter : _selectedBillLetter;
+            if (!string.IsNullOrWhiteSpace(letter))
+            {
+                yield return $"Bill {letter}";
+            }
+
+            var chairs = ContextChairNumbers;
+            if (chairs.Count > 0)
+            {
+                yield return (chairs.Count == 1 ? "Chair " : "Chairs ") + string.Join(", ", chairs);
+            }
+
+            var guests = EffectiveOrderId is not null
+                ? (_activeOrder is { GuestCount: > 0 } o ? o.GuestCount : chairs.Count)
+                : _cart.Guests;
+            if (guests > 0)
+            {
+                yield return TextFormat.Count(guests, "guest");
+            }
+
+            yield return "Dine-in";
+            if (_activeOrderNumber is { } number)
+            {
+                yield return $"#{number}";
+            }
+        }
+    }
+
+    private void ToggleChairPicker()
+    {
+        if (_chairPickerOpen)
+        {
+            CloseChairPicker();
+            return;
+        }
+
+        _chairPickerOpen = true;
+        _chairPickerBack ??= new BackLayer(Services, () => InvokeAsync(() => { _chairPickerOpen = false; StateHasChanged(); }));
+        _chairPickerBack.Sync(true);
+    }
+
+    private void CloseChairPicker()
+    {
+        _chairPickerOpen = false;
+        if (EffectiveOrderId is null && _selectedChairIds.Count > 0)
+        {
+            _chairsSettled = true;
+        }
+
+        _chairPickerBack?.Sync(false);
     }
 
     private int? ActiveItemChairNumber =>
@@ -825,6 +907,8 @@ else
             _cart.LoadOrder(_heldOrder);
         }
 
+        // Chairs that came with the screen (table screen, restored draft) are the party's: show the customer line, not the picker.
+        _chairsSettled = _selectedChairIds.Count > 0;
         SetTitle();
         if (await frequentTask is { Success: true, Data: { } frequent })
         {
@@ -1821,7 +1905,53 @@ else
         </div>
     </text>;
 
-    private RenderFragment RefusalBanner => @<div class="banner warning" data-testid="append-refusal" role="alert">
+    // The table's chair picker with its hint: in the dish preferences while a new party still picks chairs, inside the customer line
+    // when opened from there.
+    private RenderFragment ChairPickerBlock => __builder =>
+    {
+        if (_table is null)
+        {
+            return;
+        }
+
+        <div class="chair-picker-panel" data-testid="chair-picker-panel" id="order-chair-picker">
+            <ChairPicker Table="_table" Companions="_companions"
+                         SelectedChairIds="_selectedChairIds"
+                         SelectedChairIdsChanged="OnSelectedChairsChanged"
+                         @bind-SelectedBillLetter="_selectedBillLetter"
+                         ActiveOrderId="EffectiveOrderId"
+                         ActiveItemChairId="_activeItemChairId"
+                         SelectionMode="@(EffectiveOrderId is null)"
+                         OnChairClicked="OnChairClicked"
+                         Busy="_sending" />
+            @if (EffectiveOrderId is null && _freeChairs.Count == 0 && _table.Chairs.Count > 0)
+            {
+                <div class="muted small seat-hint" data-testid="no-free-chairs">All chairs on this table already have open orders until billed.</div>
+            }
+            else if (EffectiveOrderId is null && _table.Chairs.Count > 0 && _selectedChairIds.Count == 0)
+            {
+                <div class="muted small seat-hint" data-testid="chair-select-hint">Select free chair(s) for this party before adding dishes.</div>
+            }
+            else if (EffectiveOrderId is null && !HasChairContext)
+            {
+                <div class="seat-hint chair-picker-done-row">
+                    <button type="button" class="btn small primary" data-testid="chair-picker-done" @onclick="CloseChairPicker">
+                        <Icon Name="check" Size="16" /> Done · @((SelectedChairNumbers.Count == 1 ? "Chair " : "Chairs ") + string.Join(", ", SelectedChairNumbers))
+                    </button>
+                </div>
+            }
+            else if (EffectiveOrderId is not null)
+            {
+                <div class="muted small seat-hint" data-testid="chair-order-hint">
+                    @(ActiveOrderChairNumbers.Count > 0
+                        ? $"Order #{_activeOrderNumber} · Chairs {string.Join(",", ActiveOrderChairNumbers)}. Tap one of this order's chairs to tag a dish."
+                        : _activeOrderNumber is { } ordNo ? $"Order #{ordNo}" : "Adding items to active order.")
+                </div>
+            }
+        </div>
+    };
+
+    private RenderFragment RefusalBanner =>@<div class="banner warning" data-testid="append-refusal" role="alert">
         <div>@_refusalText</div>
         @if (OffersReviewAndResend)
         {
@@ -2042,6 +2172,7 @@ else
         }
 
         _liveRefresh?.Dispose();
+        _chairPickerBack?.Dispose();
         foreach (var sub in _subscriptions)
         {
             sub.Dispose();

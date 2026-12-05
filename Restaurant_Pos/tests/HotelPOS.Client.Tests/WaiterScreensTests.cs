@@ -371,6 +371,10 @@ public sealed partial class WaiterScreensTests : TestContext
         var page = await RenderBuilderAsync(handler, orderId: 33);
 
         Services.GetRequiredService<ShellState>().Title.Should().Be("Table A - Chairs 1,3 - Order #33");
+        // Android fa: the order sits on chairs already, so the picker is folded into the customer line until "Chairs" opens it.
+        page.FindAll("[data-testid=chair-picker]").Should().BeEmpty();
+        page.Find("[data-testid=order-context-text]").TextContent.Should().Be("A · Chairs 1, 3 · 2 guests · Dine-in · #33");
+        await page.InvokeAsync(() => page.Find("[data-testid=order-context-chairs]").Click());
         var picker = page.Find("[data-testid=chair-picker]");
         picker.GetAttribute("data-shape").Should().Be("Rectangle");
 
@@ -383,7 +387,11 @@ public sealed partial class WaiterScreensTests : TestContext
 
         // Tapping own order chair 1 targets that chair for the next dish
         await page.InvokeAsync(() => nodes[0].Click());
+        page.FindAll("[data-testid=chair-picker]").Should().BeEmpty("picking the chair folds the picker back into the customer line");
+        page.Find("[data-testid=order-context-tag]").TextContent.Should().Contain("Next dishes for chair 1");
+        await page.InvokeAsync(() => page.Find("[data-testid=order-context-chairs]").Click());
         page.FindAll("[data-testid=chair-node]")[0].GetAttribute("data-item-target").Should().Be("true");
+        await page.InvokeAsync(() => page.Find("[data-testid=order-context-chairs]").Click());
         await page.InvokeAsync(() => page.FindAll("button.chip-btn").Single(c => c.TextContent == "Breads").Click());
         await page.InvokeAsync(() => page.FindAll("button.item-card")[0].Click());
         if (page.FindAll("[data-testid=options-confirm]").FirstOrDefault() is { } confirm)
