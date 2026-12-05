@@ -60,3 +60,28 @@ document.addEventListener('focusin', function (e) {
     vv.addEventListener('resize', apply);
     vv.addEventListener('scroll', apply);
 })();
+
+// Android audit (sticky cart above the keyboard): MainActivity shrinks the web view by the keyboard's height, so the sticky cart
+// bar already sits right above the keyboard. On a phone the bottom navigation would then take another 64 px of the little room
+// left between the search field and the cart bar; while a text field has focus and the window has lost more than a quarter of its
+// height (the keyboard is up), .kb-open hides the bottom bar (responsive.css). It comes back as soon as the keyboard goes.
+(function () {
+    var root = document.documentElement;
+    var tallest = { w: 0, h: 0 };
+    var isField = function (el) {
+        return !!el && (/^(TEXTAREA|SELECT)$/.test(el.tagName) || (el.tagName === 'INPUT' && !/^(button|checkbox|radio|submit|reset|range|color|file)$/i.test(el.type || '')));
+    };
+    var update = function () {
+        try {
+            var w = window.innerWidth, h = window.innerHeight;
+            if (w !== tallest.w) { tallest = { w: w, h: h }; } // rotated or resized sideways: start over
+            if (h > tallest.h) { tallest.h = h; }
+            var open = isField(document.activeElement) && h < tallest.h * 0.75;
+            root.classList.toggle('kb-open', open);
+        } catch { /* ignore */ }
+    };
+    window.addEventListener('resize', update);
+    document.addEventListener('focusin', function () { window.setTimeout(update, 50); window.setTimeout(update, 400); });
+    document.addEventListener('focusout', function () { window.setTimeout(update, 50); });
+    update();
+})();
