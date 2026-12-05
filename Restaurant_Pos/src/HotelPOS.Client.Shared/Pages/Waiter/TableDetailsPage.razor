@@ -773,6 +773,10 @@ else
     private bool ShowUnmerge => OrderId is null && CanOperateTables && _detail is { Table.MergedIntoTableId: not null };
     private bool ShowOpenPrimary => OrderId is null && _detail is { Table.MergedIntoTableId: not null };
     private bool ShowAddItems => Allowed(OrderActions.AddItems, CanTakeOrders && _order is { CanModify: true, Status: OrderStatus.Submitted or OrderStatus.Accepted or OrderStatus.Preparing or OrderStatus.Ready or OrderStatus.Served });
+    // A Draft order (chairs locked, nothing sent yet — e.g. the app was closed or the phone went offline before Send) goes back to the
+    // order builder, where the dishes kept on the phone are waiting. Found on a live emulator run: the page offered no way back.
+    // Client-side only: the builder is the same route used right after the chairs are locked, and the server still checks every send.
+    private bool ShowResumeDraft => CanTakeOrders && _order is { CanModify: true, Status: OrderStatus.Draft };
     // AO3 (Phase 6): a bill request is taken back by the order's waiter or the counter (the server checks the same and a claimed bill).
     private bool ShowWithdrawBill => Allowed(OrderActions.WithdrawBill, CanTakeOrders && _order is { Status: OrderStatus.BillRequested } o && (o.WaiterId == Auth.User?.Id || Auth.Has(Permissions.BillingOperate)));
     // A paid order is never changed: new items become a supplemental order ("Bill A+"); the builder sends them that way.
@@ -830,7 +834,7 @@ else
         {
             var list = new List<ActionItem>();
             if (ShowNewOrder) { list.Add(new ActionItem("new-order", _hasDraft ? "Resume order" : "New order", "plus", ActionStyle.Primary)); }
-            if (ShowAddItems) { list.Add(new ActionItem("add-items", "Continue order", "plus", ActionStyle.Primary)); }
+            if (ShowAddItems || ShowResumeDraft) { list.Add(new ActionItem("add-items", "Continue order", "plus", ActionStyle.Primary)); }
             if (ShowAddSupplemental) { list.Add(new ActionItem("add-supplemental", "Add items (new bill)", "plus", ActionStyle.Primary)); }
             if (ShowWithdrawBill) { list.Add(new ActionItem("withdraw-bill", "Withdraw bill request", "undo")); }
             if (ShowServe) { list.Add(new ActionItem("serve", "Mark served", "utensils")); }
