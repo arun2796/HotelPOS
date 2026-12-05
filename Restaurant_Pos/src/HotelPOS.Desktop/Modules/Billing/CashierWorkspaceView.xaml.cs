@@ -142,9 +142,51 @@ public partial class CashierWorkspaceView : UserControl
         PayHost.MaxHeight = PayPanelMaxHeight(height);
         PayScroll.VerticalScrollBarVisibility = ScrollBarVisibility.Disabled;
         Dock.Margin = new Thickness(16 + 300 + 12, 0, 16, 10);
+        // The page runs the full height under the Dock: the queue column shows as many bills as fit, and the bill column keeps clear of the
+        // Dock through its bottom margin (OnStackedGeometryChanged), which also lines the Dock up with the bill card's edges.
+        Grid.SetRowSpan(Host, 2);
         Host.MinContentHeight = StackedMinHeight;
         SetPageHostMinHeight(true);
+        AlignDock();
     }
+
+    private void OnStackedGeometryChanged(object sender, SizeChangedEventArgs e) => AlignDock();
+
+    // Stacked layout only: the Dock (Finalize / Reopen / Void and the payment panel) spans exactly the bill card's width, so Void never sticks out past
+    // the card (a page scrollbar narrows the card), and the bill stops above the Dock instead of running under it.
+    private void AlignDock()
+    {
+        if (!_stacked || !IsLoaded || BillHost.ActualWidth <= 0 || !IsAncestorOf(BillHost))
+        {
+            return;
+        }
+
+        var origin = BillHost.TransformToAncestor(this).Transform(new Point(0, 0));
+        var left = Math.Max(0, Math.Round(origin.X));
+        var right = Math.Max(0, Math.Round(ActualWidth - (origin.X + BillHost.ActualWidth)));
+        if (Math.Abs(Dock.Margin.Left - left) > 0.5 || Math.Abs(Dock.Margin.Right - right) > 0.5)
+        {
+            Dock.Margin = new Thickness(left, 0, right, Dock.Margin.Bottom);
+        }
+
+        // Root's padding is 12 at the bottom; keep an 8 px gap above the Dock.
+        var bottom = Dock.IsVisible ? Math.Max(0, Dock.ActualHeight + Dock.Margin.Bottom + 8 - 12) : 0;
+        if (Math.Abs(BillHost.Margin.Bottom - bottom) > 0.5)
+        {
+            BillHost.Margin = new Thickness(0, 0, 0, bottom);
+        }
+
+        // The bill card keeps room for its header, a few lines, the totals and the customer row above the Dock; on a short window the page
+        // scrolls (as before) instead of squeezing the lines to nothing. The queue column runs the full page height either way.
+        var minHeight = Math.Max(StackedMinHeight, StackedBillMinHeight + 24 + bottom);
+        if (Math.Abs(Host.MinContentHeight - minHeight) > 0.5)
+        {
+            Host.MinContentHeight = minHeight;
+        }
+    }
+
+    /// <summary>Stacked layout: the least height the bill card gets above the pinned Dock (header, about two lines, totals, customer row).</summary>
+    public const double StackedBillMinHeight = 440;
 
     // Phase 14 leftover: the layout is chosen from the width the view is offered, before its first measure, so a stacked width never gets one
     // pass of wide columns. SizeChanged still applies it for every later resize.
@@ -198,6 +240,8 @@ public partial class CashierWorkspaceView : UserControl
             PayScroll.VerticalScrollBarVisibility = ScrollBarVisibility.Disabled;
             PayScroll.MaxHeight = double.PositiveInfinity;
             Dock.Margin = new Thickness(0);
+            Grid.SetRowSpan(Host, 1);
+            BillHost.Margin = new Thickness(0);
             SetPageHostMinHeight(false);
         }
 
