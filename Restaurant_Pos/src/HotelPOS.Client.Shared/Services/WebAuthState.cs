@@ -20,6 +20,7 @@ public sealed class WebAuthState : AuthenticationStateProvider
     private readonly SemaphoreSlim _refreshLock = new(1, 1);
     private string? _accessToken;
     private DateTime _expiresAtUtc;
+    private int _generation;
 
     public WebAuthState(ISessionTransport transport, IClientHost host)
     {
@@ -78,12 +79,31 @@ public sealed class WebAuthState : AuthenticationStateProvider
         }
     }
 
+    /// <summary>Bumped every time the session changes (sign-in, refresh, sign-out). A caller that saw a 401 passes the value it read before
+    /// its attempt to <see cref="RefreshIfUnchangedAsync"/>, so a burst of parallel 401s costs one refresh, not one each.</summary>
+    public int SessionGeneration => Volatile.Read(ref _generation);
+
     /// <summary>Single-flight refresh. Returns false when there is no valid session any more.</summary>
-    public async Task<bool> RefreshAsync(CancellationToken cancellationToken = default)
+    public Task<bool> RefreshAsync(CancellationToken cancellationToken = default) => RefreshCoreAsync(null, cancellationToken);
+
+    /// <summary>
+    /// Refresh only if nobody refreshed since <paramref name="seenGeneration"/> was read. When another caller already did (it held the lock
+    /// while this one waited), the new token is used as-is and the answer comes back without a second round trip: no refresh storm when a
+    /// token expiry or a re-enrolment makes several in-flight requests fail at once.
+    /// </summary>
+    public Task<bool> RefreshIfUnchangedAsync(int seenGeneration, CancellationToken cancellationToken = default) =>
+        RefreshCoreAsync(seenGeneration, cancellationToken);
+
+    private async Task<bool> RefreshCoreAsync(int? seenGeneration, CancellationToken cancellationToken)
     {
         await _refreshLock.WaitAsync(cancellationToken);
         try
         {
+            if (seenGeneration is { } seen && seen != SessionGeneration)
+            {
+                return IsSignedIn;
+            }
+
             var result = await _transport.RefreshAsync(cancellationToken);
             if (result.Success && result.Data is { } login)
             {
@@ -115,7 +135,7 @@ public sealed class WebAuthState : AuthenticationStateProvider
 
         if (DateTime.UtcNow >= _expiresAtUtc - RefreshMargin)
         {
-            await RefreshAsync();
+            await RefreshIfUnchangedAsync(SessionGeneration);
         }
 
         return _accessToken;
@@ -134,6 +154,7 @@ public sealed class WebAuthState : AuthenticationStateProvider
         User = null;
         DeviceId = null;
         SessionEndedReason = reason;
+        Interlocked.Increment(ref _generation);
         NotifyAuthenticationStateChanged(Task.FromResult(BuildState()));
         return Task.CompletedTask;
     }
@@ -146,6 +167,7 @@ public sealed class WebAuthState : AuthenticationStateProvider
         _expiresAtUtc = login.AccessTokenExpiresAtUtc;
         User = login.User;
         DeviceId = login.DeviceId;
+        Interlocked.Increment(ref _generation);
         NotifyAuthenticationStateChanged(Task.FromResult(BuildState()));
     }
 
