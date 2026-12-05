@@ -117,7 +117,7 @@ internal sealed class CombineBillsHandler : ICommandHandler<CombineBillsCommand,
             versions[orderId] = RowVersions.Encode(version);
         }
 
-        var combined = await _sender.Send(new ConsolidateOrdersCommand(targetOrderId, sourceOrderIds, versions, Reason, RequireRowVersions: true), cancellationToken);
+        var combined = await _sender.Send(new ConsolidateOrdersCommand(targetOrderId, sourceOrderIds, versions, Reason, RequireRowVersions: true, FromCounterCombine: true), cancellationToken);
         if (combined.IsFailure)
         {
             return Failed(combined.Error!, "Nothing was changed.");
