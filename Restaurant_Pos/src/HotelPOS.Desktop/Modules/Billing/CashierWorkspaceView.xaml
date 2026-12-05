@@ -266,7 +266,7 @@
     </Border>
 
     <!-- ============ Bill ============ -->
-    <Grid x:Name="BillHost" Grid.Column="2">
+    <Grid x:Name="BillHost" Grid.Column="2" SizeChanged="OnStackedGeometryChanged">
       <Border Style="{StaticResource Card}" Visibility="{Binding HasSelection, Converter={StaticResource InverseBoolToVisibility}}">
         <controls:EmptyState Icon="receipt" Title="Select a bill" Message="Pick a bill from the queue to see its items, totals and payment." />
       </Border>
@@ -298,7 +298,9 @@
     <!-- FPG-UIWIN D4: the stacked layout (page narrower than 1104 DIP: 1024x768, 960x600, 1366x768 at 125 %) pins the primary actions here, outside the
          scrolling page: Finalize / Reopen / Void on top, the payment panel (its Complete payment footer always in view) below. Hidden in the three-pane layout
          (the payment panel is then in the right column of Root; code-behind moves it). -->
-    <Grid x:Name="Dock" Grid.Row="1" Background="{DynamicResource Brush.Background}">
+    <!-- PX-BILLING: in the stacked layout the page (Host) spans both rows so the queue runs the full height; the Dock overlays only the bill
+         column (its margins follow BillHost, see OnStackedGeometryChanged) and the bill keeps a bottom margin of the Dock's height. -->
+    <Grid x:Name="Dock" Grid.Row="1" Background="{DynamicResource Brush.Background}" VerticalAlignment="Bottom" SizeChanged="OnStackedGeometryChanged">
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto" />
         <RowDefinition Height="Auto" />
