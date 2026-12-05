@@ -1,25 +1,48 @@
 # Sprint state — final enterprise product polish (2026-12-05)
 
-- Branch: `feature/final-enterprise-product-polish` (from main ffe3a7b; origin/main unchanged at start, 16:00 IST)
+- Branch: `feature/final-enterprise-product-polish` (from main ffe3a7b; origin/main unchanged at start)
+- Version: 0.3.2 (a899cee) — demo candidate
 - Deadline: client demo 17:30 IST (grace 18:00)
-- Milestone: 2 — parallel workstreams running
+- Milestone: 3 — integrated; full regression + release build running
 
-## Checkpoints
-- bcf6ec2 — merge of aeef43d (desktop shell alignment: one icon size, accent bar, title trimming, 38 px desk rows) and eb2f697 (Android phone/tablet/kitchen-tablet CSS). Desktop builds; Shell/theme tests 59/59; web CSS tests 18/18.
-
-## Workstreams (sibling worktrees)
-| Stream | Worktree / branch | Scope |
+## Integrated work
+| Commit | Stream | What |
 |---|---|---|
-| Design system | ../HotelPOS-fep-palette, fep/palette | owner palette (light/dark), light sidebar, cashier pay visibility, KPI cards |
-| Workflow | ../HotelPOS-fep-workflow, fep/workflow | kitchen handover wording, Served vs Hand over, duplicate completion, parcel ₹165, Combine eligibility, repeat KOT |
-| Performance | ../HotelPOS-fep-perf, fep/perf | SignalR refresh coalescing, menu cache, UI-thread blocking |
+| aeef43d, eb2f697 | shell / android css | sidebar alignment, one icon size, accent bar, title trimming; phone/tablet/kitchen-tablet CSS |
+| a873287, d01e66d, de43eed | design system | owner palette light/dark (WPF + web tokens, contract tests), light sidebar, `OnAccent` token, cashier pay row at 1024x768, dark bill-amount fix |
+| 0fd81cc, 8096a8b, 50afa97 | workflow | kitchen Ready wording, one primary action on takeaway (Hand over), no double completion test, Combine tick follows server rules |
+| b457457, c201e67, 36eca45 | performance | desktop refresh coalescing, DPAPI secret cache, parallel loads on table details/order builder, Android credential cache, closed-page subscription leak |
+| df7f614 | lead | kitchen primary buttons readable in dark mode |
 
-## Confirmed defects
-- Kitchen Ready text "Waiting for waiter pickup" contradicts the kitchen Served action (Android KitchenPage/TicketCard, Desktop KitchenDisplayViewModel).
+## Confirmed defects fixed
+- Kitchen "Waiting for waiter pickup" contradicted the Served action (Android + WPF).
+- Takeaway Ready ticket showed both Served and Hand over.
+- Combine tick counted bills, not orders (split-order / part-paid sibling offered a combine the API rejects).
+- Cashier Change due scrolled out of view at 1024x768.
+- Bill-queue amount black on dark card.
+- Desktop billing/cashier/active-orders reloaded once per hub event (bill request = 2 overlapping full reloads).
+- Waiter pages could keep live handlers after leaving during connection start.
+
+## Verified (no change needed)
+- Parcel 4 x 40 + 5 = 165 (ParcelChargePerLineTests); repeat KOT batches add only new lines, stock taken once.
+- Completed ticket cannot be completed again by another pickup path; payment never completes a ticket.
+- Phase 31 -> 50 upgrade on a scratch copy of hotelpos_dev (hotelpos_demo_1205): 20 migrations applied, PackagingPerLine present, /health Healthy.
+
+## Test evidence
+- Agents' filtered runs: Domain 377, Application(PG) 158, Client 197+59+53, Desktop 188+220+106 — all pass.
+- Full per-project regression on the integrated branch: see final report.
+- Android compiles (Release, SDK 10.0.300) — 0 errors.
+
+## Performance evidence
+- evidence/perf.md: table details with bill (bUnit, 80 ms/call) 549 -> 264 ms; desktop secret read 0.996 -> 0.362 ms/call. Real devices not measured.
+
+## Screenshots (evidence/screens)
+- palette-shell-dashboard-{light,dark}, palette-cashier-bill-1366-light, palette-cashier-overtender-1024-light, palette-cashier-rail-collapsed-dark (WPF rendering harness, real XAML, fixture data)
+- android-* (bUnit markup + real CSS in headless Chromium; no MainLayout chrome; menu columns pinned to 1 by the test)
 
 ## Environment limits
-- Owner's 4-panel reference image is not available in this environment; design follows the written spec (§8) and docs/ui-ux references.
-- No physical printer, phone or LAN verification in this session.
+- Owner's 4-panel reference image not available here; design follows the written spec.
+- No physical printer, phone, LAN or emulator run in this sprint. Android workload only on SDK 10.0.300.
 
 ## Next action
-Integrate the three branches in order (design → workflow → perf), build, run the full suite once, take screenshots, build the demo binaries.
+Finish regression, installers + debug APK 0.3.2 in ../HotelPOS-rel032, report.
