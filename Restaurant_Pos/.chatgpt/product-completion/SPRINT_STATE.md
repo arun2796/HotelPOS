@@ -3,7 +3,7 @@
 - Branch: `feature/final-enterprise-product-polish` (from main ffe3a7b; origin/main unchanged at start)
 - Version: 0.3.2 (a899cee) — demo candidate
 - Deadline: client demo 17:30 IST (grace 18:00)
-- Milestone: 4 — demo candidate built: C:-personalelease-0.3.2 (server/client installers, debug-signed APK)
+- Milestone: 4 — demo candidate built: C:/a-personal/release-0.3.2 (server/client installers, debug-signed APK)
 
 ## Integrated work
 | Commit | Stream | What |
