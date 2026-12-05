@@ -97,6 +97,9 @@ public sealed class AppDbContext : DbContext, IAppDbContext, ISettingSnapshot
     public async Task LockTableAsync(int tableId, CancellationToken cancellationToken = default) =>
         await Database.SqlQuery<int>($"SELECT \"Id\" AS \"Value\" FROM \"Tables\" WHERE \"Id\" = {tableId} FOR UPDATE").ToListAsync(cancellationToken);
 
+    public async Task LockBillAsync(int billId, CancellationToken cancellationToken = default) =>
+        await Database.SqlQuery<int>($"SELECT \"Id\" AS \"Value\" FROM \"Bills\" WHERE \"Id\" = {billId} FOR UPDATE").ToListAsync(cancellationToken);
+
     public async Task<StockTake?> TakeStockAsync(int menuItemId, int quantity, CancellationToken cancellationToken = default)
     {
         var connection = Database.GetDbConnection();
