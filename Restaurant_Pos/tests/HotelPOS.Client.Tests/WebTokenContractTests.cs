@@ -22,7 +22,7 @@ public sealed class WebTokenContractTests
         ("text", "Brush.TextPrimary"), ("text-2", "Brush.TextSecondary"), ("text-3", "Brush.TextTertiary"),
         ("input-bg", "Brush.InputBackground"), ("input-border", "Brush.InputBorder"), ("focus", "Brush.Focus"),
         ("primary", "Brush.Primary"), ("primary-hover", "Brush.PrimaryHover"), ("primary-soft", "Brush.PrimarySoft"),
-        ("on-primary", "Brush.PrimaryText"),
+        ("on-primary", "Brush.PrimaryText"), ("on-accent", "Brush.OnAccent"),
         ("info", "Brush.Info"), ("info-soft", "Brush.InfoSoft"), ("info-text", "Brush.InfoText"),
         ("success", "Brush.Success"), ("success-soft", "Brush.SuccessSoft"), ("success-text", "Brush.SuccessText"),
         ("warning", "Brush.Warning"), ("warning-soft", "Brush.WarningSoft"), ("warning-text", "Brush.WarningText"),

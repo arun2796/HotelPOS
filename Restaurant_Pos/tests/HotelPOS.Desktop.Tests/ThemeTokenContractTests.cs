@@ -62,18 +62,24 @@ public sealed class ThemeTokenContractTests
     }
 
 
-    // Phase 21: the owner's palette (light theme), pinned so a drive-by edit cannot drift it.
+    // Owner palette 2026-12-05 (supersedes Phase 21): emerald 700 primary, slate neutrals, clean white sidebar. Pinned so a
+    // drive-by edit cannot drift it; tokens.css carries the same values (WebTokenContractTests).
     [Theory]
-    [InlineData("Brush.Primary", "#078747")]
-    [InlineData("Brush.PrimaryHover", "#066B39")]
+    [InlineData("Brush.Primary", "#047857")]
+    [InlineData("Brush.PrimaryHover", "#065F46")]
+    [InlineData("Brush.PrimarySoft", "#ECFDF5")]
+    [InlineData("Brush.OnAccent", "#FFFFFF")]
     [InlineData("Brush.Focus", "#2563EB")]
-    [InlineData("Brush.Sidebar", "#142235")]
-    [InlineData("Brush.SidebarSelected", "#078747")]
-    [InlineData("Brush.Background", "#F4F7FB")]
+    [InlineData("Brush.Sidebar", "#FFFFFF")]
+    [InlineData("Brush.SidebarSelected", "#ECFDF5")]
+    [InlineData("Brush.SidebarAccent", "#047857")]
+    [InlineData("Brush.SidebarTextActive", "#047857")]
+    [InlineData("Brush.Background", "#F8FAFC")]
     [InlineData("Brush.Surface", "#FFFFFF")]
-    [InlineData("Brush.TextPrimary", "#172B4D")]
-    // UI audit 2026-11-24: the mock-up grey #64748B is 4.43:1 on the page background (AA needs 4.5), so muted text is #566579.
-    [InlineData("Brush.TextSecondary", "#566579")]
+    [InlineData("Brush.SurfaceSubtle", "#F1F5F9")]
+    [InlineData("Brush.TextPrimary", "#0F172A")]
+    // #64748B on the new #F8FAFC page is 4.55:1 (AA), so the owner's secondary grey is used as is.
+    [InlineData("Brush.TextSecondary", "#64748B")]
     [InlineData("Brush.Border", "#E2E8F0")]
     // white text on the old #16A34A was 3.3:1; the solid success/ready/available green is #15803D (5.0:1).
     [InlineData("Brush.Success", "#15803D")]
@@ -88,18 +94,41 @@ public sealed class ThemeTokenContractTests
     public void LightPalette_MatchesTheOwnersMockups(string key, string expected) =>
         Colours("Tokens.Light.xaml")[key].Should().Be(expected);
 
+    // Dark: #0B1220 page, #111827 sidebar, #172033 cards, #34D399 accent carrying dark ink (Brush.OnAccent).
+    [Theory]
+    [InlineData("Brush.Background", "#0B1220")]
+    [InlineData("Brush.Sidebar", "#111827")]
+    [InlineData("Brush.Surface", "#172033")]
+    [InlineData("Brush.SurfaceSubtle", "#1E293B")]
+    [InlineData("Brush.Border", "#334155")]
+    [InlineData("Brush.TextPrimary", "#F1F5F9")]
+    [InlineData("Brush.TextSecondary", "#94A3B8")]
+    [InlineData("Brush.Primary", "#34D399")]
+    [InlineData("Brush.OnAccent", "#0B1220")]
+    [InlineData("Brush.SidebarAccent", "#34D399")]
+    public void DarkPalette_MatchesTheOwnersSpec(string key, string expected) =>
+        Colours("Tokens.Dark.xaml")[key].Should().Be(expected);
+
+    // Owner status palette 2026-12-05: Available green, Occupied blue, Preparing amber, Ready teal, Billing purple,
+    // Reserved indigo, Out of service red. Solid fills are the 600/700 shades so white text on them stays >= 4.5:1.
     [Fact]
     public void StatusColours_FollowTheTones()
     {
         var light = Colours("Tokens.Light.xaml");
 
-        light["Brush.Status.Ready"].Should().Be(light["Brush.Success"], "Ready is the solid success tone, no longer red (D8)");
         light["Brush.Status.Available"].Should().Be(light["Brush.Success"]);
         light["Brush.Status.Occupied"].Should().Be(light["Brush.Info"]);
         light["Brush.Status.Ordering"].Should().Be(light["Brush.Info"]);
-        light["Brush.Status.Billing"].Should().Be(light["Brush.Warning"]);
-        light["Brush.Status.Preparing"].Should().Be("#B45309", "Preparing keeps amber 700 so it stays apart from Billing");
-        light["Brush.Status.OutOfService"].Should().Be(light["Brush.Neutral"]);
+        light["Brush.Status.Preparing"].Should().Be("#B45309", "Preparing is amber 700");
+        light["Brush.Status.Ready"].Should().Be("#0F766E", "Ready is teal 700");
+        light["Brush.Status.Billing"].Should().Be("#7C3AED", "Billing is purple");
+        light["Brush.Status.Reserved"].Should().Be("#4F46E5", "Reserved is indigo");
+        light["Brush.Status.OutOfService"].Should().Be(light["Brush.Danger"], "Out of service is red");
+
+        foreach (var state in new[] { "Available", "Occupied", "Preparing", "Ready", "Billing", "Reserved", "OutOfService" })
+        {
+            Contrast("#FFFFFF", light[$"Brush.Status.{state}"]).Should().BeGreaterThanOrEqualTo(4.5, $"white text on the {state} fill");
+        }
     }
 
     public static IEnumerable<object[]> ContrastPairs() =>
@@ -118,7 +147,11 @@ public sealed class ThemeTokenContractTests
             ("Brush.SidebarTextMuted", "Brush.Sidebar"), ("Brush.SidebarTextActive", "Brush.SidebarSelected"),
             ("Brush.SidebarText", "Brush.SidebarHover"),
             // text on the solid fills
-            ("Brush.PrimaryText", "Brush.Primary"),
+            ("Brush.OnAccent", "Brush.Primary"),
+            ("Brush.PrimaryText", "Brush.Status.Billing"), ("Brush.PrimaryText", "Brush.Status.Ready"),
+            // state chips: text on its soft fill
+            ("Brush.StatusText.Ready", "Brush.StatusSoft.Ready"), ("Brush.StatusText.Reserved", "Brush.StatusSoft.Reserved"),
+            ("Brush.StatusText.OutOfService", "Brush.StatusSoft.OutOfService"),
         }.SelectMany(p => new[] { new object[] { "Tokens.Light.xaml", p.Item1, p.Item2 }, new object[] { "Tokens.Dark.xaml", p.Item1, p.Item2 } });
 
     [Theory]

@@ -69,7 +69,7 @@
             </Border>
             <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center"
                         Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource InverseBoolToVisibility}}">
-              <TextBlock Text="HotelPOS" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource Brush.SidebarTextActive}" />
+              <TextBlock Text="HotelPOS" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource Brush.TextPrimary}" />
               <TextBlock Text="{Binding RestaurantName}" FontSize="12" ToolTip="{Binding RestaurantName}" Foreground="{DynamicResource Brush.SidebarTextMuted}"
                          TextTrimming="CharacterEllipsis" />
             </StackPanel>
@@ -121,7 +121,7 @@
 
         <!-- Footer (UIX-003/007): the signed-in user, this terminal's name (the live connection is the top-bar chip only) and three actions.
              In the rail only the avatar and the actions remain, stacked. -->
-        <Border Grid.Row="2" BorderBrush="{DynamicResource Brush.SidebarDivider}" BorderThickness="0,1,0,0" Padding="16,10,12,10">
+        <Border Grid.Row="2" BorderBrush="{DynamicResource Brush.SidebarDivider}" BorderThickness="0,1,0,0" Padding="16,8,12,8">
           <Grid>
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="Auto" />
@@ -137,12 +137,12 @@
                   <Run Text="{Binding UserDisplayName, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding RolesText, Mode=OneWay}" /><Run Text=" · terminal " /><Run Text="{Binding StatusBar.DeviceName, Mode=OneWay}" />
                 </TextBlock>
               </Border.ToolTip>
-              <TextBlock Text="{Binding UserInitials}" Foreground="White" FontWeight="SemiBold"
+              <TextBlock Text="{Binding UserInitials}" Foreground="{DynamicResource Brush.OnAccent}" FontWeight="SemiBold"
                          HorizontalAlignment="Center" VerticalAlignment="Center" />
             </Border>
             <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center"
                         Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource InverseBoolToVisibility}}">
-              <TextBlock Text="{Binding UserDisplayName}" Foreground="{DynamicResource Brush.SidebarTextActive}" FontWeight="SemiBold"
+              <TextBlock Text="{Binding UserDisplayName}" Foreground="{DynamicResource Brush.TextPrimary}" FontWeight="SemiBold"
                          FontSize="13" TextTrimming="CharacterEllipsis" ToolTip="{Binding UserDisplayName}" />
               <TextBlock Text="{Binding RolesText}" Foreground="{DynamicResource Brush.SidebarTextMuted}" FontSize="12"
                          TextTrimming="CharacterEllipsis" ToolTip="{Binding RolesText}" />
@@ -181,12 +181,14 @@
       <!-- UIX-004: one merged, dismissible strip for the licence note, the update offer and the business-day notice. -->
       <Border Grid.Row="1" Margin="16,8,16,0" Style="{StaticResource Banner.Warning}"
               Visibility="{Binding IsStripVisible, Converter={StaticResource BoolToVisibility}}" AutomationProperties.AutomationId="BannerStrip">
-        <StackPanel>
+        <!-- Compact strip: the dismiss button sits beside the rows instead of on a row of its own (saves ~36 DIP at 768 high). -->
+        <Grid>
+        <Button Style="{StaticResource Button.Icon}" Width="28" Height="28" MinWidth="28" MinHeight="28" HorizontalAlignment="Right" VerticalAlignment="Center"
+                Command="{Binding DismissStripCommand}" ToolTip="Dismiss" AutomationProperties.Name="Dismiss notes">
+          <controls:Icon Kind="x" Width="12" Height="12" Foreground="{DynamicResource Brush.TextSecondary}" />
+        </Button>
+        <StackPanel Margin="0,0,36,0">
           <DockPanel>
-            <Button DockPanel.Dock="Right" Style="{StaticResource Button.Icon}" Width="28" Height="28" MinWidth="28" MinHeight="28"
-                    Command="{Binding DismissStripCommand}" ToolTip="Dismiss" AutomationProperties.Name="Dismiss notes">
-              <controls:Icon Kind="x" Width="12" Height="12" Foreground="{DynamicResource Brush.TextSecondary}" />
-            </Button>
             <Button DockPanel.Dock="Right" Content="Details" Command="{Binding ToggleStripCommand}" Style="{StaticResource Button.Ghost}"
                     Margin="0,0,8,0" Visibility="{Binding IsStripMulti, Converter={StaticResource BoolToVisibility}}" />
             <TextBlock Text="{Binding StripSummary}" Style="{StaticResource Text.Body}" TextWrapping="Wrap" VerticalAlignment="Center"
@@ -213,6 +215,7 @@
             </DockPanel>
           </StackPanel>
         </StackPanel>
+        </Grid>
       </Border>
 
       <!-- Top bar (64 DIP, UIX-004): Group > Title breadcrumb, business-date chip, shift chip (billing terminals), search (an icon below 1280 DIP),

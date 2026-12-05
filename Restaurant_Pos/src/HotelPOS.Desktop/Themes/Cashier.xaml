@@ -38,7 +38,7 @@
             <Trigger Property="IsChecked" Value="True">
               <Setter TargetName="Root" Property="Background" Value="{DynamicResource Brush.Primary}" />
               <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource Brush.Primary}" />
-              <Setter Property="Foreground" Value="{DynamicResource Brush.PrimaryText}" />
+              <Setter Property="Foreground" Value="{DynamicResource Brush.OnAccent}" />
             </Trigger>
             <Trigger Property="IsPressed" Value="True">
               <Setter TargetName="Root" Property="Opacity" Value="0.88" />
@@ -79,6 +79,8 @@
   <Style x:Key="Cashier.QueueItem" TargetType="ListBoxItem">
     <Setter Property="Margin" Value="0,0,0,8" />
     <Setter Property="Cursor" Value="Hand" />
+    <!-- Dark theme: text without its own style (the amount due) inherits the theme ink, not the system black. -->
+    <Setter Property="Foreground" Value="{DynamicResource Brush.TextPrimary}" />
     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
     <Setter Property="FocusVisualStyle" Value="{x:Null}" />
     <Setter Property="Template">
@@ -153,7 +155,8 @@
         </StackPanel>
       </Grid>
       <Grid Grid.Row="2" Margin="0,6,0,0">
-        <TextBlock Text="{Binding DueText}" FontSize="{DynamicResource Font.Size.Amount}" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" />
+        <TextBlock Text="{Binding DueText}" FontSize="{DynamicResource Font.Size.Amount}" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular"
+                   Foreground="{DynamicResource Brush.TextPrimary}" />
         <!-- BIL-012: tick two or more waiting bills to combine them into one. -->
         <CheckBox Content="Combine" IsChecked="{Binding IsMarked, Mode=TwoWay}" HorizontalAlignment="Right" VerticalAlignment="Center"
                   Visibility="{Binding ShowMark, Converter={StaticResource BoolToVisibility}}" AutomationProperties.Name="Tick to combine this bill" />
@@ -412,7 +415,7 @@
           <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <ScrollViewer VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
+        <ScrollViewer x:Name="PaymentScroll" VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
           <StackPanel Margin="16,10,16,4">
             <Grid>
               <TextBlock Text="Payment" Style="{StaticResource Text.Subtitle}" />
@@ -606,6 +609,28 @@
           <StackPanel>
             <controls:ErrorState Icon="alert" Title="Payment not taken" Message="{Binding PaymentError}" Margin="0,0,0,10"
                                  Visibility="{Binding PaymentError, Converter={StaticResource StringToVisibility}}" />
+            <!-- Small windows (1024x768 stacked layout): the payment column scrolls, so the amount due and the change to give back are
+                 repeated here, next to Complete payment, and never scroll out of view. Hidden while the whole column fits. -->
+            <Border Visibility="{Binding ComputedVerticalScrollBarVisibility, ElementName=PaymentScroll}" Margin="0,0,0,8"
+                    AutomationProperties.AutomationId="PinnedPaymentSummary">
+              <Grid Visibility="{Binding CanPay, Converter={StaticResource BoolToVisibility}}">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                  <TextBlock Text="Amount due" Style="{StaticResource Text.Caption}" />
+                  <TextBlock Text="{Binding BalanceText}" FontSize="{DynamicResource Font.Size.Amount}" FontWeight="Bold"
+                             Foreground="{DynamicResource Brush.PrimaryOnSoft}" Typography.NumeralAlignment="Tabular" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" HorizontalAlignment="Right" DataContext="{Binding Payment}"
+                            Visibility="{Binding IsCash, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
+                  <TextBlock Text="Change due" Style="{StaticResource Text.Caption}" HorizontalAlignment="Right" />
+                  <TextBlock Text="{Binding ChangeText}" FontSize="{DynamicResource Font.Size.Amount}" FontWeight="Bold" HorizontalAlignment="Right"
+                             Foreground="{DynamicResource Brush.SuccessText}" Typography.NumeralAlignment="Tabular" />
+                </StackPanel>
+              </Grid>
+            </Border>
             <Button Style="{StaticResource Cashier.CompleteButton}" Command="{Binding ConfirmPaymentCommand}" IsEnabled="{Binding CanConfirmPayment}"
                     Visibility="{Binding CanPay, Converter={StaticResource BoolToVisibility}}" AutomationProperties.Name="Complete payment" />
             <StackPanel Visibility="{Binding IsPaid, Converter={StaticResource BoolToVisibility}}">
