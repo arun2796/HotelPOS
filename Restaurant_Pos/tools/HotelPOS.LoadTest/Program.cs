@@ -594,9 +594,40 @@ internal sealed class Stats
         lines.Add($"BillRequested events received by the cashier hub: {billEvents} of {billsRequested}");
         lines.AddRange(_firstErrors.Select(e => "ERROR " + e));
         passed &= billEvents >= billsRequested;
-        lines.Add(passed ? $"PASS: every p95 within {p95Budget} ms, no errors, every event delivered." : "FAIL");
+        lines.Add(passed ? $"PASS: every p95 within {p95Budget} ms, no errors, every event delivered." : $"FAIL (strict uniform budget: every step p95 <= {p95Budget} ms)");
+
+        // The owner's per-operation acceptance targets (2026-12-05 prompt, restaurant LAN, p95). Reported NEXT TO the strict uniform
+        // budget above, never instead of it, so a run can be judged against both without moving any threshold.
+        var ownerPassed = _errors.IsEmpty && billEvents >= billsRequested;
+        lines.Add(string.Empty);
+        lines.Add("Owner targets (p95):");
+        foreach (var row in Rows())
+        {
+            if (OwnerTargetMs(row.Step) is not { } target)
+            {
+                continue;
+            }
+
+            var ok = row.P95 <= target;
+            ownerPassed &= ok;
+            lines.Add($"  {row.Step,-14} p95 {row.P95,6:N0} ms  target {target,5:N0} ms  {(ok ? "ok" : "OVER")}");
+        }
+
+        lines.Add(ownerPassed ? "OWNER TARGETS: PASS" : "OWNER TARGETS: FAIL");
         return string.Join(Environment.NewLine, lines);
     }
+
+    // Owner acceptance targets (p95, ms): order and additional-order submission 750; table refresh and kitchen synchronisation 500;
+    // local payment recording 1000. Bill request and finalize are counted as payment-path steps (1000); a departure as a table refresh (500).
+    internal static double? OwnerTargetMs(string step) => step.Replace("idle: ", string.Empty, StringComparison.Ordinal) switch
+    {
+        "submit order" => 750,
+        "table map" => 500,
+        "kitchen start" or "kitchen ready" or "serve" => 500,
+        "group left" => 500,
+        "request bill" or "finalize" or "payment" => 1000,
+        _ => null,
+    };
 }
 
 internal sealed record StepResult(string Step, int Calls, double P50, double P95, double P99, double Max, int Conflicts, int Errors, double? ServerP95 = null, double? DbP95 = null);
