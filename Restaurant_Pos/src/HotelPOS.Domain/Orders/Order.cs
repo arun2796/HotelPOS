@@ -181,9 +181,17 @@ public sealed class Order : BaseEntity, IHasRowVersion
 
     // A merge moves a line that is already with the kitchen: it keeps its own batch, shifted after this order's batches
     // (source batch 2 into a target with 3 batches becomes batch 5), and its status. The ticket moves by the same offset.
+    // The line's order key is set here too: change tracking then sees a moved line, whichever order it inspects first. Left to the
+    // navigation fix-up alone, finding the source's removal first made EF treat the line as an orphan and cascade into its kitchen
+    // ticket lines (InvalidOperationException "association ... severed"), so some combines failed.
     public void AbsorbItemKeepingBatch(OrderItem item, int batchOffset)
     {
         item.AssignToBatch(batchOffset + Math.Max(item.BatchNumber, 1), item.Status);
+        if (Id != 0)
+        {
+            item.MoveToOrder(Id);
+        }
+
         _items.Add(item);
     }
 
