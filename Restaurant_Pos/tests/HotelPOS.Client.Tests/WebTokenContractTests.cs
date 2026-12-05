@@ -35,7 +35,36 @@ public sealed class WebTokenContractTests
         ("st-available", "Brush.Status.Available"), ("st-occupied", "Brush.Status.Occupied"),
         ("st-ordering", "Brush.Status.Ordering"), ("st-preparing", "Brush.Status.Preparing"),
         ("st-ready", "Brush.Status.Ready"), ("st-billing", "Brush.Status.Billing"), ("st-out", "Brush.Status.OutOfService"),
+        // Billing tone and the bill / paid chip states (owner palette 2026-12-05): purple and green on both clients.
+        ("billing", "Brush.Billing"), ("billing-soft", "Brush.BillingSoft"), ("billing-text", "Brush.BillingText"),
+        ("st-payment-pending", "Brush.Status.PaymentPending"), ("st-payment-pending-soft", "Brush.StatusSoft.PaymentPending"),
+        ("st-payment-pending-text", "Brush.StatusText.PaymentPending"),
+        ("st-partially-paid", "Brush.Status.PartiallyPaid"), ("st-partially-paid-soft", "Brush.StatusSoft.PartiallyPaid"),
+        ("st-partially-paid-text", "Brush.StatusText.PartiallyPaid"),
+        ("st-completed", "Brush.Status.Completed"), ("st-completed-soft", "Brush.StatusSoft.Completed"),
+        ("st-completed-text", "Brush.StatusText.Completed"),
     };
+
+    [Fact]
+    public void BillingIsPurple_AndTheWebClassesUseIt()
+    {
+        var root = Block(":root {");
+        root["billing"].Should().Be("#7C3AED");
+        root["st-billing"].Should().Be("#7C3AED");
+        root["st-payment-pending"].Should().Be("#7C3AED");
+        root["st-partially-paid"].Should().Be("#7C3AED");
+        root["st-completed"].Should().Be(root["success"], "Paid is green");
+
+        var css = Path.GetDirectoryName(TokensPath())!;
+        var app = File.ReadAllText(Path.Combine(css, "app.css"));
+        app.Should().Contain(".chip.billing { background: var(--billing-soft); color: var(--billing-text); }");
+        app.Should().Contain(".status-badge.billing, .kpi.billing { --tc: var(--billing-text); --tb: var(--billing-soft); --ts: var(--billing); }");
+        app.Should().Contain(".picker-table.st-billing { --tbd: var(--st-billing); }");
+
+        var waiter = File.ReadAllText(Path.Combine(css, "waiter.css"));
+        waiter.Should().Contain(".table-card.st-billing { --tc: var(--billing-text); --tb: var(--billing-soft); --tbd: var(--st-billing); }");
+        waiter.Should().Contain(".floor-tile.st-billing { --tc: var(--billing-text); --tb: var(--billing-soft); --tbd: var(--st-billing); }");
+    }
 
     [Fact]
     public void LightVariables_EqualTheDesktopLightKeys()

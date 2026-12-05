@@ -840,7 +840,7 @@ public sealed partial class DashboardViewModel : ViewModelBase, INavigationAware
         var billing = _activeOrders.Where(o => o.Status is OrderStatus.BillRequested or OrderStatus.Billed).ToList();
         items.Add(new OpsItem("Bills waiting", billing.Count.ToString(CultureInfo.CurrentCulture),
             billing.Count == 0 ? "none to settle" : Rupees.Format(billing.Sum(o => o.ApproxTotal)) + " to collect", "receipt",
-            billing.Count > 0 ? StatusTone.Warning : StatusTone.Neutral, ModuleRegistry.Billing));
+            billing.Count > 0 ? StatusTone.Billing : StatusTone.Neutral, ModuleRegistry.Billing));
         if (d is not null)
         {
             var shifts = d.StaffOnDuty.Count(s => s.HasOpenShift);

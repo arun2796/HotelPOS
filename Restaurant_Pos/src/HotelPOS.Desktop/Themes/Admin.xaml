@@ -85,6 +85,9 @@
       <DataTrigger Binding="{Binding Tone}" Value="Info">
         <Setter Property="Fill" Value="{DynamicResource Brush.Info}" />
       </DataTrigger>
+      <DataTrigger Binding="{Binding Tone}" Value="Billing">
+        <Setter Property="Fill" Value="{DynamicResource Brush.Billing}" />
+      </DataTrigger>
     </Style.Triggers>
   </Style>
 </ResourceDictionary>
