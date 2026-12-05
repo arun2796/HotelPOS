@@ -31,6 +31,7 @@ public sealed record CompletedTicketRow(KitchenTicketDto Ticket)
         PickupKind.CounterHandover => "Handed over at the counter",
         PickupKind.SettledHandover => "Handed over (paid)",
         PickupKind.ManagerOverride => "Manager confirmed",
+        PickupKind.KitchenServed => "Served by kitchen",
         _ => "—",
     };
 

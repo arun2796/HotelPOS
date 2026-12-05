@@ -234,6 +234,9 @@ public sealed record OrderItemDto
     public OrderItemStatus Status { get; init; }
     public bool IsParcel { get; init; }
     public decimal PackagingCharge { get; init; }
+
+    // True: PackagingCharge is charged once on the line and UnitPrice is the food price alone. False (older lines): UnitPrice already holds the packaging per unit.
+    public bool PackagingPerLine { get; init; }
     public string? SeatCode { get; init; }
     public int? ChairId { get; init; }
     public int? ChairNumber { get; init; }

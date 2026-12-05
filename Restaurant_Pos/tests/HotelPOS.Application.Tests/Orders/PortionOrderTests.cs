@@ -322,18 +322,19 @@ public class PortionOrderTests : DatabaseTestBase
     }
 
     [Fact]
-    public async Task AParcelOfAPortion_AddsPackingOncePerUnit_AndShowsBothInTheDisplayName()
+    public async Task AParcelOfAPortion_AddsPackingOncePerLine_AndShowsBothInTheDisplayName()
     {
         var s = await SetupAsync();
 
         var order = await CreateAsync(s, submit: true, Line(s.Biryani, 2, s.Portion("Half"), parcel: true));
 
         var line = order.Items.Single();
-        line.UnitPrice.Should().Be(190m, "180 + 10 packing");
+        line.UnitPrice.Should().Be(180m, "the unit price is the food alone; packing is charged on the line");
         line.PackagingCharge.Should().Be(10m);
+        line.PackagingPerLine.Should().BeTrue();
         line.ItemName.Should().Be("Chicken Biryani (Parcel)");
         line.DisplayName.Should().Be("Chicken Biryani (Half) (Parcel)");
-        line.LineTotal.Should().Be(380m);
+        line.LineTotal.Should().Be(370m, "2 x 180 + 10 packing once");
     }
 
     [Fact]

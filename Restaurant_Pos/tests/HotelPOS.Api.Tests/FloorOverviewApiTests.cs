@@ -243,7 +243,7 @@ public sealed class FloorOverviewApiTests : IClassFixture<ApiFactory>
 
         row6.BilledTotalValue.Should().Be(0m);
         row6.EstimatedUnbilledValue.Should().Be(parcelOrder.ApproxSubtotal);
-        row6.ParcelCharges.Should().Be(parcelOrder.Items.Sum(i => i.PackagingCharge * i.Quantity));
+        row6.ParcelCharges.Should().Be(parcelOrder.Items.Sum(i => i.PackagingPerLine ? i.PackagingCharge : i.PackagingCharge * i.Quantity));
 
         overview.Summary.SelectedTableCount.Should().Be(4);
         overview.Summary.ActiveTableCount.Should().Be(2, "T03 primary party and T06 are active; T05 companion and T08 available are excluded");

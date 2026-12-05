@@ -86,7 +86,7 @@ internal sealed class GetTableHandler : IQueryHandler<GetTableQuery, TableDetail
         {
             orderTotal = await _db.OrderItems.AsNoTracking()
                 .Where(i => i.OrderId == totalOrderId && i.Status != OrderItemStatus.Cancelled)
-                .SumAsync(i => (i.UnitPrice + i.Modifiers.Sum(m => m.PriceDelta)) * i.Quantity, cancellationToken);
+                .SumAsync(i => ((i.UnitPrice + i.Modifiers.Sum(m => m.PriceDelta)) * i.Quantity) + (i.PackagingPerLine ? i.PackagingCharge : 0m), cancellationToken);
         }
 
         var viewerId = _currentUser.UserId;
@@ -107,7 +107,7 @@ internal sealed class GetTableHandler : IQueryHandler<GetTableQuery, TableDetail
                 o.BillLetter,
                 o.GuestCount,
                 Total = o.Items.Where(i => i.Status != OrderItemStatus.Cancelled)
-                    .Sum(i => (i.UnitPrice + i.Modifiers.Sum(m => m.PriceDelta)) * i.Quantity),
+                    .Sum(i => ((i.UnitPrice + i.Modifiers.Sum(m => m.PriceDelta)) * i.Quantity) + (i.PackagingPerLine ? i.PackagingCharge : 0m)),
             })
             .ToListAsync(cancellationToken);
 

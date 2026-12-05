@@ -32,6 +32,9 @@ public static class KitchenActions
     public const string Complete = "complete";
     public const string Recall = "recall";
     public const string Handover = "handover";
+
+    // The kitchen screen's one-tap "Served" (kitchen.operate): clears a Ready ticket, dine-in or takeaway.
+    public const string Serve = "serve";
 }
 
 public sealed class KitchenApi : IKitchenApi

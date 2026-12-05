@@ -50,10 +50,10 @@ public sealed class CartLine
 
     public int? ChairNumber { get; set; }
 
-    /// <summary>The item's packaging charge per unit, added to <see cref="LineTotal"/> only while <see cref="IsParcel"/> is on.</summary>
+    /// <summary>The item's packaging charge, added ONCE to <see cref="LineTotal"/> (not per unit) while <see cref="IsParcel"/> is on, as the server bills it.</summary>
     public decimal PackagingCharge { get; set; }
 
-    public decimal LineTotal => (UnitPrice + ModifierTotal + (IsParcel ? PackagingCharge : 0m)) * Quantity;
+    public decimal LineTotal => ((UnitPrice + ModifierTotal) * Quantity) + (IsParcel ? PackagingCharge : 0m);
 
     public string DetailText => string.Join(", ", ModifierNames.Concat(string.IsNullOrWhiteSpace(Notes) ? Array.Empty<string>() : new[] { $"“{Notes}”" }));
 
@@ -340,10 +340,10 @@ public sealed class OrderComposer
         _lines.AddRange(order.Items.Where(i => i.Status != OrderItemStatus.Cancelled).Select(i => new CartLine
         {
             MenuItemId = i.MenuItemId,
-            // The server folds the packaging charge into UnitPrice and appends " (Parcel)" to the name; undo both so the
-            // cart shows the dish and adds the charge itself (a re-send would otherwise charge and label it twice).
+            // The server appends " (Parcel)" to the name, and on older lines folded the packaging charge into UnitPrice; undo both so
+            // the cart shows the dish and adds the charge itself (a re-send would otherwise charge and label it twice).
             Name = i.IsParcel ? StripParcelSuffix(i.ItemName) : i.ItemName,
-            UnitPrice = i.IsParcel ? i.UnitPrice - i.PackagingCharge : i.UnitPrice,
+            UnitPrice = i.IsParcel && !i.PackagingPerLine ? i.UnitPrice - i.PackagingCharge : i.UnitPrice,
             Quantity = Math.Clamp(i.Quantity, 1, OrderLimits.MaxQuantity),
             Notes = i.Notes,
             ModifierOptionIds = i.Modifiers.Select(m => m.ModifierOptionId).ToList(),

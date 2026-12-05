@@ -128,7 +128,8 @@ internal sealed class RequestBillHandler : ICommandHandler<RequestBillCommand, B
                     i.IsParcel,
                     i.PackagingCharge,
                     i.Modifiers.Count == 0 ? null : string.Join(", ", i.Modifiers.Select(m => m.Name)),
-                    hsnByMenuItem.GetValueOrDefault(i.MenuItemId) ?? (string.IsNullOrEmpty(defaultSac) ? null : defaultSac)))
+                    hsnByMenuItem.GetValueOrDefault(i.MenuItemId) ?? (string.IsNullOrEmpty(defaultSac) ? null : defaultSac),
+                    PackagingPerLine: i.PackagingPerLine))
                 .ToList();
             bill = new Bill(order, tableCode, lines, await _bills.RoundOffAsync(cancellationToken), requestKey, command.SplitBySeat);
             var activeChairs = await _db.OrderChairs.AsNoTracking()

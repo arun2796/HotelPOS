@@ -28,7 +28,7 @@ public sealed partial class OverviewItemViewModel : ObservableObject
         QuantityText = dto.Quantity.ToString(CultureInfo.CurrentCulture);
         UnitPriceText = Money.Format(dto.UnitPrice);
         LineTotalText = Money.Format(dto.LineTotal);
-        ParcelText = dto.IsParcel && dto.PackagingCharge > 0 ? $"Parcel +{Money.Format(dto.PackagingCharge)}/ea" : (dto.IsParcel ? "Parcel" : string.Empty);
+        ParcelText = dto.IsParcel && dto.PackagingCharge > 0 ? $"Parcel +{Money.Format(dto.PackagingCharge)}{(dto.PackagingPerLine ? string.Empty : "/ea")}" : (dto.IsParcel ? "Parcel" : string.Empty);
         HasParcel = dto.IsParcel;
         IsCancelled = dto.Status == OrderItemStatus.Cancelled;
         KitchenText = IsCancelled ? "Cancelled" : (dto.KitchenStatus?.ToString() ?? dto.Status.ToString());

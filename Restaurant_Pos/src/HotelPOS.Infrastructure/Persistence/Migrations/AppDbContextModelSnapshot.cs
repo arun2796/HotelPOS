@@ -608,6 +608,9 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
 
+                    b.Property<bool>("PackagingPerLine")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("PortionName")
                         .HasMaxLength(40)
                         .HasColumnType("character varying(40)");
@@ -2546,7 +2549,7 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
 
                     b.ToTable("KitchenOrders", null, t =>
                         {
-                            t.HasCheckConstraint("CK_KitchenOrders_PickupKind", "\"PickupKind\" IS NULL OR \"PickupKind\" IN (1, 2, 3, 4)");
+                            t.HasCheckConstraint("CK_KitchenOrders_PickupKind", "\"PickupKind\" IS NULL OR \"PickupKind\" IN (1, 2, 3, 4, 5)");
 
                             t.HasCheckConstraint("CK_KitchenOrders_Status", "\"Status\" IN (1, 2, 3, 4, 5, 6)");
                         });
@@ -3570,6 +3573,9 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                     b.Property<decimal>("PackagingCharge")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
+
+                    b.Property<bool>("PackagingPerLine")
+                        .HasColumnType("boolean");
 
                     b.Property<int?>("PortionId")
                         .HasColumnType("integer");

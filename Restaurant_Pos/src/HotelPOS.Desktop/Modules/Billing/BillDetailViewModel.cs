@@ -577,6 +577,12 @@ public sealed partial class BillDetailViewModel : ViewModelBase, INavigationAwar
             parts.Add($"{Money.Format(item.UnitPrice + item.ModifiersAmount)} each");
         }
 
+        // Once-per-line parcel charge: inside the line amount but not in the "each" price.
+        if (item.PackagingPerLine && item.PackagingCharge > 0)
+        {
+            parts.Add($"parcel +{Money.Format(item.PackagingCharge)}");
+        }
+
         return string.Join(" · ", parts);
     }
 

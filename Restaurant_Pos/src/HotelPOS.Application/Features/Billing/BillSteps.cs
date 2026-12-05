@@ -158,7 +158,7 @@ internal sealed class BillSteps
         var businessDayStart = TimeOnly.TryParseExact(await _db.SettingAsync(SettingKeys.BusinessDayStartTime, cancellationToken), "HH:mm", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var parsedStart)
             ? parsedStart
             : HotelPOS.Domain.Common.BusinessDay.DefaultStart;
-        var parcelCharges = BillCalculator.Money(bill.Items.Sum(i => i.PackagingCharge * i.Quantity));
+        var parcelCharges = BillCalculator.Money(bill.Items.Sum(i => i.ParcelChargeTotal));
         var foodSubtotal = Math.Max(0m, bill.Subtotal - parcelCharges);
         var siblingIds = await _db.Bills.AsNoTracking()
             .Where(b => b.OrderId == bill.OrderId && b.Status != BillStatus.Voided)
@@ -206,6 +206,7 @@ internal sealed class BillSteps
                 LineTotal = i.LineTotal,
                 IsParcel = i.IsParcel,
                 PackagingCharge = i.PackagingCharge,
+                PackagingPerLine = i.PackagingPerLine,
                 ModifiersSummary = i.ModifiersSummary,
                 HsnSac = i.HsnSac,
                 ItemDiscountAmount = i.ItemDiscountAmount,

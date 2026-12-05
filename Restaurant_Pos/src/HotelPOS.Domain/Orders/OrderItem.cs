@@ -27,7 +27,8 @@ public sealed class OrderItem : BaseEntity
         bool isParcel = false,
         decimal packagingCharge = 0m,
         string? seatCode = null,
-        int? chairId = null)
+        int? chairId = null,
+        bool packagingPerLine = false)
     {
         if (quantity is < 1 or > OrderLimits.MaxQuantity)
         {
@@ -46,14 +47,25 @@ public sealed class OrderItem : BaseEntity
         Status = OrderItemStatus.Draft;
         IsParcel = isParcel;
         PackagingCharge = packagingCharge;
+        PackagingPerLine = packagingPerLine;
         SeatCode = string.IsNullOrWhiteSpace(seatCode) ? null : seatCode.Trim().ToUpperInvariant();
         ChairId = chairId;
     }
 
-    // A parcel's packaging charge is already inside UnitPrice (billing needs no extra line); it is kept apart so
-    // the screens can show what part of the price is packing.
+    // A parcel's packaging charge. Two shapes, told apart by PackagingPerLine:
+    //  - PackagingPerLine (every parcel line since Phase 50): UnitPrice is the food price alone and the packaging is charged
+    //    ONCE on the line, whatever the quantity (Idli x4 parcel = 4 x 40 + 5).
+    //  - older lines: the packaging was folded into UnitPrice, so it was charged per unit. They keep that meaning so past
+    //    orders, bills and reports never change.
     public bool IsParcel { get; private set; }
     public decimal PackagingCharge { get; private set; }
+    public bool PackagingPerLine { get; private set; }
+
+    // What the line adds on top of (UnitPrice + options) x Quantity: zero for older lines, whose packaging is inside UnitPrice.
+    public decimal LinePackaging => PackagingPerLine ? PackagingCharge : 0m;
+
+    // All the packaging the line pays, for the "parcel charges" figure on the screens.
+    public decimal ParcelChargeTotal => PackagingPerLine ? PackagingCharge : PackagingCharge * Quantity;
 
     // "4A": the table code plus the seat letter the dish is for. Null means the whole table.
     public string? SeatCode { get; private set; }
@@ -115,7 +127,7 @@ public sealed class OrderItem : BaseEntity
 
     public IReadOnlyCollection<OrderItemModifier> Modifiers => _modifiers;
 
-    public decimal LineTotal => (UnitPrice + _modifiers.Sum(m => m.PriceDelta)) * Quantity;
+    public decimal LineTotal => ((UnitPrice + _modifiers.Sum(m => m.PriceDelta)) * Quantity) + LinePackaging;
 
     internal void AssignToBatch(int batchNumber, OrderItemStatus status)
     {

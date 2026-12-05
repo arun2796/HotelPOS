@@ -99,7 +99,8 @@ public class BillCalculatorInvariantTests
 
             var r = BillCalculator.Calculate(new[] { line }, null, roundOff: false);
 
-            // UnitPrice already contains the packing (the order freezes "180 + 10 packing" into the unit price); PackagingCharge on the input is a record of it, not an extra.
+            // An older (pre-Phase 50) line: UnitPrice already contains the packing (the order froze "180 + 10 packing" into the unit price); PackagingCharge on the
+            // input is a record of it, not an extra. Per-line packing (PackagingPerLine) is covered by ParcelChargePerLineTests.
             var expected = BillCalculator.Money(quantity * (price + modifiers));
             r.Subtotal.Should().Be(expected, $"qty {quantity} x ({price} + {modifiers}), packing {packing} already inside the price");
             r.TaxAmount.Should().Be(BillCalculator.Money(expected * rate / 100m), $"GST {rate}% on the whole line amount");

@@ -156,7 +156,7 @@
         <TextBlock Text="{Binding DueText}" FontSize="{DynamicResource Font.Size.Amount}" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" />
         <!-- BIL-012: tick two or more waiting bills to combine them into one. -->
         <CheckBox Content="Combine" IsChecked="{Binding IsMarked, Mode=TwoWay}" HorizontalAlignment="Right" VerticalAlignment="Center"
-                  Visibility="{Binding CanMark, Converter={StaticResource BoolToVisibility}}" AutomationProperties.Name="Tick to combine this bill" />
+                  Visibility="{Binding ShowMark, Converter={StaticResource BoolToVisibility}}" AutomationProperties.Name="Tick to combine this bill" />
         <Border Style="{StaticResource Chip.Warning}" HorizontalAlignment="Right" VerticalAlignment="Center"
                 Visibility="{Binding IsClaimedByOther, Converter={StaticResource BoolToVisibility}}">
           <StackPanel Orientation="Horizontal">

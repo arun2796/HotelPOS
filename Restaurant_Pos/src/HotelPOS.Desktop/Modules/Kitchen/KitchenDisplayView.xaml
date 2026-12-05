@@ -122,6 +122,11 @@
                     Background="{DynamicResource Brush.Warning}" BorderBrush="{DynamicResource Brush.Warning}" Foreground="{DynamicResource Brush.OnWarning}"
                     Command="{Binding DataContext.ReadyCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                     Visibility="{Binding ShowReady, Converter={StaticResource BoolToVisibility}}" />
+            <Button Style="{StaticResource TicketButton}" Content="Served" CommandParameter="{Binding}"
+                    Background="{DynamicResource Brush.Success}" BorderBrush="{DynamicResource Brush.Success}" Foreground="{DynamicResource Brush.PrimaryText}"
+                    AutomationProperties.Name="Served: food given out, clear this ticket"
+                    Command="{Binding DataContext.ServeCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                    Visibility="{Binding ShowServe, Converter={StaticResource BoolToVisibility}}" />
             <Button Style="{StaticResource TicketButton}" Content="Hand over" CommandParameter="{Binding}"
                     Background="{DynamicResource Brush.Primary}" BorderBrush="{DynamicResource Brush.Primary}" Foreground="{DynamicResource Brush.PrimaryText}"
                     Command="{Binding DataContext.HandoverCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"

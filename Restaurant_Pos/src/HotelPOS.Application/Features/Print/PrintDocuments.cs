@@ -312,7 +312,10 @@ internal sealed class PrintDocuments
                 : new InvoiceCustomer { Name = bill.CustomerName, Phone = bill.CustomerPhone, Gstin = bill.CustomerGstin },
             Lines = items.Select(i => new InvoiceLine
             {
-                Name = i.DisplayName,
+                // A once-per-line parcel charge is inside LineSubtotal but not in the unit price, so the line says so ("Idli (Parcel) +5 packing").
+                Name = i.LinePackaging > 0
+                    ? $"{i.DisplayName} +{i.LinePackaging.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)} packing"
+                    : i.DisplayName,
                 Quantity = i.Quantity,
                 UnitPrice = i.UnitPrice + i.ModifiersAmount,
                 PortionName = i.PortionName,

@@ -19,7 +19,12 @@ public sealed record BillLineInput(
     string? ModifiersSummary = null,
     string? HsnSac = null,
     decimal ItemDiscountAmount = 0m,
-    string? ItemDiscountReason = null);
+    string? ItemDiscountReason = null,
+    bool PackagingPerLine = false)
+{
+    // Packaging charged once on the line (not per unit); zero for older lines, whose packaging is inside UnitPrice.
+    public decimal LinePackaging => PackagingPerLine ? PackagingCharge : 0m;
+}
 
 public sealed record BillDiscountInput(DiscountType Type, decimal Value);
 
@@ -56,7 +61,7 @@ public static class BillCalculator
     public static BillCalculation Calculate(IReadOnlyList<BillLineInput> lines, BillDiscountInput? discount, bool roundOff)
     {
         var active = lines.Where(l => !l.IsCancelled).ToList();
-        var subtotals = active.Select(l => Money((l.UnitPrice + l.ModifiersAmount) * l.Quantity)).ToList();
+        var subtotals = active.Select(l => Money(((l.UnitPrice + l.ModifiersAmount) * l.Quantity) + l.LinePackaging)).ToList();
         var subtotal = subtotals.Sum();
 
         // A line discount (BD-13) comes off the line first; the bill discount then works on what is left.

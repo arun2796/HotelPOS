@@ -90,14 +90,14 @@ public class PortionPrintTests : PrintScenario
         var lines = f.Bill.Items.OrderBy(i => i.Id).ToList();
 
         lines.Select(i => (i.DisplayName, i.Quantity, i.UnitPrice)).Should().Equal(
-            ("Chicken Biryani (Half)", 2, 180m), ("Chicken Biryani (Full)", 1, 320m), ("Butter Naan", 3, 25m), ("Chicken Biryani (Half) (Parcel)", 1, 190m));
+            ("Chicken Biryani (Half)", 2, 180m), ("Chicken Biryani (Full)", 1, 320m), ("Butter Naan", 3, 25m), ("Chicken Biryani (Half) (Parcel)", 1, 180m));
         lines[0].PortionName.Should().Be("Half");
         lines[0].PortionQuantity.Should().Be(500m);
         lines[0].PortionUnit.Should().Be("GM");
         lines[0].LineSubtotal.Should().Be(360m);
         lines[2].PortionName.Should().BeNull();
         f.Bill.Subtotal.Should().Be(360m + 320m + 75m + 190m);
-        f.Bill.TaxAmount.Should().Be(decimal.Round(f.Bill.Subtotal * 0.05m, 2), "GST 5 % on every line, the packing inside the parcel's unit price");
+        f.Bill.TaxAmount.Should().Be(decimal.Round(f.Bill.Subtotal * 0.05m, 2), "GST 5 % on every line, the parcel's once-per-line packing included");
     }
 
     [Fact]
@@ -140,7 +140,7 @@ public class PortionPrintTests : PrintScenario
         (half.PortionName, half.PortionQuantity, half.PortionUnit).Should().Be(("Half", 500m, "GM"));
         invoice.Lines.Single(l => l.Name == "Butter Naan").PortionName.Should().BeNull();
         invoice.Lines.Select(l => l.Name).Should().Equal(
-            "Chicken Biryani (Half)", "Chicken Biryani (Full)", "Butter Naan", "Chicken Biryani (Half) (Parcel)");
+            "Chicken Biryani (Half)", "Chicken Biryani (Full)", "Butter Naan", "Chicken Biryani (Half) (Parcel) +10 packing");
     }
 
     [Fact]

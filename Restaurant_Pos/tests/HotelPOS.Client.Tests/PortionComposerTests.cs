@@ -108,7 +108,7 @@ public class PortionComposerTests
         cart.Add(Biryani, None, 2, null, isParcel: true, portion: Half);
 
         var line = cart.Lines.Single();
-        line.LineTotal.Should().Be((180 + 10) * 2);
+        line.LineTotal.Should().Be((180 * 2) + 10, "packing is charged once per line, not per plate");
         line.DisplayName.Should().Be("Chicken Biryani (Half)");
         cart.ToInputs().Single().OrderType.Should().Be("parcel");
     }

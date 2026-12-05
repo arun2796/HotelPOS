@@ -102,6 +102,16 @@ public sealed class KitchenDisplayViewModelTests : IDisposable
         plain.OrderNotesText.Should().BeEmpty();
     }
 
+    // The kitchen screen's one-tap "Served": on every Ready card for the kitchen, never on the read-only Admin board.
+    [Fact]
+    public void Served_IsOfferedOnReadyCards_OnlyWhenTheBoardIsNotReadOnly()
+    {
+        new TicketCardViewModel(Ticket(1, KitchenOrderStatus.Ready)).ShowServe.Should().BeTrue();
+        new TicketCardViewModel(Ticket(2, KitchenOrderStatus.Ready) with { OrderType = OrderType.Takeaway }).ShowServe.Should().BeTrue();
+        new TicketCardViewModel(Ticket(3, KitchenOrderStatus.Ready), isReadOnly: true).ShowServe.Should().BeFalse("Admin only monitors");
+        new TicketCardViewModel(Ticket(4, KitchenOrderStatus.Preparing)).ShowServe.Should().BeFalse();
+    }
+
     [Fact]
     public void TimerColour_FollowsTheWarnAndLateThresholds()
     {

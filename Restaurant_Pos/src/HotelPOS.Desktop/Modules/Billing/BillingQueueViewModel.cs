@@ -80,6 +80,13 @@ public sealed partial class BillQueueItemViewModel : ObservableObject
     // BIL-012: only a waiting (not yet finalized), unpaid bill that no other counter holds can be ticked for combining.
     public bool CanMark => Bill.Status == BillStatus.Open && Bill.PaidAmount <= 0 && !IsClaimedByOther;
 
+    // The "Combine" tick only appears when there is something to combine with: at least one other waiting bill that can be ticked.
+    public bool ShowMark => CanMark && HasCombinePartner;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowMark))]
+    private bool _hasCombinePartner;
+
     [ObservableProperty]
     private bool _isMarked;
 

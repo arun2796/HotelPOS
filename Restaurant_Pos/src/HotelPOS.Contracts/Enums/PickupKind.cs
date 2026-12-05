@@ -9,4 +9,6 @@ public enum PickupKind
     // Legacy (BD-04b): payment used to close a Ready ticket with this kind. Nothing produces it any more; old rows keep it and are still displayed.
     SettledHandover = 3,
     ManagerOverride = 4,
+    // The kitchen screen's "Served" tap: the cook gave the Ready food out and cleared the ticket.
+    KitchenServed = 5,
 }

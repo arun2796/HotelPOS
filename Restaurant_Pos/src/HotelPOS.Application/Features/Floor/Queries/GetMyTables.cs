@@ -124,7 +124,7 @@ internal sealed class GetMyTablesHandler : IQueryHandler<GetMyTablesQuery, Waite
             {
                 var lines = await _db.OrderItems.AsNoTracking()
                     .Where(i => unbilled.Contains(i.OrderId) && i.Status != OrderItemStatus.Cancelled)
-                    .Select(i => new { i.OrderId, Total = (i.UnitPrice + i.Modifiers.Sum(m => m.PriceDelta)) * i.Quantity })
+                    .Select(i => new { i.OrderId, Total = ((i.UnitPrice + i.Modifiers.Sum(m => m.PriceDelta)) * i.Quantity) + (i.PackagingPerLine ? i.PackagingCharge : 0m) })
                     .ToListAsync(cancellationToken);
                 approxByOrder = lines.GroupBy(l => l.OrderId).ToDictionary(g => g.Key, g => g.Sum(l => l.Total));
             }
