@@ -30,8 +30,19 @@
 - Kitchen Served / waiter pickup / counter handover: no duplicate completion (tests from 0.3.2).
 - Scenario coverage (PostgreSQL integration): one table/three groups, chair conflicts, partial departure, paid-but-seated, ten guests T01+T02, consolidation, refunds in later shift/after day-end, full business day over HTTP.
 
-## Test evidence (integrated branch, final run)
-Domain 821/821 · Application 644/644 · Api 341/341 · Client 528/528 · Desktop 765/767 (2 skipped). Android Release build 0 errors (SDK 10.0.300).
+## Round 2 (owner "yes" to the 9.5 plan) — 0.3.3
+- Android badges: shared `StatusTone.Billing` (purple) on desktop + Android; Paid green on both; lime floor tile removed.
+- Live owner scenarios over HTTP as real roles on a FRESH demo DB (scenarios2.ps1): 27/28 checks PASS — A (T03: Bills A/B/C on chairs 1-2/3/4, chair conflict 409, Continue Order = new KOT with only 2 extra, Accept→Preparing, kitchen Served + waiter pickup, late Served changes nothing, UPI+cash settle, PaidSeated until Departed, Departed frees only 1-2), B (T04 4 + T12 6 joined, 10 guests, one order, other table opens same order, items for T12 same order, one bill, paid, all 10 chairs released), drills (same idempotency key → same order / one payment), X-report drawer = cash only (UPI 273 excluded). The 1 FAIL was a harness status-code check (201); the line itself was correct.
+- Parcel rule LIVE: item ₹40 + ₹5 packing, qty 4 → line 165.00, bill food 160 + parcel 5 = subtotal 165, GST 8.25, total 173.
+- Server restart drill: order sent, API killed and restarted (4 s), same request replayed → same order #1012, token still valid.
+- Wi-Fi drop + app kill drill (emulator, real APK): offline banner, Send disabled (no fake success); app killed offline, network back, reopened → "Unsent items from earlier were restored" → sent → server has exactly 1 item / 1 KOT.
+- Live defects found and fixed: (1) Draft order had no "Continue order" (stranded local items) → fixed + test; (2) takeaway queue card text wrapped 1 letter per line → NoWrap; (3) "Combine 1 bills" → "Combine 1 bill".
+- Live desktop note: this laptop runs 125% scaling; a 1366x768 window = 1093x614 DIP → stacked cashier layout hides bill lines; maximised (1536x864 DIP) the 3-column cashier is correct (live-cashier-maximized-1920x1080-125pct.png).
+- Windows Sandbox (clean Win 11): fresh 0.3.3 install Healthy; 0.3.2 install then upgrade to 0.3.3 Healthy, apiVersion 0.3.3, cluster kept.
+- Release 0.3.3 files: C:\a-personal\release-0.3.3 (Server, Client installers, android\HotelPOS-Staff-0.3.3-debugsigned.apk, sandbox\out logs + screenshots).
+
+## Test evidence (0.3.3 candidate, final run)
+Domain 821/821 · Application 644/644 · Api 341/341 · Client 542/542 · Desktop 790/792 (2 skipped). Android Release build 0 errors (SDK 10.0.300).
 
 ## Performance evidence (evidence/perf/px-realistic.*; 5 clients, 3 s think time, dev laptop with builds running)
 table map p95 373 ms · submit order p95 360 ms · payment p95 400 ms · request bill p95 244 ms · kitchen event to client p95 357 ms · common reports cold ≤ 92 ms · xlsx first 5.9 s → 0.27 s after fix. Live single calls: order 158 ms, append 100 ms. Real-phone timings not measured (emulator only).
@@ -43,12 +54,11 @@ table map p95 373 ms · submit order p95 360 ms · payment p95 400 ms · request
 
 ## Open / blocked
 - OWNER DECISION: default Cashier cannot combine dine-in bills of different waiters (merge needs orders.edit.any). Allow for Cashier?
-- Android chips still show Bill requested amber / Paid tone from the shared StatusTone; desktop now purple/green (needs a shared StatusTone.Billing — contract change).
-- Desktop live re-check of the redesigned screens not repeated after merge (renders only). Tables toolbar 2 rows at 1366 with sidebar open.
-- No installer/APK rebuilt from this branch; no clean-VM install; release-signed APK needs keystore password.
-- No physical phone/tablet, printer, cash drawer, LAN Wi-Fi drop or server-restart drill in this pass.
+- Cashier screens show amounts without ₹ (shared Billing.Money formatter; dashboard uses ₹). Tables toolbar 2 rows at 1366 with sidebar open.
+- Phone order builder keeps the chair picker above the menu after chairs are locked (pushes dishes below the fold) — UX polish candidate.
+- Release-signed APK needs the owner keystore password (debug-signed only).
+- No physical phone/tablet, printer, cash drawer or real Wi-Fi LAN in this pass (emulator + localhost only).
 - Reference 4-panel image not available in this environment.
-- Branch not pushed (needs owner approval).
 
 ## Next action
-Owner: approve push + PR, wait for CI, decide cashier-combine permission. Then: 0.3.3 build + sandbox install + phone check.
+Owner: PR for feature/product-excellence (CI), cashier-combine decision, keystore, 1-hour real-hardware session.
