@@ -59,75 +59,150 @@
           <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <Grid Margin="16,14,12,0">
-          <StackPanel>
+        <!-- PX-BILLING (audit 5): a compact POS queue header. Title + "More" overflow; the two ways to start a sale; search; ONE segmented
+             status filter; channel and sort as small drop-downs. Destinations (Tables, Closed bills) and the less frequent lists (Invoiced,
+             Active orders, Held, Hand over, Refunds, Shift) live in the More menu with their counts. -->
+        <Grid Margin="16,12,12,0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <StackPanel VerticalAlignment="Center">
             <TextBlock Text="Bills" Style="{StaticResource Text.Subtitle}" />
             <TextBlock Text="{Binding Header}" Style="{StaticResource Text.Caption}" />
-            <!-- BIL-011: the other cashier destinations are one tap away, inside this workspace's queue. -->
-            <WrapPanel Margin="0,8,0,0">
-              <Button Content="Quick bill" Command="{Binding QuickBillCommand}" Style="{StaticResource Button.Secondary}" MinHeight="40" Margin="0,0,6,6"
-                      ToolTip="Counter sale of items that need no kitchen" AutomationProperties.Name="Quick bill" />
-              <Button Content="New takeaway" Command="{Binding NewTakeawayCommand}" Style="{StaticResource Button.Secondary}" MinHeight="40" Margin="0,0,6,6" />
-              <Button Content="Tables" Command="{Binding OpenTablesCommand}" Style="{StaticResource Button.Secondary}" MinHeight="40" Margin="0,0,6,6" />
-              <!-- The Refunds and Shift lists are tabs (chips) of this queue now; this button opens the full closed-bills screen with its date filters. -->
-              <Button Content="Closed bills" Command="{Binding OpenClosedBillsCommand}" Style="{StaticResource Button.Secondary}" MinHeight="40" Margin="0,0,6,6" />
-            </WrapPanel>
-            <Button Content="{Binding CombineText}" Command="{Binding CombineCommand}" Style="{StaticResource Button.Primary}" MinHeight="40" Margin="0,0,0,2"
-                    Visibility="{Binding CanCombine, Converter={StaticResource BoolToVisibility}}" AutomationProperties.Name="Combine ticked bills" />
           </StackPanel>
-          <Button Command="{Binding RefreshListCommand}" Style="{StaticResource Button.Ghost}" HorizontalAlignment="Right" VerticalAlignment="Top"
-                  ToolTip="Reload from the server" AutomationProperties.Name="Reload bills">
-            <controls:Icon Kind="refresh" Width="18" Height="18" />
+          <ToggleButton x:Name="MoreToggle" Grid.Column="1" Style="{StaticResource Cashier.MoreToggle}" IsChecked="{Binding IsMoreOpen, Mode=TwoWay}"
+                        IsHitTestVisible="{Binding IsOpen, ElementName=MorePopup, Converter={StaticResource InverseBool}}"
+                        ToolTip="Other lists, tables, closed bills" AutomationProperties.Name="More lists and screens" AutomationProperties.AutomationId="QueueMore">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="{Binding MoreLabel}" VerticalAlignment="Center" MaxWidth="130" TextTrimming="CharacterEllipsis" />
+              <controls:Icon Kind="more" Width="16" Height="16" VerticalAlignment="Center" Margin="6,0,0,0" />
+            </StackPanel>
+          </ToggleButton>
+          <Popup x:Name="MorePopup" IsOpen="{Binding IsMoreOpen, Mode=TwoWay}" PlacementTarget="{Binding ElementName=MoreToggle}" Placement="Bottom" StaysOpen="False"
+                 AllowsTransparency="True" PopupAnimation="Fade" HorizontalOffset="-150">
+            <Grid Margin="0,4,12,12" MinWidth="240">
+              <Border CornerRadius="10" Background="{DynamicResource Brush.Surface}" Effect="{DynamicResource Shadow.Popup}" />
+              <Border CornerRadius="10" Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1" Padding="6">
+                <StackPanel>
+                  <TextBlock Text="Lists" Style="{StaticResource Text.Caption}" Margin="12,4,12,2" />
+                  <ItemsControl ItemsSource="{Binding MoreChips}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate DataType="{x:Type billing:QueueFilterChip}">
+                        <Button Style="{StaticResource Cashier.MenuRow}" AutomationProperties.Name="{Binding Label}"
+                                Command="{Binding DataContext.SelectFilterCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                CommandParameter="{Binding Filter}">
+                          <Grid>
+                            <StackPanel Orientation="Horizontal">
+                              <controls:Icon Kind="check" Width="14" Height="14" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="{DynamicResource Brush.PrimaryOnSoft}"
+                                             Visibility="{Binding IsSelected, Converter={StaticResource BoolToVisibility}}" />
+                              <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <Border Style="{StaticResource Cashier.FilterChip.Count}" HorizontalAlignment="Right"
+                                    Visibility="{Binding HasCount, Converter={StaticResource BoolToVisibility}}">
+                              <TextBlock Text="{Binding Count}" />
+                            </Border>
+                          </Grid>
+                        </Button>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <Border Height="1" Background="{DynamicResource Brush.Border}" Margin="6,6" />
+                  <TextBlock Text="Go to" Style="{StaticResource Text.Caption}" Margin="12,2,12,2" />
+                  <Button Content="Tables" Command="{Binding OpenTablesCommand}" Style="{StaticResource Cashier.MenuRow}" HorizontalContentAlignment="Left" />
+                  <!-- The full closed-bills screen with its date filters (Paid and Refunds above are today's lists). -->
+                  <Button Content="Closed bills" Command="{Binding OpenClosedBillsCommand}" Style="{StaticResource Cashier.MenuRow}" HorizontalContentAlignment="Left" />
+                  <Button Command="{Binding RefreshListCommand}" Style="{StaticResource Cashier.MenuRow}" HorizontalContentAlignment="Left"
+                          ToolTip="Reload from the server" AutomationProperties.Name="Reload bills">
+                    <StackPanel Orientation="Horizontal">
+                      <controls:Icon Kind="refresh" Width="14" Height="14" VerticalAlignment="Center" Margin="0,0,8,0" />
+                      <TextBlock Text="Reload bills" VerticalAlignment="Center" />
+                    </StackPanel>
+                  </Button>
+                </StackPanel>
+              </Border>
+            </Grid>
+          </Popup>
+        </Grid>
+
+        <!-- BIL-011: start a sale from the queue. Two compact buttons; New takeaway is the filled one. -->
+        <Grid Grid.Row="1" Margin="16,10,16,0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="8" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <Button Content="Quick bill" Command="{Binding QuickBillCommand}" Style="{StaticResource Button.Secondary}" MinHeight="40"
+                  ToolTip="Counter sale of items that need no kitchen" AutomationProperties.Name="Quick bill" />
+          <Button Grid.Column="2" Command="{Binding NewTakeawayCommand}" Style="{StaticResource Button.PrimaryOutline}" MinHeight="40"
+                  ToolTip="Start a takeaway order" AutomationProperties.Name="New takeaway">
+            <StackPanel Orientation="Horizontal">
+              <controls:Icon Kind="plus" Width="14" Height="14" VerticalAlignment="Center" Margin="0,0,6,0" />
+              <TextBlock Text="New takeaway" VerticalAlignment="Center" />
+            </StackPanel>
           </Button>
         </Grid>
 
-        <controls:SearchBox Grid.Row="1" Margin="16,12,16,0" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
-                            Placeholder="Search order, table or bill number" AutomationProperties.Name="Search bills" />
+        <StackPanel Grid.Row="2" Margin="16,8,16,0">
+          <controls:SearchBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                              Placeholder="Search order, table or bill number" AutomationProperties.Name="Search bills" />
 
-        <ItemsControl Grid.Row="2" ItemsSource="{Binding ChannelChips}" Margin="16,8,8,0" Focusable="False">
-          <ItemsControl.ItemsPanel>
-            <ItemsPanelTemplate>
-              <WrapPanel />
-            </ItemsPanelTemplate>
-          </ItemsControl.ItemsPanel>
-          <ItemsControl.ItemTemplate>
-            <DataTemplate DataType="{x:Type billing:ChannelFilterChip}">
-              <ToggleButton Style="{StaticResource Cashier.FilterChip}" IsChecked="{Binding IsSelected, Mode=OneWay}"
-                            Command="{Binding DataContext.SelectChannelFilterCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                            CommandParameter="{Binding Channel}" AutomationProperties.Name="{Binding Label}">
-                <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
-              </ToggleButton>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
+          <!-- The one status filter: All · Waiting · Partly paid · Paid (counts after the label). -->
+          <Border Style="{StaticResource Cashier.SegmentHost}" Margin="0,8,0,0" HorizontalAlignment="Stretch" AutomationProperties.AutomationId="QueueStatusFilter">
+            <ItemsControl ItemsSource="{Binding PrimaryChips}" Focusable="False">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <UniformGrid Rows="1" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="{x:Type billing:QueueFilterChip}">
+                  <ToggleButton Style="{StaticResource Cashier.Segment}" IsChecked="{Binding IsSelected, Mode=OneWay}" Padding="4,0"
+                                Command="{Binding DataContext.SelectFilterCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                CommandParameter="{Binding Filter}" AutomationProperties.Name="{Binding Label}">
+                    <Viewbox StretchDirection="DownOnly" Stretch="Uniform">
+                      <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="{Binding Label}" />
+                        <TextBlock Text="{Binding Count}" Margin="5,0,0,0" FontWeight="Normal" Opacity="0.8"
+                                   Visibility="{Binding HasCount, Converter={StaticResource BoolToVisibility}}" />
+                      </StackPanel>
+                    </Viewbox>
+                  </ToggleButton>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </Border>
 
-        <ItemsControl Grid.Row="3" ItemsSource="{Binding Chips}" Margin="16,4,8,0" Focusable="False">
-          <ItemsControl.ItemsPanel>
-            <ItemsPanelTemplate>
-              <WrapPanel />
-            </ItemsPanelTemplate>
-          </ItemsControl.ItemsPanel>
-          <ItemsControl.ItemTemplate>
-            <DataTemplate DataType="{x:Type billing:QueueFilterChip}">
-              <ToggleButton Style="{StaticResource Cashier.FilterChip}" IsChecked="{Binding IsSelected, Mode=OneWay}"
-                            Command="{Binding DataContext.SelectFilterCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                            CommandParameter="{Binding Filter}" AutomationProperties.Name="{Binding Label}">
-                <StackPanel Orientation="Horizontal">
-                  <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
-                  <Border Style="{StaticResource Cashier.FilterChip.Count}" Visibility="{Binding HasCount, Converter={StaticResource BoolToVisibility}}">
-                    <TextBlock Text="{Binding Count}" />
-                  </Border>
-                </StackPanel>
-              </ToggleButton>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
+          <Grid Margin="0,8,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="8" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <ComboBox SelectedIndex="{Binding ChannelIndex, Mode=TwoWay}" MinHeight="36" ToolTip="Channel" AutomationProperties.Name="Channel filter">
+              <ComboBoxItem Content="All channels" />
+              <ComboBoxItem Content="Dine-in" />
+              <ComboBoxItem Content="Takeaway" />
+              <ComboBoxItem Content="Delivery" />
+            </ComboBox>
+            <ComboBox Grid.Column="2" SelectedIndex="{Binding SortIndex, Mode=TwoWay}" MinHeight="36" ToolTip="Sort"
+                      IsEnabled="{Binding ShowSort}" AutomationProperties.Name="Sort bills">
+              <ComboBoxItem Content="Oldest first" />
+              <ComboBoxItem Content="Highest total" />
+            </ComboBox>
+          </Grid>
 
-        <ListBox Grid.Row="4" Style="{StaticResource Segmented}" SelectedIndex="{Binding SortIndex}" Margin="16,8,16,10"
-                 Visibility="{Binding ShowSort, Converter={StaticResource BoolToVisibility}}" AutomationProperties.Name="Sort bills">
-          <ListBoxItem Content="Oldest first" />
-          <ListBoxItem Content="Highest amount" />
-        </ListBox>
+          <!-- BIL-012 / PX-BILLING (audit 2): the combine strip appears with the first tick; Combine stays disabled with the reason outside 2–6 bills. -->
+          <StackPanel Margin="0,8,0,0" Visibility="{Binding ShowCombineBar, Converter={StaticResource BoolToVisibility}}">
+            <Button Content="{Binding CombineText}" Command="{Binding CombineCommand}" IsEnabled="{Binding CanCombine}" Style="{StaticResource Button.Primary}"
+                    MinHeight="40" AutomationProperties.Name="Combine ticked bills" AutomationProperties.AutomationId="CombineBills" />
+            <TextBlock Text="{Binding CombineHint}" Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="0,4,0,0"
+                       Foreground="{DynamicResource Brush.WarningText}"
+                       Visibility="{Binding HasCombineHint, Converter={StaticResource BoolToVisibility}}" />
+          </StackPanel>
+        </StackPanel>
+
+        <Border Grid.Row="4" Height="10" />
 
         <Border Grid.Row="5" Style="{StaticResource Banner.Error}" Margin="16,0,16,8"
                 Visibility="{Binding ErrorMessage, Converter={StaticResource StringToVisibility}}">
