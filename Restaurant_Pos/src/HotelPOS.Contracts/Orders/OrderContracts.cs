@@ -225,7 +225,15 @@ public sealed record OrderItemDto
     public string? PortionName { get; init; }
     public decimal? PortionQuantity { get; init; }
     public string? PortionUnit { get; init; }
-    public string DisplayName { get; init; } = string.Empty;
+
+    // Never blank: without a server-filled value (older server, hand-built line) it falls back to name + portion.
+    public string DisplayName
+    {
+        get => string.IsNullOrWhiteSpace(_displayName) ? Menu.ItemDisplayName.Compose(ItemName, PortionName) : _displayName;
+        init => _displayName = value;
+    }
+
+    private readonly string _displayName = string.Empty;
     public decimal UnitPrice { get; init; }
     public int Quantity { get; init; }
     public string? Notes { get; init; }

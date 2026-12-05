@@ -60,7 +60,7 @@ internal sealed class CombineBillsHandler : ICommandHandler<CombineBillsCommand,
             return AppErrors.NotFound("Bill", ids.First(id => bills.All(b => b.Id != id)));
         }
 
-        // Phase 49 (BIL-012): a split order may be combined too. Every live bill of each chosen order comes along (they are one
+        // Phase 49 (BIL-012): a split order may be combined too. Every live bill of each chosen order is affected (they are one
         // table's cheque), so all of them must be unpaid and Open; the split is undone and one bill covers the merged order.
         var orderIds = bills.Select(b => b.OrderId).Distinct().ToList();
         if (orderIds.Count < 2)
@@ -71,7 +71,19 @@ internal sealed class CombineBillsHandler : ICommandHandler<CombineBillsCommand,
         var now = _clock.UtcNow;
         var liveBills = await _db.Bills.AsNoTracking()
             .Where(b => orderIds.Contains(b.OrderId) && b.Status != BillStatus.Voided)
+            .OrderBy(b => b.BillNumber)
             .ToListAsync(cancellationToken);
+
+        // PX-BILLING (audit 1): the command touches exactly the bills the cashier chose. A part of a split bill that was not chosen
+        // is NOT pulled in silently (the confirmation showed only the chosen bills); the cashier must tick every part, so what the
+        // counter previewed and what the server changes are the same list.
+        var missing = liveBills.Where(b => !ids.Contains(b.Id)).ToList();
+        if (missing.Count > 0)
+        {
+            var names = string.Join(", ", missing.Select(b => $"bill {b.BillNumber}"));
+            return AppErrors.BusinessRule(
+                $"Part of a split bill was left out ({names}). Tick every part of a split bill to combine it. Nothing was changed.");
+        }
         foreach (var bill in liveBills)
         {
             if (bill.Status != BillStatus.Open || bill.PaidAmount > 0)

@@ -138,6 +138,39 @@ public sealed partial class CashierWorkspaceViewModel : ViewModelBase, INavigati
             new ChannelFilterChip(OrderType.Delivery, "Delivery"),
         };
         ChannelChips[0].IsSelected = true;
+        PrimaryChips = Chips.Where(c => CommonFilters.Contains(c.Filter)).ToList();
+        MoreChips = Chips.Where(c => !CommonFilters.Contains(c.Filter)).ToList();
+    }
+
+    // PX-BILLING (audit 5): the queue shows ONE segmented status filter for the states a cashier switches between all day; the other
+    // lists (Invoiced, Active orders, Held, Hand over, Refunds, Shift) and the destinations (Tables, Closed bills) sit in a "More" menu.
+    private static readonly QueueFilter[] CommonFilters = { QueueFilter.All, QueueFilter.Waiting, QueueFilter.PartlyPaid, QueueFilter.Paid };
+
+    /// <summary>All · Waiting · Partly paid · Paid: the segmented filter above the queue.</summary>
+    public IReadOnlyList<QueueFilterChip> PrimaryChips { get; }
+
+    /// <summary>The less frequent lists, in the "More" menu.</summary>
+    public IReadOnlyList<QueueFilterChip> MoreChips { get; }
+
+    public bool IsMoreFilter => !CommonFilters.Contains(Filter);
+
+    /// <summary>"More", or the name of the list picked from it so the cashier sees which list is showing.</summary>
+    public string MoreLabel => IsMoreFilter ? Chips.First(c => c.Filter == Filter).Label : "More";
+
+    [ObservableProperty]
+    private bool _isMoreOpen;
+
+    /// <summary>The channel drop-down: 0 = all channels, then Dine-in, Takeaway, Delivery (ChannelChips order).</summary>
+    public int ChannelIndex
+    {
+        get => Math.Max(0, ChannelChips.ToList().FindIndex(c => c.Channel == ChannelFilter));
+        set
+        {
+            if (value >= 0 && value < ChannelChips.Count && ChannelChips[value].Channel != ChannelFilter)
+            {
+                SelectChannelFilter(ChannelChips[value].Channel);
+            }
+        }
     }
 
     /// <summary>The bills that match the chip, the search and the sort.</summary>
@@ -336,6 +369,7 @@ public sealed partial class CashierWorkspaceViewModel : ViewModelBase, INavigati
     [RelayCommand]
     private async Task SelectFilterAsync(QueueFilter filter)
     {
+        IsMoreOpen = false;
         Filter = filter;
         if (filter is QueueFilter.Paid or QueueFilter.Refunds && _closed is null)
         {
@@ -361,6 +395,8 @@ public sealed partial class CashierWorkspaceViewModel : ViewModelBase, INavigati
         {
             chip.IsSelected = chip.Channel == value;
         }
+
+        OnPropertyChanged(nameof(ChannelIndex));
     }
 
     partial void OnFilterChanged(QueueFilter value)
@@ -369,6 +405,9 @@ public sealed partial class CashierWorkspaceViewModel : ViewModelBase, INavigati
         {
             chip.IsSelected = chip.Filter == value;
         }
+
+        OnPropertyChanged(nameof(IsMoreFilter));
+        OnPropertyChanged(nameof(MoreLabel));
     }
 
     partial void OnSearchTextChanged(string value) => Rebuild();

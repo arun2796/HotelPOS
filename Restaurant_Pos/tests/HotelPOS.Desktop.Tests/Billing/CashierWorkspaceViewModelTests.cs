@@ -139,6 +139,90 @@ public sealed class CashierWorkspaceViewModelTests
         workspace.Dispose();
     }
 
+    // PX-BILLING (audit 1): ticking one part of a split bill ticks every part (the server changes them all and refuses a combine that
+    // leaves one out), and the confirmation lists every bill that will be taken back, with its table, order and total, before anything is sent.
+    [Fact]
+    public async Task Combine_TicksEveryPartOfASplitBill_AndTheConfirmationListsEveryAffectedBill()
+    {
+        _api.GetPendingAsync(Arg.Any<CancellationToken>()).Returns(ApiResult<List<BillSummaryDto>>.Ok(new List<BillSummaryDto>
+        {
+            Summary(1, "T05", BillStatus.Open, total: 300m, minutesAgo: 9) with { OrderId = 50 },
+            Summary(2, "T05", BillStatus.Open, total: 330m, minutesAgo: 8) with { OrderId = 50, SplitIndex = 1 },
+            Summary(3, "T06", BillStatus.Open, total: 210m, minutesAgo: 3) with { OrderId = 60 },
+        }));
+        var dialogs = Substitute.For<IDialogService>();
+        string? shown = null;
+        dialogs.ConfirmAsync(Arg.Any<string>(), Arg.Do<string>(m => shown = m), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<bool>()).Returns(false);
+        var workspace = Create(dialogs);
+        await workspace.OnNavigatedToAsync(null);
+
+        workspace.Bills.Single(b => b.Id == 1).IsMarked = true;
+        workspace.Bills.Single(b => b.Id == 2).IsMarked.Should().BeTrue("the other part of the split bill comes along, visibly");
+        workspace.CanCombine.Should().BeFalse();
+        workspace.CombineHint.Should().Contain("split bill");
+        workspace.Bills.Single(b => b.Id == 3).IsMarked = true;
+        workspace.CanCombine.Should().BeTrue();
+
+        await workspace.CombineCommand.ExecuteAsync(null);
+
+        shown.Should().NotBeNull();
+        shown!.Should().Contain("Bill 1 (part A) · T05").And.Contain("Bill 2 (part B) · T05").And.Contain("Bill 3 · T06")
+            .And.Contain(Money.Format(840m), "the total of every affected bill");
+        await _api.DidNotReceive().CombineAsync(Arg.Any<IReadOnlyList<int>>(), Arg.Any<CancellationToken>());
+
+        workspace.Bills.Single(b => b.Id == 2).IsMarked = false;
+        workspace.Bills.Single(b => b.Id == 1).IsMarked.Should().BeFalse("unticking a part unticks the whole split bill");
+        workspace.Dispose();
+    }
+
+    // PX-BILLING (audit 2): the server combines two to six bills; Combine shows with the first tick and stays disabled, with the reason, outside that range.
+    [Fact]
+    public async Task Combine_IsDisabledWithAReason_OutsideTwoToSixBills()
+    {
+        _api.GetPendingAsync(Arg.Any<CancellationToken>()).Returns(ApiResult<List<BillSummaryDto>>.Ok(
+            Enumerable.Range(1, 7).Select(i => Summary(i, $"T{i:00}", BillStatus.Open, total: 100m, minutesAgo: i)).ToList()));
+        var workspace = Create();
+        await workspace.OnNavigatedToAsync(null);
+
+        workspace.ShowCombineBar.Should().BeFalse();
+        workspace.Bills.Single(b => b.Id == 1).IsMarked = true;
+        (workspace.ShowCombineBar, workspace.CanCombine).Should().Be((true, false));
+        workspace.CombineHint.Should().Be("Tick one more waiting bill to combine.");
+        foreach (var bill in workspace.Bills.Where(b => b.Id is >= 2 and <= 6))
+        {
+            bill.IsMarked = true;
+        }
+
+        (workspace.CanCombine, workspace.HasCombineHint).Should().Be((true, false), "six bills is the server's limit");
+        workspace.Bills.Single(b => b.Id == 7).IsMarked = true;
+        workspace.CanCombine.Should().BeFalse();
+        workspace.CombineHint.Should().Contain("At most 6");
+        await workspace.CombineCommand.ExecuteAsync(null);
+        await _api.DidNotReceive().CombineAsync(Arg.Any<IReadOnlyList<int>>(), Arg.Any<CancellationToken>());
+        workspace.Dispose();
+    }
+
+    // PX-BILLING (audit 5): one segmented filter for the common states; the rest in the More menu, which names the list it shows.
+    [Fact]
+    public async Task Queue_SplitsTheCommonStatusFilters_FromTheMoreMenu()
+    {
+        var workspace = Create();
+        await workspace.OnNavigatedToAsync(null);
+
+        workspace.PrimaryChips.Select(c => c.Filter).Should().Equal(QueueFilter.All, QueueFilter.Waiting, QueueFilter.PartlyPaid, QueueFilter.Paid);
+        workspace.MoreChips.Select(c => c.Filter).Should().Contain(new[] { QueueFilter.Invoiced, QueueFilter.Active, QueueFilter.Held, QueueFilter.Pickups, QueueFilter.Refunds });
+        workspace.MoreLabel.Should().Be("More");
+        workspace.IsMoreOpen = true;
+
+        await workspace.SelectFilterCommand.ExecuteAsync(QueueFilter.Invoiced);
+
+        (workspace.MoreLabel, workspace.IsMoreFilter, workspace.IsMoreOpen).Should().Be(("Invoiced", true, false));
+        workspace.Bills.Select(b => b.Id).Should().Equal(2);
+        workspace.ChannelIndex = 2;
+        workspace.ChannelFilter.Should().Be(OrderType.Takeaway);
+        workspace.Dispose();
+    }
+
     [Fact]
     public async Task Search_MatchesOrderTableBillInvoiceAndWaiter()
     {
@@ -322,7 +406,7 @@ public sealed class CashierWorkspaceViewModelTests
     private void UseMethods(params PaymentMethodDto[] methods) =>
         _api.GetPaymentMethodsAsync(false, Arg.Any<CancellationToken>()).Returns(ApiResult<List<PaymentMethodDto>>.Ok(methods.ToList()));
 
-    private CashierWorkspaceViewModel Create()
+    private CashierWorkspaceViewModel Create(IDialogService? dialogs = null)
     {
         var session = Substitute.For<IAuthSession>();
         session.User.Returns(TestData.Login("cashier1", roles: "Cashier").User);
@@ -336,7 +420,7 @@ public sealed class CashierWorkspaceViewModelTests
         services.AddSingleton(system);
         services.AddSingleton<IRealtimeClient>(_realtime);
         services.AddSingleton(_navigation);
-        services.AddSingleton(Substitute.For<IDialogService>());
+        services.AddSingleton(dialogs ?? Substitute.For<IDialogService>());
         services.AddSingleton(notifications);
         services.AddSingleton(session);
         services.AddSingleton(Substitute.For<IDocumentPrinter>());

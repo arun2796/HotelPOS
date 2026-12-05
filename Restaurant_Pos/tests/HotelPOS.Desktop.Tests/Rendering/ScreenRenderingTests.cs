@@ -1346,6 +1346,7 @@ public partial class ScreenRenderingTests
                 MenuItemId = id,
                 BatchNumber = batch,
                 ItemName = name,
+                DisplayName = name,
                 UnitPrice = price,
                 Quantity = quantity,
                 Notes = notes,
@@ -1486,11 +1487,14 @@ public partial class ScreenRenderingTests
                 RequestedAtUtc = now.AddMinutes(-minutes),
                 ClaimedByDevice = device,
             };
-            BillItemDto Item(int id, string name, int quantity, decimal price, decimal extras = 0m) => new()
+            // As the server sends a bill line: the frozen name, the portion and the composed DisplayName the cashier reads.
+            BillItemDto Item(int id, string name, int quantity, decimal price, decimal extras = 0m, string? portion = null) => new()
             {
                 Id = id,
                 OrderItemId = id,
                 ItemName = name,
+                PortionName = portion,
+                DisplayName = HotelPOS.Contracts.Menu.ItemDisplayName.Compose(name, portion),
                 Quantity = quantity,
                 UnitPrice = price,
                 ModifiersAmount = extras,
@@ -1512,7 +1516,7 @@ public partial class ScreenRenderingTests
                 PaymentStatus = PaymentStatus.Pending,
                 Items = new[]
                 {
-                    Item(1, "Chicken Biryani", 2, 250m, 10m),
+                    Item(1, "Chicken Biryani", 2, 250m, 10m, "Full"),
                     Item(2, "Butter Naan", 4, 50m),
                     Item(3, "Fresh Lime Soda", 3, 60m),
                     Item(4, "Gulab Jamun", 2, 90m),

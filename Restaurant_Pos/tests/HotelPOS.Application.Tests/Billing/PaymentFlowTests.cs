@@ -99,6 +99,42 @@ public class PaymentFlowTests : CashTestBase
         Math.Abs(parts.Sum(p => p.GrandTotal) - 788m).Should().BeLessThanOrEqualTo(1.5m, "each part rounds on its own (BD-12): at most half a rupee each");
     }
 
+    // PX-BILLING (audit 1): combining used to pull in every part of a split order even when the cashier ticked only one of them,
+    // so bills the counter never showed in its confirmation were withdrawn and merged. Now the command changes exactly the
+    // chosen bills: leaving a part out is refused with nothing changed; ticking every part combines them all.
+    [Fact]
+    public async Task CombiningOnePartOfASplitBill_IsRefused_UntilEveryPartIsChosen()
+    {
+        var v = await VenueAsync();
+        var bill = await BillAsync(v, v.Tables[0], quantity: 2);
+        var other = await BillAsync(v, v.Tables[1], quantity: 1);
+        AsCashierA(v);
+        var split = await SendAsync(new SplitBillCommand(bill.Id, new SplitBillRequest
+        {
+            RowVersion = bill.RowVersion,
+            Parts = new[] { new SplitBillPart { Lines = new[] { new SplitBillLine { BillItemId = bill.Items.Single().Id, Quantity = 1 } } } },
+        }));
+        split.IsSuccess.Should().BeTrue(split.Error?.Message);
+        var parts = await QueryAsync(db => db.Bills.Where(b => b.OrderId == bill.OrderId && b.Status != BillStatus.Voided).OrderBy(b => b.Id).Select(b => b.Id).ToListAsync());
+        parts.Should().HaveCount(2);
+        // The merge step edits the waiter's orders: a manager (orders.edit.any) combines here; see the report for the cashier role.
+        AsManager(v, CounterA);
+
+        var partial = await SendAsync(new CombineBillsCommand(new CombineBillsRequest { BillIds = new[] { other.Id, parts[1] } }));
+
+        partial.Error!.Code.Should().Be(ErrorCodes.BusinessRule);
+        partial.Error.Message.Should().Contain("split bill").And.Contain("Nothing was changed");
+        (await QueryAsync(db => db.Bills.CountAsync(b => (b.OrderId == bill.OrderId || b.OrderId == other.OrderId) && b.Status == BillStatus.Open)))
+            .Should().Be(3, "no bill was withdrawn");
+
+        var all = await SendAsync(new CombineBillsCommand(new CombineBillsRequest { BillIds = new[] { other.Id, parts[0], parts[1] } }));
+
+        all.IsSuccess.Should().BeTrue(all.Error?.Message);
+        all.Value.Items.Sum(i => i.Quantity).Should().Be(3, "both parts and the other order are on the one new bill");
+        (await QueryAsync(db => db.Bills.CountAsync(b => (b.OrderId == bill.OrderId || b.OrderId == other.OrderId) && b.Status == BillStatus.Open)))
+            .Should().Be(1);
+    }
+
     [Fact]
     public async Task AReversedPartPayment_ReturnsTheMoney_ReopensTheBalance_AndTheInvoiceCanBePaidAgain()
     {
