@@ -659,9 +659,18 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
         GuestCount = Math.Max(1, _context.GuestCount);
         OnPropertyChanged(string.Empty);
 
+        // Owner trial 2026-12-06: a menu imported while this terminal was running stayed invisible here until the app was restarted
+        // (the cached menu was never re-checked once it existed). Every open now asks the server for a newer version: with no
+        // change that is one small NotModified answer. The cached menu shows at once; a newer one rebuilds the tiles via Changed.
+        _menuCache.Changed -= OnMenuChanged;
+        _menuCache.Changed += OnMenuChanged;
         if (_menuCache.Menu is null)
         {
             await _menuCache.RefreshAsync();
+        }
+        else
+        {
+            _ = _menuCache.RefreshAsync();
         }
 
         var settings = await _systemApi.GetPublicSettingsAsync();
@@ -669,7 +678,6 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
 
         await LoadFrequentAsync();
         BuildMenu();
-        _menuCache.Changed += OnMenuChanged;
         await LoadSeatsAsync();
         await RestoreAsync();
         await AutoCheckPendingKeyAsync();
@@ -1710,6 +1718,18 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
 
     private void OnMenuChanged(object? sender, EventArgs e) => BuildMenu();
 
+    // No dishes at all (a new install before the menu is entered or imported): say so instead of an empty area.
+    public bool IsMenuEmpty => _menuCache.Menu is null || _menuCache.Menu.Items.Count == 0;
+
+    [RelayCommand]
+    private async Task RefreshMenuAsync()
+    {
+        if (await _menuCache.RefreshAsync())
+        {
+            BuildMenu();
+        }
+    }
+
     private void BuildMenu()
     {
         var menu = _menuCache.Menu;
@@ -1749,6 +1769,7 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
         }
 
         ShowItems();
+        OnPropertyChanged(nameof(IsMenuEmpty));
     }
 
     private void ShowItems()
