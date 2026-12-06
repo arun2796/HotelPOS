@@ -1,0 +1,41 @@
+﻿PASS setup: users and PX Idli (₹40, packing ₹5) | item=20 Item created.
+PASS login waiter/kitchen/cashier/manager | 
+PASS menu has plain items | usable=13
+PASS shift opened (float 2000) | code=201 Shift opened.
+PASS A0 T03 has 4 free chairs | chairs=1:Free 2:Free 3:Free 4:Free
+PASS A1 Bill A on chairs 1,2 sent to kitchen | order #1001 letter=A tickets=1 935 ms Order sent to the kitchen.
+PASS DRILL lost response / double tap: same key -> same order | replay code=201 id=1
+PASS A2 Bill B on chair 3 is a separate order | order #1002 letter=B Order sent to the kitchen.
+PASS A3 Bill C on chair 4 | order #1003 letter=C Order sent to the kitchen.
+PASS A4 occupied chair 1 refused for another customer | code=409 Chair T03-C1 was just taken. Pick another. 
+PASS A5 Continue Order: same order, new KOT with only the 2 extra | tickets 1->2 newKOT=2xButter Naan 228 ms
+PASS A6 kitchen Accept -> Preparing | status=Preparing 99 ms
+PASS A7 ticket 1 Served by kitchen, ticket 2 picked up by waiter | ready=200 serve=200 pickup=200
+PASS A8 late kitchen Served on a picked-up ticket changes nothing | dupServe=200 kind=WaiterPickup
+PASS A9 one bill for Bill A incl. the additional KOT | bill=1 grandTotal=378.00 orderApproxSubtotal=360.00 Bill sent to the counter.
+PASS DRILL payment double-press: same key -> one payment | payments=1 codes=200/200 Payment received.
+PASS A10 UPI + cash settle Bill A exactly | total=378.00 upi=189.00 cash=189.00 tendered=200 change=11.00 status=Settled 113 ms Payment received.
+PASS A11 paid guests stay seated until Departed | chairs1-2=PaidSeated,PaidSeated
+PASS A12 Departed frees only chairs 1-2; Bills B and C keep chairs 3 and 4 | 1:Free 2:Free 3:OccupiedB 4:OccupiedC
+PASS A13 Bill B unaffected | B status=Submitted
+PASS B1 join T04(4) + T12(6) | code=200 Tables joined.
+PASS B2 both physical tables still listed, marked joined | T02 joined=True T11 joined=True group=T04+T12
+PASS B3 one order for 10 guests | order #1004 Order sent to the kitchen.
+PASS B4 opening T11 leads to the same order | T11 currentOrderId=4 groupOrder=1004
+PASS B5 extra items for T11 go on the same order | tickets=2 Items sent to the kitchen.
+PASS B6 one combined bill | grandTotal=630.00 items=2 Bill sent to the counter.
+PASS B7 group paid | Payment received.
+PASS B8 departure releases all 10 chairs | occupied left T02=0 T11=0 Group marked as departed.
+PASS C1 parcel line = 4 x 40 + 5 once = 165 | code=201 unit=40.00 packing=5.00 perLine=True line=165.00
+PASS C2 parcel bill: food 160 + parcel 5 = subtotal 165 before GST | food=160.00 parcel=5.00 subtotal=165.00 tax=8.25 total=173.00
+PASS C3 X-report: UPI kept out of drawer cash | float=2000.00 cash=819.00 upi=189.00 expectedDrawer=2819.00
+PASS D1 waiter1 order on T05, waiter2 order on T06 | #1006 / #1007
+PASS D2 both bills requested (waiter2 food Ready, not yet picked up) | Bill sent to the counter. / Bill sent to the counter.
+PASS D3 cashier combines the two waiters bills | code=200 total=242.00 (separate bills summed 242.00) Bills combined.
+PASS D4 combined total equals the two bills (within rounding) | combined=242.00 sum=242.00
+PASS D5 waiter2 can still pick up their Ready food after the combine | code=200 
+PASS D6 the moved ticket keeps its table (food goes to T06) | ticket table=T06 status=Completed
+PASS D7 waiter2 My Tables still shows T06 | myTables(w2) contains T06
+PASS D8 combined bill paid | Payment received.
+PASS D9 departure frees the chairs on BOTH tables | departed=200 occupied T05=0 T06=0 Group marked as departed.
+PASS: 40  FAIL: 0

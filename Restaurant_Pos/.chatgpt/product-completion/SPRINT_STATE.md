@@ -45,7 +45,7 @@
 Domain 821/821 · Application 644/644 · Api 341/341 · Client 542/542 · Desktop 790/792 (2 skipped). Android Release build 0 errors (SDK 10.0.300).
 
 ## Performance evidence (evidence/perf/px-realistic.*; 5 clients, 3 s think time, dev laptop with builds running)
-table map p95 373 ms · submit order p95 360 ms · payment p95 400 ms · request bill p95 244 ms · kitchen event to client p95 357 ms · common reports cold ≤ 92 ms · xlsx first 5.9 s → 0.27 s after fix. Live single calls: order 158 ms, append 100 ms. Real-phone timings not measured (emulator only).
+CORRECTED 2026-12-05 (earlier text quoted some p99 values as p95; raw JSON and summary always agreed): table map p95 157 / p99 373 ms · submit order p95 360 / p99 716 ms · payment p95 243 / p99 400 ms · request bill p95 192 / p99 244 ms · kitchen start p95 175 · kitchen ticket event to client p95 357 ms · common reports cold <= 92 ms · xlsx first 5.9 s -> 0.27 s after fix. Tool verdict FAIL = strict uniform 300 ms budget (submit order 360); owner per-operation targets all met (see the owner-targets section the tool now prints). Live single calls: order 158 ms, append 100 ms. Real-phone timings not measured (emulator only).
 
 ## Screenshots (evidence/screens)
 - Live desktop (real app, scratch DB): live-admin-{dashboard,tables,billing,kitchen}-1366.png (before fixes)

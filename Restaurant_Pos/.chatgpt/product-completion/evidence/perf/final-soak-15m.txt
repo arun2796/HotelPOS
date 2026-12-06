@@ -1,0 +1,76 @@
+﻿HotelPOS load test: 10 clients for 15.0 min against http://127.0.0.1:5099/
+Rehearsal data: 22 tables, 200 menu items.
+probe login          cold      99 ms   warm p50    102 ms   p95    122 ms   failures 0
+probe menu           cold     168 ms   warm p50     15 ms   p95     17 ms   failures 0
+probe table map      cold     279 ms   warm p50     19 ms   p95     39 ms   failures 0
+probe active orders  cold      60 ms   warm p50      5 ms   p95      7 ms   failures 0
+probe kitchen board  cold     177 ms   warm p50     10 ms   p95     18 ms   failures 0
+probe dashboard      cold     137 ms   warm p50     15 ms   p95     18 ms   failures 0
+Cash shift #1 opened for the run.
+Cash shift #1 closed.
+
+step             calls   p50 ms   p95 ms   p99 ms   max ms conflicts  errors
+finalize          2636       46       58       65      215         0       0
+                 server p95     57 ms, database p95     35 ms
+group left        2636       45       57       65      436         0       0
+                 server p95     56 ms, database p95     38 ms
+idle: finalize      20       30       50      255      255         0       0
+                 server p95     49 ms, database p95     26 ms
+idle: group left      20       30       41      179      179         0       0
+                 server p95     40 ms, database p95     22 ms
+idle: kitchen ready      20       22       30       39       39         0       0
+                 server p95     29 ms, database p95     14 ms
+idle: kitchen start      20       22       25      260      260         0       0
+                 server p95     25 ms, database p95     14 ms
+idle: payment       20       37       52      264      264         0       0
+                 server p95     52 ms, database p95     26 ms
+idle: request bill      20       34       50      605      605         0       0
+                 server p95     49 ms, database p95     29 ms
+idle: serve         20       26       29      125      125         0       0
+                 server p95     29 ms, database p95     16 ms
+idle: submit order      20       53       99    1,071    1,071         0       0
+                 server p95     98 ms, database p95     35 ms
+idle: table map      20       17       22       70       70         0       0
+                 server p95     18 ms, database p95      9 ms
+kitchen ready     2702       34       43       48      103         0       0
+                 server p95     42 ms, database p95     26 ms
+kitchen start     2702       33       42       48      172         0       0
+                 server p95     41 ms, database p95     25 ms
+menu                 1       44       44       44       44         0       0
+                 server p95     12 ms, database p95      5 ms
+payment           2636       59       74       80      358         0       0
+                 server p95     73 ms, database p95     45 ms
+request bill      2636       54       68       75      234         0       0
+                 server p95     67 ms, database p95     41 ms
+serve             2636       38       48       53      124         0       0
+                 server p95     47 ms, database p95     29 ms
+submit order      2636       78       99      110      325         0       0
+                 server p95     98 ms, database p95     64 ms
+table map         2636       44       70       92      364         0       0
+                 server p95     68 ms, database p95     54 ms
+
+Completed cycles (order to payment): 2636
+BillRequested events received by the cashier hub: 2656 of 2656
+PASS: every p95 within 300 ms, no errors, every event delivered.
+
+Owner targets (p95):
+  finalize       p95     58 ms  target 1,000 ms  ok
+  group left     p95     57 ms  target   500 ms  ok
+  idle: finalize p95     50 ms  target 1,000 ms  ok
+  idle: group left p95     41 ms  target   500 ms  ok
+  idle: kitchen ready p95     30 ms  target   500 ms  ok
+  idle: kitchen start p95     25 ms  target   500 ms  ok
+  idle: payment  p95     52 ms  target 1,000 ms  ok
+  idle: request bill p95     50 ms  target 1,000 ms  ok
+  idle: serve    p95     29 ms  target   500 ms  ok
+  idle: submit order p95     99 ms  target   750 ms  ok
+  idle: table map p95     22 ms  target   500 ms  ok
+  kitchen ready  p95     43 ms  target   500 ms  ok
+  kitchen start  p95     42 ms  target   500 ms  ok
+  payment        p95     74 ms  target 1,000 ms  ok
+  request bill   p95     68 ms  target 1,000 ms  ok
+  serve          p95     48 ms  target   500 ms  ok
+  submit order   p95     99 ms  target   750 ms  ok
+  table map      p95     70 ms  target   500 ms  ok
+OWNER TARGETS: PASS
+Result written to C:\a-personal\Project\HotelPOS\Restaurant_Pos\.chatgpt\product-completion\evidence\perf\final-soak-15m.json

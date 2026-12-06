@@ -420,3 +420,20 @@
 @media (min-width: 600px) {
   .items-row .in-cart .item-img { align-items: flex-start; padding-top: 14px; }
 }
+
+/* ---- Android fa: the customer line of the order builder. Once the party's chairs are settled the chair picker folds into this one row
+   ("T04 · Bill A · Chairs 1, 2 · 2 guests · Dine-in · #1013") so the first dishes stay above the fold; "Chairs" opens the picker in place. ---- */
+.order-context { margin: 0 0 8px; padding: 6px 6px 6px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); }
+.order-context-row { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.order-context-text { flex: 1 1 auto; min-width: 0; font-size: var(--fs-14); line-height: 1.35; color: var(--text-2); }
+.order-context-text b { color: var(--text); font-weight: 700; }
+.order-context-sep { color: var(--text-2); }
+.order-context-btn { flex: none; min-height: 44px; padding: 0 12px; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; }
+.order-context-tag { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; padding: 2px 0 0 0;
+  font-size: var(--fs-label); font-weight: 600; color: var(--primary); }
+.order-context-tag .btn { min-height: 36px; }
+.order-context .chair-picker-panel { margin-top: 8px; }
+.chair-picker-done-row { display: flex; justify-content: flex-end; margin-top: 6px; }
+.chair-picker-done-row .btn { min-height: 44px; display: inline-flex; align-items: center; gap: 4px; }
+/* The Dine-in / Parcel switch of a continued order: one line each, never "Dine- / in". */
+.dish-prefs .seg button { white-space: nowrap; padding: 0 16px; }

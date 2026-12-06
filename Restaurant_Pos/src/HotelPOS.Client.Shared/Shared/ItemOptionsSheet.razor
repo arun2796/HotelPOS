@@ -12,7 +12,7 @@
             <img src="@ImageUrl" alt="@Item.Name" onerror="this.parentNode.hidden=true" />
         </div>
     }
-    <div class="options-price num-tab" data-testid="options-price">@CurrentPrice.ToString("N2")</div>
+    <div class="options-price num-tab" data-testid="options-price">@Rupees.Format(CurrentPrice)</div>
 
     @if (HasPortions)
     {
@@ -25,7 +25,7 @@
                     var on = portion.Id == _portionId;
                     <button type="button" role="radio" class="btn option-btn @(on ? "primary" : null)" data-testid="sheet-portion" aria-checked="@(on ? "true" : "false")"
                             @onclick="() => _portionId = portion.Id">
-                        <b>@portion.Name</b> <span class="num-tab">@portion.Price.ToString("N2")</span>
+                        <b>@portion.Name</b> <span class="num-tab">@Rupees.Format(portion.Price)</span>
                         @if (portion.Quantity is { } qty && !string.IsNullOrEmpty(portion.Unit))
                         {
                             <span class="muted small" style="font-size:11px">@qty @portion.Unit</span>

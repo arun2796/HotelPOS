@@ -451,6 +451,7 @@ internal sealed class ChairLifecycle
             await RecomputeAndFreeCompanionsAsync(table, keepGuestsSeated, merges, cancellationToken);
         }
 
+        await RecomputeOtherTablesAsync(releasedChairs, table, merges, cancellationToken);
         if (releasedChairs.Count > 0 && table is not null)
         {
             await QueueChairEventsAsync(releasedChairs, table, cancellationToken, billLetter: order.BillLetter);
@@ -609,7 +610,26 @@ internal sealed class ChairLifecycle
             _afterCommit.Enqueue(() => _tableEvents.PublishGroupDepartedAsync(order.Id, table, left));
         }
 
+        await RecomputeOtherTablesAsync(left, table, merges, cancellationToken);
         return left;
+    }
+
+    // Owner decision 2026-12-05 (counter combine): a combined group can hold chairs on a table that is not joined to its own (the counter
+    // combined two tables' bills and the guests stayed where they were). When those chairs are freed that table is judged again as well,
+    // so it is not left showing a party that has gone. Companions of a joined table are handled by their primary (MergedIntoTableId set).
+    private async Task RecomputeOtherTablesAsync(IReadOnlyCollection<Chair> chairs, Table? table, TableMerges merges, CancellationToken cancellationToken)
+    {
+        var otherIds = chairs.Select(c => c.TableId).Where(id => id != table?.Id).Distinct().ToList();
+        if (otherIds.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var other in await _db.Tables.Where(t => otherIds.Contains(t.Id) && t.MergedIntoTableId == null).ToListAsync(cancellationToken))
+        {
+            await RecomputeAndFreeCompanionsAsync(other, keepSeated: false, merges, cancellationToken);
+            _afterCommit.Enqueue(() => _tableEvents.PublishStatusAsync(other));
+        }
     }
 
     // Cleaning chairs become Free once someone has wiped them; the table follows (Cleaning -> Available).

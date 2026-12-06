@@ -47,5 +47,10 @@
   <Geometry x:Key="Icon.image">M4 5h16v14H4z M4 16l5-5 4 4 3-3 4 4 M9 9h.01</Geometry>
   <Geometry x:Key="Icon.calendar">M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6z M16 2v4 M8 2v4 M3 10h18</Geometry>
   <Geometry x:Key="Icon.pie">M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0 M12 12V3 M12 12l7.4 5.4</Geometry>
+  <!-- fa/desk payment method tiles -->
+  <Geometry x:Key="Icon.cash">M2 6h20v12H2z M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0 M5 9v.01 M19 15v.01</Geometry>
+  <Geometry x:Key="Icon.card">M2 5h20v14H2z M2 10h20 M6 15h4</Geometry>
+  <Geometry x:Key="Icon.upi">M7 2h10v20H7z M11 18h2</Geometry>
+  <Geometry x:Key="Icon.wallet">M3 7a2 2 0 0 1 2-2h13v4 M3 7v11a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2z M16 14.5h.01</Geometry>
   <Geometry x:Key="Icon.sparkles">M10 3l1.8 4.7L16.5 9.5l-4.7 1.8L10 16l-1.8-4.7L3.5 9.5l4.7-1.8z M19 14l.8 2.2L22 17l-2.2.8L19 20l-.8-2.2L16 17l2.2-.8z</Geometry>
 </ResourceDictionary>

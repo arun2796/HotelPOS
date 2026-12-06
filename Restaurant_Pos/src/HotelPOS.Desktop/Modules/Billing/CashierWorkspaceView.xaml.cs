@@ -1,5 +1,7 @@
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using HotelPOS.Desktop.Controls;
 
@@ -10,6 +12,7 @@ public partial class CashierWorkspaceView : UserControl
     public CashierWorkspaceView()
     {
         InitializeComponent();
+        DataContextChanged += OnDataContextChanged;
     }
 
     /// <summary>Below this page width the queue narrows to 340 px so the three panes never need a horizontal scroll.</summary>
@@ -55,17 +58,35 @@ public partial class CashierWorkspaceView : UserControl
     // Keyboard focus inside the view makes the payment hotkeys and Esc work straight away.
     private void OnLoaded(object sender, RoutedEventArgs e) => Focus();
 
-    /// <summary>Below this page width (a 1280 DIP window with the sidebar open) the layout is stacked: the queue on the left, the bill above the payment panel, which stays pinned at the bottom.</summary>
+    /// <summary>Below this page width (1366x768 at 125 % = 1093x614 DIP, 1024x768, 960x600) the workspace is master–detail: with a bill open the queue
+    /// collapses (a "Bills (n)" drawer in the bill header brings it back) so the bill and the payment panel get the whole width, side by side.</summary>
     public const double StackedBelowWidth = 1104;
 
-    /// <summary>Phase 20: smallest page height of the stacked layout and of the three-pane layout; below it the workspace scrolls instead of squeezing the bill and the queue list.
-    /// FPG-UIWIN D4: the stacked page no longer holds the payment panel (it is pinned in the Dock), so it needs far less than before.</summary>
-    public const double StackedMinHeight = 560;
-    public const double WideMinHeight = 640;
+    /// <summary>Master–detail widths: the queue while no bill is open, and the payment column next to the bill (wider from <see cref="RoomyDetailWidth"/>).</summary>
+    public const double StackedQueueWidth = 340;
+    public const double StackedPayWidth = 300;
+    public const double StackedPayWidthRoomy = 330;
+    public const double RoomyDetailWidth = 1000;
+
+    /// <summary>Below this page height (768-high windows with the licence banner, 1093x614, 960x600) the bill card is "short": the tax breakdown and the customer
+    /// row scroll with the dish lines, and only the header, the Total row and Finalize / Reopen / Void stay pinned.</summary>
+    public const double ShortBelowHeight = 600;
+
+    /// <summary>The page itself only scrolls below this height; above it every card scrolls inside (lines, queue list, payment form).</summary>
+    public const double MinPageHeight = 360;
+
+    // Kept for the older checks (Phase 20 / FPG-UIWIN D4): both layouts now use MinPageHeight.
+    public const double StackedMinHeight = MinPageHeight;
+    public const double WideMinHeight = MinPageHeight;
 
     public static bool IsStacked(double width) => width > 0 && width < StackedBelowWidth;
 
-    /// <summary>True while the stacked layout is active; inherited by the templates so the bill card hides its own copy of the Finalize / Reopen / Void strip (the Dock shows it).</summary>
+    public static bool IsShort(double height) => height > 0 && height < ShortBelowHeight;
+
+    /// <summary>The payment column width in master–detail for a page of the given width.</summary>
+    public static double StackedPayWidthFor(double width) => width >= RoomyDetailWidth ? StackedPayWidthRoomy : StackedPayWidth;
+
+    /// <summary>True while the master–detail layout is active; inherited by the templates (the bill header shows its "Bills (n)" drawer button).</summary>
     public static readonly DependencyProperty IsStackedLayoutProperty = DependencyProperty.RegisterAttached(
         "IsStackedLayout", typeof(bool), typeof(CashierWorkspaceView), new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.Inherits));
 
@@ -73,24 +94,38 @@ public partial class CashierWorkspaceView : UserControl
 
     public static void SetIsStackedLayout(DependencyObject element, bool value) => element.SetValue(IsStackedLayoutProperty, value);
 
-    /// <summary>Height of the pinned payment panel in the stacked layout: enough for its Complete payment footer plus part of the form, never more than about 45 % of the view.</summary>
-    public static double PayPanelMaxHeight(double viewHeight) => Math.Max(190, viewHeight * 0.4);
+    /// <summary>True on a short page (<see cref="ShortBelowHeight"/>); inherited by the bill and payment templates.</summary>
+    public static readonly DependencyProperty IsShortLayoutProperty = DependencyProperty.RegisterAttached(
+        "IsShortLayout", typeof(bool), typeof(CashierWorkspaceView), new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.Inherits));
 
-    /// <summary>The shell page host never gives a page less than 520 DIP, so on a short window (960x600 with the licence banner) the whole page scrolls and the pinned Dock would sit below the fold.
-    /// While the stacked layout is active the cashier lowers that minimum so the Dock is really pinned to the bottom of the visible area.</summary>
-    public const double StackedPageHostMinHeight = 380;
+    public static bool GetIsShortLayout(DependencyObject element) => (bool)element.GetValue(IsShortLayoutProperty);
 
-    private bool _stacked;
+    public static void SetIsShortLayout(DependencyObject element, bool value) => element.SetValue(IsShortLayoutProperty, value);
+
+    /// <summary>Master–detail only: the queue is shown as a drawer over the open bill ("Bills (n)" in the bill header; closes on a pick, a click outside or Esc).</summary>
+    public static readonly DependencyProperty IsQueueDrawerOpenProperty = DependencyProperty.Register(
+        nameof(IsQueueDrawerOpen), typeof(bool), typeof(CashierWorkspaceView),
+        new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault, (d, _) => ((CashierWorkspaceView)d).Relayout()));
+
+    public bool IsQueueDrawerOpen
+    {
+        get => (bool)GetValue(IsQueueDrawerOpenProperty);
+        set => SetValue(IsQueueDrawerOpenProperty, value);
+    }
+
     private MinSizeScrollViewer? _pageHost;
     private double _pageHostOriginalMinHeight;
+    private INotifyPropertyChanged? _viewModel;
 
-    private void SetPageHostMinHeight(bool stacked)
+    // The shell page host never gives a page less than 520 DIP, so on a short window (1093x614, 960x600 with the licence banner) the WHOLE page would
+    // scroll and carry the bill header and lines out of view. The cashier lowers that minimum while it is shown and scrolls inside its own cards instead.
+    private void LowerPageHostMinHeight()
     {
         if (_pageHost is null)
         {
             for (DependencyObject? p = VisualTreeHelper.GetParent(this); p is not null; p = VisualTreeHelper.GetParent(p))
             {
-                if (p is MinSizeScrollViewer viewer)
+                if (p is MinSizeScrollViewer viewer && !ReferenceEquals(viewer, Host))
                 {
                     _pageHost = viewer;
                     _pageHostOriginalMinHeight = viewer.MinContentHeight;
@@ -101,7 +136,7 @@ public partial class CashierWorkspaceView : UserControl
 
         if (_pageHost is not null)
         {
-            _pageHost.MinContentHeight = stacked ? Math.Min(_pageHostOriginalMinHeight, StackedPageHostMinHeight) : _pageHostOriginalMinHeight;
+            _pageHost.MinContentHeight = Math.Min(_pageHostOriginalMinHeight, MinPageHeight);
         }
     }
 
@@ -117,81 +152,50 @@ public partial class CashierWorkspaceView : UserControl
         _appliedHeight = -1;
     }
 
-    private void ApplyStacked(double height)
+    private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
-        _stacked = true;
-        SetIsStackedLayout(this, true);
-        QueueColumn.Width = new GridLength(300);
-        GapOneColumn.Width = new GridLength(12);
-        BillColumn.MinWidth = 380;
-        GapTwoColumn.Width = new GridLength(0);
-        PayColumn.Width = new GridLength(0);
-        BillHost.SetValue(Grid.ColumnSpanProperty, 3);
-        StackedPayRow.Height = new GridLength(0);
-        // The payment panel moves into the Dock (below the scrolling page), aligned with the bill column: its own footer (Complete payment) stays pinned.
-        if (PayHost.Parent == Root)
+        if (_viewModel is not null)
         {
-            Root.Children.Remove(PayHost);
-            Dock.Children.Add(PayHost);
+            _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
         }
 
-        Grid.SetRow(PayHost, 1);
-        Grid.SetColumn(PayHost, 0);
-        Grid.SetColumnSpan(PayHost, 1);
-        PayHost.Margin = new Thickness(0);
-        PayHost.MaxHeight = PayPanelMaxHeight(height);
-        PayScroll.VerticalScrollBarVisibility = ScrollBarVisibility.Disabled;
-        Dock.Margin = new Thickness(16 + 300 + 12, 0, 16, 10);
-        // The page runs the full height under the Dock: the queue column shows as many bills as fit, and the bill column keeps clear of the
-        // Dock through its bottom margin (OnStackedGeometryChanged), which also lines the Dock up with the bill card's edges.
-        Grid.SetRowSpan(Host, 2);
-        Host.MinContentHeight = StackedMinHeight;
-        SetPageHostMinHeight(true);
-        AlignDock();
+        _viewModel = e.NewValue as INotifyPropertyChanged;
+        if (_viewModel is not null)
+        {
+            _viewModel.PropertyChanged += OnViewModelPropertyChanged;
+        }
+
+        Relayout();
     }
 
-    private void OnStackedGeometryChanged(object sender, SizeChangedEventArgs e) => AlignDock();
-
-    // Stacked layout only: the Dock (Finalize / Reopen / Void and the payment panel) spans exactly the bill card's width, so Void never sticks out past
-    // the card (a page scrollbar narrows the card), and the bill stops above the Dock instead of running under it.
-    private void AlignDock()
+    // Opening another bill (from the drawer or the queue) closes the drawer; opening / closing a bill switches master and detail.
+    private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (!_stacked || !IsLoaded || BillHost.ActualWidth <= 0 || !IsAncestorOf(BillHost))
+        if (e.PropertyName is nameof(CashierWorkspaceViewModel.Detail) or nameof(CashierWorkspaceViewModel.HasSelection))
         {
-            return;
-        }
+            if (IsQueueDrawerOpen)
+            {
+                IsQueueDrawerOpen = false;
+            }
 
-        var origin = BillHost.TransformToAncestor(this).Transform(new Point(0, 0));
-        var left = Math.Max(0, Math.Round(origin.X));
-        var right = Math.Max(0, Math.Round(ActualWidth - (origin.X + BillHost.ActualWidth)));
-        if (Math.Abs(Dock.Margin.Left - left) > 0.5 || Math.Abs(Dock.Margin.Right - right) > 0.5)
-        {
-            Dock.Margin = new Thickness(left, 0, right, Dock.Margin.Bottom);
-        }
-
-        // Root's padding is 12 at the bottom; keep an 8 px gap above the Dock.
-        var bottom = Dock.IsVisible ? Math.Max(0, Dock.ActualHeight + Dock.Margin.Bottom + 8 - 12) : 0;
-        if (Math.Abs(BillHost.Margin.Bottom - bottom) > 0.5)
-        {
-            BillHost.Margin = new Thickness(0, 0, 0, bottom);
-        }
-
-        // The bill card keeps room for its header, a few lines, the totals and the customer row above the Dock; on a short window the page
-        // scrolls (as before) instead of squeezing the lines to nothing. The queue column runs the full page height either way.
-        var minHeight = Math.Max(StackedMinHeight, StackedBillMinHeight + 24 + bottom);
-        if (Math.Abs(Host.MinContentHeight - minHeight) > 0.5)
-        {
-            Host.MinContentHeight = minHeight;
+            Relayout();
         }
     }
 
-    /// <summary>Stacked layout: the least height the bill card gets above the pinned Dock (header, about two lines, totals, customer row).</summary>
-    public const double StackedBillMinHeight = 440;
+    private void OnScrimClicked(object sender, MouseButtonEventArgs e)
+    {
+        IsQueueDrawerOpen = false;
+        e.Handled = true;
+    }
+
+    private bool HasSelection => (DataContext as CashierWorkspaceViewModel)?.HasSelection == true;
 
     // Phase 14 leftover: the layout is chosen from the width the view is offered, before its first measure, so a stacked width never gets one
     // pass of wide columns. SizeChanged still applies it for every later resize.
     private double _appliedWidth = -1;
     private double _appliedHeight = -1;
+    private bool _appliedSelection;
+    private bool _appliedDrawer;
 
     protected override Size MeasureOverride(Size constraint)
     {
@@ -205,53 +209,102 @@ public partial class CashierWorkspaceView : UserControl
 
     private void OnSizeChanged(object sender, SizeChangedEventArgs e) => ApplyLayout(e.NewSize.Width, e.NewSize.Height);
 
-    private void ApplyLayout(double width, double height)
+    private void Relayout()
     {
-        if (width == _appliedWidth && height == _appliedHeight)
+        if (_appliedWidth > 0)
+        {
+            ApplyLayout(_appliedWidth, _appliedHeight, force: true);
+        }
+    }
+
+    private void ApplyLayout(double width, double height, bool force = false)
+    {
+        var selection = HasSelection;
+        var drawer = IsQueueDrawerOpen;
+        if (!force && width == _appliedWidth && height == _appliedHeight && selection == _appliedSelection && drawer == _appliedDrawer)
         {
             return;
         }
 
         _appliedWidth = width;
         _appliedHeight = height;
-        if (IsStacked(width))
+        _appliedSelection = selection;
+        _appliedDrawer = drawer;
+
+        LowerPageHostMinHeight();
+        Host.MinContentHeight = MinPageHeight;
+        SetIsShortLayout(this, IsShort(height));
+        var stacked = IsStacked(width);
+        SetIsStackedLayout(this, stacked);
+
+        if (!stacked)
         {
-            ApplyStacked(height);
+            if (drawer)
+            {
+                IsQueueDrawerOpen = false;
+            }
+
+            ShowQueueInColumn();
+            PayHost.Visibility = Visibility.Visible;
+            var sizes = SizesFor(TierFor(width));
+            QueueColumn.Width = new GridLength(sizes.Queue);
+            BillColumn.MinWidth = sizes.BillMin;
+            PayColumn.Width = new GridLength(sizes.Pay);
+            GapOneColumn.Width = new GridLength(sizes.Gap);
+            GapTwoColumn.Width = new GridLength(sizes.Gap);
             return;
         }
 
-        if (_stacked)
+        if (!selection)
         {
-            _stacked = false;
-            SetIsStackedLayout(this, false);
-            BillHost.SetValue(Grid.ColumnSpanProperty, 1);
-            if (PayHost.Parent == Dock)
+            // Master: the queue and the "Select a bill" card; nothing to pay yet, so no payment column.
+            if (drawer)
             {
-                Dock.Children.Remove(PayHost);
-                Root.Children.Add(PayHost);
+                IsQueueDrawerOpen = false;
             }
 
-            Grid.SetRow(PayHost, 0);
-            Grid.SetColumn(PayHost, 4);
-            Grid.SetColumnSpan(PayHost, 1);
-            PayHost.Margin = new Thickness(0);
-            PayHost.MaxHeight = double.PositiveInfinity;
-            StackedPayRow.Height = new GridLength(0);
-            PayScroll.VerticalScrollBarVisibility = ScrollBarVisibility.Disabled;
-            PayScroll.MaxHeight = double.PositiveInfinity;
-            Dock.Margin = new Thickness(0);
-            Grid.SetRowSpan(Host, 1);
-            BillHost.Margin = new Thickness(0);
-            SetPageHostMinHeight(false);
+            ShowQueueInColumn();
+            QueueColumn.Width = new GridLength(StackedQueueWidth);
+            GapOneColumn.Width = new GridLength(12);
+            BillColumn.MinWidth = 280;
+            GapTwoColumn.Width = new GridLength(0);
+            PayColumn.Width = new GridLength(0);
+            PayHost.Visibility = Visibility.Collapsed;
+            return;
         }
 
-        Host.MinContentHeight = WideMinHeight;
+        // Detail: bill and payment side by side over the full width; the queue only as a drawer.
+        QueueColumn.Width = new GridLength(0);
+        GapOneColumn.Width = new GridLength(0);
+        BillColumn.MinWidth = 280;
+        GapTwoColumn.Width = new GridLength(12);
+        PayColumn.Width = new GridLength(StackedPayWidthFor(width));
+        PayHost.Visibility = Visibility.Visible;
+        if (drawer)
+        {
+            Grid.SetColumnSpan(QueueCard, 5);
+            QueueCard.HorizontalAlignment = HorizontalAlignment.Left;
+            QueueCard.Width = Math.Min(StackedQueueWidth, Math.Max(240, width - 64));
+            Panel.SetZIndex(QueueCard, 10);
+            QueueCard.SetResourceReference(EffectProperty, "Shadow.Popup");
+            QueueCard.Visibility = Visibility.Visible;
+            DrawerScrim.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            QueueCard.Visibility = Visibility.Collapsed;
+            DrawerScrim.Visibility = Visibility.Collapsed;
+        }
+    }
 
-        var sizes = SizesFor(TierFor(width));
-        QueueColumn.Width = new GridLength(sizes.Queue);
-        BillColumn.MinWidth = sizes.BillMin;
-        PayColumn.Width = new GridLength(sizes.Pay);
-        GapOneColumn.Width = new GridLength(sizes.Gap);
-        GapTwoColumn.Width = new GridLength(sizes.Gap);
+    private void ShowQueueInColumn()
+    {
+        Grid.SetColumnSpan(QueueCard, 1);
+        QueueCard.HorizontalAlignment = HorizontalAlignment.Stretch;
+        QueueCard.Width = double.NaN;
+        Panel.SetZIndex(QueueCard, 0);
+        QueueCard.ClearValue(EffectProperty);
+        QueueCard.Visibility = Visibility.Visible;
+        DrawerScrim.Visibility = Visibility.Collapsed;
     }
 }

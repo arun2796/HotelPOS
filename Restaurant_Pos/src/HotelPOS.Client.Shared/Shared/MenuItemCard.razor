@@ -95,8 +95,8 @@
     private IEnumerable<MenuItemPortionDto> Sorted => Item.Portions.OrderBy(p => p.SortOrder).ThenBy(p => p.Id);
 
     private string DisplayPrice => HasPortions
-        ? $"{Sorted.First().Price:N2}"
-        : Item.Price.ToString("N2");
+        ? Rupees.Format(Sorted.First().Price)
+        : Rupees.Format(Item.Price);
 
     private Task PickCard() => OnPick.InvokeAsync();
 

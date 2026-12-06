@@ -207,6 +207,7 @@
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto" />
         <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
       </Grid.RowDefinitions>
       <Grid>
         <Grid.ColumnDefinitions>
@@ -214,35 +215,32 @@
           <ColumnDefinition Width="*" />
           <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
-        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-          <TextBlock Text="{Binding TableCode}" Style="{StaticResource Text.Subtitle}" VerticalAlignment="Center" />
-          <Border Margin="6,0,0,0" Padding="5,1" CornerRadius="4" Background="{DynamicResource Brush.SurfaceSubtle}"
-                  BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1" VerticalAlignment="Center"
-                  Visibility="{Binding IsNonDineIn, Converter={StaticResource BoolToVisibility}}">
-            <TextBlock Text="{Binding ChannelBadge}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Brush.TextSecondary}" />
-          </Border>
-        </StackPanel>
-        <TextBlock Grid.Column="1" Text="{Binding OrderNumberText}" Style="{StaticResource Text.Body}" Foreground="{DynamicResource Brush.TextSecondary}"
-                   VerticalAlignment="Center" Margin="8,0,8,0" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+        <!-- fa/desk (owner reference): "#1009 · T06" identity, status on the right; then "Dine In · Arun" and the time; then the total. -->
+        <TextBlock Text="{Binding IdentityText}" Style="{StaticResource Text.Subtitle}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
+                   Grid.ColumnSpan="2" Margin="0,0,8,0" ToolTip="{Binding OrderText}" />
         <controls:StatusBadge Grid.Column="2" Display="{Binding Display}" />
       </Grid>
-      <!-- PX-BILLING (audit 5): two rows instead of three, so more bills fit in the visible height. Row 2: waiter · wait, then the
-           combine tick or "Held by", then what is due on the right. -->
-      <Grid Grid.Row="1" Margin="0,4,0,0">
+      <Grid Grid.Row="1" Margin="0,2,0,0">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <TextBlock Text="{Binding SubtitleText}" Style="{StaticResource Text.Caption}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" ToolTip="{Binding SubtitleText}" />
+        <TextBlock Grid.Column="1" Style="{StaticResource Text.Caption}" Margin="8,0,0,0" ToolTip="{Binding WaitingText, StringFormat='Waiting {0}'}">
+          <Run Text="{Binding TimeText, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding WaitingText, Mode=OneWay}" />
+        </TextBlock>
+      </Grid>
+      <!-- Row 3: the combine tick or "Held by" on the left, what is due on the right. -->
+      <Grid Grid.Row="2" Margin="0,2,0,0">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="*" />
           <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
-        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-          <TextBlock Text="{Binding WaiterName}" Style="{StaticResource Text.Caption}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" MaxWidth="120" />
-          <controls:Icon Kind="clock" Width="12" Height="12" Foreground="{DynamicResource Brush.TextSecondary}" VerticalAlignment="Center" Margin="8,0,0,0" />
-          <TextBlock Text="{Binding WaitingText}" Style="{StaticResource Text.Caption}" Margin="4,0,0,0" />
-        </StackPanel>
         <!-- BIL-012: tick two or more waiting bills to combine them into one. -->
-        <CheckBox Grid.Column="1" Content="Combine" IsChecked="{Binding IsMarked, Mode=TwoWay}" VerticalAlignment="Center" Margin="8,0,0,0"
+        <CheckBox Content="Combine" IsChecked="{Binding IsMarked, Mode=TwoWay}" VerticalAlignment="Center" HorizontalAlignment="Left"
                   Visibility="{Binding ShowMark, Converter={StaticResource BoolToVisibility}}" AutomationProperties.Name="Tick to combine this bill" />
-        <Border Grid.Column="1" Style="{StaticResource Chip.Warning}" VerticalAlignment="Center" Margin="8,0,0,0"
+        <Border Style="{StaticResource Chip.Warning}" VerticalAlignment="Center" HorizontalAlignment="Left"
                 Visibility="{Binding IsClaimedByOther, Converter={StaticResource BoolToVisibility}}">
           <StackPanel Orientation="Horizontal">
             <controls:Icon Kind="lock" Width="11" Height="11" VerticalAlignment="Center" Margin="0,0,4,0" />
@@ -251,7 +249,7 @@
                        ToolTip="{Binding ClaimBadge, StringFormat='Held by {0}'}" />
           </StackPanel>
         </Border>
-        <TextBlock Grid.Column="2" Text="{Binding DueText}" FontSize="16" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" Margin="10,0,0,0"
+        <TextBlock Grid.Column="2" Text="{Binding DueText}" FontSize="17" FontWeight="Bold" Typography.NumeralAlignment="Tabular" Margin="10,0,0,0"
                    VerticalAlignment="Center" Foreground="{DynamicResource Brush.TextPrimary}" />
       </Grid>
     </Grid>
@@ -309,29 +307,100 @@
   </DataTemplate>
 
   <!-- ============================ Centre: the bill ============================ -->
+  <!-- fa/desk: the bill card keeps its header, the Total row and Finalize / Reopen / Void pinned; the dish lines scroll inside the card. On a short page
+       (CashierWorkspaceView.IsShortLayout: 1093x614, 960x600, 768-high with the licence banner) the tax breakdown and the customer row scroll with the lines. -->
+  <Style x:Key="Cashier.ShowWhenShort" TargetType="FrameworkElement">
+    <Setter Property="Visibility" Value="Collapsed" />
+    <Style.Triggers>
+      <DataTrigger Binding="{Binding Path=(billing:CashierWorkspaceView.IsShortLayout), RelativeSource={RelativeSource Self}}" Value="True">
+        <Setter Property="Visibility" Value="Visible" />
+      </DataTrigger>
+    </Style.Triggers>
+  </Style>
+  <Style x:Key="Cashier.HideWhenShort" TargetType="FrameworkElement">
+    <Style.Triggers>
+      <DataTrigger Binding="{Binding Path=(billing:CashierWorkspaceView.IsShortLayout), RelativeSource={RelativeSource Self}}" Value="True">
+        <Setter Property="Visibility" Value="Collapsed" />
+      </DataTrigger>
+    </Style.Triggers>
+  </Style>
+
+  <!-- Subtotal, discount, taxes, round off (above the Total row; in the scrolling lines on a short page). -->
+  <DataTemplate x:Key="Cashier.TotalsBreakdown" DataType="{x:Type billing:BillDetailViewModel}">
+    <StackPanel>
+      <Grid>
+        <TextBlock Text="Subtotal" Style="{StaticResource Text.Body}" Foreground="{DynamicResource Brush.TextSecondary}" />
+        <TextBlock Text="{Binding SubtotalText}" Style="{StaticResource Text.Numeric}" />
+      </Grid>
+      <Grid Margin="0,4,0,0">
+        <StackPanel Orientation="Horizontal">
+          <TextBlock Text="{Binding DiscountLabel}" Style="{StaticResource Text.Body}" Foreground="{DynamicResource Brush.TextSecondary}"
+                     VerticalAlignment="Center" MaxWidth="260" TextTrimming="CharacterEllipsis" />
+          <Button Content="Add discount" Command="{Binding ShowDiscountCommand}" Style="{StaticResource Button.Link}" Margin="8,0,0,0"
+                  Visibility="{Binding IsPaid, Converter={StaticResource InverseBoolToVisibility}}"
+                  IsEnabled="{Binding CanEdit}" />
+        </StackPanel>
+        <TextBlock Text="{Binding DiscountText}" Style="{StaticResource Text.Numeric}" Foreground="{DynamicResource Brush.SuccessText}"
+                   Visibility="{Binding HasDiscount, Converter={StaticResource BoolToVisibility}}" />
+      </Grid>
+      <ItemsControl ItemsSource="{Binding TaxRows}" ItemTemplate="{StaticResource Cashier.AmountRow}" Focusable="False" Margin="0,1,0,0" />
+      <Grid Margin="0,3,0,0" Visibility="{Binding HasRoundOff, Converter={StaticResource BoolToVisibility}}">
+        <TextBlock Text="Round off" Style="{StaticResource Text.Body}" Foreground="{DynamicResource Brush.TextSecondary}" />
+        <TextBlock Text="{Binding RoundOffText}" Style="{StaticResource Text.Numeric}" />
+      </Grid>
+    </StackPanel>
+  </DataTemplate>
+
+  <!-- Seat parts, the customer, Split bill… and Customer… -->
+  <DataTemplate x:Key="Cashier.CustomerRow" DataType="{x:Type billing:BillDetailViewModel}">
+    <StackPanel>
+      <Border Style="{StaticResource Banner.Info}" Margin="0,0,0,10"
+              Visibility="{Binding HasParts, Converter={StaticResource BoolToVisibility}}">
+        <TextBlock Text="{Binding PartsText}" TextWrapping="Wrap" Foreground="{DynamicResource Brush.TextPrimary}" />
+      </Border>
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <DockPanel VerticalAlignment="Center">
+          <controls:Icon Kind="user" Width="16" Height="16" Foreground="{DynamicResource Brush.TextSecondary}" VerticalAlignment="Center" />
+          <TextBlock Text="{Binding CustomerText}" Style="{StaticResource Text.Body}" Margin="8,0,0,0" TextWrapping="Wrap" MaxHeight="40"
+                     TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip="{Binding CustomerText}" />
+        </DockPanel>
+        <!-- PX-BILLING (audit 6): splitting is a secondary tool, a quiet ghost next to Customer… instead of a full-width button. -->
+        <Button Grid.Column="1" Content="Split bill…" Command="{Binding ShowSplitCommand}" Style="{StaticResource Button.Ghost}" MinHeight="40" Margin="8,0,4,0"
+                IsEnabled="{Binding CanSplit}" AutomationProperties.Name="Split bill by seat"
+                ToolTip="Separate bills for the guests of one table; each seat group pays on its own" />
+        <Button Grid.Column="2" Content="Customer…" Command="{Binding ShowCustomerCommand}" Style="{StaticResource Button.Secondary}" />
+      </Grid>
+    </StackPanel>
+  </DataTemplate>
+
   <DataTemplate x:Key="Cashier.BillTemplate" DataType="{x:Type billing:BillDetailViewModel}">
-    <Border Style="{StaticResource Card}" Padding="0">
+    <Border Style="{StaticResource Card}" Padding="0" AutomationProperties.AutomationId="BillCard">
       <Grid>
         <Grid.RowDefinitions>
           <RowDefinition Height="Auto" />
           <RowDefinition Height="Auto" />
-          <RowDefinition Height="*" />
+          <RowDefinition Height="*" MinHeight="64" />
           <RowDefinition Height="Auto" />
           <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- Header: title, then pills (status, invoice, guests, waiter, requested time). -->
-        <Grid Margin="20,16,20,0">
+        <!-- Header: title + status, then pills (invoice, guests, waiter, requested time). Master–detail: "Bills (n)" opens the queue drawer. -->
+        <Grid Margin="18,12,12,0" AutomationProperties.AutomationId="BillHeader">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="Auto" />
           </Grid.ColumnDefinitions>
           <StackPanel>
             <WrapPanel>
-              <TextBlock Text="{Binding Title}" Style="{StaticResource Text.Title}" VerticalAlignment="Center" />
-              <controls:StatusBadge Display="{Binding Display}" Margin="12,0,0,4" VerticalAlignment="Center" />
+              <TextBlock Text="{Binding Title}" Style="{StaticResource Text.Title}" VerticalAlignment="Center" Margin="0,0,12,0" />
+              <controls:StatusBadge Display="{Binding Display}" Margin="0,2,0,2" VerticalAlignment="Center" />
             </WrapPanel>
-            <WrapPanel Margin="0,8,0,0">
+            <WrapPanel Margin="0,6,0,0">
               <Border Style="{StaticResource Chip.Neutral}" Margin="0,0,6,4">
                 <TextBlock Text="{Binding InvoiceTitle}" />
               </Border>
@@ -355,14 +424,28 @@
               </Border>
             </WrapPanel>
           </StackPanel>
-          <Button Grid.Column="1" Command="{Binding BackCommand}" Style="{StaticResource Button.Ghost}" VerticalAlignment="Top" Margin="8,0,0,0"
-                  ToolTip="Back to the queue (Esc)" AutomationProperties.Name="Back to the queue">
-            <controls:Icon Kind="x" Width="18" Height="18" />
-          </Button>
+          <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Margin="8,0,0,0">
+            <ToggleButton Style="{StaticResource Cashier.MoreToggle}" MinHeight="40" Margin="0,0,4,0"
+                          IsChecked="{Binding IsQueueDrawerOpen, RelativeSource={RelativeSource AncestorType=billing:CashierWorkspaceView}, Mode=TwoWay}"
+                          ToolTip="Show the bill queue" AutomationProperties.Name="Show the bill queue" AutomationProperties.AutomationId="QueueDrawerToggle">
+              <ToggleButton.Visibility>
+                <Binding Path="(billing:CashierWorkspaceView.IsStackedLayout)" RelativeSource="{RelativeSource Self}" Converter="{StaticResource BoolToVisibility}" />
+              </ToggleButton.Visibility>
+              <StackPanel Orientation="Horizontal">
+                <controls:Icon Kind="menu" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,6,0" />
+                <TextBlock VerticalAlignment="Center"
+                           Text="{Binding DataContext.Bills.Count, RelativeSource={RelativeSource AncestorType=billing:CashierWorkspaceView}, StringFormat='Bills ({0})', FallbackValue='Bills'}" />
+              </StackPanel>
+            </ToggleButton>
+            <Button Command="{Binding BackCommand}" Style="{StaticResource Button.Ghost}" MinWidth="40" MinHeight="40"
+                    ToolTip="Back to the queue (Esc)" AutomationProperties.Name="Back to the queue">
+              <controls:Icon Kind="x" Width="18" Height="18" />
+            </Button>
+          </StackPanel>
         </Grid>
 
         <!-- Notices -->
-        <StackPanel Grid.Row="1" Margin="20,12,20,0">
+        <StackPanel Grid.Row="1" Margin="18,8,18,0">
           <Border Style="{StaticResource Banner.Warning}" Visibility="{Binding IsHeldByOther, Converter={StaticResource BoolToVisibility}}">
             <DockPanel>
               <Button DockPanel.Dock="Right" Content="Take over" Command="{Binding TakeOverCommand}" Margin="12,0,0,0"
@@ -374,23 +457,29 @@
                                Visibility="{Binding ErrorMessage, Converter={StaticResource StringToVisibility}}" />
         </StackPanel>
 
-        <!-- Lines (OrderLine: picture or initials, options, note) and the order-notes banner -->
-        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly" Margin="0,8,0,0">
-          <StackPanel Margin="20,0,20,8">
+        <!-- Lines (OrderLine: picture or initials, options, note) and the order-notes banner: the only part of the card that scrolls. -->
+        <ScrollViewer x:Name="BillLinesScroll" Grid.Row="2" VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly" Margin="0,4,0,0"
+                      AutomationProperties.AutomationId="BillLines">
+          <StackPanel Margin="18,0,18,8">
             <ItemsControl ItemsSource="{Binding Lines}" Focusable="False">
               <ItemsControl.ItemTemplate>
                 <DataTemplate DataType="{x:Type billing:BillLineRow}">
                   <Border BorderBrush="{DynamicResource Brush.BorderSubtle}" BorderThickness="0,0,0,1">
-                    <StackPanel>
+                    <!-- fa/desk: "Line discount" sits in the empty bottom-right corner of the line (under the price) instead of a row of its own, so more lines fit. -->
+                    <Grid>
+                      <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                      </Grid.RowDefinitions>
                       <controls:OrderLine Quantity="{Binding QuantityValue}" ItemName="{Binding Name}" Modifiers="{Binding Modifiers}" Note="{Binding Note}"
-                                        PriceText="{Binding Total}" Image="{Binding ImageFile, Converter={StaticResource ImageFile}}" ImageSize="48" />
-                    <DockPanel Margin="60,0,0,6">
-                      <Button DockPanel.Dock="Right" Content="Line discount" Style="{StaticResource Button.Link}" Command="{Binding DiscountCommand}" CommandParameter="{Binding}"
+                                        PriceText="{Binding Total}" Image="{Binding ImageFile, Converter={StaticResource ImageFile}}" ImageSize="48" Margin="0,0,0,2" />
+                      <Button Content="Discount" Style="{StaticResource Button.Link}" Command="{Binding DiscountCommand}" CommandParameter="{Binding}"
+                              HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,0,2" Padding="4,0"
+                              ToolTip="Discount this line" AutomationProperties.Name="Line discount"
                               Visibility="{Binding CanDiscount, Converter={StaticResource BoolToVisibility}}" />
-                      <TextBlock Text="{Binding DiscountText}" Style="{StaticResource Text.Caption}" VerticalAlignment="Center"
+                      <TextBlock Grid.Row="1" Text="{Binding DiscountText}" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" Margin="60,0,0,6"
                                  Visibility="{Binding HasDiscountText, Converter={StaticResource BoolToVisibility}}" />
-                    </DockPanel>
-                    </StackPanel>
+                    </Grid>
                   </Border>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
@@ -404,40 +493,25 @@
                 </StackPanel>
               </StackPanel>
             </Border>
+            <!-- Short page: the breakdown and the customer row follow the lines. -->
+            <ContentControl Content="{Binding}" ContentTemplate="{StaticResource Cashier.TotalsBreakdown}" Focusable="False" Margin="0,10,0,0"
+                            Style="{StaticResource Cashier.ShowWhenShort}" />
+            <ContentControl Content="{Binding}" ContentTemplate="{StaticResource Cashier.CustomerRow}" Focusable="False" Margin="0,10,0,0"
+                            Style="{StaticResource Cashier.ShowWhenShort}" />
           </StackPanel>
         </ScrollViewer>
 
-        <!-- Totals -->
-        <Border Grid.Row="3" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,1,0,0" Padding="20,12">
+        <!-- Totals (pinned) -->
+        <Border Grid.Row="3" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,1,0,0" Padding="18,8,18,8">
           <StackPanel>
-            <Grid>
-              <TextBlock Text="Subtotal" Style="{StaticResource Text.Body}" Foreground="{DynamicResource Brush.TextSecondary}" />
-              <TextBlock Text="{Binding SubtotalText}" Style="{StaticResource Text.Numeric}" />
+            <ContentControl Content="{Binding}" ContentTemplate="{StaticResource Cashier.TotalsBreakdown}" Focusable="False" Margin="0,0,0,6"
+                            Style="{StaticResource Cashier.HideWhenShort}" />
+            <Grid AutomationProperties.AutomationId="BillTotalRow">
+              <TextBlock Text="Total" Style="{StaticResource Text.Subtitle}" VerticalAlignment="Center" />
+              <TextBlock Text="{Binding GrandTotalText}" FontSize="{DynamicResource Font.Size.Amount}" FontWeight="Bold" HorizontalAlignment="Right"
+                         Typography.NumeralAlignment="Tabular" />
             </Grid>
-            <Grid Margin="0,4,0,0">
-              <StackPanel Orientation="Horizontal">
-                <TextBlock Text="{Binding DiscountLabel}" Style="{StaticResource Text.Body}" Foreground="{DynamicResource Brush.TextSecondary}"
-                           VerticalAlignment="Center" MaxWidth="260" TextTrimming="CharacterEllipsis" />
-                <Button Content="Add discount" Command="{Binding ShowDiscountCommand}" Style="{StaticResource Button.Link}" Margin="8,0,0,0"
-                        Visibility="{Binding IsPaid, Converter={StaticResource InverseBoolToVisibility}}"
-                        IsEnabled="{Binding CanEdit}" />
-              </StackPanel>
-              <TextBlock Text="{Binding DiscountText}" Style="{StaticResource Text.Numeric}" Foreground="{DynamicResource Brush.SuccessText}"
-                         Visibility="{Binding HasDiscount, Converter={StaticResource BoolToVisibility}}" />
-            </Grid>
-            <ItemsControl ItemsSource="{Binding TaxRows}" ItemTemplate="{StaticResource Cashier.AmountRow}" Focusable="False" Margin="0,1,0,0" />
-            <Grid Margin="0,3,0,0" Visibility="{Binding HasRoundOff, Converter={StaticResource BoolToVisibility}}">
-              <TextBlock Text="Round off" Style="{StaticResource Text.Body}" Foreground="{DynamicResource Brush.TextSecondary}" />
-              <TextBlock Text="{Binding RoundOffText}" Style="{StaticResource Text.Numeric}" />
-            </Grid>
-            <Border BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,1,0,0" Margin="0,8,0,0" Padding="0,8,0,0">
-              <Grid>
-                <TextBlock Text="Total" Style="{StaticResource Text.Subtitle}" VerticalAlignment="Center" />
-                <TextBlock Text="{Binding GrandTotalText}" FontSize="{DynamicResource Font.Size.Amount}" FontWeight="Bold" HorizontalAlignment="Right"
-                           Typography.NumeralAlignment="Tabular" />
-              </Grid>
-            </Border>
-            <StackPanel Visibility="{Binding HasPayments, Converter={StaticResource BoolToVisibility}}" Margin="0,6,0,0">
+            <StackPanel Visibility="{Binding HasPayments, Converter={StaticResource BoolToVisibility}}" Margin="0,4,0,0">
               <ItemsControl ItemsSource="{Binding PaymentRows}" ItemTemplate="{StaticResource Cashier.AmountRow}" Focusable="False" />
               <Grid Margin="0,4,0,0">
                 <TextBlock Text="Balance due" Style="{StaticResource Text.Body}" FontWeight="SemiBold" />
@@ -447,43 +521,12 @@
           </StackPanel>
         </Border>
 
-        <!-- Customer and actions -->
-        <Border Grid.Row="4" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,1,0,0" Padding="20,10,20,14">
+        <!-- Customer (roomy page) and the bill's secondary actions (always pinned) -->
+        <Border Grid.Row="4" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,1,0,0" Padding="18,8,18,10">
           <StackPanel>
-            <Border Style="{StaticResource Banner.Info}" Margin="0,0,0,10"
-                    Visibility="{Binding HasParts, Converter={StaticResource BoolToVisibility}}">
-              <TextBlock Text="{Binding PartsText}" TextWrapping="Wrap" Foreground="{DynamicResource Brush.TextPrimary}" />
-            </Border>
-            <Grid>
-              <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-              </Grid.ColumnDefinitions>
-              <DockPanel VerticalAlignment="Center">
-                <controls:Icon Kind="user" Width="16" Height="16" Foreground="{DynamicResource Brush.TextSecondary}" VerticalAlignment="Center" />
-                <TextBlock Text="{Binding CustomerText}" Style="{StaticResource Text.Body}" Margin="8,0,0,0" TextWrapping="Wrap" MaxHeight="40"
-                           TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip="{Binding CustomerText}" />
-              </DockPanel>
-              <!-- PX-BILLING (audit 6): splitting is a secondary tool, a quiet ghost next to Customer… instead of a full-width button. -->
-              <Button Grid.Column="1" Content="Split bill…" Command="{Binding ShowSplitCommand}" Style="{StaticResource Button.Ghost}" MinHeight="40" Margin="8,0,4,0"
-                      IsEnabled="{Binding CanSplit}" AutomationProperties.Name="Split bill by seat"
-                      ToolTip="Separate bills for the guests of one table; each seat group pays on its own" />
-              <Button Grid.Column="2" Content="Customer…" Command="{Binding ShowCustomerCommand}" Style="{StaticResource Button.Secondary}" />
-            </Grid>
-            <!-- FPG-UIWIN D4: the same strip is hosted pinned at the bottom of the page in the stacked layout (CashierWorkspaceView.DockActions);
-                 here it is hidden then, so there is only ever one visible copy. -->
-            <ContentControl Content="{Binding}" ContentTemplate="{StaticResource Cashier.BillPrimaryActionsTemplate}" Focusable="False" Margin="0,10,0,0">
-              <ContentControl.Style>
-                <Style TargetType="ContentControl">
-                  <Style.Triggers>
-                    <DataTrigger Binding="{Binding Path=(billing:CashierWorkspaceView.IsStackedLayout), RelativeSource={RelativeSource Self}}" Value="True">
-                      <Setter Property="Visibility" Value="Collapsed" />
-                    </DataTrigger>
-                  </Style.Triggers>
-                </Style>
-              </ContentControl.Style>
-            </ContentControl>
+            <ContentControl Content="{Binding}" ContentTemplate="{StaticResource Cashier.CustomerRow}" Focusable="False" Margin="0,0,0,8"
+                            Style="{StaticResource Cashier.HideWhenShort}" />
+            <ContentControl Content="{Binding}" ContentTemplate="{StaticResource Cashier.BillPrimaryActionsTemplate}" Focusable="False" />
           </StackPanel>
         </Border>
       </Grid>
@@ -515,8 +558,10 @@
               <TextBlock Text="Payment" Style="{StaticResource Text.Subtitle}" />
               <controls:StatusBadge Display="{Binding Display}" HorizontalAlignment="Right" />
             </Grid>
-            <TextBlock Text="Amount due" Style="{StaticResource Text.Caption}" Margin="0,2,0,0" />
-            <TextBlock Text="{Binding BalanceText}" Style="{StaticResource PaymentPanel.Due}" />
+            <!-- fa/desk (owner reference): "Total amount to collect" and the big amount, centred. -->
+            <TextBlock Text="Total amount to collect" Style="{StaticResource Text.Caption}" Margin="0,2,0,0" />
+            <TextBlock Text="{Binding BalanceText}" Style="{StaticResource PaymentPanel.Due}" HorizontalAlignment="Center" Margin="0,2,0,4"
+                       AutomationProperties.AutomationId="AmountToCollect" />
 
             <!-- Held elsewhere: look, do not change -->
             <Border Style="{StaticResource Banner.Warning}" Margin="0,10,0,0" Visibility="{Binding IsHeldByOther, Converter={StaticResource BoolToVisibility}}">
@@ -556,29 +601,71 @@
                 <TextBlock Text="No payment method is set up. Ask an administrator to add one under Billing setup." Style="{StaticResource Text.Body}" TextWrapping="Wrap" />
               </Border>
               <StackPanel Visibility="{Binding HasMethods, Converter={StaticResource BoolToVisibility}}">
-                <TextBlock Text="Payment method" Style="{StaticResource Text.Label}" />
-                <!-- D6: one toggle per active configured method in sort order; the hotkey is the caption. Split is fixed (F9). -->
-                <ItemsControl ItemsSource="{Binding MethodButtons}" Focusable="False" Margin="0,2,-8,0">
+                <!-- Quick amounts (cash): the exact amount and the next round notes, above the methods as in the reference. -->
+                <ContentControl Content="{Binding Payment}" Focusable="False">
+                  <ContentControl.ContentTemplate>
+                    <DataTemplate DataType="{x:Type billing:PaymentViewModel}">
+                      <ItemsControl ItemsSource="{Binding QuickTenders}" Focusable="False" Margin="0,0,-6,2" AutomationProperties.Name="Quick amounts">
+                        <ItemsControl.Style>
+                          <Style TargetType="ItemsControl">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                              <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                  <Condition Binding="{Binding IsSingle}" Value="True" />
+                                  <Condition Binding="{Binding IsCash}" Value="True" />
+                                </MultiDataTrigger.Conditions>
+                                <Setter Property="Visibility" Value="Visible" />
+                              </MultiDataTrigger>
+                            </Style.Triggers>
+                          </Style>
+                        </ItemsControl.Style>
+                        <ItemsControl.ItemsPanel>
+                          <ItemsPanelTemplate>
+                            <UniformGrid Rows="1" />
+                          </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate DataType="{x:Type billing:QuickTenderOption}">
+                            <!-- Phase 20: a narrow pane shrinks the amount to fit instead of cutting it ("1,150.0"). -->
+                            <Button Style="{StaticResource PaymentPanel.QuickAmount}" MinHeight="40" Margin="0,0,6,4" Padding="2,0" FontSize="14"
+                                    AutomationProperties.Name="{Binding Label}"
+                                    Command="{Binding DataContext.QuickTenderCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                    CommandParameter="{Binding}">
+                              <Viewbox StretchDirection="DownOnly" Stretch="Uniform">
+                                <TextBlock Text="{Binding Label}" />
+                              </Viewbox>
+                            </Button>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </DataTemplate>
+                  </ContentControl.ContentTemplate>
+                </ContentControl>
+                <TextBlock Text="Payment method" Style="{StaticResource Text.Label}" Margin="0,2,0,0" />
+                <!-- D6: one tile per active configured method in sort order (2 x 2 grid with icons, owner reference); the hotkey follows the name. Split is fixed (F9). -->
+                <ItemsControl ItemsSource="{Binding MethodButtons}" Focusable="False" Margin="0,2,-6,0">
                   <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
-                      <UniformGrid Columns="3" />
+                      <UniformGrid Columns="2" />
                     </ItemsPanelTemplate>
                   </ItemsControl.ItemsPanel>
                   <ItemsControl.ItemTemplate>
                     <DataTemplate DataType="{x:Type billing:PaymentMethodButton}">
-                      <ToggleButton Style="{StaticResource PaymentPanel.Method}" MinHeight="44" Margin="0,0,8,4" IsChecked="{Binding IsSelected, Mode=OneWay}"
+                      <ToggleButton Style="{StaticResource PaymentPanel.Method}" MinHeight="44" Margin="0,0,6,6" Padding="0" IsChecked="{Binding IsSelected, Mode=OneWay}"
                                     Command="{Binding DataContext.PayWithCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                    CommandParameter="{Binding Method}" AutomationProperties.Name="{Binding Name}">
-                        <StackPanel>
-                          <TextBlock Text="{Binding Name}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                          <TextBlock Text="{Binding Hotkey}" FontSize="12" FontWeight="Normal" Opacity="0.75" HorizontalAlignment="Center" Margin="0,1,0,0" />
-                        </StackPanel>
+                                    CommandParameter="{Binding Method}" AutomationProperties.Name="{Binding Name}" ToolTip="{Binding Hotkey}">
+                        <DockPanel>
+                          <controls:Icon Kind="{Binding IconKind}" Width="18" Height="18" VerticalAlignment="Center" Margin="0,0,8,0" />
+                          <TextBlock Text="{Binding Hotkey}" DockPanel.Dock="Right" FontSize="12" FontWeight="Normal" Opacity="0.7" VerticalAlignment="Center" Margin="6,0,0,0" />
+                          <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                        </DockPanel>
                       </ToggleButton>
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
                 <ToggleButton Style="{StaticResource PaymentPanel.Method}" IsChecked="{Binding IsSplitSelected, Mode=OneWay}" Command="{Binding PaySplitCommand}"
-                              HorizontalAlignment="Stretch" Margin="0,0,0,2" MinHeight="44" AutomationProperties.Name="Split payment">
+                              HorizontalAlignment="Stretch" Margin="0,0,0,2" MinHeight="40" AutomationProperties.Name="Split payment">
                   <StackPanel Orientation="Horizontal">
                     <controls:Icon Kind="swap" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,8,0" />
                     <TextBlock Text="Split payment" VerticalAlignment="Center" />
@@ -601,27 +688,7 @@
                                  Typography.NumeralAlignment="Tabular" AutomationProperties.Name="Amount to pay" />
                       </Grid>
                       <StackPanel Visibility="{Binding IsCash, Converter={StaticResource BoolToVisibility}}">
-                        <ItemsControl ItemsSource="{Binding QuickTenders}" Focusable="False" Margin="0,6,-8,0">
-                          <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                              <UniformGrid Rows="1" />
-                            </ItemsPanelTemplate>
-                          </ItemsControl.ItemsPanel>
-                          <ItemsControl.ItemTemplate>
-                            <DataTemplate DataType="{x:Type billing:QuickTenderOption}">
-                              <!-- Phase 20: a narrow pane (340 DIP, five buttons) shrinks the amount to fit instead of cutting it ("1,150.0"). -->
-                              <Button Style="{StaticResource PaymentPanel.QuickAmount}" MinHeight="44" Margin="0,0,8,4" Padding="4,0" FontSize="14"
-                                      AutomationProperties.Name="{Binding Label}"
-                                      Command="{Binding DataContext.QuickTenderCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                      CommandParameter="{Binding}">
-                                <Viewbox StretchDirection="DownOnly" Stretch="Uniform">
-                                  <TextBlock Text="{Binding Label}" />
-                                </Viewbox>
-                              </Button>
-                            </DataTemplate>
-                          </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                        <TextBlock Text="Amount received" Style="{StaticResource Text.Caption}" Margin="0,2,0,2" />
+                        <TextBlock Text="Amount received" Style="{StaticResource Text.Caption}" Margin="0,6,0,2" />
                         <TextBox Text="{Binding TenderedText, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource PaymentPanel.Received}" MaxLength="12" MinHeight="44"
                                  AutomationProperties.Name="Amount received" />
                         <Border Style="{StaticResource PaymentPanel.Change}" Margin="0,4,0,0" Padding="14,6">
@@ -734,10 +801,12 @@
               </UniformGrid>
               <Button Content="Next bill" Command="{Binding NextBillCommand}" Style="{StaticResource Button.Large}" Margin="0,8,0,0" />
             </StackPanel>
-            <!-- Quick actions: the keyboard legend (the method buttons carry their own key). -->
+            <!-- Quick actions: the keyboard legend (the method buttons carry their own key); left out on a short page, where every line counts. -->
+            <Border Style="{StaticResource Cashier.HideWhenShort}">
             <TextBlock Style="{StaticResource Text.Caption}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,6,0,0">
               <Run Text="F2" FontWeight="SemiBold" /><Run Text=" cash  ·  " /><Run Text="F3–F8" FontWeight="SemiBold" /><Run Text=" other methods  ·  " /><Run Text="F9" FontWeight="SemiBold" /><Run Text=" split  ·  " /><Run Text="Esc" FontWeight="SemiBold" /><Run Text=" back to the queue" />
             </TextBlock>
+            </Border>
           </StackPanel>
         </Border>
       </Grid>

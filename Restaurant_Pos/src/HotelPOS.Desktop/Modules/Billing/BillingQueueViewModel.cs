@@ -56,6 +56,25 @@ public sealed partial class BillQueueItemViewModel : ObservableObject
 
     public string OrderNumberText => $"#{Bill.OrderNumber}";
 
+    // fa/desk queue card (owner reference cashier-workspace.png): "#1009 · T06", "Dine In · Arun", the time the bill was asked for, the total.
+    // A takeaway / delivery "table" code repeats the order number (TA-1011), so those cards show the number alone; the channel says the rest.
+    public string IdentityText => Bill.OrderType == OrderType.DineIn && !string.IsNullOrWhiteSpace(Bill.TableCode)
+        ? $"#{Bill.OrderNumber} · {Bill.TableCode}{(string.IsNullOrEmpty(Bill.BillLetter) ? string.Empty : " " + Bill.BillLetter)}"
+        : $"#{Bill.OrderNumber}";
+
+    public string ChannelText => Bill.OrderType switch
+    {
+        OrderType.Takeaway => "Takeaway",
+        OrderType.Delivery => "Delivery",
+        _ => "Dine In",
+    };
+
+    public string SubtitleText => string.IsNullOrWhiteSpace(Bill.WaiterName) ? ChannelText : $"{ChannelText} · {Bill.WaiterName}";
+
+    public string TimeText => Bill.RequestedAtUtc == default
+        ? string.Empty
+        : Bill.RequestedAtUtc.ToLocalTime().ToString("t", CultureInfo.CurrentCulture);
+
     public string WaiterName => Bill.WaiterName;
 
     public string DueText => Bill.Status is BillStatus.Settled or BillStatus.Voided || Bill.PaidAmount <= 0
