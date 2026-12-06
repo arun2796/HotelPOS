@@ -46,7 +46,7 @@ Status keys: VERIFIED · FAILED — FIX REQUIRED · BLOCKED — EXTERNAL DEPENDE
 | Reliability | Server restart, Wi-Fi drop, app kill, duplicate taps, SignalR reconnect (E2E) | VERIFIED | drills; ConnectionResilience E2E |
 | Security | Device credential races, rate limiter, ownership rules | VERIFIED | DeviceCredentialConcurrencyTests; observed 429 |
 | Security | Rotate leaked dev passwords, branch protection, required checks | OWNER APPROVAL REQUIRED | GitHub settings |
-| Packaging | Server/Client installers 0.3.5, clean install, 0.3.4→0.3.5 upgrade | VERIFIED (Windows Sandbox) | release-0.3.5\sandbox\out |
+| Packaging | Server/Client installers 0.3.5 (commit 520452f5), clean install, 0.3.4→0.3.5 upgrade | VERIFIED (Windows Sandbox, idle machine) | release-0.3.5\sandbox-final2\out; SHA256SUMS.txt. A run started while the PC was compiling timed out for 0.3.4 too (environmental), re-run passed |
 | Packaging | Release-signed APK | BLOCKED — EXTERNAL DEPENDENCY | owner keystore password |
 | Packaging | Authenticode signing of installers | BLOCKED — EXTERNAL DEPENDENCY | code-signing certificate |
 | Hardware | Physical phone/tablet, thermal printer, cash drawer, restaurant Wi-Fi | BLOCKED — EXTERNAL DEPENDENCY | owner session (checklist in report) |
