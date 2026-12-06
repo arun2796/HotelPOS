@@ -39,8 +39,8 @@ jobs:
       run:
         working-directory: Restaurant_Pos
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
         with:
           global-json-file: Restaurant_Pos/global.json
       - name: Guard - no tracked credential stores (whole repository)
@@ -81,8 +81,8 @@ jobs:
       run:
         working-directory: Restaurant_Pos
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
         with:
           global-json-file: Restaurant_Pos/global.json
       # Desktop first: building the test project in the same invocation can trip the WPF temp-project glitch.
@@ -107,8 +107,8 @@ jobs:
       run:
         working-directory: Restaurant_Pos
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
         with:
           global-json-file: Restaurant_Pos/global.json
       - run: dotnet workload install maui-android
