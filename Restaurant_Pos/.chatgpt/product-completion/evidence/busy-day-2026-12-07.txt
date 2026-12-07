@@ -1,0 +1,124 @@
+﻿HotelPOS busy-day simulation 20261207-1545 against http://127.0.0.1:5101 (menu items=223, tables=28, volume=40)
+
+=== SETUP (28 tables, 4 stations, 200+ items, 11 staff) ===
+PASS admin signed in | 
+PASS four kitchen stations | stations=MAIN,BAR,LIVE,TIFF
+PASS floor has 28 tables of mixed sizes | tables=28 [2-seat x6, 4-seat x10, 5-seat x2, 6-seat x8, 8-seat x2]
+PASS stock: BD Vada exact 3, BD Payasam approximate 12 | 200/200 Stock updated. Stock updated.
+PASS menu has 200+ items | items=223 created now=200 failed=0
+PASS all 11 staff signed in | 
+
+=== OPENING (two cashier tills open with a float) ===
+PASS till 1 opened, float Rs2000 | 201 Shift opened.
+PASS till 2 opened, float Rs1500 | 201 Shift opened.
+PASS two separate shifts | shift1=1 float=2000.00 shift2=2 float=1500.00
+
+=== BREAKFAST ===
+PASS BF1 group 1 (2 guests) on chairs 1-2, waiter1 | order #1001 letter=A tickets=2 962 ms Order sent to the kitchen.
+PASS BF2 independent group 2 (2 guests) on chairs 3-4, waiter2, own bill | order #1002 letter=B chairs=1:OccupiedA 2:OccupiedA 3:OccupiedB 4:OccupiedB
+PASS BF3 a third party cannot take occupied chair 2 | code=409 Chair T01-C2 was just taken. Pick another.
+PASS BF4 station split: Tiffin/Dosa food and Bar coffee get separate KOTs | tickets=1:,2:
+PASS BF5 cooking note reaches the kitchen ticket | ticket 2
+PASS BF6 kitchen Accept immediately starts preparation | status=Preparing 110 ms 
+PASS BF7 partial readiness: coffee picked up, dosa still Preparing, order not complete | order=Preparing coffee=Completed 
+PASS BF8.1 customer asks for 2 more Masala Dosa: same order, one new KOT with only the 2 | tickets 2->3 new=2xMasala Dosa 171 ms Items sent to the kitchen.
+PASS BF8.2 customer asks for 2 more Masala Dosa: same order, one new KOT with only the 2 | tickets 3->4 new=2xMasala Dosa 63 ms Items sent to the kitchen.
+NOTE dine-in bill while food is Preparing: 409 Order 1002 is Preparing. The bill can be requested once the food is ready.
+PASS BF9 payment does not complete Ready food that is still on the pass | bill=200 pay=200 ticket=Ready Bill sent to the counter. Payment received.
+PASS BF10 paid group stays seated (chairs 3-4 still held) until Departed | 1:OccupiedA 2:OccupiedA 3:PaidSeatedB 4:PaidSeatedB
+PASS BF11 group 2 leaves: chairs 3-4 free, group 1 keeps 1-2 and keeps eating | pickup=200 dep=200 1:OccupiedA 2:OccupiedA 3:Free 4:Free Group marked as departed.
+PASS BF12 takeaway Idli x4 parcel = 4 x 40 + 5 once = 165 | unit=40.00 packing=5.00 perLine=True line=165.00 Order sent to the kitchen.
+PASS BF13 Half biryani parcel = 190 + 10 packing | portion=Half unit=190.00 line=200.00
+PASS BF14 takeaway bill: food 350 + parcel 15 = 365 before GST | food=350.00 parcel=15.00 sub=365.00 tax=18.25 total=383.00
+PASS BF15 cash Rs500 tendered: change returned, bill settled | total=383.00 change=117.00 status=Settled Payment received.
+PASS BF16 counter hands the parcel over (cashier) | code=200 
+PASS BF17 customer asks to pack one dish before the KOT: parcel line with packing once | draft=201 put=200 submit=200 parcel=True unit=100.00 pack=5.00 line=105.00 Draft saved. Draft saved. Order sent to the kitchen.
+NOTE dine-in -> parcel AFTER the KOT is sent: no endpoint changes a sent line (amend kinds: Cancel/QtyReduce/NoteFix/ModifierFix); the waiter adds a parcel line instead.
+PASS BF18 group 1 adds 2 Idli to take home as a parcel add-on | line=520.00 pack=0.00 Items sent to the kitchen.
+
+=== LUNCH RUSH ===
+PASS L1 join a 4-seat and a 6-seat table | T02+01 200 Tables joined.
+PASS L2 one order for the 10 guests on both tables | order #1005 chairs=10 145 ms Order sent to the kitchen.
+PASS L3 opening the 6-seat table leads to the same order | currentOrderId=5 group=1005 chairs=1:OccupiedA 2:OccupiedA 3:OccupiedA 4:OccupiedA 5:OccupiedA 6:OccupiedA
+PASS L4 juice for the 6-seat end: same order, new KOT with only the 4 juices | kot qty=4 table=T02 Items sent to the kitchen.
+PASS L5 one bill for the party, card 1000 + cash balance | total=4451.00 payments=2 Payment received. Payment received.
+PASS L6 party leaves: all 10 chairs on both tables free | occupied left=0 Group marked as departed. A=Available B=Available
+PASS L7 six waiters submit at once: six distinct orders | codes=201,201,201,201,201,201 ms=107,105,104,257,119,107 
+PASS L8 last-3 Vada race: exactly one order of 2 wins, the other is refused, 1 left | codes=201,422 left=1 loser=Only 1 portion of BD Vada (limited) available (2 ordered). Reduce the quantity or pick another dish.
+PASS L9 the last Vada sells; item then shows sold out | remaining=0 available=False Order sent to the kitchen.
+PASS L10 sold-out Vada refused on an add-on | code=422 BD Vada (limited) is sold out.
+PASS L11 kitchen refills 5 Vada: orderable again (5 -> 4 after the add-on) | refill=200 addon=200 left=4 Stock updated. Items sent to the kitchen.
+PASS L12 approximate-stock Payasam counts down (12 -> 9) | remaining=9 mode=Approximate Items sent to the kitchen.
+PASS L13 cancel a line before the kitchen starts | code=200 status=Cancelled Item cancelled.
+PASS L14 cancel after preparation started needs a manager, food written off | without approval=403 with=200 status=Cancelled Tea is already being prepared. Only a manager can cancel it. Item cancelled.
+PASS L15 kitchen sees the cancellation on its ticket | amendments=1
+PASS L16 Ready dish sent back to the kitchen (recall) before it reaches the table | status=Preparing 
+PASS L16b remake goes to the kitchen as a new KOT with the complaint note | ticket=35 Items sent to the kitchen.
+PASS L17 manager comps the complained dish on the bill | comp=560.00 line=560.00 total 1344.00->756.00 Line discount saved.
+PASS L18 complained table pays the rest by UPI | Payment received.
+PASS L19 guest swaps chair 1 for chair 4 (same bill letter) | 1:Free 2:OccupiedA 3:OccupiedA 4:OccupiedA Chairs changed.
+PASS L20 a fourth guest joins the group: chair 1 added, 4 guests | guests=4 1:OccupiedA 2:OccupiedA 3:OccupiedA 4:OccupiedA Chairs assigned.
+PASS L21 group moves to a 6-seat table: old table freed, chairs follow | now=T11 old=1:Free 2:Free 3:Free 4:Free new=1:OccupiedA 2:OccupiedA 3:OccupiedA 4:OccupiedA 5:Free 6:Free Order moved.
+PASS L22 one guest wants a separate bill: split into 2, totals add up (within Rs1 round-off) | original=1019.00 parts=452.00+567.00=1019 Bill split.
+PASS L23 part A paid by UPI, part B by cash | Payment received. Payment received.
+PASS L24 two families (two waiters) pay together: cashier combines | combined=1449.00 separate sum=1449.00 Bills combined.
+PASS L25 combined bill paid by card | Payment received.
+PASS L26 10% discount applied | sub=1120.00 disc=112.00 total 1176.00->1058.00 by= Discount applied.
+PASS L27 partial card payment leaves a balance | paid=423 due=635.00 status=Finalized/PartiallyPaid Payment received.
+PASS L28 balance paid in cash, bill settled | status=Settled Payment received.
+PASS L29 add-on while the bill is open at the counter is refused with a clear reason | code=409 The bill for order 1016 was requested. Withdraw the bill request first, then add the items.
+NOTE withdraw bill while cashier holds the claim: 409 This bill is being handled by BD-TILL1.
+PASS L30 bill stays payable at its own (unchanged) total | code=200 Payment received.
+PASS L31 paid order: extra coffee goes on a supplemental order | code=201 Items sent to the kitchen on a supplemental order.
+PASS L32 supplemental paid | Payment received.
+PASS L33 second cashier is told the bill is open at till 1 | c1=200 c2=409 This bill is being handled by BD-TILL1.
+PASS L34 both cashiers press Pay at once: exactly one payment, no double collection | codes=200,409 payments=1 paid=882.00 loser=This bill is being handled by BD-TILL1.
+PASS L35 lost response retried with the same key: one payment | codes=200/200 payments=1 Payment received.
+PASS L36 double tap on Send: one order, one KOT | codes=409,201 ids=20 onTable=20 The same request is still being processed. Wait a moment and try again. / Order sent to the kitchen.
+
+=== EVENING ===
+PASS E1 three groups share a 6-seat table (letters A/B/C) | letters=A,B,C 1:OccupiedA 2:OccupiedA 3:OccupiedB 4:OccupiedB 5:OccupiedC 6:OccupiedC
+PASS E2 middle group pays and leaves; others keep their chairs | 1:OccupiedA 2:OccupiedA 3:Free 4:Free 5:OccupiedC 6:OccupiedC Group marked as departed.
+PASS E3 a new group takes the freed chairs 3-4 | letter=B 1:OccupiedA 2:OccupiedA 3:OccupiedB 4:OccupiedB 5:OccupiedC 6:OccupiedC Order sent to the kitchen.
+NOTE refund by cashier alone: 409 A manager must approve a refund.
+PASS E4 Rs50 cash refund recorded, drawer expectation drops by 50 | refunded=50.00 drawer 5433.00->5383.00 Refund recorded.
+PASS E5 evening volume: 40 orders served, billed, paid, departed | ok=40 fail=0
+
+=== CLOSING (finish service, settle, reconcile) ===
+PASS C0 day-end precheck lists paid guests still seated | paidSeated chairs=18 item=Order 1006 · T05 chair 1+2+3 · paid, not marked departed / Order 1010 · T07 chair 1+2+3 · paid, not marked departed / Order 1015 · D chair 1+2+3+4 · paid, not marked departed
+PASS C1 end of service: no occupied chairs, no open bills | occupied=0 [] closeFail=0
+PASS R1 bill arithmetic holds on all 67 bills (lines, parcel, discount, GST, round-off, paid = total) | settled=65 sumGrand=55821.00 issues=0 
+NOTE ledger from bills: collections CARD=14279.00 CASH=27088.00 UPI=14454.00 | refunds CASH=50.00
+PASS R2 payments report per method == ledger of bills (collections and refunds) | report=Cash=27088.00/-50.00 Card=14279.00/-0 UPI=14454.00/-0 
+PASS R3 two tills (X-reports) together == ledger: cash, UPI, card, cash refunds | X cash=27088.00 upi=14454.00 card=14279.00 cashRefunds=50.00 | ledger cash=27088.00 upi=14454.00 card=14279.00 cashRefunds=50.00
+PASS R4 till BD-TILL1: drawer expects float + cash in - cash refunds only (UPI/card excluded) | float=2000.00 cash=12122.00 refunds=50.00 upi=1575.00 card=11830.00 expectedCash=14072.00 computed=14072.00
+PASS R4 till BD-TILL2: drawer expects float + cash in - cash refunds only (UPI/card excluded) | float=1500.00 cash=14966.00 refunds=0 upi=12879.00 card=2449.00 expectedCash=16466.00 computed=16466.00
+NOTE day-end precheck 2026-12-07: blockers=OPEN_SHIFTS(2): BD-TILL1 · bdcashier1 since 15:47 / BD-TILL2 · bdcashier2 since 15:47
+PASS R5 till BD-TILL1 closed with an exact count (variance 0) | expected=14072.00 counted=14072.00 variance=0.00 Shift closed.
+PASS R5 till BD-TILL2 closed with an exact count (variance 0) | expected=16466.00 counted=16466.00 variance=0.00 Shift closed.
+PASS R6 day-end precheck has no blockers after service | 
+PASS R7 day closed; day-end summary payments == ledger | bills=65 gross=55821.00 disc=112.00 tax=3396.75 refunds=50.00 net=55771.00 variance=0.00  Day End complete: the day is closed.
+NOTE day-end reconciliation: {"collectedOnTodaysInvoices":55821.00,"collectedOnEarlierInvoices":0,"collectedOnLaterInvoices":0,"collectedOnBillsWithoutInvoice":0,"refundsToday":50.00,"reversalsToday":0,"netCollections":55771.00,"unpaidOnTodaysInvoices":0,"shiftsNet":55771.00,"shiftsNetOutsideWindow":0,"otherDaysShiftsNetInWindow":0,"outsideAnyShiftNet":0}
+
+=== LATENCY (client-observed through PowerShell, includes ~10-30 ms PowerShell overhead; localhost) ===
+operation                      n   p50 ms   p95 ms   max ms   target  verdict
+bill.claim                    74       31       47      106     1000  OK
+bill.request                  66       44       77      501     1000  OK
+dayend                         1      893      893      893    30000  OK
+kitchen.accept               112       35       52      110      500  OK
+kitchen.pickup                80       36       51       72      500  OK
+kitchen.ready                111       35       48       59      500  OK
+login                         12      101      135      135     1000  OK
+menu.create                  200       49       58      213     1000  OK
+order.addon                   20       51       76      171      750  OK
+order.departed                34       42      100      105      500  OK
+order.submit                  58       59      107      962      750  OK
+order.submit.concurrent       10      104      257      257      750  OK
+payment                       77       48       76      434     1000  OK
+payment.concurrent             2       26       59       59     1000  OK
+report                        12       50       96       96     2000  OK
+report.xlsx                    1      104      104      104     2000  OK
+table.refresh                 83      189      242      280      500  OK
+NOTE sign-in rate limit (10/IP/min) made this single-host script wait 60 s in total
+
+PASS: 81  FAIL: 0

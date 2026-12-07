@@ -293,7 +293,10 @@ public static class DayEndCheckCodes
     public const string OpenShifts = "OPEN_SHIFTS";
     public const string OpenKitchenTickets = "OPEN_KITCHEN_TICKETS";
 
-    public static IReadOnlyList<string> All { get; } = new[] { OpenOrders, UnpaidBills, OpenShifts, OpenKitchenTickets };
+    // Paid groups still holding chairs (never marked Departed): left alone they show as seated on the next business day.
+    public const string SeatedGuests = "SEATED_GUESTS";
+
+    public static IReadOnlyList<string> All { get; } = new[] { OpenOrders, UnpaidBills, OpenShifts, OpenKitchenTickets, SeatedGuests };
 }
 
 public sealed record DayEndCheckItemDto

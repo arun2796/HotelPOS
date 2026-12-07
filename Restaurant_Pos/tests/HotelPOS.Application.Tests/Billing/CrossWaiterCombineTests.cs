@@ -367,4 +367,42 @@ public class CrossWaiterCombineTests : FloorGroupTestBase
         open.SelectMany(b => b.Items).Count().Should().Be(s.BillA.Items.Count + s.BillB.Items.Count + billC.Value.Items.Count, "every line is billed exactly once");
         (await QueryAsync(db => db.OrderChairs.Where(oc => oc.IsActive).GroupBy(oc => oc.ChairId).CountAsync(g => g.Count() > 1))).Should().Be(0);
     }
+
+    // Busy-day simulation 2026-12-07: the everyday counter case is two families who have BOTH finished eating (every ticket picked up,
+    // both orders Served). The combine failed with "Order N is Served and cannot be cancelled" because the emptied source order was
+    // closed with a plain Cancel, which the state machine refuses from Served.
+    [Fact]
+    public async Task Combine_WhenBothFamiliesHaveAlreadyBeenServed_Works_AndTheSourceIsClosedAsConsolidated()
+    {
+        var v = await VenueAsync(tableCount: 3);
+        var waiter2 = (await CreateUserAsync("waiter2", "secret2", Roles.Waiter)).Id;
+        var a = await GroupAsync(v, v.Tables[0], new[] { 1, 2 }, guests: 2, submit: true);
+        await CookAsync(v, a.Id);
+        await ServeAsync(v, a.Id);
+        var b = await GroupAsync(v, v.Tables[1], new[] { 1, 2, 3 }, guests: 3, submit: true, waiter: waiter2);
+        await CookAsync(v, b.Id);
+        CurrentUser.SignIn(waiter2, "waiter2", Roles.Waiter);
+        foreach (var ticket in (await SendAsync(new GetOrderQuery(b.Id))).Value.Tickets)
+        {
+            (await SendAsync(new CompleteKitchenTicketCommand(ticket.Id))).IsSuccess.Should().BeTrue();
+        }
+
+        (await SendAsync(new GetOrderQuery(b.Id))).Value.Status.Should().Be(OrderStatus.Served, "waiter2 carried every dish");
+        CurrentUser.SignIn(v.Waiter, "waiter1", Roles.Waiter);
+        var billA = (await SendAsync(new RequestBillCommand(a.Id))).Value;
+        CurrentUser.SignIn(waiter2, "waiter2", Roles.Waiter);
+        var billB = (await SendAsync(new RequestBillCommand(b.Id))).Value;
+
+        AsCashierA(v);
+        var combined = await SendAsync(new CombineBillsCommand(new CombineBillsRequest { BillIds = new[] { billA.Id, billB.Id } }));
+
+        combined.IsSuccess.Should().BeTrue(combined.Error?.Message);
+        combined.Value.OrderId.Should().Be(a.Id);
+        Math.Abs(combined.Value.GrandTotal - (billA.GrandTotal + billB.GrandTotal)).Should().BeLessThanOrEqualTo(1m);
+        combined.Value.Items.Should().HaveCount(billA.Items.Count + billB.Items.Count);
+        var source = await QueryAsync(db => db.Orders.AsNoTracking().SingleAsync(o => o.Id == b.Id));
+        source.Status.Should().Be(OrderStatus.Cancelled);
+        source.CancelReason.Should().StartWith($"Consolidated into Order #{a.OrderNumber}");
+        (await QueryAsync(db => db.OrderChairs.CountAsync(oc => oc.IsActive && oc.OrderId == a.Id))).Should().Be(5, "both families keep their chairs until they leave");
+    }
 }
