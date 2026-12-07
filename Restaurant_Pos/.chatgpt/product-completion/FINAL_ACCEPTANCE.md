@@ -1,3 +1,52 @@
+# Busy-service pass — 2026-12-07 (branch `feature/busy-service-usability`, from main 91412740)
+
+Isolated demo server (fresh DB `hotelpos_busyday_1207`, :5100) with 28 tables (2/4/5/6/8 seats), 206 dishes, 3–4 stations, 6 waiters,
+2 tills. Full-day API simulation `tools/scenarios/busy-day.ps1` (fresh DBs, 223 items): **82 PASS / 0 FAIL**, 67 bills
+(`evidence/busy-day-2026-12-07.txt`). Live: release-build code on the Android emulator (WebView driven over CDP, timed per tap) and the
+WPF app through UI Automation (`--profile busyday`).
+
+## Defects found and fixed
+| # | Defect (how found) | Fix / evidence |
+|---|---|---|
+| 13 | Counter combine of two bills whose food was already **Served** failed ("Order N is Served and cannot be cancelled") — simulation | `Order.CloseAsConsolidatedSource` (kitchen band, no lines left); `Combine_WhenBothFamiliesHaveAlreadyBeenServed_…` |
+| 14 | Day End closed while **paid guests never marked Departed** still held chairs (18 chairs in the run) → seated next morning — simulation | Overridable `SEATED_GUESTS` check; desktop opens Tables; `Precheck_ListsPaidGuestsStillSeated_…` |
+| 15 | Cashier toast "**Paid. Table T01 is free.**" while the server kept chairs PaidSeated (BD-01); takeaway got "Table  is free." — live desktop | Message names the guests and Departed; `SettlingABill_NeverSaysTheTableIsFree_…` |
+| 16 | Waiter Home drew the **whole floor twice** (card grid ≈2½ screens at 28 tables) above My tables / Ready to pick up; pulled the full table map every refresh — live APK | Ready + Bill requested first, then My tables; compact free-table list; one all-clear line; no table-map call; `Home_PutsReadyFoodAndBillsFirst_…` |
+| 17 | "**Two more Dosas**" meant searching 206 dishes again; every plain dish went through the options sheet — live APK | "On this order" chip (default in Continue order); first tap on a plain dish adds it (a second tap still opens the sheet for a differently-instructed line); `AppendMode_OpensOnThisOrdersDishes_…` |
+| 18 | Bill queue rows / payment methods / KPI tiles announced to screen readers as class or record dumps — UI Automation | Readable `ToString()`; `ListRows_HaveReadableAutomationNames` |
+
+## Task measurements (emulator, release code, think time excluded)
+| Task | Before (0.3.5) | After | |
+|---|---|---|---|
+| T05 asks for 2 more Masala Dosa → add-on KOT accepted | 7 taps + 11 typed chars, 1.30 s app time | **5 taps, 0 typed**, 0.52 s warm | add-on POST 448 → 148 ms |
+| Waiter Home → see Ready food + Confirm pickup | below 22–28 table cards (scroll ≈2½ screens) | first section under Quick actions, no scroll | |
+
+Desktop (UI Automation polling included, so conservative): login → shell 751 ms; warm module switch Cashier home ≤129, Closed Bills ≤120,
+Takeaway ≤183, Billing ≤217, Tables ≤256 ms; cash payment ₹882 with ₹1,000 tendered → change ₹118, invoice issued, queue 7 → 6.
+Start-up: window shown 410 ms, start-up flow 579 ms (PERF trace).
+
+## Simulation latency (localhost, p50 / p95 ms; owner target)
+Table refresh 189/242 (500) · submit 59/107 (750) · 6 simultaneous submits 104/257 (750) · add-on 51/76 (750) · payment 48/76 (1000) ·
+reports 50/96 (2000) · kitchen actions 35/≈50 (500).
+
+## Reconciliation (simulation, final run)
+67 bills, 0 arithmetic problems (lines, parcel, discount, GST, round-off, paid = total). Payments report = both X-reports = Day End:
+Cash ₹27,088 (₹50 refunded), Card ₹14,279, UPI ₹14,454. Till 1 expected = float 2,000 + cash 12,122 − refund 50 = ₹14,072, counted
+14,072 (0 variance); till 2 = 1,500 + 14,966 = ₹16,466 (0 variance) — UPI/card never in the drawer. Day End gross ₹55,821, discounts 112,
+tax 3,396.75, refunds 50, net ₹55,771. Parcel 4 × 40 + 5 = ₹165, once per line. Concurrency: last-3-Vada race, two cashiers on one bill,
+lost payment response retry, double-tap Send — one winner / one payment / one order each.
+
+## Regression (one full run after the changes)
+Domain 821 · Application 653 · Api 341 · Client 561 · Desktop 833 (+2 skipped) = **3,209 passed, 0 failed** (each test project run
+separately; `dotnet test HotelPOS.sln` stops at NETSDK1147 because the Android project needs SDK 10.0.300).
+
+## Still open (not engineering)
+Release build of these changes (version bump, installers, APK) not made in this pass · release-signed APK needs the owner's keystore ·
+Authenticode certificate · physical phone/tablet, thermal printer, cash drawer, restaurant Wi-Fi · GST policy items (accountant) ·
+rotate leaked dev DB passwords / branch protection (owner).
+
+---
+
 # Final acceptance — 0.3.5 (2026-12-06)
 
 Branch `feature/final-acceptance` (from main 6642a99 = 0.3.4). Evidence: `evidence/` (screens, perf, scenarios-0.3.5.txt).
