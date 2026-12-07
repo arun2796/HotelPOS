@@ -197,7 +197,7 @@ internal sealed class ConsolidateOrdersHandler : ICommandHandler<ConsolidateOrde
             movedItemCount += movedItems.Count;
 
             // The source is cancelled first so its table is derived from the groups that are left (FLR-013).
-            source.Cancel(_orders.UserId, $"Consolidated into Order #{target.OrderNumber}: {reason}", now);
+            source.CloseAsConsolidatedSource(_orders.UserId, $"Consolidated into Order #{target.OrderNumber}: {reason}", now);
             source.MarkConsolidatedInto(target.Id);
             _db.OrderConsolidations.Add(new OrderConsolidation(source.Id, target.Id, _orders.UserId, reason, movedItems.Count, tickets.Count, now));
             if (source.Table is { } sourceTable && sourceTable.Id != target.TableId)

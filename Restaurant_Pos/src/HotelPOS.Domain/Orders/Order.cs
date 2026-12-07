@@ -379,6 +379,29 @@ public sealed class Order : BaseEntity, IHasRowVersion
             throw new DomainException($"Order {OrderNumber} is {Status} and cannot be cancelled.", ErrorCodes.InvalidStateTransition);
         }
 
+        CancelCore(userId, reason, nowUtc);
+    }
+
+    // The source of a consolidation (FLR-007, counter combine): its lines, tickets and chairs have all moved to the target, so it
+    // closes from any kitchen status, Served included: two families who already ate and pay together at the counter (busy-day
+    // simulation 2026-12-07; plain Cancel refuses Served).
+    public void CloseAsConsolidatedSource(int userId, string reason, DateTime nowUtc)
+    {
+        if (!OrderStateMachine.IsInKitchenBand(Status))
+        {
+            throw new DomainException($"Order {OrderNumber} is {Status} and cannot be combined.", ErrorCodes.InvalidStateTransition);
+        }
+
+        if (ActiveItems.Any())
+        {
+            throw new DomainException($"Order {OrderNumber} still has lines; move them before closing it.", ErrorCodes.InvalidStateTransition);
+        }
+
+        CancelCore(userId, reason, nowUtc);
+    }
+
+    private void CancelCore(int userId, string? reason, DateTime nowUtc)
+    {
         foreach (var item in _items)
         {
             item.Cancel(userId, reason);

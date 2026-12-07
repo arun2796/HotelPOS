@@ -73,12 +73,27 @@ internal sealed class DayEndChecks
             .Select(t => new { t.TicketNumber, t.Status })
             .ToListAsync(cancellationToken);
 
+        // Chairs are released only when the waiter marks the group Departed (owner rule), so a paid group nobody marked stays
+        // "seated" into the next day. Unpaid groups are already listed under open orders.
+        var seatedRows = await (from oc in _db.OrderChairs.AsNoTracking()
+                                join o in _db.Orders.AsNoTracking() on oc.OrderId equals o.Id
+                                where oc.IsActive && o.CreatedAt < endUtc
+                                      && (o.Status == OrderStatus.Paid || o.Status == OrderStatus.Completed)
+                                select new { o.OrderNumber, Table = oc.Chair!.Table!.Code, Chair = oc.Chair.Number })
+            .ToListAsync(cancellationToken);
+        var seated = seatedRows
+            .GroupBy(r => r.OrderNumber)
+            .OrderBy(g => g.Key)
+            .Select(g => $"Order {g.Key} · {string.Join(", ", g.GroupBy(r => r.Table).OrderBy(t => t.Key).Select(t => $"{t.Key} chair {string.Join("+", t.Select(r => r.Chair).OrderBy(n => n))}"))} · paid, not marked departed")
+            .ToList();
+
         return new[]
         {
             Item(DayEndCheckCodes.OpenOrders, "Open orders", orders.Select(o => $"Order {o.OrderNumber} · {o.Table} · {o.Status}").ToList()),
             Item(DayEndCheckCodes.UnpaidBills, "Unpaid bills", bills.Select(b => $"Bill {b.BillNumber} · {b.TableCode} · {b.Status} · {b.Due.ToString("0.00", CultureInfo.InvariantCulture)} due").ToList()),
             Item(DayEndCheckCodes.OpenShifts, "Open cash shifts", shifts.Select(s => $"{s.Device} · {s.Cashier} since {Local(s.OpenedAtUtc)}").ToList()),
             Item(DayEndCheckCodes.OpenKitchenTickets, "Kitchen tickets not completed", tickets.Select(t => $"Ticket {t.TicketNumber} · {t.Status}").ToList()),
+            Item(DayEndCheckCodes.SeatedGuests, "Paid guests still seated", seated),
         }.Where(i => i.Count > 0).ToList();
     }
 
