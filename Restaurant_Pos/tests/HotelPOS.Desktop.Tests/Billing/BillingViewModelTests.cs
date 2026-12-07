@@ -535,14 +535,57 @@ public sealed class BillingViewModelTests
         vm.Bills.Select(b => b.Bill.Id).Should().Equal(1, 2, 3);
     }
 
-    private BillDetailViewModel DetailViewModel(string role = "Cashier", IDialogService? dialogs = null, ICustomersApi? customers = null, IOrdersApi? orders = null, INavigationService? nav = null, HotelPOS.Desktop.Services.Printing.IDocumentPrinter? printer = null)
+    private BillDetailViewModel DetailViewModel(string role = "Cashier", IDialogService? dialogs = null, ICustomersApi? customers = null, IOrdersApi? orders = null, INavigationService? nav = null, HotelPOS.Desktop.Services.Printing.IDocumentPrinter? printer = null, INotificationService? notifications = null)
     {
         var session = Substitute.For<IAuthSession>();
         session.User.Returns(TestData.Login("cashier1", roles: role).User);
         var system = Substitute.For<ISystemApi>();
         system.GetPublicSettingsAsync(Arg.Any<CancellationToken>()).Returns(ApiResult<List<Contracts.Admin.SettingDto>>.Ok(new List<Contracts.Admin.SettingDto>()));
         return new BillDetailViewModel(_api, system, new FakeRealtimeClient(), nav ?? Substitute.For<INavigationService>(),
-            dialogs ?? Substitute.For<IDialogService>(), Substitute.For<INotificationService>(), session, printer ?? Substitute.For<HotelPOS.Desktop.Services.Printing.IDocumentPrinter>(), customers: customers, orders: orders);
+            dialogs ?? Substitute.For<IDialogService>(), notifications ?? Substitute.For<INotificationService>(), session, printer ?? Substitute.For<HotelPOS.Desktop.Services.Printing.IDocumentPrinter>(), customers: customers, orders: orders);
+    }
+
+    // 2026-12-07 live run through UI Automation: queue rows, payment methods and KPI tiles were announced by class/record name.
+    [Fact]
+    public void ListRows_HaveReadableAutomationNames()
+    {
+        var row = new BillQueueItemViewModel(Summary(1, "T01", null, 30) with { OrderNumber = 1004, GrandTotal = 882m }, "BILLING-01");
+        row.ToString().Should().Contain("#1004").And.Contain("T01").And.Contain(Money.Format(882m)).And.NotContain("ViewModel");
+        new HotelPOS.Desktop.Modules.Dashboard.KpiTile("Pending bills", "0", "nothing waiting", "").ToString().Should().Be("Pending bills: 0, nothing waiting");
+    }
+
+    // 2026-12-07 live counter run: settling T01 said "Paid. Table T01 is free." while the server kept chairs 1-2 PaidSeated (paying is
+    // not leaving, BD-01). The message must not send the host to seat a new party there; a takeaway bill has no table to mention.
+    [Theory]
+    [InlineData("T05", true)]
+    [InlineData(null, false)]
+    public async Task SettlingABill_NeverSaysTheTableIsFree_BecauseGuestsMayStaySeated(string? tableCode, bool dineIn)
+    {
+        var bill = Detail(BillStatus.Finalized, balance: 630m) with { TableCode = tableCode };
+        _api.GetAsync(9, Arg.Any<CancellationToken>()).Returns(ApiResult<BillDetailDto>.Ok(bill));
+        _api.GetPaymentMethodsAsync(false, Arg.Any<CancellationToken>()).Returns(ApiResult<List<PaymentMethodDto>>.Ok(Methods.ToList()));
+        _api.AddPaymentAsync(9, Arg.Any<AddPaymentRequest>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(ApiResult<BillDetailDto>.Ok(bill with
+        {
+            Status = BillStatus.Settled, PaidAmount = 630m, BalanceDue = 0m,
+            Payments = new[] { new PaymentDto { Id = 1, MethodName = "Cash", Amount = 630m, ChangeAmount = 0m } },
+        }));
+        var notifications = Substitute.For<INotificationService>();
+        var vm = DetailViewModel(notifications: notifications);
+        await vm.OnNavigatedToAsync(9);
+        vm.PayHotkeyCommand.Execute("F2");
+        vm.Payment!.TenderedText = Money.Plain(630m);
+
+        await vm.ConfirmPaymentCommand.ExecuteAsync(null);
+
+        vm.ActivePanel.Should().Be(BillPanel.Done);
+        var said = notifications.ReceivedCalls().Where(c => c.GetMethodInfo().Name == "Success").Select(c => (string)c.GetArguments()[0]!).Should().ContainSingle().Subject;
+        said.Should().StartWith("Paid.").And.NotContain("is free").And.NotContain("Table  ");
+        if (dineIn)
+        {
+            said.Should().Contain("T05").And.Contain("Departed");
+        }
+
+        vm.Dispose();
     }
 
     private static BillSummaryDto Summary(int id, string table, string? claimedBy, int minutesAgo) => new()

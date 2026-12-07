@@ -56,6 +56,9 @@ public sealed partial class BillQueueItemViewModel : ObservableObject
 
     public string OrderNumberText => $"#{Bill.OrderNumber}";
 
+    // Screen readers and UI Automation name a list row by ToString(); without this they read the class name.
+    public override string ToString() => $"{OrderNumberText} · {TableCode} · {StatusText} · {TotalText}";
+
     // fa/desk queue card (owner reference cashier-workspace.png): "#1009 · T06", "Dine In · Arun", the time the bill was asked for, the total.
     // A takeaway / delivery "table" code repeats the order number (TA-1011), so those cards show the number alone; the channel says the rest.
     public string IdentityText => Bill.OrderType == OrderType.DineIn && !string.IsNullOrWhiteSpace(Bill.TableCode)

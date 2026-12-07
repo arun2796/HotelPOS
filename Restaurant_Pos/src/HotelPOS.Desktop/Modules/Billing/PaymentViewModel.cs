@@ -29,6 +29,9 @@ public sealed partial class PaymentMethodButton : ObservableObject
 
     public string Name => Method.Name;
 
+    // The method list's automation name (else the class name is read out).
+    public override string ToString() => $"{Name} ({Hotkey})";
+
     public bool IsCash => Method.IsCash;
 
     /// <summary>The icon of the method tile (Resources/Icons.xaml): cash, card, UPI (phone) or wallet; any other method shows the wallet.</summary>

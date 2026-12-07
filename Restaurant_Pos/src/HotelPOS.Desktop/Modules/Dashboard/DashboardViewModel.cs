@@ -30,7 +30,11 @@ using HotelPOS.Desktop.Services.Ui;
 namespace HotelPOS.Desktop.Modules.Dashboard;
 
 // The Phase 20 tile shape, still used by the cashier home (Modules/Cash); the admin dashboard moved to KpiCard below.
-public sealed record KpiTile(string Title, string Value, string Detail, string Glyph, string? Module = null);
+public sealed record KpiTile(string Title, string Value, string Detail, string Glyph, string? Module = null)
+{
+    // The tile list's automation name: "Pending bills: 0, nothing waiting" rather than the record dump.
+    public override string ToString() => $"{Title}: {Value}, {Detail}";
+}
 
 // One KPI card (Phase 21 A2): icon + tone, the figure, a caption, an optional change versus yesterday (only when the
 // data is real) and an optional progress (occupancy). Module/Parameter is where a click goes (a report key, a module).
