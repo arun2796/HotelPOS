@@ -145,6 +145,10 @@ else
 
     @* While searching, the results span every category, so no chip is shown as selected. *@
     <div class="chip-row">
+        @if (OrderedItems().Count > 0)
+        {
+            <button id="chip-ordered" data-testid="chip-ordered" class="chip-btn @(ChipOn(OrderedCategoryId) ? "on" : null)" aria-pressed="@(ChipOn(OrderedCategoryId) ? "true" : "false")" @onclick="() => SelectCategory(OrderedCategoryId)">@OrderedCategoryName</button>
+        }
         @if (Favourites.Items(_menu).Count > 0)
         {
             <button id="chip-favourites" class="chip-btn @(ChipOn(FavouritesStore.CategoryId) ? "on" : null)" aria-pressed="@(ChipOn(FavouritesStore.CategoryId) ? "true" : "false")" @onclick="() => SelectCategory(FavouritesStore.CategoryId)">@FavouritesStore.CategoryName</button>
@@ -533,6 +537,31 @@ else
 
     private bool ChipOn(int categoryId) => !IsSearching && _categoryId == categoryId;
 
+    // "Two more Dosas" (2026-12-07 busy-day walkthrough): when adding to a sent order, the dishes this group already has are one chip,
+    // selected when the builder opens, with the usual +/- on each card, so a repeat needs no search through the whole menu.
+    private const int OrderedCategoryId = -3;
+    private const string OrderedCategoryName = "On this order";
+    private List<MenuEntryDto> _orderedItems = new();
+    private (MenuDto? Menu, OrderDetailDto? Order) _orderedFor;
+
+    private List<MenuEntryDto> OrderedItems()
+    {
+        if (!ShowsExistingOrder || _menu is null || _activeOrder is null)
+        {
+            return _orderedItems = new();
+        }
+
+        if (!ReferenceEquals(_orderedFor.Menu, _menu) || !ReferenceEquals(_orderedFor.Order, _activeOrder))
+        {
+            var byId = _menu.Items.ToDictionary(i => i.Id);
+            _orderedItems = _activeOrder.Items.Where(l => l.Status != OrderItemStatus.Cancelled).Select(l => l.MenuItemId).Distinct()
+                .Select(id => byId.GetValueOrDefault(id)).OfType<MenuEntryDto>().ToList();
+            _orderedFor = (_menu, _activeOrder);
+        }
+
+        return _orderedItems;
+    }
+
     // A chip tap ends a search: the waiter asked for that category.
     private void SelectCategory(int categoryId)
     {
@@ -544,6 +573,8 @@ else
     private IEnumerable<MenuEntryDto> VisibleItems() =>
         IsSearching
             ? FavouritesStore.Search(_menu!, SearchText)
+            : _categoryId == OrderedCategoryId
+                ? OrderedItems()
             : _categoryId == FavouritesStore.FrequentCategoryId
                 ? FavouritesStore.Frequent(_menu!, _frequentIds)
             : _categoryId == FavouritesStore.CategoryId
@@ -564,6 +595,7 @@ else
     private int _visibleCategory = -1;
     private string? _visibleSearch;
     private IReadOnlyList<int>? _visibleFrequent;
+    private OrderDetailDto? _visibleOrder;
     private int _pinStamp;
     private int _visiblePinStamp = -1;
 
@@ -700,10 +732,11 @@ else
         get
         {
             if (!ReferenceEquals(_visibleMenu, _menu) || _visibleCategory != _categoryId || _visibleSearch != SearchText
-                || !ReferenceEquals(_visibleFrequent, _frequentIds) || _visiblePinStamp != _pinStamp)
+                || !ReferenceEquals(_visibleFrequent, _frequentIds) || _visiblePinStamp != _pinStamp
+                || (_categoryId == OrderedCategoryId && !ReferenceEquals(_visibleOrder, _activeOrder)))
             {
                 _visible = VisibleItems().ToList();
-                (_visibleMenu, _visibleCategory, _visibleSearch, _visibleFrequent, _visiblePinStamp) = (_menu, _categoryId, SearchText, _frequentIds, _pinStamp);
+                (_visibleMenu, _visibleCategory, _visibleSearch, _visibleFrequent, _visiblePinStamp, _visibleOrder) = (_menu, _categoryId, SearchText, _frequentIds, _pinStamp, _activeOrder);
             }
 
             return _visible;
@@ -983,7 +1016,17 @@ else
             && !string.Equals(order.LockedByWaiterName, me, StringComparison.OrdinalIgnoreCase)
             ? order.LockedByWaiterName
             : null;
+
+        // Open on "On this order" once, when the builder first learns the order; a later refresh never moves the waiter's chip.
+        if (!_orderedChipDefaulted && ShowsExistingOrder && string.IsNullOrEmpty(SearchText)
+            && order.Items.Any(l => l.Status != OrderItemStatus.Cancelled))
+        {
+            _orderedChipDefaulted = true;
+            _categoryId = OrderedCategoryId;
+        }
     }
+
+    private bool _orderedChipDefaulted;
 
     private string? _lockedByOtherWaiter;
     private bool IsWriteBlocked => IsConnectionLost || !string.IsNullOrWhiteSpace(_lockedByOtherWaiter);
@@ -1130,7 +1173,8 @@ else
             _error = null;
             var hasFavourites = Favourites.Items(menu).Count > 0;
             var known = menu.Categories.Any(c => c.Id == _categoryId) || (_categoryId == FavouritesStore.CategoryId && hasFavourites)
-                || (_categoryId == FavouritesStore.FrequentCategoryId && _frequentIds.Count > 0);
+                || (_categoryId == FavouritesStore.FrequentCategoryId && _frequentIds.Count > 0)
+                || (_categoryId == OrderedCategoryId && ShowsExistingOrder);
             if (_categoryId == 0 || !known)
             {
                 _categoryId = hasFavourites
@@ -1155,6 +1199,19 @@ else
         }
 
         var groups = GroupsFor(item);
+        if (groups.Count == 0 && item.Portions.Count <= 1 && QuantityInCart(item.Id) == 0)
+        {
+            // 2026-12-07 busy-day walkthrough: the first tap on a plain dish (no options to choose, one size) adds one, with no sheet;
+            // the sheet only slowed every line of every order. Once the dish is in the cart its stepper adds more of the same line,
+            // and a tap on the card opens the sheet for a second line with its own instructions ("one less spicy"); Edit on the
+            // review line sets notes on the first.
+            // Same composer call, parcel switch and chair as the sheet's Add to order; the server still checks stock on Send.
+            var onlyPortion = portion ?? item.Portions.FirstOrDefault();
+            Change(() => _cart.Add(item, Array.Empty<MenuModifierOptionDto>(), 1, null, _parcel, null, onlyPortion, _activeItemChairId, ActiveItemChairNumber));
+            Toasts.Success(AddedText(item, onlyPortion));
+            return;
+        }
+
         _options = new OptionsRequest(item, groups, null, portion);
     }
 

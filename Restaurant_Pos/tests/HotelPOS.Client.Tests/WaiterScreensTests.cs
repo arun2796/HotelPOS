@@ -521,8 +521,13 @@ public sealed partial class WaiterScreensTests : TestContext
 
         page.Find(".item-card img").GetAttribute("src").Should().Be("http://127.0.0.1:1/images/menu/water.jpg");
 
+        // An empty modifier group is skipped, so the dish counts as plain: the first tap adds it with no sheet.
         await page.InvokeAsync(() => page.FindAll("button.item-card")[0].Click());
+        page.FindAll(".overlay").Should().BeEmpty();
+        page.Find(".cart h2").TextContent.Should().Be("Order · 1 item");
 
+        // A second tap on the card opens the sheet (a second line with its own instructions); the empty group still does not block it.
+        await page.InvokeAsync(() => page.FindAll("button.item-card")[0].Click());
         page.Find(".sheet-item-hero img").GetAttribute("src").Should().Be("http://127.0.0.1:1/images/menu/water.jpg");
         page.FindAll(".options-group").Select(g => g.GetAttribute("aria-label")).Should().Equal("Special instructions");
         var confirm = page.Find("[data-testid=options-confirm]");
@@ -531,7 +536,6 @@ public sealed partial class WaiterScreensTests : TestContext
         await page.InvokeAsync(() => confirm.Click());
 
         page.FindAll(".overlay").Should().BeEmpty();
-        page.Find(".cart h2").TextContent.Should().Be("Order · 1 item");
         await StopRealtimeAsync();
     }
 
@@ -934,7 +938,7 @@ public sealed partial class WaiterScreensTests : TestContext
         // Add Butter Naan as Dine-in
         await page.InvokeAsync(() => page.FindAll("button.chip-btn").Single(c => c.TextContent == "Breads").Click());
         await page.InvokeAsync(() => page.Find("button.item-card").Click());
-        await page.InvokeAsync(() => page.Find("[data-testid=options-confirm]").Click());
+        await ConfirmSheetIfOpenAsync(page);
 
         // Switch toggle to Parcel and add Chicken Biryani as Parcel
         await page.InvokeAsync(() => page.Find("[data-testid=item-parcel]").Click());
@@ -1055,7 +1059,7 @@ public sealed partial class WaiterScreensTests : TestContext
         var page = await RenderBuilderAsync(handler, orderId: 1);
         await page.InvokeAsync(() => page.FindAll("button.chip-btn").Single(c => c.TextContent == "Breads").Click());
         await page.InvokeAsync(() => page.Find("button.item-card").Click());
-        await page.InvokeAsync(() => page.Find("[data-testid=options-confirm]").Click());
+        await ConfirmSheetIfOpenAsync(page);
         await page.InvokeAsync(() => page.Find("[data-testid=cart-review]").Click());
 
         await page.InvokeAsync(() => page.Find("[data-testid=send]").Click());
@@ -1097,7 +1101,7 @@ public sealed partial class WaiterScreensTests : TestContext
         var page = await RenderBuilderAsync(handler, orderId: 1);
         await page.InvokeAsync(() => page.FindAll("button.chip-btn").Single(c => c.TextContent == "Breads").Click());
         await page.InvokeAsync(() => page.Find("button.item-card").Click());
-        await page.InvokeAsync(() => page.Find("[data-testid=options-confirm]").Click());
+        await ConfirmSheetIfOpenAsync(page);
         await page.InvokeAsync(() => page.Find("[data-testid=cart-review]").Click());
 
         await page.InvokeAsync(() => page.Find("[data-testid=send]").Click());
@@ -1136,7 +1140,7 @@ public sealed partial class WaiterScreensTests : TestContext
         var page = await RenderBuilderAsync(handler, orderId: 1);
         await page.InvokeAsync(() => page.FindAll("button.chip-btn").Single(c => c.TextContent == "Breads").Click());
         await page.InvokeAsync(() => page.Find("button.item-card").Click());
-        await page.InvokeAsync(() => page.Find("[data-testid=options-confirm]").Click());
+        await ConfirmSheetIfOpenAsync(page);
 
         var kept = JsonSerializer.Deserialize<WebDraft>(StoredDraftJson(DraftKey.DineInNew(Me, 5)), PosJson.Options)!;
         kept.PendingKey.Should().Be(key, "the unconfirmed send keeps its draft and its key");

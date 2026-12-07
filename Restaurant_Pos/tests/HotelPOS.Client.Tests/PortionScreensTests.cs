@@ -106,7 +106,7 @@ public sealed partial class WaiterScreensTests
         await page.InvokeAsync(() => card.QuerySelector("button.item-card")!.Click());
 
         page.FindAll("[data-testid=sheet-portion]").Should().BeEmpty();
-        await page.InvokeAsync(() => page.Find("[data-testid=options-confirm]")!.Click());
+        page.FindAll("[data-testid=options-confirm]").Should().BeEmpty("a one-size plain dish is added on the first tap");
 
         page.Find("[data-testid=cart-bar] .cart-total").TextContent.Should().Be("₹50.00");
         await StopRealtimeAsync();
@@ -208,7 +208,7 @@ public sealed partial class WaiterScreensTests
         await page.InvokeAsync(() => page.Find("[data-testid=options-confirm]").Click());
 
         await page.InvokeAsync(() => PortionCard(page, "Butter Naan").QuerySelector("button.item-card")!.Click());
-        await page.InvokeAsync(() => page.Find("[data-testid=options-confirm]").Click());
+        await ConfirmSheetIfOpenAsync(page);
 
         await page.InvokeAsync(() => page.Find("[data-testid=cart-review]").Click());
 
