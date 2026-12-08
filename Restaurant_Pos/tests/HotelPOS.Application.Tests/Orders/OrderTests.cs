@@ -253,7 +253,7 @@ public class OrderTests : DatabaseTestBase
         await AsWaiterAsync(s.WaiterA);
         var order = await CreateAsync(s, submit: true, Line(s.Naan, 1));
 
-        var appended = await SendAsync(new AppendOrderItemsCommand(order.Id, new AppendOrderItemsRequest { Items = new[] { Line(s.Naan, 2) } }));
+        var appended = await SendAsync(new AppendOrderItemsCommand(order.Id, new AppendOrderItemsRequest { Items = new[] { Line(s.Naan, 2) } }, Guid.NewGuid()));
         await QueryAsync(db => db.Database.ExecuteSqlInterpolatedAsync($"UPDATE \"Orders\" SET \"Status\" = {(int)OrderStatus.BillRequested} WHERE \"Id\" = {order.Id}"));
         var locked = await SendAsync(new AppendOrderItemsCommand(order.Id, new AppendOrderItemsRequest { Items = new[] { Line(s.Naan, 1) } }));
 
@@ -501,6 +501,25 @@ public class OrderTests : DatabaseTestBase
         order.CustomerPhone.Should().Be("9876543210");
         order.DeliveryAddress.Should().Be("42 Ocean Drive, Chennai");
         order.DeliveryNotes.Should().Be("Leave at gate");
+
+        // UAT-03: adding food keeps the customer (the append carries none) and stays the same delivery.
+        var appended = await SendAsync(new AppendOrderItemsCommand(order.Id, new AppendOrderItemsRequest { Items = new[] { Line(s.Naan, 2) } }, Guid.NewGuid()));
+        appended.IsSuccess.Should().BeTrue(appended.Error?.Message);
+        (appended.Value.Id, appended.Value.OrderType, appended.Value.CustomerName, appended.Value.DeliveryAddress).Should().Be((order.Id, OrderType.Delivery, "Arun", "42 Ocean Drive, Chennai"));
+
+        // Edit details: the waiter may change the customer until the order is billed; blanks are refused; another waiter may not.
+        var edited = await SendAsync(new UpdateDeliveryDetailsCommand(order.Id, new UpdateDeliveryDetailsRequest
+        {
+            CustomerName = "Arun K", CustomerPhone = "9876500000", DeliveryAddress = "44 Ocean Drive, Chennai", DeliveryNotes = null,
+        }));
+        edited.IsSuccess.Should().BeTrue(edited.Error?.Message);
+        (edited.Value.CustomerName, edited.Value.CustomerPhone, edited.Value.DeliveryAddress, edited.Value.DeliveryNotes)
+            .Should().Be(("Arun K", "9876500000", "44 Ocean Drive, Chennai", (string?)null));
+        (await SendAsync(new UpdateDeliveryDetailsCommand(order.Id, new UpdateDeliveryDetailsRequest { CustomerName = "Arun", CustomerPhone = "", DeliveryAddress = "x" })))
+            .Error!.Code.Should().Be(ErrorCodes.ValidationError);
+        await AsWaiterAsync(s.WaiterB);
+        (await SendAsync(new UpdateDeliveryDetailsCommand(order.Id, new UpdateDeliveryDetailsRequest { CustomerName = "X", CustomerPhone = "1", DeliveryAddress = "Y" })))
+            .Error!.Code.Should().Be(ErrorCodes.Forbidden);
     }
 
     private sealed record Setup(int TableId, int Naan, int Biryani, int Spicy, int ExtraRaita, int WaiterA, int WaiterB, int Manager);

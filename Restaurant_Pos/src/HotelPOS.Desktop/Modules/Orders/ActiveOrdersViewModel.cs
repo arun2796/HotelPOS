@@ -116,11 +116,12 @@ public sealed partial class ActiveOrdersViewModel : ViewModelBase, INavigationAw
     private string _summaryText = string.Empty;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasSelection), nameof(OpenButtonText), nameof(CanOpenSelection))]
+    [NotifyPropertyChangedFor(nameof(HasSelection), nameof(OpenButtonText), nameof(CanOpenSelection), nameof(CanContinueSelection), nameof(CanBillSelection), nameof(BillButtonText))]
     private OrderRow? _selectedRow;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasDetail), nameof(DetailTitle), nameof(DetailSubtitle), nameof(DetailTotalText), nameof(DetailNotes), nameof(HasDetailNotes))]
+    [NotifyPropertyChangedFor(nameof(HasDetail), nameof(DetailTitle), nameof(DetailSubtitle), nameof(DetailTotalText), nameof(DetailNotes), nameof(HasDetailNotes),
+        nameof(DetailCustomerText), nameof(HasDetailCustomer), nameof(DetailTickets), nameof(HasDetailTickets))]
     private OrderDetailDto? _detail;
 
     [ObservableProperty]
@@ -132,7 +133,30 @@ public sealed partial class ActiveOrdersViewModel : ViewModelBase, INavigationAw
 
     public string OpenButtonText => SelectedRow?.IsDraft == true ? "Resume draft" : "Open table";
 
-    public bool CanOpenSelection => SelectedRow?.IsDraft == true || CanOpenTables;
+    // A takeaway or delivery has no table to open: its pane offers Continue order and Bill instead (UAT-05).
+    public bool CanOpenSelection => SelectedRow?.IsDraft == true || (CanOpenTables && SelectedRow?.Order is { TableId: not null } open && !OrderNavigation.IsPacked(open.OrderType));
+
+    // UAT-05: add items to the selected order (a new KOT batch on the same order; a supplemental order once paid). Held orders use Resume draft.
+    public bool CanContinueSelection => CanOpenTables && SelectedRow is { IsDraft: false } row && OrderNavigation.CanContinue(row.Order.Status);
+
+    // The counter takes the selected takeaway or delivery to its bill; only when asked to (looking at an order never requests a bill).
+    public bool CanBillSelection => CanTakePayment && _billingApi is not null && SelectedRow?.Order is { TableId: null } order
+        && order.Status is OrderStatus.Submitted or OrderStatus.Accepted or OrderStatus.Preparing or OrderStatus.Ready or OrderStatus.Served or OrderStatus.BillRequested or OrderStatus.Billed;
+
+    public string BillButtonText => SelectedRow?.Order.Status is OrderStatus.BillRequested or OrderStatus.Billed ? "Open bill" : "Bill now";
+
+    // The delivery's customer, so nobody has to ask for it again.
+    public string DetailCustomerText => Detail is { OrderType: OrderType.Delivery } d
+        ? string.Join(" · ", new[] { d.CustomerName, d.CustomerPhone, d.DeliveryAddress, d.DeliveryNotes }.Where(s => !string.IsNullOrWhiteSpace(s)))
+        : string.Empty;
+
+    public bool HasDetailCustomer => DetailCustomerText.Length > 0;
+
+    // Kitchen ticket history: one line per KOT batch with its station and state.
+    public IReadOnlyList<string> DetailTickets => Detail?.Tickets.OrderBy(t => t.BatchNumber).ThenBy(t => t.Id)
+        .Select(t => $"{t.TicketNumber} · {StatusLabels.For(t.Status)}").ToList() ?? (IReadOnlyList<string>)Array.Empty<string>();
+
+    public bool HasDetailTickets => DetailTickets.Count > 0;
 
     public string DetailTitle => Detail is { } d
         ? d.OrderType switch
@@ -168,6 +192,37 @@ public sealed partial class ActiveOrdersViewModel : ViewModelBase, INavigationAw
         }
 
         await RefreshAsync();
+
+        // UAT-05: the Dashboard's (or a notification's) View of a takeaway or delivery lands here on that very order, filters cleared.
+        if (parameter is OrderFocus focus)
+        {
+            await FocusAsync(focus.OrderId);
+        }
+    }
+
+    private async Task FocusAsync(int orderId)
+    {
+        if (_all.All(o => o.Id != orderId))
+        {
+            ErrorMessage = "That order is no longer active.";
+            return;
+        }
+
+        _rebuilding = true;
+        try
+        {
+            Search = string.Empty;
+            SelectedFilter = Filters[0];
+            SelectedChannelFilter = ChannelFilters[0];
+        }
+        finally
+        {
+            _rebuilding = false;
+        }
+
+        ApplyFilters();
+        SelectedRow = Rows.FirstOrDefault(r => r.Order.Id == orderId);
+        await Task.CompletedTask;
     }
 
     public void OnNavigatedFrom() => Dispose();
@@ -389,8 +444,9 @@ public sealed partial class ActiveOrdersViewModel : ViewModelBase, INavigationAw
 
         if (row.Order.TableId is null)
         {
-            // Takeaway or delivery: no table; the next step is its bill.
-            ErrorMessage = await TablelessOrders.OpenAsync(row.Order, _navigation, _ordersApi, _billingApi, CanTakePayment);
+            // UAT-05: takeaway or delivery. "View" shows the order here (items, tickets, customer) with Continue order and Bill; it used to
+            // request the bill straight away, so looking at a takeaway sent it to billing and it could not be continued.
+            SelectedRow = Rows.FirstOrDefault(r => r.Order.Id == row.Order.Id) ?? row;
             return;
         }
 
@@ -402,6 +458,20 @@ public sealed partial class ActiveOrdersViewModel : ViewModelBase, INavigationAw
 
     [RelayCommand]
     private Task OpenSelectedTableAsync() => OpenAsync(SelectedRow);
+
+    [RelayCommand]
+    private Task ContinueSelectedAsync() => SelectedRow is { } row && CanContinueSelection
+        ? OrderNavigation.ContinueAsync(_navigation, row.Order)
+        : Task.CompletedTask;
+
+    [RelayCommand]
+    private async Task BillSelectedAsync()
+    {
+        if (SelectedRow is { } row && CanBillSelection)
+        {
+            ErrorMessage = await TablelessOrders.OpenAsync(row.Order, _navigation, _ordersApi, _billingApi, CanTakePayment);
+        }
+    }
 
     public static string FormatCreated(DateTime createdAtUtc) => createdAtUtc.ToLocalTime().ToString("HH:mm", CultureInfo.CurrentCulture);
 }

@@ -46,8 +46,7 @@ public sealed partial class WaiterScreensTests
     private async Task AddFromCardAsync(IRenderedComponent<OrderBuilderPage> page, string dish)
     {
         await page.InvokeAsync(() => page.FindAll("button.item-card").Single(c => c.TextContent.Contains(dish)).Click());
-        page.WaitForAssertion(() => page.Find("[data-testid=options-confirm]").Should().NotBeNull());
-        await page.InvokeAsync(() => page.Find("[data-testid=options-confirm]").Click());
+        await ConfirmSheetIfOpenAsync(page);
         page.WaitForAssertion(() => page.FindAll("[data-testid=options-confirm]").Should().BeEmpty());
     }
 

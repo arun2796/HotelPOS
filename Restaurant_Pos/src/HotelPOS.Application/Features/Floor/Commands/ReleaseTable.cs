@@ -65,6 +65,22 @@ internal sealed class ReleaseTableHandler : ICommandHandler<ReleaseTableCommand,
             return AppErrors.BusinessRule($"Table {table.Code} has an active order. Close or cancel the order first.");
         }
 
+        // UAT-04 (owner trial 2026-12-08): a paid group still sitting (BD-01) leaves the table Occupied with no current order. Releasing it
+        // set the table Available while the group's chairs stayed PaidSeated, and nothing could free them afterwards. A group that holds chairs
+        // is marked departed instead, which frees only its own chairs.
+        var holders = await _db.OrderChairs.AsNoTracking()
+            .Where(oc => oc.IsActive && (oc.Chair!.TableId == table.Id || oc.Chair.Table!.MergedIntoTableId == table.Id))
+            .Select(oc => new { oc.OrderId, oc.Order!.OrderNumber, oc.Order.BillLetter, oc.Order.Status, oc.Chair!.Number })
+            .ToListAsync(cancellationToken);
+        if (holders.Count > 0)
+        {
+            var groups = holders.GroupBy(h => new { h.OrderId, h.OrderNumber, h.BillLetter, h.Status })
+                .Select(g => (string.IsNullOrWhiteSpace(g.Key.BillLetter) ? $"#{g.Key.OrderNumber}" : $"Bill {g.Key.BillLetter} (#{g.Key.OrderNumber})")
+                    + $" on chair{(g.Count() > 1 ? "s" : string.Empty)} {string.Join(",", g.Select(h => h.Number).OrderBy(n => n))}"
+                    + (g.Key.Status is OrderStatus.Paid or OrderStatus.Completed ? " has paid and is still seated" : " is still seated"));
+            return AppErrors.BusinessRule($"Table {table.Code} cannot be released: {string.Join("; ", groups)}. Mark the group departed to free its chairs.");
+        }
+
         table.Release();
         await _merges.ReleaseCompanionsAsync(table, cancellationToken);
         return await _tables.SaveAsync(table, table.Section!.Name, publish: true, cancellationToken);

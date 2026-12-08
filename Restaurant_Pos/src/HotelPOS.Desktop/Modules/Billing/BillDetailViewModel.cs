@@ -151,7 +151,7 @@ public sealed partial class BillDetailViewModel : ViewModelBase, INavigationAwar
     public bool HasParts => Bill is { SiblingBillIds.Count: > 1 };
 
     public string PartsText => Bill is { SiblingBillIds.Count: > 1 } bill
-        ? $"This table's bill is split into {bill.SiblingBillIds.Count} bills ({BillParts.Letter(bill.SplitIndex)} is open here). Each is finalized and paid on its own; the other parts are in the queue. The table is free when all are paid."
+        ? $"This table's bill is split into {bill.SiblingBillIds.Count} bills ({BillParts.Letter(bill.SplitIndex)} is open here). Each is finalized and paid on its own; the other parts are in the queue. The chairs free up when the guests are marked Departed."
         : string.Empty;
 
     public bool CanSplit => Bill is { IsClaimedByMe: true, Status: BillStatus.Open, PaidAmount: 0, Items.Count: > 1 } && !IsBusy;
@@ -1162,7 +1162,11 @@ public sealed partial class BillDetailViewModel : ViewModelBase, INavigationAwar
         {
             ChangeDueText = Money.Format(change);
             ActivePanel = BillPanel.Done;
-            _notifications.Success($"Paid. Table {Bill.TableCode} is free.");
+            // Paying is not leaving (BD-01): the server keeps the chairs PaidSeated until the waiter marks the guests Departed, so the
+            // counter must not announce a free table (2026-12-07 live run said "Table T01 is free" while T01 was still occupied).
+            _notifications.Success(string.IsNullOrWhiteSpace(Bill.TableCode)
+                ? "Paid."
+                : $"Paid. Guests at {Bill.TableCode} may stay seated; their chairs free up when the waiter marks them Departed.");
         }
         else
         {

@@ -57,6 +57,7 @@ public static class AuditActions
     public const string OrderMerged = "Order.Merged";
     public const string OrderMoved = "Order.Moved";
     public const string OrderGroupDeparted = "Order.GroupDeparted";
+    public const string OrderDeliveryDetailsChanged = "Order.DeliveryDetailsChanged";
     public const string OrderBillWithdrawn = "Order.BillWithdrawn";
     public const string OrderSupplementalCreated = "Order.SupplementalCreated";
     public const string OrderLockOverridden = "Order.LockOverridden";

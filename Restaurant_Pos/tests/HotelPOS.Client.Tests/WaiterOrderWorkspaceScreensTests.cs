@@ -51,4 +51,34 @@ public sealed partial class WaiterScreensTests
         combined.TextContent.Should().Contain("₹410.00").And.Contain("estimate");
         await StopRealtimeAsync();
     }
+
+    // 2026-12-07 busy-day walkthrough: "two more of the same" was a search through the whole menu. Continue order now opens on the
+    // group's own dishes (cancelled lines left out), each with the usual card, so a repeat is one tap per dish.
+    [Fact]
+    public async Task AppendMode_OpensOnThisOrdersDishes_SoARepeatNeedsNoSearch()
+    {
+        var handler = AppendRulesHandler(TwoBatchOrder(), () => null!);
+        handler.Raw = null;
+        var page = await RenderBuilderAsync(handler, orderId: 1);
+
+        page.WaitForAssertion(() => page.Find("[data-testid=chip-ordered]").GetAttribute("aria-pressed").Should().Be("true"));
+        page.Find("[data-testid=chip-ordered]").TextContent.Should().Be("On this order");
+        page.FindAll("button.item-card").Select(c => c.TextContent).Should().HaveCount(2)
+            .And.Contain(t => t.Contains("Chicken Biryani")).And.Contain(t => t.Contains("Butter Naan"));
+
+        await page.InvokeAsync(() => page.FindAll("button.item-card").Single(c => c.TextContent.Contains("Butter Naan")).Click());
+        if (page.FindAll("[data-testid=options-confirm]").FirstOrDefault() is { } confirm)
+        {
+            await page.InvokeAsync(() => confirm.Click());
+        }
+
+        await OpenReviewAsync(page);
+        page.Find("#cart-lines").TextContent.Should().Contain("Butter Naan");
+        page.Find("[data-testid=new-subtotal]").TextContent.Should().Contain("₹50.00");
+
+        // Picking a category is the waiter's choice and sticks; the chip is not forced back on.
+        await page.InvokeAsync(() => page.FindAll("button.chip-btn").Single(c => c.TextContent == "Breads").Click());
+        page.Find("[data-testid=chip-ordered]").GetAttribute("aria-pressed").Should().Be("false");
+        await StopRealtimeAsync();
+    }
 }

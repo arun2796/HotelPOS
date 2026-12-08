@@ -40,7 +40,9 @@
         </ItemsControl.ItemsPanel>
         <ItemsControl.ItemTemplate>
           <DataTemplate DataType="{x:Type orders:OrderRow}">
-            <Button x:Name="Row" Margin="0,0,12,12" Padding="16,12" HorizontalContentAlignment="Stretch"
+            <StackPanel Margin="0,0,12,12">
+            <Button x:Name="Row" Padding="16,12" HorizontalContentAlignment="Stretch"
+                    AutomationProperties.Name="{Binding Title}"
                     Background="{DynamicResource Brush.Surface}" CommandParameter="{Binding}"
                     Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=UserControl}}">
               <StackPanel>
@@ -55,6 +57,12 @@
                 <TextBlock Text="{Binding TotalText, StringFormat=approx. {0}}" FontWeight="SemiBold" Margin="0,4,0,0" />
               </StackPanel>
             </Button>
+            <!-- UAT-05: a takeaway or delivery goes to its bill only on this button; tapping the card opens the order to continue it. -->
+            <Button Content="Bill" Style="{StaticResource Button.Base}" MinHeight="36" Margin="0,6,0,0" HorizontalAlignment="Right" Padding="16,4"
+                    AutomationProperties.Name="Bill" CommandParameter="{Binding}"
+                    Command="{Binding DataContext.BillCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                    Visibility="{Binding CanBill, Converter={StaticResource BoolToVisibility}}" />
+            </StackPanel>
             <DataTemplate.Triggers>
               <DataTrigger Binding="{Binding IsReady}" Value="True">
                 <Setter TargetName="Row" Property="Background" Value="{DynamicResource Brush.SuccessSoft}" />

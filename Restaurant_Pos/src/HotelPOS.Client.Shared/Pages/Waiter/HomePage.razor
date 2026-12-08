@@ -49,8 +49,56 @@ else
         <button type="button" class="quick-action" data-testid="quick-tables" @onclick="@(() => Navigation.NavigateTo("tables"))"><Icon Name="table" Size="22" /><span>All tables</span></button>
     </div>
 
-    @if (_floorTables.Count > 0)
+    @* Busy service: what needs the waiter's hands comes first (food to carry, bills to collect); the floor is one tap away. *@
+    @if (_home is { } urgent)
     {
+        @if (urgent.ReadyTickets.Count > 0)
+        {
+            <h2 class="section-head">Ready to pick up · @urgent.ReadyTickets.Count</h2>
+            <div class="stack" data-testid="ready-tickets">
+                @foreach (var ticket in urgent.ReadyTickets)
+                {
+                    var t = ticket;
+                    <div class="card order-card" data-testid="ready-ticket" data-ticket="@t.Id" style="padding:12px 16px">
+                        <div class="row between">
+                            <div>
+                                <div class="bold">@TicketLabel(t)</div>
+                                <div class="muted small">@t.ItemSummary</div>
+                            </div>
+                            <span class="chip success">Ready @(t.ReadyAtUtc is { } r ? r.ToLocalTime().ToString("HH:mm") : null)</span>
+                        </div>
+                        @if (CanConfirmPickup)
+                        {
+                            <div style="margin-top:8px">
+                                <button type="button" class="btn primary sm" data-testid="home-confirm-pickup" disabled="@_busy" @onclick="() => ConfirmPickupAsync(t)">Confirm pickup</button>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        }
+
+        @if (urgent.BillRequests.Count > 0)
+        {
+            <h2 class="section-head">Bill requested · @urgent.BillRequests.Count</h2>
+            <div class="stack" data-testid="bill-requests">
+                @foreach (var bill in urgent.BillRequests)
+                {
+                    var b = bill;
+                    <button type="button" class="card order-card" data-testid="bill-request" @onclick="() => OpenGroup(b)">
+                        <div class="row between">
+                            <div class="bold">@GroupLabel(b)</div>
+                            <span class="chip warning">Payment pending</span>
+                        </div>
+                        <div class="muted small">@Rupees.Format(b.ApproxTotal)</div>
+                    </button>
+                }
+            </div>
+        }
+    }
+    else if (_floorTables.Count > 0)
+    {
+        @* Fallback only when the waiter home summary is unavailable: the whole floor as cards. *@
         <div class="row between" style="margin-top:16px">
             <h2 class="section-head" style="margin:0">Floor status</h2>
             <button type="button" class="btn ghost" @onclick="@(() => Navigation.NavigateTo("tables"))">Full floor</button>
@@ -116,13 +164,14 @@ else
     @if (_home is { } home)
     {
         <section data-testid="waiter-home" aria-label="Waiter home">
-            <h2 class="section-head">My groups · @home.Groups.Count</h2>
-            @if (home.Groups.Count == 0)
+            @if (home.Groups.Count == 0 && home.PendingTickets.Count == 0 && home.ReadyTickets.Count == 0
+                 && home.BillRequests.Count == 0 && home.HeldOrders.Count == 0)
             {
-                <EmptyState Small="true" Icon="table" Text="No open groups." />
+                <p class="muted small" data-testid="home-all-clear" style="margin:12px 0 0">All clear — nothing ready, no bills waiting, nothing in the kitchen.</p>
             }
-            else
+            @if (home.Groups.Count > 0)
             {
+                <h2 class="section-head">My groups · @home.Groups.Count</h2>
                 <div class="stack" data-testid="my-groups">
                     @foreach (var group in home.Groups)
                     {
@@ -147,86 +196,9 @@ else
                 </div>
             }
 
-            <h2 class="section-head">Pending KOTs · @home.PendingTickets.Count</h2>
-            @if (home.PendingTickets.Count == 0)
+            @if (home.HeldOrders.Count > 0)
             {
-                <EmptyState Small="true" Text="Nothing waiting in the kitchen." />
-            }
-            else
-            {
-                <ul class="activity" data-testid="pending-kots">
-                    @foreach (var t in home.PendingTickets)
-                    {
-                        <li class="activity-item read">
-                            <span class="activity-text">
-                                <span class="activity-title">@TicketLabel(t)</span>
-                                <span class="muted small">@t.ItemSummary</span>
-                            </span>
-                            <span class="muted small">@(t.Status == KitchenOrderStatus.New ? "New" : "Preparing")</span>
-                        </li>
-                    }
-                </ul>
-            }
-
-            <h2 class="section-head">Ready to pick up · @home.ReadyTickets.Count</h2>
-            @if (home.ReadyTickets.Count == 0)
-            {
-                <EmptyState Small="true" Text="Nothing ready yet." />
-            }
-            else
-            {
-                <div class="stack" data-testid="ready-tickets">
-                    @foreach (var ticket in home.ReadyTickets)
-                    {
-                        var t = ticket;
-                        <div class="card order-card" data-testid="ready-ticket" data-ticket="@t.Id" style="padding:12px 16px">
-                            <div class="row between">
-                                <div>
-                                    <div class="bold">@TicketLabel(t)</div>
-                                    <div class="muted small">@t.ItemSummary</div>
-                                </div>
-                                <span class="chip success">Ready @(t.ReadyAtUtc is { } r ? r.ToLocalTime().ToString("HH:mm") : null)</span>
-                            </div>
-                            @if (CanConfirmPickup)
-                            {
-                                <div style="margin-top:8px">
-                                    <button type="button" class="btn primary sm" data-testid="home-confirm-pickup" disabled="@_busy" @onclick="() => ConfirmPickupAsync(t)">Confirm pickup</button>
-                                </div>
-                            }
-                        </div>
-                    }
-                </div>
-            }
-
-            <h2 class="section-head">Bill requested · @home.BillRequests.Count</h2>
-            @if (home.BillRequests.Count == 0)
-            {
-                <EmptyState Small="true" Text="No bills waiting." />
-            }
-            else
-            {
-                <div class="stack" data-testid="bill-requests">
-                    @foreach (var bill in home.BillRequests)
-                    {
-                        var b = bill;
-                        <button type="button" class="card order-card" data-testid="bill-request" @onclick="() => OpenGroup(b)">
-                            <div class="row between">
-                                <div class="bold">@GroupLabel(b)</div>
-                                <span class="chip warning">Payment pending</span>
-                            </div>
-                            <div class="muted small">@Rupees.Format(b.ApproxTotal)</div>
-                        </button>
-                    }
-                </div>
-            }
-
-            <h2 class="section-head">Held orders · @home.HeldOrders.Count</h2>
-            @if (home.HeldOrders.Count == 0)
-            {
-                <EmptyState Small="true" Text="No held orders." />
-            }
-            else
-            {
+                <h2 class="section-head">Held orders · @home.HeldOrders.Count</h2>
                 <div class="stack" data-testid="held-orders">
                     @foreach (var held in home.HeldOrders)
                     {
@@ -246,7 +218,28 @@ else
 
             <DraftList />
 
-            <h2 class="section-head">Available tables · @home.AvailableTableCount</h2>
+            @if (home.PendingTickets.Count > 0)
+            {
+                <h2 class="section-head">In the kitchen · @home.PendingTickets.Count</h2>
+                <ul class="activity" data-testid="pending-kots">
+                    @foreach (var t in home.PendingTickets)
+                    {
+                        <li class="activity-item read">
+                            <span class="activity-text">
+                                <span class="activity-title">@TicketLabel(t)</span>
+                                <span class="muted small">@t.ItemSummary</span>
+                            </span>
+                            <span class="muted small">@(t.Status == KitchenOrderStatus.New ? "New" : "Preparing")</span>
+                        </li>
+                    }
+                </ul>
+            }
+
+            @* Compact list of free tables for seating a new customer; the full floor (cards, chairs) is on the Tables tab. *@
+            <div class="row between" style="margin-top:16px">
+                <h2 class="section-head" style="margin:0">Available tables · @home.AvailableTableCount</h2>
+                <button type="button" class="btn ghost" data-testid="home-full-floor" @onclick="@(() => Navigation.NavigateTo("tables"))">Full floor</button>
+            </div>
             @if (home.AvailableTables.Count == 0)
             {
                 <EmptyState Small="true" Text="No free tables." />
@@ -458,9 +451,8 @@ else
     {
         var ordersTask = Api.GetActiveOrdersAsync();
         var myTablesTask = Api.GetMyTablesAsync();
-        var floorTask = Api.GetTableMapAsync();
         var homeTask = Api.GetHomeAsync();
-        await Task.WhenAll(ordersTask, myTablesTask, floorTask, homeTask);
+        await Task.WhenAll(ordersTask, myTablesTask, homeTask);
 
         if (await homeTask is { Success: true, Data: { } homeData })
         {
@@ -469,14 +461,15 @@ else
 
         var result = await ordersTask;
         var myTablesResult = await myTablesTask;
-        var floorResult = await floorTask;
 
         if (myTablesResult is { Success: true, Data: { } overview })
         {
             _myTablesOverview = overview;
         }
 
-        if (floorResult is { Success: true, Data: { } map })
+        // The full table map (every table and chair) is only needed for the fallback floor grid, shown when the waiter
+        // home summary is unavailable; the summary already carries the free tables.
+        if (_home is null && await Api.GetTableMapAsync() is { Success: true, Data: { } map })
         {
             _floorTables = map.Sections.Where(s => s.IsActive).OrderBy(s => s.SortOrder)
                 .SelectMany(s => s.Tables.Where(t => t.IsActive)).ToList();

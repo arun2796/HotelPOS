@@ -70,6 +70,48 @@ public class DayEndTests : CashTestBase, IDisposable
         (await QueryAsync(db => db.Backups.CountAsync())).Should().Be(0, "nothing runs while the day is blocked");
     }
 
+    // Busy-day simulation 2026-12-07: a paid group nobody marked Departed kept its chairs through Day End, so the next morning the
+    // floor showed them still seated. Day End now lists them; marking the group Departed clears the item.
+    [Fact]
+    public async Task Precheck_ListsPaidGuestsStillSeated_UntilTheGroupIsMarkedDeparted()
+    {
+        var v = await VenueAsync();
+        CurrentUser.SignIn(v.Waiter, "waiter1", Roles.Waiter);
+        var order = await SendAsync(new Features.Orders.Commands.CreateOrderCommand(new Contracts.Orders.CreateOrderRequest
+        {
+            TableId = v.Tables[1],
+            GuestCount = 2,
+            ChairNumbers = new[] { 1, 2 },
+            Items = new[] { new Contracts.Orders.OrderItemInput { MenuItemId = v.Biryani, Quantity = 2 } },
+            Submit = true,
+        }));
+        order.IsSuccess.Should().BeTrue(order.Error?.Message);
+        await CompleteKitchenAsync(v, order.Value.Id);
+        CurrentUser.SignIn(v.Waiter, "waiter1", Roles.Waiter);
+        foreach (var ticket in (await SendAsync(new Features.Orders.Queries.GetOrderQuery(order.Value.Id))).Value.Tickets)
+        {
+            (await SendAsync(new Features.Kitchen.Commands.CompleteKitchenTicketCommand(ticket.Id))).IsSuccess.Should().BeTrue();
+        }
+
+        var bill = await SendAsync(new RequestBillCommand(order.Value.Id));
+        bill.IsSuccess.Should().BeTrue(bill.Error?.Message);
+        await OpenShiftAsync(CounterA, v.CashierA, "cashierA", Roles.Cashier, await NotesAsync(500m, 2));
+        AsCashierA(v);
+        (await SendAsync(new AddPaymentCommand(bill.Value.Id, Cash(bill.Value, bill.Value.GrandTotal), Guid.NewGuid()))).IsSuccess.Should().BeTrue();
+        AsManager(v);
+
+        var seated = (await SendAsync(new GetDayEndPrecheckQuery(null))).Value.BlockingItems
+            .Should().ContainSingle(i => i.Code == DayEndCheckCodes.SeatedGuests).Subject;
+        seated.Count.Should().Be(1);
+        seated.Details.Single().Should().Contain($"Order {order.Value.OrderNumber}").And.Contain("chair 1+2");
+
+        CurrentUser.SignIn(v.Waiter, "waiter1", Roles.Waiter);
+        (await SendAsync(new Features.Orders.Commands.MarkGroupDepartedCommand(order.Value.Id))).IsSuccess.Should().BeTrue();
+        AsManager(v);
+        (await SendAsync(new GetDayEndPrecheckQuery(null))).Value.BlockingItems
+            .Should().NotContain(i => i.Code == DayEndCheckCodes.SeatedGuests);
+    }
+
     [Fact]
     public async Task Run_TakesAVerifiedBackupFirst_ThenLocksTheDay_AndWritesThePack()
     {
@@ -306,6 +348,10 @@ public class DayEndTests : CashTestBase, IDisposable
         AsCashierA(v);
         var paid = await SendAsync(new AddPaymentCommand(bill.Id, Cash(bill, 525m), Guid.NewGuid()));
         paid.IsSuccess.Should().BeTrue(paid.Error?.Message);
+        // The guests leave and the waiter frees their chairs (chairs are released only on Departed).
+        CurrentUser.SignIn(v.Waiter, "waiter1", Roles.Waiter);
+        (await SendAsync(new HotelPOS.Application.Features.Orders.Commands.MarkGroupDepartedCommand(bill.OrderId))).IsSuccess.Should().BeTrue();
+        AsCashierA(v);
         var current = (await SendAsync(new GetCurrentShiftQuery())).Value!;
         var closed = await SendAsync(new CloseShiftCommand(shift.Id, new CloseShiftRequest
         {

@@ -127,7 +127,7 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
     }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsOpen), nameof(OccupiedSinceText), nameof(ShowKeypad), nameof(HasSeveralGroups), nameof(GroupChoices))]
+    [NotifyPropertyChangedFor(nameof(IsOpen), nameof(OccupiedSinceText), nameof(ShowKeypad), nameof(HasSeveralGroups), nameof(GroupChoices), nameof(HasGroupChoices), nameof(FreeChairCount))]
     private TableTileViewModel? _table;
 
     [ObservableProperty]
@@ -215,7 +215,8 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
 
     public bool HasOrder => Order is not null;
 
-    public bool ShowKeypad => Table?.IsAvailable == true;
+    // Guests are keyed for a free table (Occupy, New order) and for a new group on the free chairs of a shared table (UAT-01).
+    public bool ShowKeypad => (Table?.IsAvailable == true && !HasSeatedGroups) || (_canTakeOrders && IsSharingTable);
 
     public string OccupiedSinceText => Table?.OccupiedAtUtc is { } since ? since.ToLocalTime().ToString("HH:mm", CultureInfo.CurrentCulture) : "—";
 
@@ -246,16 +247,74 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
 
     public bool HasSeveralGroups => Table?.HasSeveralGroups == true;
 
-    public IReadOnlyList<GroupChoiceViewModel> GroupChoices => Table is null || !Table.HasSeveralGroups
-        ? Array.Empty<GroupChoiceViewModel>()
-        : Table.ActiveGroups.Select(g => new GroupChoiceViewModel(
-            g.Letter,
-            g.OrderId,
-            $"Bill {g.Letter} · {ChairsText(g.ChairNumbers)}"
-                + (g.OrderNumber is { } number ? $" · #{number}" : " · occupied")
-                + (string.IsNullOrWhiteSpace(g.WaiterName) ? string.Empty : $" · {g.WaiterName}"))).ToList();
+    // UAT-04: a group that has paid but still sits (BD-01) is no longer an "active" bill letter and is never the table's current order; only its
+    // PaidSeated chairs still name its order. Those groups are listed with the active ones so the operator can open them and mark them departed.
+    private sealed record PaidGroup(int OrderId, int? OrderNumber, string? Letter, string? WaiterName, IReadOnlyList<int> ChairNumbers);
 
-    private int? TargetOrderId => Table is null ? null : Table.HasSeveralGroups ? _selectedGroupOrderId : Table.CurrentOrderId;
+    private static IReadOnlyList<PaidGroup> PaidGroupsOf(TableTileViewModel table) => table.Chairs
+        .Where(c => c.Status == ChairStatus.PaidSeated && c.ActiveOrderId is not null)
+        .GroupBy(c => c.ActiveOrderId!.Value)
+        .Select(g => new PaidGroup(g.Key, g.First().ActiveOrderNumber, g.First().BillLetter, g.First().WaiterName, g.Select(c => c.Number).OrderBy(n => n).ToList()))
+        .OrderBy(g => g.Letter, StringComparer.OrdinalIgnoreCase)
+        .ToList();
+
+    public bool HasGroupChoices => GroupChoices.Count > 0;
+
+    public IReadOnlyList<GroupChoiceViewModel> GroupChoices
+    {
+        get
+        {
+            if (Table is not { } table)
+            {
+                return Array.Empty<GroupChoiceViewModel>();
+            }
+
+            var paid = PaidGroupsOf(table);
+            if (!table.HasSeveralGroups && paid.Count == 0)
+            {
+                return Array.Empty<GroupChoiceViewModel>();
+            }
+
+            var choices = table.ActiveGroups.Select(g => new GroupChoiceViewModel(
+                g.Letter,
+                g.OrderId,
+                $"Bill {g.Letter} · {ChairsText(g.ChairNumbers)}"
+                    + (g.OrderNumber is { } number ? $" · #{number}" : " · occupied")
+                    + (string.IsNullOrWhiteSpace(g.WaiterName) ? string.Empty : $" · {g.WaiterName}"))).ToList();
+            foreach (var group in paid.Where(p => choices.All(c => c.OrderId != p.OrderId)))
+            {
+                choices.Add(new GroupChoiceViewModel(
+                    group.Letter ?? string.Empty,
+                    group.OrderId,
+                    (string.IsNullOrWhiteSpace(group.Letter) ? "Paid group" : $"Bill {group.Letter}") + $" · {ChairsText(group.ChairNumbers)}"
+                        + (group.OrderNumber is { } number ? $" · #{number}" : string.Empty)
+                        + " · paid, still seated"
+                        + (string.IsNullOrWhiteSpace(group.WaiterName) ? string.Empty : $" · {group.WaiterName}")));
+            }
+
+            return choices;
+        }
+    }
+
+    // The order the details show: the group the operator picked, else the table's only active group, else the only paid group still seated.
+    private int? TargetOrderId => Table is not { } table
+        ? null
+        : _selectedGroupOrderId ?? (table.HasSeveralGroups ? null : table.CurrentOrderId ?? SolePaidGroupOrderId(table));
+
+    private static int? SolePaidGroupOrderId(TableTileViewModel table) =>
+        table.ActiveGroups.Count == 0 && PaidGroupsOf(table) is { Count: 1 } paid ? paid[0].OrderId : null;
+
+    // UAT-01: chairs nobody holds; a new customer group can sit on them while other groups stay (Android does the same).
+    public int FreeChairCount => Table?.Chairs.Count(c => c.Status == ChairStatus.Free) ?? 0;
+
+    // Some chair is held by a group (ordering, at the bill, or paid and still seated), or names an order.
+    private bool HasSeatedGroups => Table is { } table
+        && table.Chairs.Any(c => c.ActiveOrderId is not null || c.Status is ChairStatus.Occupied or ChairStatus.AwaitingBill or ChairStatus.PaidSeated);
+
+    // Another group sits here and chairs are left: a new order takes free chairs. Never on joined tables, whose party owns every chair (MT2);
+    // the server refuses the same.
+    private bool IsSharingTable => HasSeatedGroups && FreeChairCount > 0
+        && Table is { IsMerged: false, HasCompanions: false, TableGroupId: null } table && table.Status is not (TableStatus.OutOfService or TableStatus.Cleaning);
 
     private static string ChairsText(IReadOnlyList<int> chairs) => chairs.Count == 0 ? "no chairs" : $"chair{(chairs.Count > 1 ? "s" : string.Empty)} {string.Join(",", chairs)}";
 
@@ -272,13 +331,16 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
         await ReloadOrderAsync();
     }
 
-    public bool ShowOccupy => Table?.IsAvailable == true;
+    public bool ShowOccupy => Table?.IsAvailable == true && !HasSeatedGroups;
 
-    public bool ShowSeatReservation => Table is { HasUpcomingReservation: true, IsAvailable: true };
+    public bool ShowSeatReservation => Table is { HasUpcomingReservation: true, IsAvailable: true } && !HasSeatedGroups;
 
-    public bool ShowRelease => Table is { IsOccupied: true, CurrentOrderId: null, IsMerged: false };
+    // UAT-04: a table whose chairs are still held (a paid group sitting) is never "released": that left the chairs PaidSeated on a free table.
+    // The group is marked departed instead, which frees only its chairs. The server refuses the same.
+    public bool ShowRelease => Table is { IsOccupied: true, CurrentOrderId: null, IsMerged: false } && !HasSeatedGroups;
 
-    public bool ShowNewOrder => _canTakeOrders && Table is { CurrentOrderId: null, IsMerged: false } table && (table.IsAvailable || table.IsOccupied);
+    public bool ShowNewOrder => _canTakeOrders && Table is { IsMerged: false } table && table.Status != TableStatus.OutOfService
+        && (IsSharingTable || (!HasSeatedGroups && table.CurrentOrderId is null && (table.IsAvailable || table.IsOccupied)));
 
     // Merge: a party too big for one table pushes a second, free table against it. Only while the party is seated
     // and the bill has not been asked for.
@@ -489,8 +551,9 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
         && (order.CanModify || _isCashier || _isManager));
 
     // The group has paid and still sits (PaidSeated): its own waiter or a manager marks it gone, which frees only its chairs. The server checks the same.
-    public bool ShowMarkDeparted => _canTakeOrders && Order is { Status: OrderStatus.Paid or OrderStatus.Completed } order && order.Chairs.Any(c => c.IsActive)
-        && (_isManager || _currentUserId is null || order.WaiterId == _currentUserId);
+    // UAT-04: the server's capability decides (the cashier who took the payment may release the group too); the local rule is the fallback.
+    public bool ShowMarkDeparted => Order is { Status: OrderStatus.Paid or OrderStatus.Completed } order && order.Chairs.Any(c => c.IsActive)
+        && Allowed(OrderActions.MarkDeparted, _canTakeOrders && (_isManager || _currentUserId is null || order.WaiterId == _currentUserId));
 
     // One guest of a group of several leaves early; a group keeps at least one chair (cancel, or mark it departed once paid).
     public bool ShowReleaseChair => Allowed(OrderActions.ReleaseChair, _canTakeOrders && Order is { CanModify: true } order && order.Chairs.Count(c => c.IsActive) > 1);
@@ -524,7 +587,7 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
         }
     }
 
-    public string NewOrderText => HasLocalDraft ? "Resume order" : "New order";
+    public string NewOrderText => HasLocalDraft ? "Resume order" : IsSharingTable ? $"New order · {Plural.Count(FreeChairCount, "free chair")}" : "New order";
 
     public void Show(TableTileViewModel? table)
     {
@@ -546,12 +609,14 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
         OnPropertyChanged(nameof(ShowKeypad));
         OnPropertyChanged(nameof(HasSeveralGroups));
         OnPropertyChanged(nameof(GroupChoices));
+        OnPropertyChanged(nameof(HasGroupChoices));
         OnPropertyChanged(nameof(ChairChips));
         OnPropertyChanged(nameof(ShowCleanChairs));
+        OnPropertyChanged(nameof(FreeChairCount));
         MarkChairsCleanCommand.NotifyCanExecuteChanged();
-        // A chosen group that has left) the table (paid, moved) is dropped; a table back to one group opens that order again.
+        // A chosen group that has left the table (departed, moved, cancelled) is dropped; one still holding chairs here stays chosen.
         if (_selectedGroupOrderId is { } chosen
-            && (Table is not { HasSeveralGroups: true } current || current.ActiveGroups.All(g => g.OrderId != chosen)))
+            && (Table is not { } current || (current.ActiveGroups.All(g => g.OrderId != chosen) && current.Chairs.All(c => c.ActiveOrderId != chosen))))
         {
             _selectedGroupOrderId = null;
             SelectedGroupLetter = null;
@@ -657,7 +722,7 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
     [RelayCommand]
     private void ClearInput() => GuestInput = string.Empty;
 
-    private bool CanOccupy() => !IsBusy && Table?.IsAvailable == true;
+    private bool CanOccupy() => !IsBusy && ShowOccupy;
 
     [RelayCommand(CanExecute = nameof(CanOccupy))]
     private async Task OccupyAsync()
@@ -830,7 +895,28 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
     {
         var table = Table!;
         int guests;
-        if (table.IsAvailable)
+        if (IsSharingTable)
+        {
+            // UAT-01: a new customer group beside the ones seated here. It is always a new order (no order id): the builder names the free
+            // chairs and the server checks them under the table lock, so two terminals cannot take the same chair.
+            var draft = _drafts.Load(HotelPOS.Contracts.Drafts.DraftKey.DineInNew(_currentUserId ?? 0, table.Id));
+            if (GuestInput.Length == 0)
+            {
+                guests = draft is { Mode: OrderBuilderMode.NewOrder } ? draft.GuestCount : 1;
+            }
+            else if (!TryGuests(out guests))
+            {
+                return;
+            }
+
+            var free = FreeChairCount;
+            if (guests > free)
+            {
+                ErrorMessage = $"Table {table.Code} has {Plural.Count(free, "free chair")} for a new group. Seat {free} here, or choose another table.";
+                return;
+            }
+        }
+        else if (table.IsAvailable)
         {
             var draft = _drafts.Load(HotelPOS.Contracts.Drafts.DraftKey.DineInNew(_currentUserId ?? 0, table.Id));
             if (GuestInput.Length == 0 && draft is { Mode: OrderBuilderMode.NewOrder })
@@ -1321,7 +1407,7 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
         SeatReservationCommand.NotifyCanExecuteChanged();
         ServeCommand.NotifyCanExecuteChanged();
         RequestBillCommand.NotifyCanExecuteChanged();
-        foreach (var name in new[] { nameof(ShowSeatReservation), nameof(ShowServe), nameof(ShowRequestBill), nameof(ShowOccupy), nameof(ShowRelease), nameof(ShowMerge), nameof(ShowUnmerge), nameof(ShowNewOrder), nameof(ShowOpenOrder), nameof(ShowAddItems), nameof(ShowWithdrawBill), nameof(ShowAddSupplemental), nameof(ShowCancelOrder), nameof(NewOrderText), nameof(ShowMarkDeparted), nameof(ShowReleaseChair), nameof(ShowCleanChairs), nameof(ChairChips), nameof(ShowCombine) })
+        foreach (var name in new[] { nameof(ShowSeatReservation), nameof(ShowServe), nameof(ShowRequestBill), nameof(ShowOccupy), nameof(ShowRelease), nameof(ShowMerge), nameof(ShowUnmerge), nameof(ShowNewOrder), nameof(ShowOpenOrder), nameof(ShowAddItems), nameof(ShowWithdrawBill), nameof(ShowAddSupplemental), nameof(ShowCancelOrder), nameof(NewOrderText), nameof(ShowMarkDeparted), nameof(ShowReleaseChair), nameof(ShowCleanChairs), nameof(ChairChips), nameof(ShowCombine), nameof(ShowKeypad), nameof(GroupChoices), nameof(HasGroupChoices) })
         {
             OnPropertyChanged(name);
         }

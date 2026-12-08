@@ -456,6 +456,7 @@ public sealed partial class OrderBuilderViewModelTests : IDisposable
     {
         var cache = Substitute.For<IMenuCache>();
         cache.Menu.Returns(menu ?? Menu);
+        _lastMenuCache = cache;
         var system = Substitute.For<ISystemApi>();
         system.GetPublicSettingsAsync(Arg.Any<CancellationToken>()).Returns(ApiResult<List<SettingDto>>.Ok(new List<SettingDto>
         {

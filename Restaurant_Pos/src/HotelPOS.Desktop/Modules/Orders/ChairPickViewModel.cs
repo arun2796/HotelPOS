@@ -32,6 +32,9 @@ public sealed partial class ChairPickViewModel : ObservableObject
 
     public bool IsSelectable => Status == ChairStatus.Free;
 
+    // What a screen reader announces for the chair in the picker list (UI Automation uses ToString): "Chair T01-C3 · free".
+    public override string ToString() => ToolTipText;
+
     public string StatusText => ChairDto.StatusLabel(Status);
 
     public string ToolTipText => IsSelectable

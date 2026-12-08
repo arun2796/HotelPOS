@@ -1,6 +1,7 @@
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using HotelPOS.Contracts.Menu;
+using HotelPOS.Contracts.Orders;
 using HotelPOS.Desktop.Services.Orders;
 
 namespace HotelPOS.Desktop.Modules.Orders;
@@ -120,7 +121,7 @@ public sealed partial class ModifierPickerViewModel : ObservableObject
     // The price the picker shows: the chosen portion's, else the item's (one price, or a server without portions).
     public decimal CurrentPrice => SelectedPortion?.Price ?? Item.Price;
 
-    public string CurrentPriceText => CurrentPrice.ToString("N2", CultureInfo.CurrentCulture);
+    public string CurrentPriceText => CurrencySymbol + CurrentPrice.ToString("N2", CultureInfo.CurrentCulture);
 
     public void Select(PickerPortionViewModel? portion)
     {
@@ -138,6 +139,70 @@ public sealed partial class ModifierPickerViewModel : ObservableObject
         OnPropertyChanged(nameof(SelectedPortion));
         OnPropertyChanged(nameof(CurrentPrice));
         OnPropertyChanged(nameof(CurrentPriceText));
+        RefreshTotal();
+    }
+
+    // ---- UAT-02: the same picker edits an unsent cart line --------------------------------------------------------------------------------
+    // The line being edited; null when the picker adds a new line. Cancel leaves it untouched: nothing is written back until Update.
+    public CartItemViewModel? EditingLine { get; private set; }
+
+    public bool IsEditing => EditingLine is not null;
+
+    public string Title => IsEditing ? $"Edit {Item.Name}" : Item.Name;
+
+    public string ConfirmText => IsEditing ? "Update item" : "Add to order";
+
+    // Parcel is chosen per line on a dine-in order; a takeaway or delivery packs everything.
+    public bool ShowParcelChoice { get; init; }
+
+    public string CurrencySymbol { get; init; } = string.Empty;
+
+    [ObservableProperty]
+    private string _notes = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TotalText))]
+    private bool _isParcel;
+
+    partial void OnQuantityChanged(int value) => RefreshTotal();
+
+    // Food plus extras times quantity, plus the packing charge once per line while it is a parcel: what the cart will show.
+    public decimal LineTotal =>
+        ((CurrentPrice + Groups.SelectMany(g => g.Options).Where(o => o.IsSelected).Sum(o => o.Option.PriceDelta)) * Quantity) + (IsParcel ? Item.PackagingCharge : 0m);
+
+    public string TotalText => $"{CurrencySymbol}{LineTotal.ToString("N2", CultureInfo.CurrentCulture)}";
+
+    public void RefreshTotal()
+    {
+        OnPropertyChanged(nameof(LineTotal));
+        OnPropertyChanged(nameof(TotalText));
+    }
+
+    // Shows the line as it is now: its portion (when still on the menu), its extras, quantity, note and parcel flag.
+    public void BeginEdit(CartItemViewModel line)
+    {
+        EditingLine = line;
+        Quantity = line.Quantity;
+        Notes = line.Notes ?? string.Empty;
+        IsParcel = line.IsParcel;
+        if (line.PortionId is { } portionId && Portions.FirstOrDefault(p => p.Portion.Id == portionId) is { } current)
+        {
+            Select(current);
+        }
+
+        foreach (var group in Groups)
+        {
+            foreach (var option in group.Options)
+            {
+                option.IsSelected = line.ModifierOptionIds.Contains(option.Option.Id);
+            }
+        }
+
+        OnPropertyChanged(nameof(EditingLine));
+        OnPropertyChanged(nameof(IsEditing));
+        OnPropertyChanged(nameof(Title));
+        OnPropertyChanged(nameof(ConfirmText));
+        RefreshTotal();
     }
 
     public MenuEntryDto Item { get; }
@@ -178,6 +243,9 @@ public sealed partial class ModifierPickerViewModel : ObservableObject
             ModifierOptionIds = chosen.Select(o => o.Id).ToList(),
             ModifierNames = chosen.Select(o => o.Name).ToList(),
             ModifierTotal = chosen.Sum(o => o.PriceDelta),
+            Notes = string.IsNullOrWhiteSpace(Notes) ? null : Notes.Trim()[..Math.Min(Notes.Trim().Length, OrderLimits.NotesMaxLength)],
+            IsParcel = IsParcel,
+            PackagingCharge = Item.PackagingCharge,
         };
     }
 }

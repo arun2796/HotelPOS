@@ -115,6 +115,25 @@ else
             }
         </div>
     }
+    else if (_orderType == OrderType.Delivery)
+    {
+        @* UAT-03: adding food to a delivery that exists shows its customer once, compactly; nothing is asked again. *@
+        <section class="order-context" data-testid="delivery-summary" aria-label="Delivery customer">
+            <div class="order-context-row">
+                <div class="order-context-text" data-testid="delivery-summary-text">
+                    <b><Icon Name="truck" Size="14" /> Delivery</b><span class="order-context-sep" aria-hidden="true"> · </span><span>@_customerName</span><span class="order-context-sep" aria-hidden="true"> · </span><span>@_customerPhone</span>
+                    @if (!string.IsNullOrWhiteSpace(_deliveryAddress))
+                    {
+                        <div class="muted small">@_deliveryAddress</div>
+                    }
+                </div>
+                @if (CanEditDeliveryDetails)
+                {
+                    <button type="button" class="btn small outline" data-testid="edit-delivery-details" @onclick="() => _showDeliverySheet = true">Edit details</button>
+                }
+            </div>
+        </section>
+    }
 
     @* Android fa: once the party's chairs are settled (an order on chairs, chairs brought from the table screen, a restored draft) the
        table / bill / chair picker shrinks to this one customer line; "Chairs" opens the picker again on demand. *@
@@ -145,6 +164,10 @@ else
 
     @* While searching, the results span every category, so no chip is shown as selected. *@
     <div class="chip-row">
+        @if (OrderedItems().Count > 0)
+        {
+            <button id="chip-ordered" data-testid="chip-ordered" class="chip-btn @(ChipOn(OrderedCategoryId) ? "on" : null)" aria-pressed="@(ChipOn(OrderedCategoryId) ? "true" : "false")" @onclick="() => SelectCategory(OrderedCategoryId)">@OrderedCategoryName</button>
+        }
         @if (Favourites.Items(_menu).Count > 0)
         {
             <button id="chip-favourites" class="chip-btn @(ChipOn(FavouritesStore.CategoryId) ? "on" : null)" aria-pressed="@(ChipOn(FavouritesStore.CategoryId) ? "true" : "false")" @onclick="() => SelectCategory(FavouritesStore.CategoryId)">@FavouritesStore.CategoryName</button>
@@ -168,7 +191,8 @@ else
             {
                 @ChairPickerBlock
             }
-            @if (IsAppend)
+            @* Dine-in / Parcel per item only matters at a table; a takeaway or delivery packs everything (UAT walk 2026-12-08). *@
+            @if (IsAppend && _orderType == OrderType.DineIn)
             {
                 <div class="seg" data-testid="append-item-channel" role="group" aria-label="Item order type">
                     <button type="button" class="@(!_parcel ? "on" : null)" data-testid="item-dine-in" aria-pressed="@(!_parcel ? "true" : "false")" @onclick="() => _parcel = false">Dine-in</button>
@@ -256,7 +280,7 @@ else
             </label>
         </div>
         <div class="sheet-actions" style="margin-top: 16px;">
-            <button type="button" class="btn primary block" data-testid="save-delivery-details" @onclick="() => _showDeliverySheet = false">Save details</button>
+            <button type="button" class="btn primary block" data-testid="save-delivery-details" disabled="@_savingDelivery" @onclick="SaveDeliveryDetailsAsync">Save details</button>
         </div>
     </BottomSheet>
 }
@@ -283,6 +307,61 @@ else
         !string.IsNullOrWhiteSpace(_customerName) &&
         !string.IsNullOrWhiteSpace(_customerPhone) &&
         !string.IsNullOrWhiteSpace(_deliveryAddress);
+
+    private bool _savingDelivery;
+
+    // A delivery the server already has (sent, not a held draft): its customer lives on the order and is changed there.
+    private bool IsExistingDelivery => _activeOrder is { OrderType: OrderType.Delivery } && !_editsHeldOrder;
+
+    // "Edit details" may change the customer until the order is billed (the server checks the same, and the waiter or a manager).
+    private bool CanEditDeliveryDetails => IsExistingDelivery && Auth.Has(Permissions.OrdersCreate)
+        && _activeOrder!.Status is not (OrderStatus.Billed or OrderStatus.Paid or OrderStatus.Completed or OrderStatus.Cancelled);
+
+    private async Task SaveDeliveryDetailsAsync()
+    {
+        if (!IsExistingDelivery)
+        {
+            _showDeliverySheet = false; // a new delivery takes the details with its first send
+            return;
+        }
+
+        if (!IsDeliveryDetailsComplete)
+        {
+            Toasts.Error("Customer name, phone, and delivery address are required.");
+            return;
+        }
+
+        _savingDelivery = true;
+        try
+        {
+            var result = await Api.UpdateDeliveryDetailsAsync(_activeOrder!.Id, new UpdateDeliveryDetailsRequest
+            {
+                CustomerName = _customerName,
+                CustomerPhone = _customerPhone,
+                DeliveryAddress = _deliveryAddress,
+                DeliveryNotes = _deliveryNotes,
+            });
+            if (result.Success && result.Data is { } updated)
+            {
+                ApplyOrderMetadata(updated);
+                Toasts.Success($"Delivery details of order #{updated.OrderNumber} updated.");
+                _showDeliverySheet = false;
+            }
+            else
+            {
+                Toasts.Error(result.Message ?? "Could not update the delivery details.");
+            }
+        }
+        finally
+        {
+            _savingDelivery = false;
+        }
+    }
+
+    // UAT-03: one rule for the four delivery cases. New delivery and a held one (a server draft sent now): details required.
+    // Items added to a sent delivery, or a supplemental order on a paid one: never asked again.
+    private bool DeliveryDetailsRequiredToSend =>
+        _orderType == OrderType.Delivery && !IsDeliveryDetailsComplete && (!IsAppend || _editsHeldOrder);
 
     private void SetOrderType(OrderType type)
     {
@@ -533,6 +612,31 @@ else
 
     private bool ChipOn(int categoryId) => !IsSearching && _categoryId == categoryId;
 
+    // "Two more Dosas" (2026-12-07 busy-day walkthrough): when adding to a sent order, the dishes this group already has are one chip,
+    // selected when the builder opens, with the usual +/- on each card, so a repeat needs no search through the whole menu.
+    private const int OrderedCategoryId = -3;
+    private const string OrderedCategoryName = "On this order";
+    private List<MenuEntryDto> _orderedItems = new();
+    private (MenuDto? Menu, OrderDetailDto? Order) _orderedFor;
+
+    private List<MenuEntryDto> OrderedItems()
+    {
+        if (!ShowsExistingOrder || _menu is null || _activeOrder is null)
+        {
+            return _orderedItems = new();
+        }
+
+        if (!ReferenceEquals(_orderedFor.Menu, _menu) || !ReferenceEquals(_orderedFor.Order, _activeOrder))
+        {
+            var byId = _menu.Items.ToDictionary(i => i.Id);
+            _orderedItems = _activeOrder.Items.Where(l => l.Status != OrderItemStatus.Cancelled).Select(l => l.MenuItemId).Distinct()
+                .Select(id => byId.GetValueOrDefault(id)).OfType<MenuEntryDto>().ToList();
+            _orderedFor = (_menu, _activeOrder);
+        }
+
+        return _orderedItems;
+    }
+
     // A chip tap ends a search: the waiter asked for that category.
     private void SelectCategory(int categoryId)
     {
@@ -544,6 +648,8 @@ else
     private IEnumerable<MenuEntryDto> VisibleItems() =>
         IsSearching
             ? FavouritesStore.Search(_menu!, SearchText)
+            : _categoryId == OrderedCategoryId
+                ? OrderedItems()
             : _categoryId == FavouritesStore.FrequentCategoryId
                 ? FavouritesStore.Frequent(_menu!, _frequentIds)
             : _categoryId == FavouritesStore.CategoryId
@@ -564,6 +670,7 @@ else
     private int _visibleCategory = -1;
     private string? _visibleSearch;
     private IReadOnlyList<int>? _visibleFrequent;
+    private OrderDetailDto? _visibleOrder;
     private int _pinStamp;
     private int _visiblePinStamp = -1;
 
@@ -700,10 +807,11 @@ else
         get
         {
             if (!ReferenceEquals(_visibleMenu, _menu) || _visibleCategory != _categoryId || _visibleSearch != SearchText
-                || !ReferenceEquals(_visibleFrequent, _frequentIds) || _visiblePinStamp != _pinStamp)
+                || !ReferenceEquals(_visibleFrequent, _frequentIds) || _visiblePinStamp != _pinStamp
+                || (_categoryId == OrderedCategoryId && !ReferenceEquals(_visibleOrder, _activeOrder)))
             {
                 _visible = VisibleItems().ToList();
-                (_visibleMenu, _visibleCategory, _visibleSearch, _visibleFrequent, _visiblePinStamp) = (_menu, _categoryId, SearchText, _frequentIds, _pinStamp);
+                (_visibleMenu, _visibleCategory, _visibleSearch, _visibleFrequent, _visiblePinStamp, _visibleOrder) = (_menu, _categoryId, SearchText, _frequentIds, _pinStamp, _activeOrder);
             }
 
             return _visible;
@@ -768,6 +876,11 @@ else
             {
                 title = $"{_tableCode} · {what}";
             }
+        }
+        else if (_orderType != OrderType.DineIn && IsAppend && _activeOrderNumber is { } packedNo)
+        {
+            // UAT-05 / §6: a takeaway or delivery being continued names the channel and the order number ("Delivery · Order N · Add items").
+            title = $"{(_orderType == OrderType.Delivery ? "Delivery" : "Takeaway")} · Order #{packedNo} · {(_editsHeldOrder ? DraftTerms.HeldOrder : "Add items")}";
         }
         else
         {
@@ -973,6 +1086,17 @@ else
             _orderType = OrderType.DineIn;
         }
 
+        // UAT-03 (owner trial 2026-12-08): adding food to a sent delivery asked for the customer again. The order is the authority for its
+        // customer: what the server holds is shown (and kept), and the delivery sheet is never forced open for an order that already exists.
+        if (_orderType == OrderType.Delivery)
+        {
+            _customerName = string.IsNullOrWhiteSpace(order.CustomerName) ? _customerName : order.CustomerName;
+            _customerPhone = string.IsNullOrWhiteSpace(order.CustomerPhone) ? _customerPhone : order.CustomerPhone;
+            _deliveryAddress = string.IsNullOrWhiteSpace(order.DeliveryAddress) ? _deliveryAddress : order.DeliveryAddress;
+            _deliveryNotes = string.IsNullOrWhiteSpace(order.DeliveryNotes) ? _deliveryNotes : order.DeliveryNotes;
+            _showDeliverySheet = false;
+        }
+
         _activeOrderNumber = order.OrderNumber;
         _activeOrderBillLetter = order.BillLetter;
         _activeOrderChairNumbers = order.ChairNumbers.Count > 0
@@ -983,7 +1107,17 @@ else
             && !string.Equals(order.LockedByWaiterName, me, StringComparison.OrdinalIgnoreCase)
             ? order.LockedByWaiterName
             : null;
+
+        // Open on "On this order" once, when the builder first learns the order; a later refresh never moves the waiter's chip.
+        if (!_orderedChipDefaulted && ShowsExistingOrder && string.IsNullOrEmpty(SearchText)
+            && order.Items.Any(l => l.Status != OrderItemStatus.Cancelled))
+        {
+            _orderedChipDefaulted = true;
+            _categoryId = OrderedCategoryId;
+        }
     }
+
+    private bool _orderedChipDefaulted;
 
     private string? _lockedByOtherWaiter;
     private bool IsWriteBlocked => IsConnectionLost || !string.IsNullOrWhiteSpace(_lockedByOtherWaiter);
@@ -1130,7 +1264,8 @@ else
             _error = null;
             var hasFavourites = Favourites.Items(menu).Count > 0;
             var known = menu.Categories.Any(c => c.Id == _categoryId) || (_categoryId == FavouritesStore.CategoryId && hasFavourites)
-                || (_categoryId == FavouritesStore.FrequentCategoryId && _frequentIds.Count > 0);
+                || (_categoryId == FavouritesStore.FrequentCategoryId && _frequentIds.Count > 0)
+                || (_categoryId == OrderedCategoryId && ShowsExistingOrder);
             if (_categoryId == 0 || !known)
             {
                 _categoryId = hasFavourites
@@ -1155,6 +1290,19 @@ else
         }
 
         var groups = GroupsFor(item);
+        if (groups.Count == 0 && item.Portions.Count <= 1 && QuantityInCart(item.Id) == 0)
+        {
+            // 2026-12-07 busy-day walkthrough: the first tap on a plain dish (no options to choose, one size) adds one, with no sheet;
+            // the sheet only slowed every line of every order. Once the dish is in the cart its stepper adds more of the same line,
+            // and a tap on the card opens the sheet for a second line with its own instructions ("one less spicy"); Edit on the
+            // review line sets notes on the first.
+            // Same composer call, parcel switch and chair as the sheet's Add to order; the server still checks stock on Send.
+            var onlyPortion = portion ?? item.Portions.FirstOrDefault();
+            Change(() => _cart.Add(item, Array.Empty<MenuModifierOptionDto>(), 1, null, _parcel, null, onlyPortion, _activeItemChairId, ActiveItemChairNumber));
+            Toasts.Success(AddedText(item, onlyPortion));
+            return;
+        }
+
         _options = new OptionsRequest(item, groups, null, portion);
     }
 
@@ -1205,25 +1353,12 @@ else
             return;
         }
 
-        var sameOptions = request.Groups.Count == 0 || result.Options.Select(o => o.Id).OrderBy(i => i).SequenceEqual(line.ModifierOptionIds.OrderBy(i => i));
-        var samePortion = result.Portion is null || (result.Portion.Id == line.PortionId && !line.NeedsPortionChoice);
-        Change(() =>
-        {
-            if (sameOptions)
-            {
-                _cart.SetQuantity(line, result.Quantity);
-                _cart.SetNotes(line, result.Notes);
-                if (!samePortion && result.Portion is { } chosen)
-                {
-                    _cart.ChoosePortion(line, request.Item, chosen);
-                }
-            }
-            else
-            {
-                _cart.Remove(line);
-                _cart.Add(request.Item, result.Options, result.Quantity, result.Notes, line.IsParcel, line.SeatCode, result.Portion, line.ChairId, line.ChairNumber);
-            }
-        });
+        // UAT-02: the edited line is updated in place (portion, extras, quantity, note). It used to be removed and added again when the extras
+        // changed, which moved it to the end of the cart and could merge it into another line of the same dish.
+        var options = request.Groups.Count == 0
+            ? _menu?.ModifierGroups.SelectMany(g => g.Options).Where(o => line.ModifierOptionIds.Contains(o.Id)).ToList() ?? new List<MenuModifierOptionDto>()
+            : result.Options.ToList();
+        Change(() => _cart.Customize(line, request.Item, options, result.Portion, result.Quantity, result.Notes));
     }
 
     private void Change(Action action)
@@ -1286,11 +1421,25 @@ else
     private void ApplyDraft(WebDraft draft)
     {
         _cart.LoadDraft(draft);
-        _orderType = draft.OrderType;
-        _customerName = draft.CustomerName;
-        _customerPhone = draft.CustomerPhone;
-        _deliveryAddress = draft.DeliveryAddress;
-        _deliveryNotes = draft.DeliveryNotes;
+        // UAT-03: a draft of items for an order that exists never overrides the order's channel or customer (the order was read first, and an
+        // append draft carries no customer: restoring it blanked the details and the send then asked for them again).
+        if (_activeOrder is null)
+        {
+            _orderType = draft.OrderType;
+        }
+
+        _customerName = string.IsNullOrWhiteSpace(draft.CustomerName) ? _customerName : draft.CustomerName;
+        _customerPhone = string.IsNullOrWhiteSpace(draft.CustomerPhone) ? _customerPhone : draft.CustomerPhone;
+        _deliveryAddress = string.IsNullOrWhiteSpace(draft.DeliveryAddress) ? _deliveryAddress : draft.DeliveryAddress;
+        _deliveryNotes = string.IsNullOrWhiteSpace(draft.DeliveryNotes) ? _deliveryNotes : draft.DeliveryNotes;
+        if (_activeOrder is { OrderType: OrderType.Delivery } existingDelivery && !_editsHeldOrder)
+        {
+            // A sent delivery: the server's customer wins over a stale copy on the phone (Edit details changes it on the server).
+            _customerName = existingDelivery.CustomerName ?? _customerName;
+            _customerPhone = existingDelivery.CustomerPhone ?? _customerPhone;
+            _deliveryAddress = existingDelivery.DeliveryAddress ?? _deliveryAddress;
+            _deliveryNotes = existingDelivery.DeliveryNotes ?? _deliveryNotes;
+        }
         _pendingKey = draft.PendingKey;
         _pendingRequest = draft.PendingRequest;
         _pendingIsAppend = draft.PendingIsAppend;
@@ -1612,7 +1761,9 @@ else
             return;
         }
 
-        if (_orderType == OrderType.Delivery && !IsDeliveryDetailsComplete)
+        // UAT-03: the customer is required to CREATE a delivery (new, or a held one sent for the first time). Adding items to a delivery that
+        // exists, or a supplemental order on it, keeps the order's own customer: the append request carries none and the server keeps it.
+        if (DeliveryDetailsRequiredToSend)
         {
             Toasts.Error("Customer name, phone, and delivery address are required.");
             _showDeliverySheet = true;

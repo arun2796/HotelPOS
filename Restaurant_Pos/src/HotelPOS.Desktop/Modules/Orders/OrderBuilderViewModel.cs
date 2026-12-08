@@ -439,6 +439,20 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
         }
     }
 
+    // UAT-03/05: "Delivery · Priya · 98765 43210 · 12 Gandhi Road" above the items being added to a delivery that exists.
+    public string AppendCustomerText => IsAppendMode && IsDelivery
+        ? string.Join(" · ", new[] { "Delivery", CustomerName, CustomerPhone, DeliveryAddress }.Where(s => !string.IsNullOrWhiteSpace(s)))
+        : string.Empty;
+
+    public bool ShowAppendCustomer => AppendCustomerText.Length > 0;
+
+    // Where a takeaway or delivery goes back to: the Orders screen on this order for managers, My Orders for the rest.
+    private bool CanOpenOrdersScreen => _session?.User?.Roles.Any(r => r is Roles.Admin or Roles.Manager) == true;
+
+    private Task GoToTablelessHomeAsync(int? orderId) => CanOpenOrdersScreen
+        ? _navigation.NavigateToAsync(ModuleRegistry.Orders, orderId is { } id ? new OrderFocus(id) : null)
+        : _navigation.NavigateToAsync(ModuleRegistry.MyOrders);
+
     [RelayCommand]
     private void OpenDeliveryDetails() => IsDeliveryDetailsOpen = true;
 
@@ -791,6 +805,14 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
         if (e.PropertyName == nameof(ChairPickViewModel.IsSelected) && !_settingChairs)
         {
             _chairsCustomized = true;
+            // UAT-01 (parity with Android): the chairs tapped are the party, so the guest count follows them.
+            var picked = ChairPicks.Count(c => c.IsSelected);
+            if (picked > 0 && picked != GuestCount)
+            {
+                GuestCount = picked;
+                OnPropertyChanged(nameof(GuestInputText));
+                OnPropertyChanged(nameof(GuestText));
+            }
         }
     }
 
@@ -832,6 +854,18 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
             {
                 // Also what the "Already ordered" side shows and what a withdraw or a supplemental order needs (AO2, AO3).
                 ExistingOrder = existing.Data;
+
+                // UAT-03/05: a delivery being continued shows the customer the order already has; nothing is asked again.
+                if (existing.Data.OrderType == OrderType.Delivery)
+                {
+                    CustomerName = existing.Data.CustomerName ?? string.Empty;
+                    CustomerPhone = existing.Data.CustomerPhone ?? string.Empty;
+                    DeliveryAddress = existing.Data.DeliveryAddress ?? string.Empty;
+                    DeliveryNotes = existing.Data.DeliveryNotes ?? string.Empty;
+                    OnPropertyChanged(nameof(DeliverySummaryText));
+                    OnPropertyChanged(nameof(AppendCustomerText));
+                    OnPropertyChanged(nameof(ShowAppendCustomer));
+                }
             }
 
             if (OrderType == OrderType.DineIn)
@@ -928,7 +962,7 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
                 .Select(id => menu.ModifierGroups.FirstOrDefault(g => g.Id == id))
                 .Where(g => g is not null)
                 .Cast<MenuModifierGroupDto>();
-            Picker = new ModifierPickerViewModel(tile.Item, groups);
+            Picker = new ModifierPickerViewModel(tile.Item, groups) { CurrencySymbol = _currency };
             return;
         }
 
@@ -963,7 +997,41 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
         {
             group.Toggle(option);
             Picker.ErrorMessage = null;
+            Picker.RefreshTotal();
         }
+    }
+
+    // UAT-02: Edit item reopens the full picker for an unsent line, with its portion, extras, quantity, note and parcel flag chosen. The
+    // separate note button stays for a quick kitchen note. Lines already sent are changed through the order's amendment actions, not here.
+    [RelayCommand]
+    private void EditItem(CartItemViewModel? line)
+    {
+        if (line is null || !Cart.Contains(line))
+        {
+            return;
+        }
+
+        ErrorMessage = null;
+        var item = _menuCache.Menu?.Items.FirstOrDefault(i => i.Id == line.MenuItemId);
+        if (item is null)
+        {
+            ErrorMessage = $"{line.Name} is no longer on the menu. Remove the line, or send it as it is if the kitchen still has it.";
+            return;
+        }
+
+        if (!item.IsAvailable)
+        {
+            ErrorMessage = $"{item.Name} is sold out now, so it cannot be changed. Remove the line, or keep it as it is.";
+            return;
+        }
+
+        var groups = item.ModifierGroupIds
+            .Select(id => _menuCache.Menu!.ModifierGroups.FirstOrDefault(g => g.Id == id))
+            .Where(g => g is not null)
+            .Cast<MenuModifierGroupDto>();
+        var picker = new ModifierPickerViewModel(item, groups) { ShowParcelChoice = !IsPackedOrder, CurrencySymbol = _currency };
+        picker.BeginEdit(line);
+        Picker = picker;
     }
 
     [RelayCommand]
@@ -981,12 +1049,39 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
     [RelayCommand]
     private void ConfirmPicker()
     {
-        if (Picker?.TryBuild() is { } line)
+        if (Picker is not { } picker || picker.TryBuild() is not { } line)
         {
-            var packaging = _menuCache.Menu?.Items.FirstOrDefault(i => i.Id == line.MenuItemId)?.PackagingCharge ?? 0m;
-            AddLine(line with { PackagingCharge = packaging, IsParcel = IsParcelMode || IsPackedOrder, SeatCode = SeatForNewLine });
-            Picker = null;
+            return;
         }
+
+        var menuItem = _menuCache.Menu?.Items.FirstOrDefault(i => i.Id == line.MenuItemId);
+        var packaging = menuItem?.PackagingCharge ?? 0m;
+        if (picker.EditingLine is { } target)
+        {
+            if (!Cart.Contains(target))
+            {
+                Picker = null;
+                return;
+            }
+
+            // A counted dish: the cart may not ask for more than is left (other lines of the same dish count too). The server checks again on send.
+            if (menuItem?.StockRemaining is { } left)
+            {
+                var wanted = Cart.Where(c => !ReferenceEquals(c, target) && c.MenuItemId == line.MenuItemId).Sum(c => c.Quantity) + line.Quantity;
+                if (wanted > left)
+                {
+                    picker.ErrorMessage = $"Only {left.ToString("0.###", CultureInfo.CurrentCulture)} {menuItem.Name} left.";
+                    return;
+                }
+            }
+
+            target.ApplyCustomization(line with { PackagingCharge = packaging, IsParcel = IsPackedOrder || line.IsParcel, SeatCode = target.SeatCode });
+            Picker = null;
+            return;
+        }
+
+        AddLine(line with { Notes = null, PackagingCharge = packaging, IsParcel = IsParcelMode || IsPackedOrder, SeatCode = SeatForNewLine });
+        Picker = null;
     }
 
     [RelayCommand]
@@ -1077,9 +1172,18 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
     private void DecreaseGuests() => GuestCount = Math.Max(GuestCount - 1, 1);
 
     [RelayCommand]
-    private Task BackAsync() => _context.TableId.HasValue
+    private Task BackAsync() => BackAsyncCore();
+
+    // The Back button names where it goes: the table screen, or the orders list for a takeaway or delivery being continued.
+    public string BackText => !_context.TableId.HasValue && _context.OrderId is not null && OrderType != OrderType.DineIn
+        ? (CanOpenOrdersScreen ? "Orders" : "My orders")
+        : "Tables";
+
+    private Task BackAsyncCore() => _context.TableId.HasValue
         ? _navigation.NavigateToAsync(ModuleRegistry.Tables, _context.TableId.Value)
-        : _navigation.NavigateToAsync(ModuleRegistry.Tables);
+        : _context.OrderId is { } orderId && OrderType != OrderType.DineIn
+            ? GoToTablelessHomeAsync(orderId)
+            : _navigation.NavigateToAsync(ModuleRegistry.Tables);
 
     private bool CanSend() => !IsSending;
 
@@ -1275,7 +1379,8 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
                 }
                 else
                 {
-                    await _navigation.NavigateToAsync(ModuleRegistry.Orders);
+                    // UAT-05: back to the same takeaway or delivery (its new KOT shows there), on a screen this user may open.
+                    await GoToTablelessHomeAsync(order.Id);
                 }
                 return;
 
@@ -1592,7 +1697,8 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
 
     private void OnLineChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(CartItemViewModel.Quantity) or nameof(CartItemViewModel.Notes) or nameof(CartItemViewModel.IsParcel) or nameof(CartItemViewModel.SeatCode))
+        if (e.PropertyName is nameof(CartItemViewModel.Quantity) or nameof(CartItemViewModel.Notes) or nameof(CartItemViewModel.IsParcel) or nameof(CartItemViewModel.SeatCode)
+            or nameof(CartItemViewModel.UnitPrice) or nameof(CartItemViewModel.ModifierTotal) or nameof(CartItemViewModel.PortionId) or nameof(CartItemViewModel.ModifierOptionIds))
         {
             OnCartChanged();
         }

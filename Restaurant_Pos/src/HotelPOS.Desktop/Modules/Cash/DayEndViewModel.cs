@@ -48,6 +48,7 @@ public sealed partial class DayEndCheckItemViewModel : ObservableObject
         DayEndCheckCodes.OpenOrders => ModuleRegistry.Tables,
         DayEndCheckCodes.UnpaidBills => ModuleRegistry.Billing,
         DayEndCheckCodes.OpenShifts => ModuleRegistry.Shifts,
+        DayEndCheckCodes.SeatedGuests => ModuleRegistry.Tables, // paid guests still seated: mark the group Departed on the floor
         _ => ModuleRegistry.KitchenDisplay,
     };
 }
