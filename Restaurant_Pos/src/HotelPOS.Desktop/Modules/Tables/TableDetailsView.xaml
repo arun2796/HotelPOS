@@ -146,13 +146,13 @@
             </StackPanel>
           </Grid>
 
-          <!-- Several customer groups at this table: choose whose order to open (FLR-001). -->
+          <!-- The customer groups at this table, active and paid-but-seated: choose whose order to open (FLR-001, UAT-04). -->
           <Border Background="{DynamicResource Brush.SurfaceAlt}" CornerRadius="8" Padding="12" Margin="0,0,0,12"
                   AutomationProperties.Name="Customer groups at this table"
-                  Visibility="{Binding HasSeveralGroups, Converter={StaticResource BoolToVisibility}}">
+                  Visibility="{Binding HasGroupChoices, Converter={StaticResource BoolToVisibility}}">
             <StackPanel>
               <TextBlock Text="Customer groups at this table" FontWeight="SemiBold" Foreground="{DynamicResource Brush.TextPrimary}" />
-              <TextBlock Text="Choose a group to see its order." Style="{StaticResource Text.Caption}" Margin="0,2,0,6" />
+              <TextBlock Text="Choose a group to continue its order or mark it departed." Style="{StaticResource Text.Caption}" Margin="0,2,0,6" />
               <ItemsControl ItemsSource="{Binding GroupChoices}" Focusable="False">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate>
@@ -381,7 +381,7 @@
         <Button Content="Seat reservation" Command="{Binding SeatReservationCommand}"
                 Background="{DynamicResource Brush.Primary}" BorderBrush="{DynamicResource Brush.Primary}" Foreground="{DynamicResource Brush.OnAccent}"
                 Visibility="{Binding ShowSeatReservation, Converter={StaticResource BoolToVisibility}}" />
-        <Button Content="{Binding NewOrderText}" Command="{Binding NewOrderCommand}"
+        <Button Content="{Binding NewOrderText}" Command="{Binding NewOrderCommand}" Width="Auto" MinWidth="148" Padding="14,4" AutomationProperties.Name="{Binding NewOrderText}"
                 Background="{DynamicResource Brush.Primary}" BorderBrush="{DynamicResource Brush.Primary}" Foreground="{DynamicResource Brush.OnAccent}"
                 Visibility="{Binding ShowNewOrder, Converter={StaticResource BoolToVisibility}}" />
         <Button Content="Open order" Command="{Binding OpenOrderCommand}"
@@ -397,7 +397,7 @@
                 Visibility="{Binding ShowMarkDeparted, Converter={StaticResource BoolToVisibility}}" />
         <Button Content="Mark chairs clean" Command="{Binding MarkChairsCleanCommand}"
                 Visibility="{Binding ShowCleanChairs, Converter={StaticResource BoolToVisibility}}" />
-        <Button Content="Add items" Command="{Binding AddItemsCommand}"
+        <Button Content="Continue order" Command="{Binding AddItemsCommand}" ToolTip="Add items to this order; only the new items go to the kitchen" AutomationProperties.Name="Continue order (add items)"
                 Background="{DynamicResource Brush.Primary}" BorderBrush="{DynamicResource Brush.Primary}" Foreground="{DynamicResource Brush.OnAccent}"
                 Visibility="{Binding ShowAddItems, Converter={StaticResource BoolToVisibility}}" />
         <Button Content="Add items (new bill)" Command="{Binding AddSupplementalCommand}"

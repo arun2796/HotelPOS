@@ -791,6 +791,14 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
         if (e.PropertyName == nameof(ChairPickViewModel.IsSelected) && !_settingChairs)
         {
             _chairsCustomized = true;
+            // UAT-01 (parity with Android): the chairs tapped are the party, so the guest count follows them.
+            var picked = ChairPicks.Count(c => c.IsSelected);
+            if (picked > 0 && picked != GuestCount)
+            {
+                GuestCount = picked;
+                OnPropertyChanged(nameof(GuestInputText));
+                OnPropertyChanged(nameof(GuestText));
+            }
         }
     }
 

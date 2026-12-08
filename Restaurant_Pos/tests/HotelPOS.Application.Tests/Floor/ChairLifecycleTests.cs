@@ -62,6 +62,29 @@ public class ChairLifecycleTests : FloorGroupTestBase
         table.CurrentOrderId.Should().BeNull();
     }
 
+    // UAT-04 (owner trial 2026-12-08): Table 02 showed Available while chairs 1, 2 and 4 were still PaidSeated. "Release table" accepted an
+    // Occupied table with no current order, which is exactly a paid group still sitting. It is refused now; Mark departed frees the chairs.
+    [Fact]
+    public async Task ReleasingATable_WhileAPaidGroupStillSits_IsRefused_AndMarkDepartedStillFreesIt()
+    {
+        var v = await VenueAsync(1);
+        var tableId = v.Tables[0];
+        var a = await GroupAsync(v, tableId, new[] { 1, 2, 4 }, guests: 3, submit: true);
+        await PayAsync(v, a.Id);
+        CurrentUser.SignIn(v.Waiter, "waiter1", Roles.Waiter);
+
+        var released = await SendAsync(new ReleaseTableCommand(tableId));
+
+        released.IsFailure.Should().BeTrue("the paid group still holds chairs 1, 2 and 4");
+        released.Error!.Message.Should().Contain("chairs 1,2,4").And.Contain("has paid and is still seated").And.Contain("Mark the group departed");
+        (await ChairStatusesAsync(tableId)).Should().Equal(ChairStatus.PaidSeated, ChairStatus.PaidSeated, ChairStatus.Free, ChairStatus.PaidSeated);
+        (await TableAsync(tableId)).Status.Should().Be(TableStatus.Occupied, "a partly occupied table is never shown as Available");
+
+        (await SendAsync(new MarkGroupDepartedCommand(a.Id))).IsSuccess.Should().BeTrue();
+        (await ChairStatusesAsync(tableId)).Should().OnlyContain(s => s == ChairStatus.Free);
+        (await TableAsync(tableId)).Status.Should().Be(TableStatus.Available);
+    }
+
     [Fact]
     public async Task DepartedGroup_FreesOnlyItsChairs()
     {

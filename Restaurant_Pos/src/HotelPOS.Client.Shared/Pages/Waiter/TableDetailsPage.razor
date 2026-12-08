@@ -792,7 +792,10 @@ else
     private bool ShowReleaseChair => Allowed(OrderActions.ReleaseChair, CanTakeOrders && _order is { CanModify: true } o && o.Chairs.Count(c => c.IsActive) > 1);
     // Chairs wiped after a group left (Floor.CleaningRequired) go back to Free; same permission as the server (tables.operate).
     private bool ShowCleanChairs => CanOperateTables && _detail is { } d && d.Table.Chairs.Any(c => c.Status == ChairStatus.Cleaning);
-    private bool ShowRelease => OrderId is null && CanOperateTables && _detail is { Table: { Status: TableStatus.Occupied, CurrentOrderId: null } };
+    // UAT-04: never while a group still holds chairs (a paid group sitting leaves the table Occupied with no current order); that group is
+    // marked departed instead. The server refuses the same.
+    private bool ShowRelease => OrderId is null && CanOperateTables && _detail is { Table: { Status: TableStatus.Occupied, CurrentOrderId: null } rt }
+        && !rt.Chairs.Any(c => c.ActiveOrderId is not null || c.Status is ChairStatus.Occupied or ChairStatus.AwaitingBill or ChairStatus.PaidSeated);
     // Once the bill is requested nothing can change (the server answers 409), and a line whose ticket is Ready or Completed cannot be cancelled.
     // MT7: another active order can be put into this one (the server needs the same orders.create and the same ownership).
     private bool ShowCombine => Allowed(OrderActions.Combine, CanTakeOrders && _order is { CanModify: true, Status: OrderStatus.Submitted or OrderStatus.Accepted or OrderStatus.Preparing or OrderStatus.Ready or OrderStatus.Served });
