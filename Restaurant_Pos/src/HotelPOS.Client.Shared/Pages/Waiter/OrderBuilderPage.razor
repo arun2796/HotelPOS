@@ -878,7 +878,7 @@ else
         }
         else if (_orderType != OrderType.DineIn && IsAppend && _activeOrderNumber is { } packedNo)
         {
-            // UAT-05 / §6: a takeaway or delivery being continued says which channel and which order ("Delivery · Order #1024 · Add items").
+            // UAT-05 / §6: a takeaway or delivery being continued names the channel and the order number ("Delivery · Order N · Add items").
             title = $"{(_orderType == OrderType.Delivery ? "Delivery" : "Takeaway")} · Order #{packedNo} · {(_editsHeldOrder ? DraftTerms.HeldOrder : "Add items")}";
         }
         else

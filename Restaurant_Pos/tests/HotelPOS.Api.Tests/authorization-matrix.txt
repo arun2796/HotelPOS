@@ -136,6 +136,7 @@ AMW-C  POST   api/orders/{id:int}/cancel
 AMWKC  GET    api/orders/{id:int}/capabilities
 AMW-C  POST   api/orders/{id:int}/chairs
 AMW-C  POST   api/orders/{id:int}/chairs/change
+AMW-C  PUT    api/orders/{id:int}/delivery-details
 AMW-C  POST   api/orders/{id:int}/departed
 AMW-C  POST   api/orders/{id:int}/items
 AMW-C  PUT    api/orders/{id:int}/items

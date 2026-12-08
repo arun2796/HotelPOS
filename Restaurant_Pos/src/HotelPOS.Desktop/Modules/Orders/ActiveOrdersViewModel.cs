@@ -134,7 +134,7 @@ public sealed partial class ActiveOrdersViewModel : ViewModelBase, INavigationAw
     public string OpenButtonText => SelectedRow?.IsDraft == true ? "Resume draft" : "Open table";
 
     // A takeaway or delivery has no table to open: its pane offers Continue order and Bill instead (UAT-05).
-    public bool CanOpenSelection => SelectedRow?.IsDraft == true || (CanOpenTables && SelectedRow?.Order is { TableId: not null, OrderType: OrderType.DineIn });
+    public bool CanOpenSelection => SelectedRow?.IsDraft == true || (CanOpenTables && SelectedRow?.Order is { TableId: not null } open && !OrderNavigation.IsPacked(open.OrderType));
 
     // UAT-05: add items to the selected order (a new KOT batch on the same order; a supplemental order once paid). Held orders use Resume draft.
     public bool CanContinueSelection => CanOpenTables && SelectedRow is { IsDraft: false } row && OrderNavigation.CanContinue(row.Order.Status);

@@ -16,6 +16,9 @@ public sealed record OrderFocus(int OrderId);
 /// </summary>
 public static class OrderNavigation
 {
+    /// <summary>Takeaway or delivery: no table. An order from an older server carries no channel (0) and is judged by its table.</summary>
+    public static bool IsPacked(OrderType type) => type is OrderType.Takeaway or OrderType.Delivery;
+
     /// <summary>An order whose items may still be added to (or, once paid, followed by a supplemental order; the builder sends it that way).</summary>
     public static bool CanContinue(OrderStatus status) =>
         status is OrderStatus.Draft or OrderStatus.Submitted or OrderStatus.Accepted or OrderStatus.Preparing or OrderStatus.Ready or OrderStatus.Served
@@ -32,7 +35,7 @@ public static class OrderNavigation
     /// <summary>The builder on this order: a held order is edited, any other gets new items (a new KOT batch, or a supplemental order once paid).</summary>
     public static OrderBuilderContext ContinueContext(int orderId, int orderNumber, OrderType type, OrderStatus status, int? tableId, string? tableCode, int guestCount) =>
         new(
-            type == OrderType.DineIn ? tableId : null,
+            IsPacked(type) ? null : tableId,
             Label(type, tableCode),
             status == OrderStatus.Draft ? OrderBuilderMode.EditDraft : OrderBuilderMode.AppendItems,
             Math.Max(1, guestCount),
@@ -55,7 +58,7 @@ public static class OrderNavigation
     /// </summary>
     public static Task ViewAsync(INavigationService navigation, OrderSummaryDto order, bool canOpenOrdersScreen)
     {
-        if (order.OrderType == OrderType.DineIn && order.TableId is { } tableId)
+        if (!IsPacked(order.OrderType) && order.TableId is { } tableId)
         {
             return navigation.NavigateToAsync(ModuleRegistry.Tables, tableId);
         }
