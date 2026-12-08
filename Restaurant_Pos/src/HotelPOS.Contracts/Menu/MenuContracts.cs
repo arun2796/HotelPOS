@@ -286,7 +286,11 @@ public sealed record MenuDto
     public IReadOnlyList<MenuModifierGroupDto> ModifierGroups { get; init; } = Array.Empty<MenuModifierGroupDto>();
 }
 
-public sealed record MenuCategoryDto(int Id, string Name, int SortOrder, int? ParentId = null);
+// ToString is what screen readers announce for a category in a list (UI Automation): the name, not the record dump.
+public sealed record MenuCategoryDto(int Id, string Name, int SortOrder, int? ParentId = null)
+{
+    public override string ToString() => Name;
+}
 
 public sealed record MenuEntryDto
 {

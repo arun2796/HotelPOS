@@ -52,7 +52,7 @@
         <Button Command="{Binding BackCommand}" ToolTip="Back to the tables">
           <StackPanel Orientation="Horizontal">
             <TextBlock Text="&#xE72B;" Style="{StaticResource Text.Icon}" FontSize="14" />
-            <TextBlock Text="Tables" Margin="8,0,0,0" />
+            <TextBlock Text="{Binding BackText}" Margin="8,0,0,0" />
           </StackPanel>
         </Button>
         <TextBlock Text="{Binding Title}" Style="{StaticResource Text.Title}" VerticalAlignment="Center" Margin="16,0,0,0" />

@@ -191,7 +191,8 @@ else
             {
                 @ChairPickerBlock
             }
-            @if (IsAppend)
+            @* Dine-in / Parcel per item only matters at a table; a takeaway or delivery packs everything (UAT walk 2026-12-08). *@
+            @if (IsAppend && _orderType == OrderType.DineIn)
             {
                 <div class="seg" data-testid="append-item-channel" role="group" aria-label="Item order type">
                     <button type="button" class="@(!_parcel ? "on" : null)" data-testid="item-dine-in" aria-pressed="@(!_parcel ? "true" : "false")" @onclick="() => _parcel = false">Dine-in</button>

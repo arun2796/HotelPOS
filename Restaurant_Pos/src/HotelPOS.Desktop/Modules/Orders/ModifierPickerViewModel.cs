@@ -121,7 +121,7 @@ public sealed partial class ModifierPickerViewModel : ObservableObject
     // The price the picker shows: the chosen portion's, else the item's (one price, or a server without portions).
     public decimal CurrentPrice => SelectedPortion?.Price ?? Item.Price;
 
-    public string CurrentPriceText => CurrentPrice.ToString("N2", CultureInfo.CurrentCulture);
+    public string CurrentPriceText => CurrencySymbol + CurrentPrice.ToString("N2", CultureInfo.CurrentCulture);
 
     public void Select(PickerPortionViewModel? portion)
     {

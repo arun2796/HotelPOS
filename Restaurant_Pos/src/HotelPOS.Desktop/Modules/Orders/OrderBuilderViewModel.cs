@@ -1172,7 +1172,14 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
     private void DecreaseGuests() => GuestCount = Math.Max(GuestCount - 1, 1);
 
     [RelayCommand]
-    private Task BackAsync() => _context.TableId.HasValue
+    private Task BackAsync() => BackAsyncCore();
+
+    // The Back button names where it goes: the table screen, or the orders list for a takeaway or delivery being continued.
+    public string BackText => !_context.TableId.HasValue && _context.OrderId is not null && OrderType != OrderType.DineIn
+        ? (CanOpenOrdersScreen ? "Orders" : "My orders")
+        : "Tables";
+
+    private Task BackAsyncCore() => _context.TableId.HasValue
         ? _navigation.NavigateToAsync(ModuleRegistry.Tables, _context.TableId.Value)
         : _context.OrderId is { } orderId && OrderType != OrderType.DineIn
             ? GoToTablelessHomeAsync(orderId)
