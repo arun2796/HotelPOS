@@ -1,0 +1,9 @@
+#1001 DineIn T01 bill=A status=Submitted chairs=1,2 customer= | KOTs=1001-1 | 2x Mutton Biryani (Half) b1 560.00
+#1002 DineIn T02 bill=A status=Completed chairs= customer= | KOTs=1002-1 | 3x Kerala Parotta b1 120.00; 1x Veg Spring Roll b1 160.00
+#1003 Takeaway TA-1003 bill= status=Submitted chairs= customer= | KOTs=1003-1,1003-2 | 1x Veg Spring Roll b1 160.00; 1x Butter Naan (Parcel) b2 50.00
+#1004 Delivery DL-1004 bill= status=Submitted chairs= customer=Karthik | KOTs=1004-1,1004-2 | 2x Garlic Naan b1 120.00; 1x Kulfi b1 90.00; 1x Butter Naan (Parcel) b2 50.00
+#1006 DineIn T01 bill=B status=Submitted chairs=3 customer= | KOTs=1006-1 | 2x Mutton Biryani (Full) +Raita b1 1040.00
+#1007 DineIn T01 bill=C status=Submitted chairs=4 customer= | KOTs=1007-1 | 1x Butter Naan b1 50.00
+T01 status=Preparing chairs=C1=Occupied/A C2=Occupied/A C3=Occupied/B C4=Occupied/C
+T02 status=Available chairs=C1=Free C2=Free C3=Free C4=Free
+AUDIT: Order.GroupDeparted 2 | Order.BillWithdrawn 3

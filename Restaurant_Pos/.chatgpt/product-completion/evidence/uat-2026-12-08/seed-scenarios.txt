@@ -1,0 +1,6 @@
+T01_BillA: #1001 id=1 letter=A
+T02_Paid: #1002 id=2 bill=1 total=294.00 paid=True
+TA_Desktop: #1003 id=3 Submitted
+DL_Desktop: #1004 id=4 Submitted
+DL_Android: #1005 id=5 Submitted
+T02 status=Occupied chairs=C1=PaidSeated C2=PaidSeated C3=Free C4=PaidSeated
