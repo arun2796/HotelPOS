@@ -58,6 +58,13 @@
         <TextBlock Text="{Binding Title}" Style="{StaticResource Text.Title}" VerticalAlignment="Center" Margin="16,0,0,0" />
       </StackPanel>
 
+      <!-- UAT-03/05: the customer of a delivery being continued, shown once and never asked again. -->
+      <Border Grid.Column="1" Background="{DynamicResource Brush.SurfaceAlt}" CornerRadius="8" Padding="10,6" Margin="24,0,0,0" VerticalAlignment="Center"
+              AutomationProperties.Name="Delivery customer"
+              Visibility="{Binding ShowAppendCustomer, Converter={StaticResource BoolToVisibility}}">
+        <TextBlock Text="{Binding AppendCustomerText}" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Brush.TextPrimary}" />
+      </Border>
+
       <!-- Channel chips (only when creating new order) -->
       <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="24,0,0,0"
                   Visibility="{Binding CanSaveDraft, Converter={StaticResource BoolToVisibility}}">

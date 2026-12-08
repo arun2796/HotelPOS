@@ -154,10 +154,29 @@
             <TextBlock Text="{Binding DetailError}" Style="{StaticResource Text.Error}" />
           </Border>
 
-          <Border Grid.Row="1" Style="{StaticResource Banner.Warning}" Margin="0,0,0,12"
-                  Visibility="{Binding HasDetailNotes, Converter={StaticResource BoolToVisibility}}">
-            <TextBlock Text="{Binding DetailNotes}" TextWrapping="Wrap" />
-          </Border>
+          <StackPanel Grid.Row="1">
+            <!-- UAT-05: the delivery's customer and the kitchen tickets, so the order can be continued without asking anything again. -->
+            <Border Background="{DynamicResource Brush.SurfaceAlt}" CornerRadius="8" Padding="10,8" Margin="0,0,0,12"
+                    AutomationProperties.Name="Delivery customer"
+                    Visibility="{Binding HasDetailCustomer, Converter={StaticResource BoolToVisibility}}">
+              <TextBlock Text="{Binding DetailCustomerText}" TextWrapping="Wrap" Foreground="{DynamicResource Brush.TextPrimary}" />
+            </Border>
+            <Border Style="{StaticResource Banner.Warning}" Margin="0,0,0,12"
+                    Visibility="{Binding HasDetailNotes, Converter={StaticResource BoolToVisibility}}">
+              <TextBlock Text="{Binding DetailNotes}" TextWrapping="Wrap" />
+            </Border>
+            <StackPanel Margin="0,0,0,12" AutomationProperties.Name="Kitchen tickets"
+                        Visibility="{Binding HasDetailTickets, Converter={StaticResource BoolToVisibility}}">
+              <TextBlock Text="Kitchen tickets" Style="{StaticResource Text.Label}" />
+              <ItemsControl ItemsSource="{Binding DetailTickets}" Focusable="False">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <TextBlock Text="{Binding}" Style="{StaticResource Text.Caption}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </StackPanel>
 
           <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
             <ItemsControl ItemsSource="{Binding DetailLines}" Focusable="False">
@@ -175,7 +194,13 @@
               <TextBlock Text="Approx. subtotal" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" />
               <TextBlock Text="{Binding DetailTotalText}" Style="{StaticResource Text.Amount}" HorizontalAlignment="Right" />
             </Grid>
-            <Button Content="{Binding OpenButtonText}" Style="{StaticResource Button.Primary}" Command="{Binding OpenSelectedTableCommand}"
+            <Button Content="Continue order" Style="{StaticResource Button.Primary}" Command="{Binding ContinueSelectedCommand}" Margin="0,0,0,8"
+                    ToolTip="Add items to this order; only the new items go to the kitchen" AutomationProperties.Name="Continue order"
+                    Visibility="{Binding CanContinueSelection, Converter={StaticResource BoolToVisibility}}" />
+            <Button Content="{Binding BillButtonText}" Style="{StaticResource Button.Base}" Command="{Binding BillSelectedCommand}" Margin="0,0,0,8"
+                    AutomationProperties.Name="{Binding BillButtonText}"
+                    Visibility="{Binding CanBillSelection, Converter={StaticResource BoolToVisibility}}" />
+            <Button Content="{Binding OpenButtonText}" Style="{StaticResource Button.Base}" Command="{Binding OpenSelectedTableCommand}"
                     Visibility="{Binding CanOpenSelection, Converter={StaticResource BoolToVisibility}}" />
           </StackPanel>
         </Grid>

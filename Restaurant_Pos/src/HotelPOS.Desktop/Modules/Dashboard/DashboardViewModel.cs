@@ -301,6 +301,8 @@ public sealed partial class DashboardViewModel : ViewModelBase, INavigationAware
         // Phase 7 (WT2): unsent orders kept on this terminal, next to the held and free-table lists of the waiter home.
         Drafts = drafts is null ? null : new DraftListViewModel(drafts, orders, navigation, session.User?.Id ?? 0);
         IsManagerView = user?.Permissions.Contains(Permissions.ReportsView) ?? false;
+        // The Orders screen (ModuleRegistry.Orders) is for administrators and managers.
+        _canOpenOrdersScreen = user?.Roles.Any(r => r is Roles.Admin or Roles.Manager) ?? false;
         // api/admin/devices is administrator-only, so a manager sees the kitchen and staff panels but not the devices one.
         ShowDevices = user?.Permissions.Contains(Permissions.DevicesManage) ?? false;
         // D10: the audit log needs AuditView; without it Recent activity falls back to this session's bell feed.
@@ -612,9 +614,12 @@ public sealed partial class DashboardViewModel : ViewModelBase, INavigationAware
     [RelayCommand]
     private Task OpenFloorPlanAsync() => _navigation.NavigateToAsync(ModuleRegistry.Tables);
 
-    /// <summary>"View" on an order row: the table behind it, the screen that already knows how to act on the order.</summary>
+    private readonly bool _canOpenOrdersScreen;
+
+    /// <summary>UAT-05: "View" on an order row reaches that order by its id: a dine-in order on its table, a takeaway or delivery on the Orders
+    /// screen (or in the builder for staff without it). It used to open Tables with a null table id for an order that has no table.</summary>
     [RelayCommand]
-    private Task ViewOrderAsync(OrderRow? row) => row is null ? Task.CompletedTask : _navigation.NavigateToAsync(ModuleRegistry.Tables, row.Order.TableId);
+    private Task ViewOrderAsync(OrderRow? row) => row is null ? Task.CompletedTask : OrderNavigation.ViewAsync(_navigation, row.Order, _canOpenOrdersScreen);
 
     [RelayCommand]
     private Task OpenTableAsync(TableTileViewModel? tile) => tile is null ? Task.CompletedTask : _navigation.NavigateToAsync(ModuleRegistry.Tables, tile.Id);

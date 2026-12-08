@@ -65,7 +65,7 @@ public sealed partial class OrderBuilderViewModelTests
         vm.Picker.Groups.SelectMany(g => g.Options).Should().OnlyContain(o => !o.IsSelected);
 
         vm.ToggleOptionCommand.Execute(vm.Picker.Groups[0].Options.Single(o => o.Name == "Raita"));
-        vm.Picker.LineTotal.Should().Be(300m, "â‚¹280 Half + â‚¹20 Raita, before packaging and tax");
+        vm.Picker.LineTotal.Should().Be(300m, "₹280 Half + ₹20 Raita, before packaging and tax");
         vm.ConfirmPickerCommand.Execute(null);
 
         vm.Picker.Should().BeNull();
@@ -91,7 +91,7 @@ public sealed partial class OrderBuilderViewModelTests
 
         (line.PortionId, line.PortionName, line.UnitPrice, line.Quantity).Should().Be((42, "Full", 500m, 2));
         line.DisplayName.Should().Be("Mutton Biryani (Full)");
-        line.LineTotal.Should().Be(1040m, "(â‚¹500 + â‚¹20) Ã— 2");
+        line.LineTotal.Should().Be(1040m, "(₹500 + ₹20) × 2");
         vm.ItemCount.Should().Be(2);
         line.ToInput().PortionId.Should().Be(42);
         line.ToInput().ModifierOptionIds.Should().Equal(501);
@@ -133,7 +133,7 @@ public sealed partial class OrderBuilderViewModelTests
 
         line.Notes.Should().Be("less oil");
         line.IsParcel.Should().BeTrue();
-        line.LineTotal.Should().Be(570m, "â‚¹280 Ã— 2 + â‚¹10 packing once for the line");
+        line.LineTotal.Should().Be(570m, "₹280 × 2 + ₹10 packing once for the line");
     }
 
     [Fact]

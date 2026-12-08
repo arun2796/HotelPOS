@@ -147,6 +147,10 @@ public sealed class WaiterApi
     public Task<ApiResult<OrderDetailDto>> MarkDepartedAsync(int orderId, CancellationToken ct = default) =>
         _api.PostAsync<OrderDetailDto>($"api/orders/{orderId}/departed", null, null, ct);
 
+    /// <summary>UAT-03: Edit details of a delivery that already exists (adding items never sends the customer again).</summary>
+    public Task<ApiResult<OrderDetailDto>> UpdateDeliveryDetailsAsync(int orderId, UpdateDeliveryDetailsRequest request, CancellationToken ct = default) =>
+        _api.PutAsync<OrderDetailDto>($"api/orders/{orderId}/delivery-details", request, null, ct);
+
     public Task<ApiResult<OrderDetailDto>> ChangeOrderChairsAsync(int orderId, ChangeOrderChairsRequest request, CancellationToken ct = default) =>
         _api.PostAsync<OrderDetailDto>($"api/orders/{orderId}/chairs/change", request, null, ct);
 

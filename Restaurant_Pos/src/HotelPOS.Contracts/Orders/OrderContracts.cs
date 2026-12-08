@@ -335,3 +335,12 @@ public sealed record ConsolidationPreviewDto
     public string? BlockedReason { get; init; }
     public IReadOnlyDictionary<int, string> RowVersions { get; init; } = new Dictionary<int, string>();
 }
+
+// UAT-03: the customer of a delivery order that already exists, changed from the order screen ("Edit details"). Adding items never sends it.
+public sealed record UpdateDeliveryDetailsRequest
+{
+    public string? CustomerName { get; init; }
+    public string? CustomerPhone { get; init; }
+    public string? DeliveryAddress { get; init; }
+    public string? DeliveryNotes { get; init; }
+}

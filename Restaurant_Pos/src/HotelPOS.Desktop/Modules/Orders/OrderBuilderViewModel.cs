@@ -439,6 +439,20 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
         }
     }
 
+    // UAT-03/05: "Delivery · Priya · 98765 43210 · 12 Gandhi Road" above the items being added to a delivery that exists.
+    public string AppendCustomerText => IsAppendMode && IsDelivery
+        ? string.Join(" · ", new[] { "Delivery", CustomerName, CustomerPhone, DeliveryAddress }.Where(s => !string.IsNullOrWhiteSpace(s)))
+        : string.Empty;
+
+    public bool ShowAppendCustomer => AppendCustomerText.Length > 0;
+
+    // Where a takeaway or delivery goes back to: the Orders screen on this order for managers, My Orders for the rest.
+    private bool CanOpenOrdersScreen => _session?.User?.Roles.Any(r => r is Roles.Admin or Roles.Manager) == true;
+
+    private Task GoToTablelessHomeAsync(int? orderId) => CanOpenOrdersScreen
+        ? _navigation.NavigateToAsync(ModuleRegistry.Orders, orderId is { } id ? new OrderFocus(id) : null)
+        : _navigation.NavigateToAsync(ModuleRegistry.MyOrders);
+
     [RelayCommand]
     private void OpenDeliveryDetails() => IsDeliveryDetailsOpen = true;
 
@@ -840,6 +854,18 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
             {
                 // Also what the "Already ordered" side shows and what a withdraw or a supplemental order needs (AO2, AO3).
                 ExistingOrder = existing.Data;
+
+                // UAT-03/05: a delivery being continued shows the customer the order already has; nothing is asked again.
+                if (existing.Data.OrderType == OrderType.Delivery)
+                {
+                    CustomerName = existing.Data.CustomerName ?? string.Empty;
+                    CustomerPhone = existing.Data.CustomerPhone ?? string.Empty;
+                    DeliveryAddress = existing.Data.DeliveryAddress ?? string.Empty;
+                    DeliveryNotes = existing.Data.DeliveryNotes ?? string.Empty;
+                    OnPropertyChanged(nameof(DeliverySummaryText));
+                    OnPropertyChanged(nameof(AppendCustomerText));
+                    OnPropertyChanged(nameof(ShowAppendCustomer));
+                }
             }
 
             if (OrderType == OrderType.DineIn)
@@ -1148,7 +1174,9 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
     [RelayCommand]
     private Task BackAsync() => _context.TableId.HasValue
         ? _navigation.NavigateToAsync(ModuleRegistry.Tables, _context.TableId.Value)
-        : _navigation.NavigateToAsync(ModuleRegistry.Tables);
+        : _context.OrderId is { } orderId && OrderType != OrderType.DineIn
+            ? GoToTablelessHomeAsync(orderId)
+            : _navigation.NavigateToAsync(ModuleRegistry.Tables);
 
     private bool CanSend() => !IsSending;
 
@@ -1344,7 +1372,8 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
                 }
                 else
                 {
-                    await _navigation.NavigateToAsync(ModuleRegistry.Orders);
+                    // UAT-05: back to the same takeaway or delivery (its new KOT shows there), on a screen this user may open.
+                    await GoToTablelessHomeAsync(order.Id);
                 }
                 return;
 

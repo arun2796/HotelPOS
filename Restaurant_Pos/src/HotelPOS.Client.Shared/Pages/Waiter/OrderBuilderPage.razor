@@ -115,6 +115,25 @@ else
             }
         </div>
     }
+    else if (_orderType == OrderType.Delivery)
+    {
+        @* UAT-03: adding food to a delivery that exists shows its customer once, compactly; nothing is asked again. *@
+        <section class="order-context" data-testid="delivery-summary" aria-label="Delivery customer">
+            <div class="order-context-row">
+                <div class="order-context-text" data-testid="delivery-summary-text">
+                    <b><Icon Name="truck" Size="14" /> Delivery</b><span class="order-context-sep" aria-hidden="true"> · </span><span>@_customerName</span><span class="order-context-sep" aria-hidden="true"> · </span><span>@_customerPhone</span>
+                    @if (!string.IsNullOrWhiteSpace(_deliveryAddress))
+                    {
+                        <div class="muted small">@_deliveryAddress</div>
+                    }
+                </div>
+                @if (CanEditDeliveryDetails)
+                {
+                    <button type="button" class="btn small outline" data-testid="edit-delivery-details" @onclick="() => _showDeliverySheet = true">Edit details</button>
+                }
+            </div>
+        </section>
+    }
 
     @* Android fa: once the party's chairs are settled (an order on chairs, chairs brought from the table screen, a restored draft) the
        table / bill / chair picker shrinks to this one customer line; "Chairs" opens the picker again on demand. *@
@@ -260,7 +279,7 @@ else
             </label>
         </div>
         <div class="sheet-actions" style="margin-top: 16px;">
-            <button type="button" class="btn primary block" data-testid="save-delivery-details" @onclick="() => _showDeliverySheet = false">Save details</button>
+            <button type="button" class="btn primary block" data-testid="save-delivery-details" disabled="@_savingDelivery" @onclick="SaveDeliveryDetailsAsync">Save details</button>
         </div>
     </BottomSheet>
 }
@@ -287,6 +306,61 @@ else
         !string.IsNullOrWhiteSpace(_customerName) &&
         !string.IsNullOrWhiteSpace(_customerPhone) &&
         !string.IsNullOrWhiteSpace(_deliveryAddress);
+
+    private bool _savingDelivery;
+
+    // A delivery the server already has (sent, not a held draft): its customer lives on the order and is changed there.
+    private bool IsExistingDelivery => _activeOrder is { OrderType: OrderType.Delivery } && !_editsHeldOrder;
+
+    // "Edit details" may change the customer until the order is billed (the server checks the same, and the waiter or a manager).
+    private bool CanEditDeliveryDetails => IsExistingDelivery && Auth.Has(Permissions.OrdersCreate)
+        && _activeOrder!.Status is not (OrderStatus.Billed or OrderStatus.Paid or OrderStatus.Completed or OrderStatus.Cancelled);
+
+    private async Task SaveDeliveryDetailsAsync()
+    {
+        if (!IsExistingDelivery)
+        {
+            _showDeliverySheet = false; // a new delivery takes the details with its first send
+            return;
+        }
+
+        if (!IsDeliveryDetailsComplete)
+        {
+            Toasts.Error("Customer name, phone, and delivery address are required.");
+            return;
+        }
+
+        _savingDelivery = true;
+        try
+        {
+            var result = await Api.UpdateDeliveryDetailsAsync(_activeOrder!.Id, new UpdateDeliveryDetailsRequest
+            {
+                CustomerName = _customerName,
+                CustomerPhone = _customerPhone,
+                DeliveryAddress = _deliveryAddress,
+                DeliveryNotes = _deliveryNotes,
+            });
+            if (result.Success && result.Data is { } updated)
+            {
+                ApplyOrderMetadata(updated);
+                Toasts.Success($"Delivery details of order #{updated.OrderNumber} updated.");
+                _showDeliverySheet = false;
+            }
+            else
+            {
+                Toasts.Error(result.Message ?? "Could not update the delivery details.");
+            }
+        }
+        finally
+        {
+            _savingDelivery = false;
+        }
+    }
+
+    // UAT-03: one rule for the four delivery cases. New delivery and a held one (a server draft sent now): details required.
+    // Items added to a sent delivery, or a supplemental order on a paid one: never asked again.
+    private bool DeliveryDetailsRequiredToSend =>
+        _orderType == OrderType.Delivery && !IsDeliveryDetailsComplete && (!IsAppend || _editsHeldOrder);
 
     private void SetOrderType(OrderType type)
     {
@@ -802,6 +876,11 @@ else
                 title = $"{_tableCode} · {what}";
             }
         }
+        else if (_orderType != OrderType.DineIn && IsAppend && _activeOrderNumber is { } packedNo)
+        {
+            // UAT-05 / §6: a takeaway or delivery being continued says which channel and which order ("Delivery · Order #1024 · Add items").
+            title = $"{(_orderType == OrderType.Delivery ? "Delivery" : "Takeaway")} · Order #{packedNo} · {(_editsHeldOrder ? DraftTerms.HeldOrder : "Add items")}";
+        }
         else
         {
             title = _tableCode is null ? what : $"{_tableCode} · {what}";
@@ -1004,6 +1083,17 @@ else
         else if (TableId.HasValue || order.TableId.HasValue)
         {
             _orderType = OrderType.DineIn;
+        }
+
+        // UAT-03 (owner trial 2026-12-08): adding food to a sent delivery asked for the customer again. The order is the authority for its
+        // customer: what the server holds is shown (and kept), and the delivery sheet is never forced open for an order that already exists.
+        if (_orderType == OrderType.Delivery)
+        {
+            _customerName = string.IsNullOrWhiteSpace(order.CustomerName) ? _customerName : order.CustomerName;
+            _customerPhone = string.IsNullOrWhiteSpace(order.CustomerPhone) ? _customerPhone : order.CustomerPhone;
+            _deliveryAddress = string.IsNullOrWhiteSpace(order.DeliveryAddress) ? _deliveryAddress : order.DeliveryAddress;
+            _deliveryNotes = string.IsNullOrWhiteSpace(order.DeliveryNotes) ? _deliveryNotes : order.DeliveryNotes;
+            _showDeliverySheet = false;
         }
 
         _activeOrderNumber = order.OrderNumber;
@@ -1330,11 +1420,25 @@ else
     private void ApplyDraft(WebDraft draft)
     {
         _cart.LoadDraft(draft);
-        _orderType = draft.OrderType;
-        _customerName = draft.CustomerName;
-        _customerPhone = draft.CustomerPhone;
-        _deliveryAddress = draft.DeliveryAddress;
-        _deliveryNotes = draft.DeliveryNotes;
+        // UAT-03: a draft of items for an order that exists never overrides the order's channel or customer (the order was read first, and an
+        // append draft carries no customer: restoring it blanked the details and the send then asked for them again).
+        if (_activeOrder is null)
+        {
+            _orderType = draft.OrderType;
+        }
+
+        _customerName = string.IsNullOrWhiteSpace(draft.CustomerName) ? _customerName : draft.CustomerName;
+        _customerPhone = string.IsNullOrWhiteSpace(draft.CustomerPhone) ? _customerPhone : draft.CustomerPhone;
+        _deliveryAddress = string.IsNullOrWhiteSpace(draft.DeliveryAddress) ? _deliveryAddress : draft.DeliveryAddress;
+        _deliveryNotes = string.IsNullOrWhiteSpace(draft.DeliveryNotes) ? _deliveryNotes : draft.DeliveryNotes;
+        if (_activeOrder is { OrderType: OrderType.Delivery } existingDelivery && !_editsHeldOrder)
+        {
+            // A sent delivery: the server's customer wins over a stale copy on the phone (Edit details changes it on the server).
+            _customerName = existingDelivery.CustomerName ?? _customerName;
+            _customerPhone = existingDelivery.CustomerPhone ?? _customerPhone;
+            _deliveryAddress = existingDelivery.DeliveryAddress ?? _deliveryAddress;
+            _deliveryNotes = existingDelivery.DeliveryNotes ?? _deliveryNotes;
+        }
         _pendingKey = draft.PendingKey;
         _pendingRequest = draft.PendingRequest;
         _pendingIsAppend = draft.PendingIsAppend;
@@ -1656,7 +1760,9 @@ else
             return;
         }
 
-        if (_orderType == OrderType.Delivery && !IsDeliveryDetailsComplete)
+        // UAT-03: the customer is required to CREATE a delivery (new, or a held one sent for the first time). Adding items to a delivery that
+        // exists, or a supplemental order on it, keeps the order's own customer: the append request carries none and the server keeps it.
+        if (DeliveryDetailsRequiredToSend)
         {
             Toasts.Error("Customer name, phone, and delivery address are required.");
             _showDeliverySheet = true;

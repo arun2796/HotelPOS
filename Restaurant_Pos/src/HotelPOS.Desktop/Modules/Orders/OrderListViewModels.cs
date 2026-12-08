@@ -7,6 +7,7 @@ using HotelPOS.Contracts.Orders;
 using HotelPOS.Contracts.Presentation;
 using HotelPOS.Contracts.Realtime;
 using HotelPOS.Contracts.Security;
+using HotelPOS.Desktop.Modules.Billing;
 using HotelPOS.Desktop.Modules.Common;
 using HotelPOS.Desktop.Services.Api;
 using HotelPOS.Desktop.Services.Auth;
@@ -25,6 +26,9 @@ public sealed record OrderRow(OrderSummaryDto Order, string ElapsedText, string 
     public bool IsDraft => Order.Status == OrderStatus.Draft;
 
     public string ActionText => IsDraft ? "Resume" : "View";
+
+    // UAT-05: set by the list for a takeaway or delivery when the user takes payments: a Bill button beside the card.
+    public bool CanBill { get; init; }
 
     public bool IsReady => Order.Status == OrderStatus.Ready;
 
@@ -136,8 +140,10 @@ public abstract partial class OrderListViewModelBase : ViewModelBase, INavigatio
             Rows.Clear();
             foreach (var order in result.Data.Where(Include))
             {
-                Rows.Add(new OrderRow(order, ActiveOrderQueries.Elapsed(ActiveOrderQueries.Since(order), now),
-                    order.ApproxTotal.ToString("N2", CultureInfo.CurrentCulture)));
+                Rows.Add(new OrderRow(order, ActiveOrderQueries.Elapsed(ActiveOrderQueries.Since(order), now), Money.Format(order.ApproxTotal))
+                {
+                    CanBill = CanTakePayment && _billingApi is not null && order.TableId is null && order.Status != OrderStatus.Draft,
+                });
             }
 
             IsEmpty = Rows.Count == 0;
@@ -179,14 +185,29 @@ public abstract partial class OrderListViewModelBase : ViewModelBase, INavigatio
 
         if (row.Order.TableId is null)
         {
-            // Takeaway or delivery: no table; the next step is its bill.
-            ErrorMessage = await TablelessOrders.OpenAsync(row.Order, _navigation, _ordersApi, _billingApi, CanTakePayment);
+            // UAT-05: takeaway or delivery. View opens the same order in the builder (what is ordered, the customer, Add items); it used to
+            // request the bill straight away, so the order could never be continued from here. Bill is its own button.
+            if (CanOpenTables && OrderNavigation.CanContinue(row.Order.Status))
+            {
+                await OrderNavigation.ContinueAsync(_navigation, row.Order);
+            }
+
             return;
         }
 
         if (CanOpenTables)
         {
             await _navigation.NavigateToAsync(ModuleRegistry.Tables, row.Order.TableId);
+        }
+    }
+
+    // The counter takes a takeaway or delivery to its bill, only when asked.
+    [RelayCommand]
+    private async Task BillAsync(OrderRow? row)
+    {
+        if (row is { CanBill: true })
+        {
+            ErrorMessage = await TablelessOrders.OpenAsync(row.Order, _navigation, _ordersApi, _billingApi, CanTakePayment);
         }
     }
 

@@ -10,6 +10,8 @@ public static class StatusLabels
 
     public static string For(TableStatus status) => StatusPresentation.For(status).Label;
 
+    public static string For(KitchenOrderStatus status) => StatusPresentation.For(status).Label;
+
     /// <summary>
     /// Resource keys of the tone brushes in Tokens.*.xaml: foreground text, soft background, solid colour. Billing is the owner's purple
     /// (same as Brush.Status.Billing and the web --billing). The default arm only catches an out-of-range cast.

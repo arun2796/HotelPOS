@@ -136,6 +136,13 @@ public sealed class OrdersController : ApiControllerBase
     public async Task<IActionResult> MarkDeparted(int id, CancellationToken cancellationToken) =>
         FromResult(await Sender.Send(new MarkGroupDepartedCommand(id), cancellationToken), message: "Group marked as departed.");
 
+    // UAT-03: Edit details of a delivery that exists (its waiter or a manager, until it is billed).
+    [HttpPut("{id:int}/delivery-details")]
+    [Authorize(Policy = Permissions.OrdersCreate)]
+    [ProducesResponseType<ApiResponse<OrderDetailDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> UpdateDeliveryDetails(int id, UpdateDeliveryDetailsRequest request, CancellationToken cancellationToken) =>
+        FromResult(await Sender.Send(new UpdateDeliveryDetailsCommand(id, request), cancellationToken), message: "Delivery details updated.");
+
     [HttpPost("{id:int}/chairs/change")]
     [Authorize(Policy = Permissions.OrdersCreate)]
     [ProducesResponseType<ApiResponse<OrderDetailDto>>(StatusCodes.Status200OK)]
