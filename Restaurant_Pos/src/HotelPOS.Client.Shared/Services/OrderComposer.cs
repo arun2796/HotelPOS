@@ -33,11 +33,11 @@ public sealed class CartLine
 
     public string? Notes { get; set; }
 
-    public IReadOnlyList<int> ModifierOptionIds { get; init; } = Array.Empty<int>();
+    public IReadOnlyList<int> ModifierOptionIds { get; set; } = Array.Empty<int>();
 
-    public IReadOnlyList<string> ModifierNames { get; init; } = Array.Empty<string>();
+    public IReadOnlyList<string> ModifierNames { get; set; } = Array.Empty<string>();
 
-    public decimal ModifierTotal { get; init; }
+    public decimal ModifierTotal { get; set; }
 
     /// <summary>Takeaway packed with a dine-in meal: the packaging charge is added to the line and the KOT says "Parcel".</summary>
     public bool IsParcel { get; set; }
@@ -203,6 +203,35 @@ public sealed class OrderComposer
         line.PortionUnit = named ? portion.Unit : null;
         line.NeedsPortionChoice = false;
         MergeInto(line);
+    }
+
+    /// <summary>
+    /// UAT-02 (both clients): Edit item changes an unsent line in place — portion (null keeps the line's own), extras, quantity and note.
+    /// The line keeps its place, seat, chair and parcel flag, and never merges into another line: the waiter edited one line, not two.
+    /// </summary>
+    public void Customize(CartLine line, MenuEntryDto item, IReadOnlyList<MenuModifierOptionDto> options, MenuItemPortionDto? portion, int quantity, string? notes)
+    {
+        if (!_lines.Contains(line) || line.MenuItemId != item.Id)
+        {
+            return;
+        }
+
+        if (portion is not null && (portion.Id != line.PortionId || line.NeedsPortionChoice))
+        {
+            var named = item.Portions.Count > 1;
+            line.UnitPrice = portion.Price;
+            line.PortionId = portion.Id;
+            line.PortionName = named ? portion.Name : null;
+            line.PortionQuantity = named ? portion.Quantity : null;
+            line.PortionUnit = named ? portion.Unit : null;
+            line.NeedsPortionChoice = false;
+        }
+
+        line.ModifierOptionIds = options.Select(o => o.Id).ToList();
+        line.ModifierNames = options.Select(o => o.Name).ToList();
+        line.ModifierTotal = options.Sum(o => o.PriceDelta);
+        line.Quantity = Math.Clamp(quantity, 1, OrderLimits.MaxQuantity);
+        line.Notes = TrimNotes(notes);
     }
 
     public void Remove(CartLine line) => _lines.Remove(line);

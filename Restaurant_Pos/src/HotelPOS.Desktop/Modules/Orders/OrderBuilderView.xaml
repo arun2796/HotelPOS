@@ -397,9 +397,16 @@
                                    Foreground="{DynamicResource Brush.TextPrimary}" />
                         <Button Style="{StaticResource SquareKey}" Content="+" FontSize="20" ToolTip="One more"
                                 Command="{Binding DataContext.IncreaseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
-                        <Button Style="{StaticResource SquareKey}" Margin="16,0,0,0" ToolTip="Note for the kitchen"
-                                Command="{Binding DataContext.EditNoteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
+                        <!-- UAT-02: Edit item reopens the full picker (portion, extras, quantity, note, parcel); the note key stays for a quick kitchen note. -->
+                        <Button Style="{StaticResource SquareKey}" Margin="16,0,0,0" ToolTip="Edit item: portion, extras, quantity"
+                                AutomationProperties.Name="Edit item"
+                                Command="{Binding DataContext.EditItemCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
                           <TextBlock Text="&#xE70F;" Style="{StaticResource Text.Icon}" FontSize="16" />
+                        </Button>
+                        <Button Style="{StaticResource SquareKey}" Margin="8,0,0,0" ToolTip="Note for the kitchen"
+                                AutomationProperties.Name="Cooking note"
+                                Command="{Binding DataContext.EditNoteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
+                          <TextBlock Text="&#xE70B;" Style="{StaticResource Text.Icon}" FontSize="16" />
                         </Button>
                         <Button Margin="8,0,0,0" Padding="10,0" MinHeight="44" FontSize="13" FontWeight="SemiBold"
                                 Visibility="{Binding DataContext.ShowParcelControls, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisibility}}"
@@ -465,7 +472,7 @@
             <RowDefinition Height="Auto" />
           </Grid.RowDefinitions>
           <StackPanel Margin="0,0,0,12">
-            <TextBlock Text="{Binding Item.Name}" Style="{StaticResource Text.Title}" />
+            <TextBlock Text="{Binding Title}" Style="{StaticResource Text.Title}" AutomationProperties.Name="Item picker title" />
             <!-- The price follows the portion chosen below. -->
             <TextBlock Text="{Binding CurrentPriceText}" Foreground="{DynamicResource Brush.Primary}" FontSize="20" FontWeight="Bold"
                        Typography.NumeralAlignment="Tabular" Margin="0,4,0,0" AutomationProperties.Name="Price"
@@ -532,9 +539,21 @@
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
+            <!-- UAT-02: editing a line also shows its kitchen note and parcel flag. -->
+            <StackPanel Margin="0,0,0,12" Visibility="{Binding IsEditing, Converter={StaticResource BoolToVisibility}}">
+              <TextBlock Text="Cooking note" FontWeight="SemiBold" FontSize="15" Foreground="{DynamicResource Brush.TextPrimary}" Margin="0,0,0,6" />
+              <TextBox Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" MinHeight="40" MaxLength="200" AutomationProperties.Name="Cooking note" />
+              <CheckBox Content="Parcel (packed to take away)" IsChecked="{Binding IsParcel}" Margin="0,10,0,0" MinHeight="32"
+                        AutomationProperties.Name="Parcel"
+                        Visibility="{Binding ShowParcelChoice, Converter={StaticResource BoolToVisibility}}" />
+            </StackPanel>
             </StackPanel>
           </ScrollViewer>
           <StackPanel Grid.Row="2" Margin="0,8,0,0">
+            <TextBlock HorizontalAlignment="Right" Margin="0,0,0,8" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource Brush.TextPrimary}"
+                       Typography.NumeralAlignment="Tabular" AutomationProperties.Name="Line total">
+              <Run Text="Line total " /><Run Text="{Binding TotalText, Mode=OneWay}" />
+            </TextBlock>
             <Border Style="{StaticResource Banner.Error}" Margin="0,0,0,10"
                     Visibility="{Binding ErrorMessage, Converter={StaticResource StringToVisibility}}">
               <TextBlock Text="{Binding ErrorMessage}" Style="{StaticResource Text.Error}" />
@@ -551,7 +570,8 @@
               <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                 <Button Content="Cancel" MinWidth="110"
                         Command="{Binding DataContext.CancelPickerCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
-                <Button Content="Add to order" Style="{StaticResource Button.Primary}" MinWidth="150" Margin="10,0,0,0"
+                <Button Content="{Binding ConfirmText}" Style="{StaticResource Button.Primary}" MinWidth="150" Margin="10,0,0,0"
+                        AutomationProperties.Name="{Binding ConfirmText}"
                         Command="{Binding DataContext.ConfirmPickerCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
               </StackPanel>
             </Grid>

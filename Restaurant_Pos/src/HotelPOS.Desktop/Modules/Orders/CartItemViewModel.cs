@@ -28,16 +28,16 @@ public sealed partial class CartItemViewModel : ObservableObject
 
     public int MenuItemId { get; }
     public string Name { get; }
-    public decimal UnitPrice { get; }
-    public IReadOnlyList<int> ModifierOptionIds { get; }
-    public IReadOnlyList<string> ModifierNames { get; }
-    public decimal ModifierTotal { get; }
+    public decimal UnitPrice { get; private set; }
+    public IReadOnlyList<int> ModifierOptionIds { get; private set; }
+    public IReadOnlyList<string> ModifierNames { get; private set; }
+    public decimal ModifierTotal { get; private set; }
 
     // The portion ordered; PortionName is set only for an item sold in several portions (an item with one price shows none).
     public int? PortionId { get; private set; }
-    public string? PortionName { get; }
-    public decimal? PortionQuantity { get; }
-    public string? PortionUnit { get; }
+    public string? PortionName { get; private set; }
+    public decimal? PortionQuantity { get; private set; }
+    public string? PortionUnit { get; private set; }
 
     // A loaded draft line whose portion is no longer on the menu: it has to be removed and added again before sending.
     [ObservableProperty]
@@ -50,7 +50,7 @@ public sealed partial class CartItemViewModel : ObservableObject
     }
 
     // What the menu charges for packing; added ONCE to the line (not per unit) while the line is a parcel, as the server bills it.
-    public decimal PackagingCharge { get; }
+    public decimal PackagingCharge { get; private set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(LineTotal), nameof(LineTotalText))]
@@ -86,6 +86,39 @@ public sealed partial class CartItemViewModel : ObservableObject
     public bool HasDetail => DetailText.Length > 0;
 
     public bool CanIncrease => Quantity < OrderLimits.MaxQuantity;
+
+    // UAT-02: Edit item changes this unsent line in place (portion, extras, quantity, note, parcel). The line stays the same object at the same
+    // place in the cart: it is never removed and added again, and it never merges into another line. The seat stays as chosen.
+    public void ApplyCustomization(DraftLine line)
+    {
+        if (line.MenuItemId != MenuItemId)
+        {
+            throw new InvalidOperationException("A cart line keeps its dish; choose another dish as a new line.");
+        }
+
+        UnitPrice = line.UnitPrice;
+        ModifierOptionIds = line.ModifierOptionIds.ToList();
+        ModifierNames = line.ModifierNames.ToList();
+        ModifierTotal = line.ModifierTotal;
+        PortionId = line.PortionId;
+        PortionName = line.PortionName;
+        PortionQuantity = line.PortionQuantity;
+        PortionUnit = line.PortionUnit;
+        PackagingCharge = line.PackagingCharge;
+        NeedsPortionChoice = false;
+        foreach (var name in new[] { nameof(UnitPrice), nameof(ModifierOptionIds), nameof(ModifierNames), nameof(ModifierTotal), nameof(PortionId), nameof(PortionName), nameof(PortionQuantity), nameof(PortionUnit), nameof(PackagingCharge) })
+        {
+            OnPropertyChanged(name);
+        }
+
+        Notes = string.IsNullOrWhiteSpace(line.Notes) ? null : line.Notes.Trim();
+        IsParcel = line.IsParcel;
+        Quantity = Math.Clamp(line.Quantity, 1, OrderLimits.MaxQuantity);
+        foreach (var name in new[] { nameof(LineTotal), nameof(LineTotalText), nameof(DisplayName), nameof(DetailText), nameof(HasDetail), nameof(CanIncrease) })
+        {
+            OnPropertyChanged(name);
+        }
+    }
 
     public bool IsSameChoice(int menuItemId, IReadOnlyCollection<int> optionIds, bool isParcel = false, string? seatCode = null, int? portionId = null) =>
         MenuItemId == menuItemId && PortionId == portionId && string.IsNullOrWhiteSpace(Notes) && IsParcel == isParcel

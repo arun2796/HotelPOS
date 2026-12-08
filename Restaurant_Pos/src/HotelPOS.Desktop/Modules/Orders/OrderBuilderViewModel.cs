@@ -936,7 +936,7 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
                 .Select(id => menu.ModifierGroups.FirstOrDefault(g => g.Id == id))
                 .Where(g => g is not null)
                 .Cast<MenuModifierGroupDto>();
-            Picker = new ModifierPickerViewModel(tile.Item, groups);
+            Picker = new ModifierPickerViewModel(tile.Item, groups) { CurrencySymbol = _currency };
             return;
         }
 
@@ -971,7 +971,41 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
         {
             group.Toggle(option);
             Picker.ErrorMessage = null;
+            Picker.RefreshTotal();
         }
+    }
+
+    // UAT-02: Edit item reopens the full picker for an unsent line, with its portion, extras, quantity, note and parcel flag chosen. The
+    // separate note button stays for a quick kitchen note. Lines already sent are changed through the order's amendment actions, not here.
+    [RelayCommand]
+    private void EditItem(CartItemViewModel? line)
+    {
+        if (line is null || !Cart.Contains(line))
+        {
+            return;
+        }
+
+        ErrorMessage = null;
+        var item = _menuCache.Menu?.Items.FirstOrDefault(i => i.Id == line.MenuItemId);
+        if (item is null)
+        {
+            ErrorMessage = $"{line.Name} is no longer on the menu. Remove the line, or send it as it is if the kitchen still has it.";
+            return;
+        }
+
+        if (!item.IsAvailable)
+        {
+            ErrorMessage = $"{item.Name} is sold out now, so it cannot be changed. Remove the line, or keep it as it is.";
+            return;
+        }
+
+        var groups = item.ModifierGroupIds
+            .Select(id => _menuCache.Menu!.ModifierGroups.FirstOrDefault(g => g.Id == id))
+            .Where(g => g is not null)
+            .Cast<MenuModifierGroupDto>();
+        var picker = new ModifierPickerViewModel(item, groups) { ShowParcelChoice = !IsPackedOrder, CurrencySymbol = _currency };
+        picker.BeginEdit(line);
+        Picker = picker;
     }
 
     [RelayCommand]
@@ -989,12 +1023,39 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
     [RelayCommand]
     private void ConfirmPicker()
     {
-        if (Picker?.TryBuild() is { } line)
+        if (Picker is not { } picker || picker.TryBuild() is not { } line)
         {
-            var packaging = _menuCache.Menu?.Items.FirstOrDefault(i => i.Id == line.MenuItemId)?.PackagingCharge ?? 0m;
-            AddLine(line with { PackagingCharge = packaging, IsParcel = IsParcelMode || IsPackedOrder, SeatCode = SeatForNewLine });
-            Picker = null;
+            return;
         }
+
+        var menuItem = _menuCache.Menu?.Items.FirstOrDefault(i => i.Id == line.MenuItemId);
+        var packaging = menuItem?.PackagingCharge ?? 0m;
+        if (picker.EditingLine is { } target)
+        {
+            if (!Cart.Contains(target))
+            {
+                Picker = null;
+                return;
+            }
+
+            // A counted dish: the cart may not ask for more than is left (other lines of the same dish count too). The server checks again on send.
+            if (menuItem?.StockRemaining is { } left)
+            {
+                var wanted = Cart.Where(c => !ReferenceEquals(c, target) && c.MenuItemId == line.MenuItemId).Sum(c => c.Quantity) + line.Quantity;
+                if (wanted > left)
+                {
+                    picker.ErrorMessage = $"Only {left.ToString("0.###", CultureInfo.CurrentCulture)} {menuItem.Name} left.";
+                    return;
+                }
+            }
+
+            target.ApplyCustomization(line with { PackagingCharge = packaging, IsParcel = IsPackedOrder || line.IsParcel, SeatCode = target.SeatCode });
+            Picker = null;
+            return;
+        }
+
+        AddLine(line with { Notes = null, PackagingCharge = packaging, IsParcel = IsParcelMode || IsPackedOrder, SeatCode = SeatForNewLine });
+        Picker = null;
     }
 
     [RelayCommand]
@@ -1600,7 +1661,8 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
 
     private void OnLineChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(CartItemViewModel.Quantity) or nameof(CartItemViewModel.Notes) or nameof(CartItemViewModel.IsParcel) or nameof(CartItemViewModel.SeatCode))
+        if (e.PropertyName is nameof(CartItemViewModel.Quantity) or nameof(CartItemViewModel.Notes) or nameof(CartItemViewModel.IsParcel) or nameof(CartItemViewModel.SeatCode)
+            or nameof(CartItemViewModel.UnitPrice) or nameof(CartItemViewModel.ModifierTotal) or nameof(CartItemViewModel.PortionId) or nameof(CartItemViewModel.ModifierOptionIds))
         {
             OnCartChanged();
         }

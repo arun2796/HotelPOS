@@ -1262,25 +1262,12 @@ else
             return;
         }
 
-        var sameOptions = request.Groups.Count == 0 || result.Options.Select(o => o.Id).OrderBy(i => i).SequenceEqual(line.ModifierOptionIds.OrderBy(i => i));
-        var samePortion = result.Portion is null || (result.Portion.Id == line.PortionId && !line.NeedsPortionChoice);
-        Change(() =>
-        {
-            if (sameOptions)
-            {
-                _cart.SetQuantity(line, result.Quantity);
-                _cart.SetNotes(line, result.Notes);
-                if (!samePortion && result.Portion is { } chosen)
-                {
-                    _cart.ChoosePortion(line, request.Item, chosen);
-                }
-            }
-            else
-            {
-                _cart.Remove(line);
-                _cart.Add(request.Item, result.Options, result.Quantity, result.Notes, line.IsParcel, line.SeatCode, result.Portion, line.ChairId, line.ChairNumber);
-            }
-        });
+        // UAT-02: the edited line is updated in place (portion, extras, quantity, note). It used to be removed and added again when the extras
+        // changed, which moved it to the end of the cart and could merge it into another line of the same dish.
+        var options = request.Groups.Count == 0
+            ? _menu?.ModifierGroups.SelectMany(g => g.Options).Where(o => line.ModifierOptionIds.Contains(o.Id)).ToList() ?? new List<MenuModifierOptionDto>()
+            : result.Options.ToList();
+        Change(() => _cart.Customize(line, request.Item, options, result.Portion, result.Quantity, result.Notes));
     }
 
     private void Change(Action action)
