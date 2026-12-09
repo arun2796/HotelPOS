@@ -20,17 +20,28 @@
 
     <Grid Margin="0,0,0,12">
       <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="320" />
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="300" />
         <ColumnDefinition Width="*" />
         <ColumnDefinition Width="Auto" />
         <ColumnDefinition Width="Auto" />
       </Grid.ColumnDefinitions>
-      <controls:SearchBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" Placeholder="Search order, table or waiter"
+      <!-- Client UAT 2026-12-09: Active (still being worked on, paid or not) and Completed / history (paged on the server). -->
+      <ListBox Style="{StaticResource ChipList}" ItemsSource="{Binding Scopes}" SelectedItem="{Binding SelectedScope}"
+               VerticalAlignment="Center" Margin="0,0,12,0" AutomationProperties.Name="Active or completed orders">
+        <ListBox.ItemTemplate>
+          <DataTemplate DataType="{x:Type orders:OrderScopeOption}">
+            <TextBlock Text="{Binding Label}" />
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+      <controls:SearchBox Grid.Column="1" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" Placeholder="Search order, table, customer or phone"
                           AutomationProperties.Name="Search orders" />
-      <TextBlock Grid.Column="1" Text="{Binding SummaryText}" Style="{StaticResource Text.Caption}" FontSize="14" VerticalAlignment="Center" Margin="16,0" />
-      <ComboBox Grid.Column="2" ItemsSource="{Binding SortOptions}" SelectedItem="{Binding SelectedSort}" DisplayMemberPath="Label"
-                MinWidth="160" Margin="0,0,8,0" AutomationProperties.Name="Sort orders" />
-      <Button Grid.Column="3" Style="{StaticResource Button.Icon}" Command="{Binding RefreshListCommand}" ToolTip="Reload from the server">
+      <TextBlock Grid.Column="2" Text="{Binding SummaryText}" Style="{StaticResource Text.Caption}" FontSize="14" VerticalAlignment="Center" Margin="16,0" />
+      <ComboBox Grid.Column="3" ItemsSource="{Binding SortOptions}" SelectedItem="{Binding SelectedSort}" DisplayMemberPath="Label"
+                MinWidth="160" Margin="0,0,8,0" AutomationProperties.Name="Sort orders"
+                Visibility="{Binding IsActiveScope, Converter={StaticResource BoolToVisibility}}" />
+      <Button Grid.Column="4" Style="{StaticResource Button.Icon}" Command="{Binding RefreshListCommand}" ToolTip="Reload from the server">
         <controls:Icon Kind="refresh" />
       </Button>
     </Grid>
@@ -90,7 +101,8 @@
       </ListBox>
 
       <ListBox Style="{StaticResource ChipList}" ItemsSource="{Binding Filters}" SelectedItem="{Binding SelectedFilter}"
-               AutomationProperties.Name="Order status">
+               AutomationProperties.Name="Order status"
+               Visibility="{Binding IsActiveScope, Converter={StaticResource BoolToVisibility}}">
         <ListBox.ItemTemplate>
           <DataTemplate DataType="{x:Type orders:OrderStatusFilter}">
             <TextBlock Text="{Binding Text}" />
@@ -104,27 +116,31 @@
         <ColumnDefinition Width="*" />
         <ColumnDefinition Width="Auto" />
       </Grid.ColumnDefinitions>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="*" />
+        <RowDefinition Height="Auto" />
+      </Grid.RowDefinitions>
 
       <!-- Phase 14 UIX-010: loading, empty and error come from the one DataPage. -->
       <controls:DataPage ItemCount="{Binding Rows.Count}" IsBusy="{Binding IsBusy}" ErrorMessage="{Binding ErrorMessage}"
-                         BusyMessage="Loading orders…" EmptyIcon="utensils" EmptyTitle="No active orders"
-                         EmptyMessage="Orders appear here as soon as a waiter opens one. Try another status or clear the search.">
+                         BusyMessage="Loading orders…" EmptyIcon="utensils" EmptyTitle="{Binding EmptyTitle}"
+                         EmptyMessage="{Binding EmptyMessage}">
       <DataGrid ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}" controls:SelectorBehaviors.ScrollSelectedIntoView="True"
-                HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Active orders">
+                HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Orders">
         <DataGrid.InputBindings>
           <MouseBinding Gesture="LeftDoubleClick" Command="{Binding OpenSelectedTableCommand}" />
         </DataGrid.InputBindings>
         <DataGrid.Columns>
-          <DataGridTextColumn Header="#" Binding="{Binding Order.OrderNumber}" Width="64" ElementStyle="{StaticResource Text.GridNumber}" HeaderStyle="{StaticResource DataGrid.NumberHeader}" />
-          <DataGridTextColumn Header="TABLE" Binding="{Binding Order.TableCode}" Width="72" />
-          <DataGridTextColumn Header="CHANNEL" Binding="{Binding ChannelText}" Width="80" />
-          <DataGridTextColumn Header="WAITER" Binding="{Binding Order.WaiterName}" Width="1.2*" MinWidth="100" ElementStyle="{StaticResource Text.GridTrim}" />
-          <DataGridTextColumn Header="ITEMS" Binding="{Binding Order.ItemCount}" Width="64" ElementStyle="{StaticResource Text.GridNumber}" HeaderStyle="{StaticResource DataGrid.NumberHeader}" />
-          <DataGridTextColumn Header="TOTAL" Binding="{Binding TotalText}" SortMemberPath="Order.ApproxTotal" Width="104" ElementStyle="{StaticResource Text.GridNumber}"
+          <DataGridTextColumn Header="#" Binding="{Binding Order.OrderNumber}" Width="72" ElementStyle="{StaticResource Text.GridNumber}" HeaderStyle="{StaticResource DataGrid.NumberHeader}" />
+          <controls:StatusChipColumn Header="CHANNEL" Binding="{Binding ChannelDisplay}" Width="120" />
+          <DataGridTextColumn Header="TABLE / CUSTOMER" Binding="{Binding CustomerOrWaiterText}" Width="*" MinWidth="110" ElementStyle="{StaticResource Text.GridTrim}" />
+          <DataGridTextColumn Header="ITEMS" Binding="{Binding Order.ItemCount}" Width="56" ElementStyle="{StaticResource Text.GridNumber}" HeaderStyle="{StaticResource DataGrid.NumberHeader}" />
+          <DataGridTextColumn Header="TOTAL" Binding="{Binding TotalText}" SortMemberPath="Order.DisplayTotal" Width="108" ElementStyle="{StaticResource Text.GridNumber}"
                               HeaderStyle="{StaticResource DataGrid.NumberHeader}" />
-          <controls:StatusChipColumn Header="STATUS" Binding="{Binding Display}" Width="1.3*" MinWidth="140" />
-          <DataGridTextColumn Header="CREATED" Binding="{Binding CreatedText}" Width="96" />
-          <DataGridTextColumn Header="ELAPSED" Binding="{Binding ElapsedText}" Width="112" />
+          <!-- Client UAT 2026-12-09: kitchen and payment are separate badges; "Paid" never hides food that is still cooking. -->
+          <controls:StatusChipColumn Header="KITCHEN" Binding="{Binding KitchenDisplay}" Width="156" />
+          <controls:StatusChipColumn Header="PAYMENT" Binding="{Binding PaymentDisplay}" Width="152" />
+          <DataGridTextColumn Header="TIME" Binding="{Binding TimeColumnText}" Width="88" />
           <DataGridTemplateColumn Header="" Width="80">
             <DataGridTemplateColumn.CellTemplate>
               <DataTemplate DataType="{x:Type orders:OrderRow}">
@@ -138,7 +154,14 @@
       </DataGrid>
       </controls:DataPage>
 
-      <controls:DetailPane Grid.Column="1" Margin="16,0,0,0" PaneWidth="340" Title="{Binding DetailTitle}" Subtitle="{Binding DetailSubtitle}"
+      <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0"
+                  Visibility="{Binding IsHistory, Converter={StaticResource BoolToVisibility}}">
+        <TextBlock Text="{Binding PageText}" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" Margin="0,0,12,0" />
+        <Button Content="Previous" Command="{Binding PreviousPageCommand}" IsEnabled="{Binding HasPreviousPage}" Margin="0,0,8,0" />
+        <Button Content="Next" Command="{Binding NextPageCommand}" IsEnabled="{Binding HasNextPage}" />
+      </StackPanel>
+
+      <controls:DetailPane Grid.Column="1" Grid.RowSpan="2" Margin="16,0,0,0" PaneWidth="340" Title="{Binding DetailTitle}" Subtitle="{Binding DetailSubtitle}"
                            CloseCommand="{Binding CloseDetailCommand}"
                            Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}">
         <Grid>
@@ -155,6 +178,17 @@
           </Border>
 
           <StackPanel Grid.Row="1">
+            <!-- Client UAT 2026-12-09: channel, kitchen, payment and handover of the order, each on its own. -->
+            <WrapPanel Margin="0,0,0,8" AutomationProperties.Name="Order status">
+              <controls:StatusChip Display="{Binding SelectedChannelDisplay}" Margin="0,0,6,6" AutomationProperties.Name="Channel" />
+              <controls:StatusChip Display="{Binding SelectedKitchenDisplay}" Margin="0,0,6,6" AutomationProperties.Name="Kitchen status" />
+              <controls:StatusChip Display="{Binding SelectedPaymentDisplay}" Margin="0,0,6,6" AutomationProperties.Name="Payment status"
+                                   Visibility="{Binding SelectedRow.ShowPayment, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" />
+              <controls:StatusChip Display="{Binding SelectedFulfillmentDisplay}" Margin="0,0,6,6" AutomationProperties.Name="Handover status"
+                                   Visibility="{Binding SelectedRow.ShowPayment, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" />
+            </WrapPanel>
+            <TextBlock Text="{Binding SelectedBalanceText}" FontWeight="SemiBold" Foreground="{DynamicResource Brush.BillingText}" Margin="0,0,0,8"
+                       Visibility="{Binding SelectedBalanceText, Converter={StaticResource StringToVisibility}}" />
             <!-- UAT-05: the delivery's customer and the kitchen tickets, so the order can be continued without asking anything again. -->
             <Border Background="{DynamicResource Brush.SurfaceAlt}" CornerRadius="8" Padding="10,8" Margin="0,0,0,12"
                     AutomationProperties.Name="Delivery customer"
@@ -191,15 +225,21 @@
 
           <StackPanel Grid.Row="3" Margin="0,12,0,0">
             <Grid Margin="0,0,0,12">
-              <TextBlock Text="Approx. subtotal" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" />
+              <TextBlock Text="{Binding DetailTotalLabel}" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" />
               <TextBlock Text="{Binding DetailTotalText}" Style="{StaticResource Text.Amount}" HorizontalAlignment="Right" />
             </Grid>
+            <Button Content="Hand over" Style="{StaticResource Button.Primary}" Command="{Binding HandOverSelectedCommand}" Margin="0,0,0,8"
+                    ToolTip="The Ready food was given to the customer or the rider" AutomationProperties.Name="Hand over"
+                    Visibility="{Binding CanHandOverSelection, Converter={StaticResource BoolToVisibility}}" />
             <Button Content="Continue order" Style="{StaticResource Button.Primary}" Command="{Binding ContinueSelectedCommand}" Margin="0,0,0,8"
                     ToolTip="Add items to this order; only the new items go to the kitchen" AutomationProperties.Name="Continue order"
                     Visibility="{Binding CanContinueSelection, Converter={StaticResource BoolToVisibility}}" />
             <Button Content="{Binding BillButtonText}" Style="{StaticResource Button.Base}" Command="{Binding BillSelectedCommand}" Margin="0,0,0,8"
                     AutomationProperties.Name="{Binding BillButtonText}"
                     Visibility="{Binding CanBillSelection, Converter={StaticResource BoolToVisibility}}" />
+            <Button Content="Receipt" Style="{StaticResource Button.Base}" Command="{Binding ReceiptSelectedCommand}" Margin="0,0,0,8"
+                    ToolTip="Open the settled bill in Closed bills (reprint, payments, refunds)" AutomationProperties.Name="Receipt"
+                    Visibility="{Binding CanViewReceiptSelection, Converter={StaticResource BoolToVisibility}}" />
             <Button Content="{Binding OpenButtonText}" Style="{StaticResource Button.Base}" Command="{Binding OpenSelectedTableCommand}"
                     Visibility="{Binding CanOpenSelection, Converter={StaticResource BoolToVisibility}}" />
           </StackPanel>

@@ -100,6 +100,23 @@ public sealed class AppDbContext : DbContext, IAppDbContext, ISettingSnapshot
     public async Task LockBillAsync(int billId, CancellationToken cancellationToken = default) =>
         await Database.SqlQuery<int>($"SELECT \"Id\" AS \"Value\" FROM \"Bills\" WHERE \"Id\" = {billId} FOR UPDATE").ToListAsync(cancellationToken);
 
+    // Table before order, the order the seating commands take them in (LockTableAsync, then the order row is written): a payment or a
+    // kitchen tap on a dine-in order never holds the order while waiting for its table when a chair change holds the table and waits for the order.
+    public async Task LockOrderAsync(int orderId, CancellationToken cancellationToken = default)
+    {
+        if (Database.CurrentTransaction is null)
+        {
+            return;
+        }
+
+        if (await Orders.AsNoTracking().Where(o => o.Id == orderId).Select(o => o.TableId).FirstOrDefaultAsync(cancellationToken) is { } tableId)
+        {
+            await LockTableAsync(tableId, cancellationToken);
+        }
+
+        await Database.SqlQuery<int>($"SELECT \"Id\" AS \"Value\" FROM \"Orders\" WHERE \"Id\" = {orderId} FOR UPDATE").ToListAsync(cancellationToken);
+    }
+
     public async Task<StockTake?> TakeStockAsync(int menuItemId, int quantity, CancellationToken cancellationToken = default)
     {
         var connection = Database.GetDbConnection();

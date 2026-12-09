@@ -120,6 +120,12 @@ internal sealed class BillWorkflow
         if (_db.Database.CurrentTransaction is not null)
         {
             await _db.LockBillAsync(id, cancellationToken);
+            // Then its order (bill before order, never the other way): a payment and a kitchen handover of the last ticket run one after
+            // the other, so whichever commits second sees the other's change and closes the order (UAT 2026-12-09 scenario I).
+            if (await _db.Bills.Where(b => b.Id == id).Select(b => (int?)b.OrderId).FirstOrDefaultAsync(cancellationToken) is { } orderId)
+            {
+                await _db.LockOrderAsync(orderId, cancellationToken);
+            }
         }
 
         var scope = await _bills.LoadAsync(id, cancellationToken);

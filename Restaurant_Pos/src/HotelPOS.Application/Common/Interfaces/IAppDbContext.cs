@@ -96,6 +96,12 @@ public interface IAppDbContext
     // the bill, so two commands on one bill run one after the other and the second reads what the first committed.
     Task LockBillAsync(int billId, CancellationToken cancellationToken = default);
 
+    // SELECT ... FOR UPDATE on the order row, held until the command's transaction ends. Bill commands (after the bill lock) and
+    // kitchen ticket commands take it before they read the order, so a payment and the last ticket leaving the pass never both
+    // miss the close of the order (client UAT 2026-12-09, scenario I). A dine-in order's table row is locked first (table before order,
+    // as the seating commands do), so the two lock orders never cross. No-op outside a transaction.
+    Task LockOrderAsync(int orderId, CancellationToken cancellationToken = default);
+
     // STK-009: reserves portions of a counted dish with ONE statement (lock the row, check, update, RETURNING the count before and
     // after). Exact items need enough left, Approximate ones stop at zero. Null when the dish is off, not counted or short.
     Task<StockTake?> TakeStockAsync(int menuItemId, int quantity, CancellationToken cancellationToken = default);

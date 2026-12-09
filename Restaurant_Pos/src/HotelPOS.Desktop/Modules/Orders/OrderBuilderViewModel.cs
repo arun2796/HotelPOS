@@ -193,7 +193,7 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
     private int _guestCount = 1;
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(SendCommand), nameof(SaveDraftCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SendCommand), nameof(SaveDraftCommand), nameof(BillAndSendCommand))]
     private bool _isSending;
 
     [ObservableProperty]
@@ -209,7 +209,7 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
     private string _noteText = string.Empty;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Title), nameof(IsDelivery), nameof(IsTakeaway), nameof(IsDineIn), nameof(CanChangeGuests), nameof(BillOnSend), nameof(SendText), nameof(IsPackedOrder), nameof(ShowParcelControls), nameof(ShowForTable))]
+    [NotifyPropertyChangedFor(nameof(Title), nameof(IsDelivery), nameof(IsTakeaway), nameof(IsDineIn), nameof(CanChangeGuests), nameof(BillOnSend), nameof(CanBillAndSend), nameof(SendText), nameof(IsPackedOrder), nameof(ShowParcelControls), nameof(ShowForTable))]
     private OrderType _orderType = OrderType.DineIn;
 
     // A draft moved from the pre-Phase 6 format: "Recovered draft - check before sending" until the waiter changes the items or sends.
@@ -482,8 +482,15 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
     // Guests only matter at a table: a takeaway customer just says what they want.
     public bool CanChangeGuests => !IsAppendMode && IsDineIn;
 
-    // A takeaway is paid at the counter while the kitchen cooks: sending it also generates the bill.
-    public bool BillOnSend => Mode == OrderBuilderMode.NewOrder && IsTakeaway;
+    // Client UAT 2026-12-09 (P1): sending a takeaway used to generate its bill every time, so it showed "Bill requested" instead of
+    // "Sent to kitchen". Send to kitchen is the default again; billing with the send is an explicit choice (Bill & send, for a customer
+    // who pays up front) for a takeaway or a delivery, and always on the Quick bill counter-sale screen.
+    private bool _billOnSendChosen;
+
+    public bool BillOnSend => Mode == OrderBuilderMode.NewOrder && (IsQuickBill || (_billOnSendChosen && IsPackedOrder));
+
+    // The second button beside Send to kitchen: a new takeaway or delivery (the Quick bill screen bills with its one button).
+    public bool CanBillAndSend => Mode == OrderBuilderMode.NewOrder && IsPackedOrder && !IsQuickBill;
 
     // Phase 14 (Phase 9 gap, BD-18): the counter-sale screen. A takeaway order built only from items that need no kitchen; sending it records the
     // order and goes straight to the bill (BillOnSend), so one screen takes the sale from tap to payment.
@@ -534,7 +541,9 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
         ? "Cart is empty"
         : $"{ItemCount} item{(ItemCount == 1 ? string.Empty : "s")} · total {_currency}{ApproxTotal.ToString("N2", CultureInfo.CurrentCulture)}";
 
-    public string SendText => IsSending ? "Sending…" : IsSupplemental ? OrderWorkspace.SupplementalSendText(ExistingOrder) : IsAppendMode ? "Send added items" : BillOnSend ? "Bill & send to kitchen" : "Send to kitchen";
+    public string SendText => IsSending ? "Sending…" : IsSupplemental ? OrderWorkspace.SupplementalSendText(ExistingOrder) : IsAppendMode ? "Send added items" : IsQuickBill && Mode == OrderBuilderMode.NewOrder ? "Bill & send to kitchen" : "Send to kitchen";
+
+    public string BillAndSendText => IsSending ? "Sending…" : "Bill & send";
 
     // ---- Phase 6: items the server would not add (ORD-010, AO3, ORD-008) ------------------------------------------------------------
     private string? _refusalCode;
@@ -945,7 +954,11 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
         SaveLocalDraft();
     }
 
-    partial void OnIsSendingChanged(bool value) => OnPropertyChanged(nameof(SendText));
+    partial void OnIsSendingChanged(bool value)
+    {
+        OnPropertyChanged(nameof(SendText));
+        OnPropertyChanged(nameof(BillAndSendText));
+    }
 
     [RelayCommand]
     private void AddItem(MenuTileViewModel? tile)
@@ -1201,6 +1214,7 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
     [RelayCommand(CanExecute = nameof(CanSend))]
     private async Task SendAsync()
     {
+        _billOnSendChosen = false;
         if (Cart.Count == 0)
         {
             ErrorMessage = "Add at least one item.";
@@ -1208,6 +1222,33 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
         }
 
         await RunAsync(submit: true);
+    }
+
+    // Bill & send: the takeaway or delivery goes to the kitchen and its bill is generated straight away (advance payment at the counter).
+    // The choice lasts for this send and its automatic retry only.
+    [RelayCommand(CanExecute = nameof(CanSend))]
+    private async Task BillAndSendAsync()
+    {
+        if (!CanBillAndSend)
+        {
+            return;
+        }
+
+        if (Cart.Count == 0)
+        {
+            ErrorMessage = "Add at least one item.";
+            return;
+        }
+
+        _billOnSendChosen = true;
+        try
+        {
+            await RunAsync(submit: true);
+        }
+        finally
+        {
+            _billOnSendChosen = false;
+        }
     }
 
     // A line whose portion is no longer on the menu is never sent with a guessed portion: it has to be removed and added again.

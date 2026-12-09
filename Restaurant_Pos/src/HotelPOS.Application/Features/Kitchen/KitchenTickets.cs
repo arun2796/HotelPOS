@@ -160,6 +160,13 @@ internal sealed class KitchenTickets
         Func<KitchenOrder, object?>? audit,
         Func<KitchenOrder, Task>? afterCommit)
     {
+        // Lock the order before it is read (UAT 2026-12-09 scenario I): a payment of the same order waits, or is waited for, so the
+        // last ticket leaving the pass and the payment never both miss closing a Paid order.
+        if (await _db.KitchenOrders.Where(k => k.Id == id).Select(k => (int?)k.OrderId).FirstOrDefaultAsync(cancellationToken) is { } lockOrderId)
+        {
+            await _db.LockOrderAsync(lockOrderId, cancellationToken);
+        }
+
         var ticket = await _db.KitchenOrders
             .Include(k => k.Order).ThenInclude(o => o!.Table)
             .FirstOrDefaultAsync(k => k.Id == id, cancellationToken);

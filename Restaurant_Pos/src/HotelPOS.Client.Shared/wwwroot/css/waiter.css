@@ -226,6 +226,8 @@
 .order-card-title { font-size: var(--fs-body); }
 .order-card-elapsed { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
 .order-status { display: inline-flex; }
+.order-card-states { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.order-card-due { color: var(--billing-text); font-weight: 600; }
 .kitchen-progress { margin: 4px 0 2px; }
 .kitchen-progress .timeline-dot { width: 26px; height: 26px; }
 .kitchen-progress .timeline-step::before { top: 12px; }

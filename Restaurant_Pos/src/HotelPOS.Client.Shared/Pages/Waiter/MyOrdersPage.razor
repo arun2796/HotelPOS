@@ -210,7 +210,8 @@ else
         }
 
         foreach (var name in new[] { HubEvents.OrderCreated, HubEvents.OrderUpdated, HubEvents.OrderCancelled, HubEvents.TableStatusChanged,
-                                     HubEvents.OrderReady, HubEvents.OrderAccepted, HubEvents.OrderPreparing, HubEvents.OrderServed, HubEvents.BillUpdated, HubEvents.PaymentCompleted })
+                                     HubEvents.OrderReady, HubEvents.OrderAccepted, HubEvents.OrderPreparing, HubEvents.OrderServed, HubEvents.BillUpdated, HubEvents.PaymentCompleted,
+                                     HubEvents.KitchenTicketUpdated, HubEvents.KitchenTicketHandedOver })
         {
             _subscriptions.Add(Realtime.Subscribe<System.Text.Json.JsonElement>(name, _ => ScheduleRefresh()));
         }
@@ -232,7 +233,9 @@ else
         if (result.Success && result.Data is { } orders)
         {
             var me = Auth.User?.Id;
-            _orders = orders.Where(o => o.WaiterId == me).OrderByDescending(o => o.Status == OrderStatus.Ready).ThenBy(o => o.CreatedAtUtc).ToList();
+            _orders = orders.Where(o => o.WaiterId == me)
+                .OrderByDescending(o => o.Status == OrderStatus.Ready || o.FulfillmentState == OrderFulfillmentState.AwaitingCollection)
+                .ThenBy(o => o.CreatedAtUtc).ToList();
             _error = null;
         }
         else if (_orders is null)
@@ -268,16 +271,16 @@ else
         await InvokeAsync(StateHasChanged);
     }
 
-    // Today's orders of this waiter that are no longer active (paid, completed, cancelled); read only when the tab is open.
+    // Today's orders of this waiter that are finished (closed, cancelled, or paid with nothing left in the kitchen); read only when the tab is
+    // open. Client UAT 2026-12-09: the server decides (History scope), so a paid order whose food is still cooking stays in Active only.
     private async Task LoadCompletedAsync()
     {
         var me = Auth.User?.Id ?? 0;
-        var result = await Api.GetOrdersAsync(me, DateTime.Today.ToUniversalTime());
+        var result = await Api.GetOrderHistoryAsync(DateTime.Today.ToUniversalTime());
         if (result.Success && result.Data is { } page)
         {
             _completed = page.Items
-                .Where(o => o.WaiterId == me && o.Status is OrderStatus.Paid or OrderStatus.Completed or OrderStatus.Cancelled)
-                .OrderByDescending(o => o.CreatedAtUtc)
+                .Where(o => o.WaiterId == me)
                 .ToList();
             _completedError = null;
         }

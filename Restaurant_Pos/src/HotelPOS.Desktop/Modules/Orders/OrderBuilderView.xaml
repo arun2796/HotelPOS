@@ -454,14 +454,27 @@
             <TextBlock Text="{Binding CombinedEstimateText}" FontWeight="SemiBold" Foreground="{DynamicResource Brush.TextPrimary}"
                        Visibility="{Binding ShowCombinedEstimate, Converter={StaticResource BoolToVisibility}}" />
           </StackPanel>
+          <!-- Client UAT 2026-12-09: Send to kitchen is the default (full width, primary). Billing with the send is an explicit, secondary choice
+               for a takeaway or delivery (Bill & send, for a customer who pays first); it sits beside Save draft so no label is ever clipped. -->
           <Grid>
             <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="*" />
               <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
-            <Button Content="Save draft" MinHeight="56" Margin="0,0,10,0" Command="{Binding SaveDraftCommand}"
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <Button x:Name="SaveDraftButton" Content="Save draft" MinHeight="48" Margin="0,0,0,10" Command="{Binding SaveDraftCommand}"
                     Visibility="{Binding CanSaveDraft, Converter={StaticResource BoolToVisibility}}" />
-            <Button Grid.Column="1" Content="{Binding SendText}" Style="{StaticResource Button.Primary}" MinHeight="56" FontSize="17"
+            <Button x:Name="BillAndSendButton" Grid.Column="1" Content="{Binding BillAndSendText}" MinHeight="48" Margin="10,0,0,10"
+                    Command="{Binding BillAndSendCommand}"
+                    AutomationProperties.AutomationId="BillAndSend"
+                    AutomationProperties.Name="Bill and send to kitchen"
+                    ToolTip="Send to the kitchen and generate the bill now, for a customer who pays first"
+                    Visibility="{Binding CanBillAndSend, Converter={StaticResource BoolToVisibility}}" />
+            <Button Grid.Row="1" Grid.ColumnSpan="2" Content="{Binding SendText}" Style="{StaticResource Button.Primary}" MinHeight="56" FontSize="17"
+                    AutomationProperties.AutomationId="SendToKitchen"
                     Command="{Binding SendCommand}" />
           </Grid>
         </StackPanel>

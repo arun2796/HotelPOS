@@ -12,8 +12,6 @@ public sealed record ListActiveOrdersQuery : IQuery<IReadOnlyList<OrderSummaryDt
 
 internal sealed class ListActiveOrdersHandler : IQueryHandler<ListActiveOrdersQuery, IReadOnlyList<OrderSummaryDto>>
 {
-    private static readonly OrderStatus[] InactiveStatuses = { OrderStatus.Paid, OrderStatus.Completed, OrderStatus.Cancelled };
-
     private readonly IAppDbContext _db;
     private readonly OrderSteps _orders;
 
@@ -24,8 +22,9 @@ internal sealed class ListActiveOrdersHandler : IQueryHandler<ListActiveOrdersQu
     }
 
     public async Task<Result<IReadOnlyList<OrderSummaryDto>>> Handle(ListActiveOrdersQuery request, CancellationToken cancellationToken) =>
-        await _orders.SummariesAsync(_db.Orders.AsNoTracking()
-                .Where(o => !InactiveStatuses.Contains(o.Status))
+        // Client UAT 2026-12-09 (P0): a paid takeaway or delivery whose food is still cooking or waiting at the pass stays here; it used
+        // to vanish on payment because Paid was excluded outright.
+        await _orders.SummariesAsync(OperationalOrders.Active(_db.Orders.AsNoTracking(), _db.KitchenOrders.AsNoTracking())
                 .OrderBy(o => o.SubmittedAt ?? o.CreatedAt),
             cancellationToken);
 }
