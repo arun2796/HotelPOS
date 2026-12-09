@@ -1,0 +1,4 @@
+﻿dine-in round 1 #1027 T01: pay=200 pickup=200 order=Completed bill=Settled payments=1 ticket=Completed table=Occupied
+dine-in round 2 #1028 T02: pay=200 pickup=200 order=Completed bill=Settled payments=1 ticket=Completed table=Occupied
+dine-in round 3 #1029 T03: pay=200 pickup=200 order=Completed bill=Settled payments=1 ticket=Completed table=Occupied
+dine-in round 4 #1030 T04: pay=200 pickup=200 order=Completed bill=Settled payments=1 ticket=Completed table=Occupied

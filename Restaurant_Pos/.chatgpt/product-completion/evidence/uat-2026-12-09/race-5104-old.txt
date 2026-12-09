@@ -1,0 +1,5 @@
+﻿round 1 #1002: pay=200 handover=200 order=Paid bill=Settled payments=1 invoice=INV-202612-000002 ticket=Completed inActive=False
+round 2 #1003: pay=200 handover=200 order=Completed bill=Settled payments=1 invoice=INV-202612-000003 ticket=Completed inActive=False
+round 3 #1004: pay=200 handover=200 order=Completed bill=Settled payments=1 invoice=INV-202612-000004 ticket=Completed inActive=False
+round 4 #1005: pay=200 handover=200 order=Completed bill=Settled payments=1 invoice=INV-202612-000005 ticket=Completed inActive=False
+round 5 #1006: pay=200 handover=200 order=Completed bill=Settled payments=1 invoice=INV-202612-000006 ticket=Completed inActive=False

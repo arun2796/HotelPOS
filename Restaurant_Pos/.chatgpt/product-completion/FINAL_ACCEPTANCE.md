@@ -1,3 +1,101 @@
+# Client UAT — takeaway/delivery status and order lifecycle — 2026-12-09 (branch `fix/takeaway-lifecycle-status`, from main 84046cdc)
+
+The client reported two real-device defects on 0.3.6. Both were reproduced in the real 0.3.6 Windows app against an isolated database
+before any change (screens `evidence/uat-2026-12-09/before-*`), fixed at the root, and walked again in the real apps (Windows through UI
+Automation, Android emulator through CDP) on a second isolated database. **Status: FIXED and VERIFIED LIVE on this PC; physical
+phone/tablet and venue-PC re-walk by the owner still PENDING.** Nothing here is marked closed on a unit test alone.
+
+| ID | Root cause | Fix | Before → after (live) |
+|---|---|---|---|
+| UAT-06 (P0) Paid takeaway/delivery vanished from My Orders and Orders while the kitchen still had it | `ListActiveOrders` dropped every `Paid` order. Since BD-04b payment never closes kitchen tickets: a Paid order stays Paid until its last ticket is picked up / handed over / served, and only then `KitchenSync` closes it as Completed. So "Paid" meant "money in, food maybe not out", and those orders were invisible. Android's Completed tab made the mirror mistake (every Paid order counted as finished). | One server definition, `OperationalOrders` (SQL) = `OrderProgress.IsOperationallyActive` (Contracts): an order is Active until Completed/Cancelled, and a Paid order only while one of its kitchen tickets is still open (New, Preparing, or Ready and not handed over). `GET api/orders/active` uses it; `GET api/orders` gains `scope=Active/History` and `search` (order no., customer name/phone, table) with the same rule, paged, History newest-closed first, `mine=true` keeps My Orders' ownership. Both clients' Completed/History use the server scope. | 0.3.6: #1001 paid with its ticket New → Orders "0 active orders", My Orders "0 active orders", Kitchen Display still shows TA-1001 New (`before-04/05/06`). After: paid takeaway/delivery stays Active through New → Preparing → Ready, leaves Active only on handover, then appears in History (`after-05/07/09/14/17`). |
+| UAT-07 (P1) A new takeaway showed "Bill requested" instead of "Sent to kitchen" | `OrderBuilderViewModel.BillOnSend => NewOrder && IsTakeaway`: every takeaway send also called `BillTakeawayAsync` → `RequestBill`, and jumped to Billing. | Default is **Send to kitchen** (full-width primary). **Bill & send** is a separate, explicit button for a new takeaway *or* delivery (advance payment); the Quick bill counter-sale screen still bills with its one button. The choice lasts for that send (and its automatic retry) only. Page subtitle reworded. | 0.3.6: builder offers only "Bill & send to kitchen"; the order lands as **Bill requested** (`before-01/03`). After: Save draft · Bill & send / **Send to kitchen** (`after-01`); the order shows **Sent to kitchen · Unpaid** (`after-02`); Bill & send generates the bill and opens the counter (`after-12/13`). |
+| Found while fixing (scenario I) | A payment and the hand-over of the last ticket at the same moment could both miss the close: the payment saw a ticket still open, the kitchen saw the order still Billed → order stuck **Paid** forever with nothing in the kitchen. | Bill commands (after the bill lock) and kitchen-ticket / serve commands lock the order row (`SELECT … FOR UPDATE`, table row first for a dine-in, the order the seating commands use). Whichever commits second sees the other and closes the order. | 0.3.6 server, 5 simultaneous pay+handover rounds: round 1 left #1002 **Paid** with its ticket Completed (`race-5104-old.txt`). After: 5/5 rounds Completed, 1 payment, 1 invoice each (`race-5105.txt`); Application test `PaymentAndLastHandover_AtTheSameMoment_CloseTheOrderOnce` fails with the lock disabled and passes with it. |
+
+## Separate statuses (requirement 3)
+`OrderSummaryDto` now carries, derived on the server from the authoritative tickets and bills in two grouped queries per page (no N+1):
+`KitchenStatus` (least advanced open ticket: New → "Sent to kitchen", Preparing, Ready, Completed → "Served" dine-in / "Handed over"
+packed), `TicketCount/OpenTicketCount/ReadyTicketCount`, `FulfillmentState` (Pending, AwaitingCollection → "Ready to serve" / "Awaiting
+collection" / "Awaiting rider", HandedOver), `PaymentState` (Unpaid, BillRequested, PartiallyPaid, Paid, Refunded — from the bills'
+settled state, paid amount and refund status), `BillTotal`, `PaidAmount`, `BalanceDue`, `ClosedAtUtc`. Nothing is stored; nothing is
+inferred from the lifecycle `Status` alone. Labels/tones/icons come from the one `StatusPresentation` map both clients use. New fields are
+additive (older clients ignore them; the phone card falls back to `Status` when a server sends none).
+
+## Order workspace (requirement 4)
+**Orders (Desktop):** Active | Completed / history chips; channel chips; search (order, table, customer, phone — server-side in History);
+columns # · CHANNEL badge · TABLE / CUSTOMER · items · total (bill total once billed) · KITCHEN badge · PAYMENT badge · time (elapsed, or
+close time in History); History paged 50 per page. Pane: channel, kitchen, payment and handover badges, balance still due, customer and
+address, every KOT with its state ("Handed over" for packed orders), items, bill total; **Continue order** (permitted roles, not in
+History), **Bill now / Open bill** only while money is owed, **Hand over** (kitchen.handover — cashier/manager; never Admin, whose kitchen
+view stays read-only), **Receipt** (opens Closed Bills searched for that order on its day). **My Orders (Desktop):** same scopes,
+channel chips and search over the user's own orders (`mine=true` in History); cards with channel/kitchen/payment badges, customer, "1 of 2
+KOTs ready or out", total and "₹68.00 due", Hand over / Bill / Receipt buttons. **Android My Orders:** Kitchen and Payment states on every
+card, customer, bill total and amount due, the 4-step timeline driven by the kitchen state (a paid order still cooking used to draw all
+steps done), Completed tab from the server's History scope. Live refresh: both Desktop lists reload through the coalescing
+`RefreshCoordinator` on order, bill, payment and kitchen-ticket (created/updated/handed-over) events; a load requested mid-load runs once
+more instead of being dropped.
+
+Found during the walk and fixed: the Orders pane went blank after any live refresh (the grid pushed a null selection while the rows were
+rebuilt — pre-existing, made visible by the extra kitchen events); History reloaded endlessly once opened (clearing the chip lists pushed a
+null channel that triggered another History load — caught by UI Automation timing out, now pinned by a test that plays the ListBox's part);
+"1 items · 1 guests"; clipped columns with the pane open; "Send to kitchen" clipped beside Bill & send.
+
+## Live walk (2026-12-09)
+Before: 0.3.6 binaries (`scratch-uat/api`, `scratch-uat/desktop`) on DB `hotelpos_uat_1209_before`, :5104. After: this branch on DB
+`hotelpos_uat_1209_after`, :5105; WPF app via UI Automation (window captured with PrintWindow), Android 0.3.7-debug on the
+`hotelpos_e2e` emulator via CDP. Kitchen, cashier and waiter steps that happen on other devices went through the API as those staff
+(kitchen1, cashier1, waiter1) — the same calls their screens make — while the Desktop screen stayed open untouched, so each capture also
+shows the live refresh (G).
+
+| # | Scenario | Result (server read-back → screen) |
+|---|---|---|
+| A | Takeaway → Send to kitchen → Accept → Preparing → Ready → Payment → Handover | #1001 Submitted/New/Unpaid → Preparing → Ready (Awaiting collection) → Paid, still **Active** → handed over → Completed, gone from Active (`after-01..06`) |
+| B | Takeaway → Send → **paid before preparation** → kitchen → handover | #1002 Paid with ticket New **stays Active** → Ready → handed over → Completed (`after-07/08`) |
+| C | Delivery → Send → payment → kitchen → Ready → rider handover | #1005 (Meena R) Paid + New stays Active → Ready "Awaiting rider" → handed over → Completed; found in History by phone 9876500011 (`after-09..11, 20a`) |
+| D | Takeaway → **Bill & send** → bill → payment | #1006: bill generated, counter opened; no shift → open shift → cash ₹168 → INV-202612-000004; order Paid, ticket still New, **Active** (`after-12..14`) |
+| E | Partially paid, food handed over | #1003 handed over, ₹100 of ₹168 → **Active**, "Partially paid", "₹68.00 due", Bill offered (`after-18, after-22`) |
+| F | Two KOT batches, paid while one still cooks | #1007: 1007-1 Handed over, 1007-2 Preparing, Paid ₹504 → **Active**, Kitchen "Preparing", "1 of 2 KOTs ready or out" (`after-17, after-22`) |
+| G | Lists update automatically after each transition | every A–F capture taken with the screen untouched after the API step; My Orders/Orders and the phone reloaded on their own |
+| H | Reopen completed orders through History | Orders → Completed / history: 10 orders newest-closed first (`after-19`); #1005 pane: customer, address, KOT 1005-1 Handed over, bill ₹336 → **Receipt** → Closed Bills INV-202612-000003 (`after-20, after-21`); My Orders → Completed (`after-23`) |
+| I | Simultaneous kitchen completion and payment | takeaway pay ∥ counter handover ×5 → 5/5 one payment, one invoice, Completed (`race-5105.txt`); dine-in pay ∥ waiter pickup ×4 → 4/4 one payment, Completed, table still Occupied, no deadlock (`race-dinein-5105.txt`); old server left 1 of 5 stuck Paid (`race-5104-old.txt`) |
+| J | Dine-in PaidSeated and explicit departure | #1013 on T01 chairs 1–2: picked up + paid → order Completed, T01 **Occupied, "2/4 seated"** (payment released nothing) (`after-16`) → Mark departed → T01 Available |
+| Android | Phone My Orders (waiter1), 0.3.7-debug on the emulator | #1015 Kitchen Ready · Payment Partially paid · ₹68.00 due; #1014 Kitchen Preparing · Payment Paid (still Active); #1017 delivery Sent to kitchen · Unpaid with customer; Completed tab: #1016 Handed over · Paid, #1013 dine-in (`android-*`) |
+
+Kitchen-side transitions also refreshed the phone on its own: #1014 went Preparing → Ready while the phone sat on My Orders
+(`android-03-live-update-1014-ready`). `android-before-timeline-fix-*` shows the card timeline drawing every step done for a paid order
+still cooking (found on the phone, fixed: the steps follow the kitchen state).
+
+Not walked live: the builder's Delivery tab could not be switched through UI Automation (RadioButton `Select()` was ignored), so the
+scenario-C delivery was created through the API as admin; the delivery builder path itself was walked in the 2026-12-08 pass (UAT-03).
+The walk ran on debug builds of this branch; the release builds below were made after the last code change and checked for the
+corrected source.
+
+## Regression
+Domain 821 · Application 662 · Api 341 · Client 579 · Desktop 866 (+2 skipped) = **3,269 passed, 0 failed, 2 skipped** (each project
+separately, after the last code change). New tests: Application `OperationalVisibilityTests` ×8 (A–F, H, History ownership, Active
+scope = active endpoint, the pay ∥ handover race — fails with the lock disabled); Desktop `OrderStatusRowTests` ×6 and builder tests
+(Send never bills; Bill & send bills, takeaway and delivery; dine-in has no Bill & send; History loads once while the chip lists push a
+null selection); Client `OrderProgressTests` ×12 (derivation rules, every new status mapped, phone card states, due, timeline).
+Updated: the phone Completed-tab test now expects the server's History scope.
+
+## Still open
+Owner re-walk on physical phones/tablets and venue PCs · clean-machine install of 0.3.7 · items from earlier passes (Authenticode,
+thermal printer, cash drawer, GST policy, Dependabot log).
+
+## Release 0.3.7 (`C:\a-personal\release-0.3.7`, built from this branch after the last code change)
+| File | SHA-256 |
+|---|---|
+| HotelPOS-Server-Setup-0.3.7.exe | 8deb028cdc9bd242bfd2e02c583c67bc6d23111746f0a75919174d93f043d674 |
+| HotelPOS-Client-Setup-0.3.7.exe | 07f9ffee2eeec2870c891bd7e3ca5ad25bc66e7f01dcef9d095dfeb7f3b294b6 |
+| android/HotelPOS-Staff-0.3.7-release.apk (com.hotelpos.staff 0.3.7 / 307) | 1e0b72b9498de883f9ecebe2193f7bb02d0f9f1940e43d7c9e5c25c453fb1bee |
+
+Source check: published API and Desktop assemblies report 0.3.7 and contain code that exists only in this fix (`OperationalOrders`,
+`StampProgressAsync`, `LockOrderAsync`, `OrderPaymentState`, `BillAndSendCommand`, "Completed / history", "Awaiting collection"); the
+Client.Shared build packed into the APK contains `GetOrderHistoryAsync` and the card's `order-kitchen` state. APK signed with the same
+release certificate as 0.3.5/0.3.6 (SHA-256 899bebf7…a4fd13), so phones update in place. The installers have not been run on a clean
+machine in this pass.
+
+---
+
 # Real-device UAT defect closure — 2026-12-08 (branch `fix/uat-defect-closure`, from `feature/busy-service-usability` → main 91412740)
 
 Owner trial on Windows Desktop and Android found five operational defects that the automated suites missed. UAT-01, UAT-03 (Android)
