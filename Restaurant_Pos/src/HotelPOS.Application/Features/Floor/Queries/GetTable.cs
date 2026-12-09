@@ -179,7 +179,7 @@ internal sealed class GetTableHandler : IQueryHandler<GetTableQuery, TableDetail
         if (isMember)
         {
             // The amount belongs to the primary table; the joined table never shows it again (no double counting).
-            tableDto = tableDto with { CurrentOrderId = currentOrder?.OrderId, CurrentOrderNumber = currentOrder?.OrderNumber, RunningBillTotal = null, GuestCount = tableDto.OccupiedChairCount > 0 ? tableDto.OccupiedChairCount : tableDto.GuestCount };
+            tableDto = tableDto with { CurrentOrderId = currentOrder?.OrderId, CurrentOrderNumber = currentOrder?.OrderNumber, RunningBillTotal = null, GuestCount = tableDto.OccupiedChairCount > 0 ? tableDto.OccupiedChairCount : tableDto.Chairs.Count > 0 ? null : tableDto.GuestCount };
         }
 
         var groupViews = await TableGroupViews.LoadAsync(_db, cancellationToken);

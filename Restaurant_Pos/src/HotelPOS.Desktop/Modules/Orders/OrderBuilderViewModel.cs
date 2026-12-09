@@ -262,8 +262,18 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
 
     private List<string> _allSeatCodes = new();
 
-    // The admin sets a table's seats (and merged tables add theirs): that is as many guests as can sit.
-    private int MaxGuests => IsDineIn && _allSeatCodes.Count > 0 ? _allSeatCodes.Count : 99;
+    // The seats listed belong to more than one table (joined tables): each chip names its table.
+    private int _seatTableCount = 1;
+
+    // The admin sets a table's seats (and merged tables add theirs): that is as many guests as can sit. With real chairs, the chairs
+    // this party may hold (free ones on every joined table, plus its own when a held order is edited) are the limit.
+    private int MaxGuests => !IsDineIn ? 99
+        : ShowChairPicker ? Math.Max(1, ChairPicks.Count(c => c.IsSelectable))
+        : _allSeatCodes.Count > 0 ? _allSeatCodes.Count : 99;
+
+    private string TooManyGuestsText => ShowChairPicker
+        ? $"{Plural.Count(MaxGuests, "chair")} can be given to this party. Merge another table for a bigger party."
+        : $"This table has {MaxGuests} seats. Merge another table for a bigger party.";
 
     private void RebuildSeatPicks()
     {
@@ -277,7 +287,7 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
         SeatPicks.Clear();
         foreach (var seat in shown)
         {
-            var pick = new SeatPickViewModel(seat) { IsOn = keep.Contains(seat) };
+            var pick = new SeatPickViewModel(seat, _seatTableCount > 1) { IsOn = keep.Contains(seat) };
             pick.PropertyChanged += (sender, args) =>
             {
                 if (args.PropertyName == nameof(SeatPickViewModel.IsOn))
@@ -467,11 +477,22 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
     // cleaning chairs show their state and cannot be chosen. Free chairs equal to the guest count are preselected.
     public ObservableCollection<ChairPickViewModel> ChairPicks { get; } = new();
 
-    public bool ShowChairPicker => OrderType == OrderType.DineIn && _context.OrderId is null && ChairPicks.Count > 0;
+    // Client UAT 2026-12-09 (merged tables): also while a held (draft) dine-in order is edited, so more guests take real chairs (on any joined table) and the
+    // change is saved with the order, not only shown as a number. Adding dishes to a sent order never touches chairs: Add guests on the
+    // table screen does that, so an ordinary Continue order cannot take chairs by surprise.
+    public bool ShowChairPicker => OrderType == OrderType.DineIn && ChairPicks.Count > 0
+        && (Mode == OrderBuilderMode.NewOrder ? _context.OrderId is null : Mode == OrderBuilderMode.EditDraft);
 
-    public string ChairPickerHint => ChairPicks.Any(c => !c.IsSelectable)
+    public string ChairPickerHint => Mode == OrderBuilderMode.EditDraft
+        ? "This order's chairs are ticked. Tick free chairs to seat more guests on this bill; untick a chair to give it back."
+        : ChairPicks.Any(c => !c.IsSelectable)
         ? "Other guests sit at this table. Pick this party's chairs; taken ones are greyed."
+        : _seatTableCount > 1
+        ? "Joined tables: pick this party's chairs on any of them. Unpicked chairs stay free."
         : "Pick this party's chairs, or leave the preselected ones.";
+
+    // The chairs the held order had on the server when this screen opened (EditDraft); the save sends only the difference.
+    private IReadOnlyList<int> _serverChairIds = Array.Empty<int>();
 
     public OrderBuilderMode Mode => _context.Mode;
 
@@ -523,7 +544,7 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
             {
                 if (guests > MaxGuests)
                 {
-                    ErrorMessage = $"This table has {MaxGuests} seats. Merge another table for a bigger party.";
+                    ErrorMessage = TooManyGuestsText;
                     guests = MaxGuests;
                     OnPropertyChanged(nameof(GuestInputText));
                 }
@@ -752,15 +773,28 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
         ForTableChoices.Clear();
         ForTableChoices.Add(NoTable);
         ForTable = NoTable;
+        _serverSeatGroups = Array.Empty<string>();
+        _serverChairIds = Array.Empty<int>();
         var map = _floorApi is null ? null : await _floorApi.GetMapAsync();
+        await LoadServerSeatGroupsAsync();
+        _seatTableCount = 1;
         if (map is { Success: true, Data: not null })
         {
             var tables = map.Data.Sections.SelectMany(s => s.Tables).ToList();
             _tableStamp = tables.FirstOrDefault(t => t.Id == _context.TableId)?.OccupancyStamp;
-            LoadChairs(tables.FirstOrDefault(t => t.Id == _context.TableId));
-            if (_context.TableId is { } tableId && OrderType == OrderType.DineIn)
+
+            // Client UAT 2026-12-09 (merged tables): the seats listed the joined tables but the chairs came from the primary table only, so a party of ten on
+            // T01 (4) + T02 (6) could never be given T02's chairs here. Both come from the same group membership now: the table and the
+            // tables joined to it (authoritative MergedIntoTableId, kept in step with the table group by the server).
+            var primary = tables.FirstOrDefault(t => t.Id == _context.TableId);
+            var companions = primary is null
+                ? new List<TableDto>()
+                : tables.Where(t => t.MergedIntoTableId == primary.Id).OrderBy(t => t.Code, StringComparer.OrdinalIgnoreCase).ToList();
+            _seatTableCount = 1 + companions.Count;
+            LoadChairs(primary, companions);
+            if (primary is not null && OrderType == OrderType.DineIn)
             {
-                foreach (var table in tables.Where(t => t.Id == tableId).Concat(tables.Where(t => t.MergedIntoTableId == tableId)))
+                foreach (var table in companions.Prepend(primary))
                 {
                     foreach (var seat in table.SeatCodes)
                     {
@@ -776,16 +810,15 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
             }
         }
 
-        _serverSeatGroups = Array.Empty<string>();
-        await LoadServerSeatGroupsAsync();
-
         RebuildSeatPicks();
         OnPropertyChanged(nameof(HasSeats));
         OnPropertyChanged(nameof(IsWholeTable));
         OnPropertyChanged(nameof(HasForTableChoices));
     }
 
-    private void LoadChairs(TableDto? table)
+    // The chairs of the table and of every table joined to it, each a physical chair with its own id. A new order may take the free ones;
+    // a held order being edited also has its own chairs (ticked) and may give them back.
+    private void LoadChairs(TableDto? table, IReadOnlyList<TableDto> companions)
     {
         foreach (var old in ChairPicks)
         {
@@ -794,13 +827,21 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
 
         ChairPicks.Clear();
         _chairsCustomized = false;
-        if (table is not null && OrderType == OrderType.DineIn && _context.OrderId is null)
+        var editing = Mode == OrderBuilderMode.EditDraft && _context.OrderId is not null;
+        if (table is not null && OrderType == OrderType.DineIn && (_context.OrderId is null || editing))
         {
-            foreach (var chair in table.Chairs.OrderBy(c => c.Number))
+            var own = editing ? _context.OrderId : null;
+            var serverOwn = _serverChairIds.ToHashSet();
+            foreach (var member in companions.Prepend(table))
             {
-                var pick = new ChairPickViewModel(chair, table.Code);
-                pick.PropertyChanged += OnChairPickChanged;
-                ChairPicks.Add(pick);
+                foreach (var chair in member.Chairs.OrderBy(c => c.Number))
+                {
+                    // The order's own chairs come from the order itself (a waiter's floor map may mask another's group).
+                    var dto = editing && serverOwn.Contains(chair.Id) ? chair with { ActiveOrderId = own } : chair;
+                    var pick = new ChairPickViewModel(dto, member.Code, own, qualify: companions.Count > 0);
+                    pick.PropertyChanged += OnChairPickChanged;
+                    ChairPicks.Add(pick);
+                }
             }
         }
 
@@ -833,13 +874,17 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
             return;
         }
 
-        var chosen = ChairPicks.Where(c => c.IsSelectable).OrderBy(c => c.Number).Take(Math.Max(1, GuestCount)).Select(c => c.Number).ToHashSet();
+        // The order's own chairs first, then free chairs table by table (the primary table, then the joined ones) - by chair id, never by
+        // number, since T01-C1 and T02-C1 are two different chairs.
+        var chosen = ChairPicks.Select((c, i) => (Chair: c, Index: i)).Where(x => x.Chair.IsSelectable)
+            .OrderBy(x => x.Chair.IsOwn ? 0 : 1).ThenBy(x => x.Index)
+            .Take(Math.Max(1, GuestCount)).Select(x => x.Chair.Id).ToHashSet();
         _settingChairs = true;
         try
         {
             foreach (var pick in ChairPicks)
             {
-                pick.IsSelected = chosen.Contains(pick.Number);
+                pick.IsSelected = chosen.Contains(pick.Id);
             }
         }
         finally
@@ -880,6 +925,7 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
             if (OrderType == OrderType.DineIn)
             {
                 _serverSeatGroups = existing.Data.SeatGroups.Select(g => g.SeatCode).ToList();
+                _serverChairIds = existing.Data.Chairs.Where(c => c.IsActive).Select(c => c.ChairId).ToList();
             }
         }
     }
@@ -893,7 +939,7 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
         try
         {
             await _menuCache.RefreshAsync();
-            var chairs = ChairPicks.Where(c => c.IsSelected).Select(c => c.Number).ToHashSet();
+            var chairs = ChairPicks.Where(c => c.IsSelected).Select(c => c.Id).ToHashSet();
             var customized = _chairsCustomized;
             var seat = SelectedSeat;
             var forTable = ForTable;
@@ -917,7 +963,7 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
                 {
                     foreach (var pick in ChairPicks)
                     {
-                        pick.IsSelected = chairs.Contains(pick.Number) && pick.IsSelectable;
+                        pick.IsSelected = chairs.Contains(pick.Id) && pick.IsSelectable;
                     }
                 }
                 finally
@@ -1174,7 +1220,7 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
     {
         if (GuestCount >= MaxGuests)
         {
-            ErrorMessage = $"This table has {MaxGuests} seats. Merge another table for a bigger party.";
+            ErrorMessage = TooManyGuestsText;
             return;
         }
 
@@ -1345,7 +1391,8 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
             DeliveryNotes = OrderType == OrderType.Delivery ? DeliveryNotes : null,
             Notes = OrderType == OrderType.Takeaway && ForTable is { Length: > 0 } forTable && forTable != NoTable ? $"Parcel for table {forTable}" : null,
             GuestCount = GuestCount,
-            ChairNumbers = ShowChairPicker ? ChairPicks.Where(c => c.IsSelected).Select(c => c.Number).ToList() : Array.Empty<int>(),
+            // Physical chair ids: bare numbers would mean the primary table only, so T02-C1 would have been taken as T01-C1.
+            ChairIds = ShowChairPicker ? ChairPicks.Where(c => c.IsSelected).Select(c => c.Id).ToList() : Array.Empty<int>(),
             Items = Cart.Select(c => c.ToInput()).ToList(),
             Submit = submit,
         };
@@ -1361,8 +1408,52 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
         return _submitter.SendAsync(ct => _ordersApi.AppendItemsAsync(_context.OrderId!.Value, request, key, ct));
     }
 
+    // Client UAT 2026-12-09 (merged tables): a held order whose guests or chairs changed here saves that first, as real chairs (and the guest count with
+    // them) in one server step, then its dishes. Before, the guest box only changed a number on this screen.
+    private async Task<SendOutcome<OrderDetailDto>?> SaveDraftChairsAsync(int orderId, string rowVersion)
+    {
+        if (Mode != OrderBuilderMode.EditDraft || !ShowChairPicker)
+        {
+            return null;
+        }
+
+        var picked = ChairPicks.Where(c => c.IsSelected).Select(c => c.Id).ToHashSet();
+        var add = picked.Except(_serverChairIds).ToList();
+        var remove = _serverChairIds.Except(picked).ToList();
+        if (picked.Count == 0 || (add.Count == 0 && remove.Count == 0))
+        {
+            return null;
+        }
+
+        var changed = await _submitter.SendAsync(ct => _ordersApi.ChangeChairsAsync(orderId, new ChangeOrderChairsRequest
+        {
+            AddChairIds = add,
+            RemoveChairIds = remove,
+            Reason = ChairReleaseReason.Moved,
+            GuestCount = Math.Max(GuestCount, picked.Count),
+            RowVersion = rowVersion,
+        }, ct));
+        if (changed.Status == SendStatus.Succeeded && changed.Data is { } order)
+        {
+            _serverChairIds = order.Chairs.Where(c => c.IsActive).Select(c => c.ChairId).ToList();
+        }
+
+        return changed;
+    }
+
     private async Task<SendOutcome<OrderDetailDto>> SaveServerDraftAsync(bool submit, int orderId, string rowVersion)
     {
+        if (await SaveDraftChairsAsync(orderId, rowVersion) is { } chairs)
+        {
+            if (chairs.Status != SendStatus.Succeeded)
+            {
+                return chairs;
+            }
+
+            rowVersion = chairs.Data!.RowVersion;
+            _orderRowVersion = rowVersion;
+        }
+
         var replaced = await _submitter.SendAsync(ct => _ordersApi.ReplaceItemsAsync(orderId, new ReplaceOrderItemsRequest
         {
             Items = Cart.Select(c => c.ToInput()).ToList(),

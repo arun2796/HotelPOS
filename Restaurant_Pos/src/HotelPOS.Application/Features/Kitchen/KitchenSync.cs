@@ -240,13 +240,9 @@ public sealed class TicketFactory
 
         // KIT-010: freeze the header (table, chairs, waiter) on every ticket of this batch.
         var tableLabel = OrderChannels.TableLabel(order.OrderType, order.OrderNumber, order.Table?.Code);
-        var chairNumbers = await _db.OrderChairs.AsNoTracking()
-            .Where(oc => oc.OrderId == order.Id && oc.IsActive)
-            .Select(oc => oc.Chair!.Number)
-            .Distinct()
-            .OrderBy(n => n)
-            .ToListAsync(cancellationToken);
-        var chairsLabel = HotelPOS.Contracts.Floor.SeatingLabel.ChairsCsv(chairNumbers);
+        // Client UAT 2026-12-09 (merged tables): chairs of joined tables are stored by table ("T05:1-4;T06:1,2"), one table as before ("1,2").
+        var chairRefs = await HotelPOS.Application.Features.Floor.OrderChairRefs.ActiveAsync(_db, order.Id, cancellationToken);
+        var chairsLabel = HotelPOS.Contracts.Floor.SeatingLabel.Create(order.Table?.Code, null, chairRefs).StoredChairs;
         var waiterName = await _db.Users.AsNoTracking().Where(u => u.Id == order.WaiterId).Select(u => u.DisplayName).FirstOrDefaultAsync(cancellationToken) ?? string.Empty;
 
         var baseNumber = $"{order.OrderNumber}-{batchNumber}";

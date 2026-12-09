@@ -166,6 +166,45 @@
               </ItemsControl>
             </StackPanel>
           </Border>
+  
+          <!-- Client UAT 2026-12-09 (merged tables): the party at a glance - "T01 + T02 · Bill A · #1012 · 10 guests · 10 of 10 chairs allocated · 0 free". -->
+          <Border Background="{DynamicResource Brush.PrimarySoft}" CornerRadius="8" Padding="12,8" Margin="0,0,0,10"
+                  AutomationProperties.AutomationId="GroupSummary" AutomationProperties.Name="{Binding GroupSummaryText}"
+                  Visibility="{Binding HasGroupSummary, Converter={StaticResource BoolToVisibility}}">
+            <TextBlock Text="{Binding GroupSummaryText}" FontWeight="SemiBold" Foreground="{DynamicResource Brush.TextPrimary}" TextWrapping="Wrap" />
+          </Border>
+
+          <!-- Client UAT 2026-12-09 (merged tables): Add guests to this bill. The bill's chairs stay ticked; free chairs of this table and of every table
+               joined to it can be ticked; taken, reserved and cleaning chairs are greyed. Confirm = same order, same bill, more guests. -->
+          <Border Background="{DynamicResource Brush.SurfaceAlt}" CornerRadius="8" Padding="12" Margin="0,0,0,12"
+                  AutomationProperties.AutomationId="AddGuestsPanel" AutomationProperties.Name="Add guests"
+                  Visibility="{Binding IsAddGuestsOpen, Converter={StaticResource BoolToVisibility}}">
+            <StackPanel>
+              <TextBlock Text="{Binding AddGuestsTitle}" FontWeight="SemiBold" FontSize="15" Foreground="{DynamicResource Brush.TextPrimary}" />
+              <TextBlock Text="{Binding AddGuestsSummary}" Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="0,2,0,8"
+                         AutomationProperties.AutomationId="AddGuestsSummary" AutomationProperties.Name="{Binding AddGuestsSummary}" />
+              <ItemsControl ItemsSource="{Binding AddGuestChairs}" Focusable="False">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <WrapPanel />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <ToggleButton MinWidth="92" MinHeight="44" Margin="0,0,6,6" Style="{StaticResource Toggle.Chip}"
+                                  IsChecked="{Binding IsSelected, Mode=TwoWay}" IsEnabled="{Binding IsFree}"
+                                  ToolTip="{Binding ToolTipText}" AutomationProperties.Name="{Binding ToolTipText}">
+                      <StackPanel>
+                        <TextBlock Text="{Binding Label}" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding StatusText}" FontSize="11" />
+                      </StackPanel>
+                    </ToggleButton>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock Text="Confirm guests is in the action bar below." Style="{StaticResource Text.Caption}" Margin="0,2,0,0" />
+            </StackPanel>
+          </Border>
 
           <!-- The chairs: state with icon and label, the bill letter, and who may be released (TC3, UX9). -->
           <ItemsControl ItemsSource="{Binding ChairChips}" Focusable="False" Margin="0,0,0,12" AutomationProperties.Name="Chairs of this table">
@@ -376,6 +415,13 @@
             <Setter Property="FontSize" Value="15" />
           </Style>
         </WrapPanel.Resources>
+        <!-- Client UAT 2026-12-09 (merged tables): while Add guests is open its Confirm stays in this fixed bar, never scrolled away. -->
+        <Button Content="Confirm guests" Command="{Binding ConfirmAddGuestsCommand}" Width="Auto" MinWidth="148" Padding="14,4"
+                AutomationProperties.AutomationId="ConfirmAddGuests" AutomationProperties.Name="Confirm guests"
+                Background="{DynamicResource Brush.Primary}" BorderBrush="{DynamicResource Brush.Primary}" Foreground="{DynamicResource Brush.OnAccent}"
+                Visibility="{Binding IsAddGuestsOpen, Converter={StaticResource BoolToVisibility}}" />
+        <Button Content="Cancel adding guests" Command="{Binding CancelAddGuestsCommand}" Width="Auto" Padding="14,4"
+                Visibility="{Binding IsAddGuestsOpen, Converter={StaticResource BoolToVisibility}}" />
         <Button Content="Occupy" Command="{Binding OccupyCommand}"
                 Visibility="{Binding ShowOccupy, Converter={StaticResource BoolToVisibility}}" />
         <Button Content="Seat reservation" Command="{Binding SeatReservationCommand}"
@@ -400,6 +446,10 @@
         <Button Content="Continue order" Command="{Binding AddItemsCommand}" ToolTip="Add items to this order; only the new items go to the kitchen" AutomationProperties.Name="Continue order (add items)"
                 Background="{DynamicResource Brush.Primary}" BorderBrush="{DynamicResource Brush.Primary}" Foreground="{DynamicResource Brush.OnAccent}"
                 Visibility="{Binding ShowAddItems, Converter={StaticResource BoolToVisibility}}" />
+        <Button Content="{Binding AddGuestsText}" Command="{Binding OpenAddGuestsCommand}" Width="Auto" MinWidth="148" Padding="14,4"
+                AutomationProperties.AutomationId="AddGuests" AutomationProperties.Name="{Binding AddGuestsText}"
+                ToolTip="More guests join this same bill: pick their chairs on this table or a joined one"
+                Visibility="{Binding ShowAddGuests, Converter={StaticResource BoolToVisibility}}" />
         <Button Content="Add items (new bill)" Command="{Binding AddSupplementalCommand}"
                 ToolTip="The order is paid: new items become a supplemental order, billed on their own"
                 Visibility="{Binding ShowAddSupplemental, Converter={StaticResource BoolToVisibility}}" />

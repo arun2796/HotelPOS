@@ -134,7 +134,13 @@ internal sealed class PrintDocuments
             chairNumbers = HotelPOS.Contracts.Floor.SeatingLabel.ParseChairsCsv(ticket.ChairsLabelAtCreate).ToList();
         }
 
-        var seating = HotelPOS.Contracts.Floor.SeatingLabel.FromOrder(order.OrderType, tableCode, order.BillLetter, chairNumbers);
+        // Client UAT 2026-12-09 (merged tables): a ticket of joined tables stored its chairs by table ("T05:1-4;T06:1,2").
+
+        var seating = ticket.ChairsLabelAtCreate?.Contains(':') == true
+
+            ? HotelPOS.Contracts.Floor.SeatingLabel.FromOrder(order.OrderType, tableCode, order.BillLetter, HotelPOS.Contracts.Floor.SeatingLabel.ParseChairRefs(ticket.ChairsLabelAtCreate, tableCode))
+
+            : HotelPOS.Contracts.Floor.SeatingLabel.FromOrder(order.OrderType, tableCode, order.BillLetter, chairNumbers);
 
         return new KitchenTicketDocument
         {

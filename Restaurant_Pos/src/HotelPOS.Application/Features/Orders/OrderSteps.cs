@@ -319,7 +319,9 @@ internal sealed class OrderSteps
                 order.OrderType,
                 order.Table?.Code,
                 order.BillLetter,
-                order.OrderChairs.Where(oc => oc.IsActive && oc.Chair != null).Select(oc => oc.Chair!.Number).OrderBy(n => n).ToList()) is { IsEmpty: false } sl
+                // Client UAT 2026-12-09 (merged tables): chairs named by their own table, so a joined party reads "Tables T05 + T06".
+                order.OrderChairs.Where(oc => oc.IsActive && oc.Chair != null)
+                    .Select(oc => new HotelPOS.Contracts.Floor.ChairRef(oc.Chair!.Table?.Code ?? order.Table?.Code ?? string.Empty, oc.Chair.Number)).ToList()) is { IsEmpty: false } sl
                 ? Supplemental(sl, order.ParentOrderId).FormatHeader()
                 : null,
             CustomerName = order.CustomerName,

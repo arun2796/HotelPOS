@@ -733,8 +733,9 @@ public partial class ScreenRenderingTests
             await shell.ShowPageAsync(builder, new OrderBuilderContext(5, "T05", OrderBuilderMode.NewOrder, 4));
             var screen = await InspectAsync(env, shell, "60-order-builder-seats-1", root => SeatChips(root));
             screen.Should().HaveCount(4, "four guests at a four-seat table: four seats");
-            screen.Select(c => c.Content).Should().Equal("A", "B", "C", "D");
-            screen.Select(c => c.Tooltip).Should().OnlyContain(t => t.EndsWith("free"), "nobody has ordered yet: every seat is free");
+            // Client UAT 2026-12-09 (merged tables): seat chips are seat numbers, never the letters bills use ("A" read like Bill A).
+            screen.Select(c => c.Content).Should().Equal("Seat 1", "Seat 2", "Seat 3", "Seat 4");
+            screen.Select(c => c.Tooltip).Should().OnlyContain(t => t.Contains("dishes for this seat") && t.Contains("not a bill"), "nobody has ordered yet: every seat is free, and a seat is not a bill");
 
             // multi-seat toggle: tapping B after A selects both A and B together
             await InspectAsync(env, shell, null, root => { Toggle(root, "T05A"); Toggle(root, "T05B"); return SeatChips(root); });
@@ -743,7 +744,7 @@ public partial class ScreenRenderingTests
             builder.Cart.Single().SeatCode.Should().Be("T05A+B", "the dish is saved with the seat group");
 
             var afterAdd = await InspectAsync(env, shell, "61-order-builder-seats-2", root => SeatChips(root));
-            afterAdd.Select(c => c.Content).Should().Equal("A ●", "B ●", "C", "D");
+            afterAdd.Select(c => c.Content).Should().Equal("Seat 1 ●", "Seat 2 ●", "Seat 3", "Seat 4");
             afterAdd[0].Tooltip.Should().Contain("already has dishes");
             afterAdd[1].Tooltip.Should().Contain("already has dishes");
             afterAdd.Select(c => c.IsChecked).Should().Equal(true, true, false, false);
@@ -763,7 +764,7 @@ public partial class ScreenRenderingTests
             var reopened = env.Create<OrderBuilderViewModel>(floor, orders);
             await shell.ShowPageAsync(reopened, new OrderBuilderContext(5, "T05", OrderBuilderMode.AppendItems, 4, 77, 1077));
             var again = await InspectAsync(env, shell, "62-order-builder-seats-reopened", root => SeatChips(root));
-            again.Select(c => c.Content).Should().Equal("A ●", "B ●", "C", "D");
+            again.Select(c => c.Content).Should().Equal("Seat 1 ●", "Seat 2 ●", "Seat 3", "Seat 4");
             await InspectAsync(env, shell, null, root => { Toggle(root, "T05B"); return SeatChips(root); });
             reopened.SelectedSeat.Should().Be("T05A+B", "seat B belongs to the group A+B, so the whole group is selected");
 
@@ -779,9 +780,12 @@ public partial class ScreenRenderingTests
         foreach (var button in Descendants<System.Windows.Controls.Primitives.ToggleButton>(root))
         {
             var name = System.Windows.Automation.AutomationProperties.GetName(button);
-            if (name.StartsWith("Seat T", StringComparison.Ordinal))
+            // "Seat 1 (T05A) · ...": the stored seat code is in brackets.
+            var open = name.IndexOf('(');
+            var close = name.IndexOf(')');
+            if (name.StartsWith("Seat ", StringComparison.Ordinal) && open > 0 && close > open)
             {
-                chips.Add(new SeatChip(name.Split(' ')[1], button.Content?.ToString() ?? string.Empty, name, button.IsChecked == true));
+                chips.Add(new SeatChip(name[(open + 1)..close], button.Content?.ToString() ?? string.Empty, name, button.IsChecked == true));
             }
         }
 
@@ -792,7 +796,7 @@ public partial class ScreenRenderingTests
     private static void Toggle(DependencyObject root, string seat)
     {
         var button = Descendants<System.Windows.Controls.Primitives.ToggleButton>(root)
-            .Single(b => System.Windows.Automation.AutomationProperties.GetName(b).StartsWith("Seat " + seat, StringComparison.Ordinal));
+            .Single(b => System.Windows.Automation.AutomationProperties.GetName(b).Contains("(" + seat + ")", StringComparison.Ordinal));
         var peer = System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(button);
         ((System.Windows.Automation.Provider.IToggleProvider)peer.GetPattern(System.Windows.Automation.Peers.PatternInterface.Toggle)!).Toggle();
     }

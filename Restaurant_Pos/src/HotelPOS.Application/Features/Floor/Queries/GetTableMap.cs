@@ -208,7 +208,8 @@ internal sealed class GetTableMapHandler : IQueryHandler<GetTableMapQuery, Table
                                 IsGroupPrimary = groupView.PrimaryTableId == t.Id,
                                 GroupOrderNumber = groupOrderNumber,
                                 // The tile counts the guests sitting at its own chairs; the whole party is on the primary details.
-                                GuestCount = dto.OccupiedChairCount > 0 ? dto.OccupiedChairCount : dto.GuestCount,
+                                // Client UAT 2026-12-09 (merged tables): a joined table with nobody on its chairs yet shows no guests ("4 seats"), never the party size.
+                                GuestCount = dto.OccupiedChairCount > 0 ? dto.OccupiedChairCount : dto.Chairs.Count > 0 ? null : dto.GuestCount,
                             };
                         }
 

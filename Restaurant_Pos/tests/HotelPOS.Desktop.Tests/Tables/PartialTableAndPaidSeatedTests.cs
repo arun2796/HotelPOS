@@ -79,7 +79,7 @@ public sealed class PartialTableAndPaidSeatedTests
 
         details.ShowAddItems.Should().BeTrue("Bill A can be continued");
         details.ShowNewOrder.Should().BeTrue("C3 and C4 are free, so another customer group can sit there");
-        details.NewOrderText.Should().Be("New order · 2 free chairs");
+        details.NewOrderText.Should().StartWith("New customer").And.EndWith("2 free chairs", "a new order on the free chairs is a separate customer group (Bill B), named apart from Add guests");
         details.ShowRelease.Should().BeFalse();
 
         await details.NewOrderCommand.ExecuteAsync(null);

@@ -279,6 +279,10 @@ internal sealed class KitchenTickets
         var chairNumbers = ticket.ChairsLabelAtCreate is null
             ? liveChairNumbers
             : HotelPOS.Contracts.Floor.SeatingLabel.ParseChairsCsv(ticket.ChairsLabelAtCreate);
+        // Client UAT 2026-12-09 (merged tables): chairs of joined tables, named by table on the KDS header too.
+        var byTable = ticket.ChairsLabelAtCreate?.Contains(':') == true
+            ? HotelPOS.Contracts.Floor.SeatingLabel.Create(tableCode, null, HotelPOS.Contracts.Floor.SeatingLabel.ParseChairRefs(ticket.ChairsLabelAtCreate, tableCode))
+            : null;
         var isLiveCook = ticket.Status is KitchenOrderStatus.New or KitchenOrderStatus.Accepted or KitchenOrderStatus.Preparing;
         return new()
         {
@@ -298,10 +302,10 @@ internal sealed class KitchenTickets
             StationCode = stationCode,
             SeatCode = ticket.SeatCode,
             ChairNumbers = chairNumbers,
-            KotHeader = ticket.Order is null ? null : HotelPOS.Application.Features.Print.PrintDocuments.FormatKotHeader(tableCode, chairNumbers, ticket.Order.OrderNumber, waiterName),
+            KotHeader = ticket.Order is null ? null : byTable is { SpansTables: true } ? byTable.FormatKotHeader(ticket.Order.OrderType, ticket.Order.OrderNumber, waiterName) : HotelPOS.Application.Features.Print.PrintDocuments.FormatKotHeader(tableCode, chairNumbers, ticket.Order.OrderNumber, waiterName),
             NowAtTableCode = string.Equals(tableCode, liveTableCode, StringComparison.OrdinalIgnoreCase) || string.IsNullOrEmpty(liveTableCode) ? null : liveTableCode,
             BillLetter = ticket.Order?.BillLetter,
-            ChairsLabel = chairNumbers.Count > 0 ? string.Join(",", chairNumbers) : null,
+            ChairsLabel = byTable is { SpansTables: true } ? byTable.ChairsCommaSpace : chairNumbers.Count > 0 ? string.Join(",", chairNumbers) : null,
             PrepSeconds = ticket.StartedAt is { } started && ticket.ReadyAt is { } readyAt ? (int)Math.Max(0, (readyAt - started).TotalSeconds) : null,
             IsDelayed = delayMinutes > 0 && isLiveCook && (nowUtc - ticket.CreatedAt).TotalMinutes >= delayMinutes,
             AmendmentCount = amendmentCount,

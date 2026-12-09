@@ -44,6 +44,62 @@ public sealed record SeatingLabel(string? Table, string? BillLetter, IReadOnlyLi
         return new SeatingLabel(table, letter, chairList);
     }
 
+    // Client UAT 2026-12-09 (merged tables): a party on joined tables sits on chairs of several tables, and T05-C1 and T06-C1 are two chairs.
+    // Bare numbers ("Chairs 1,2,3,4,5,6") lost the second table on the bill, so the chairs are kept per table when they span more than one.
+    public IReadOnlyList<TableChairs> ChairsByTable { get; init; } = Array.Empty<TableChairs>();
+
+    public bool SpansTables => ChairsByTable.Count > 1;
+
+    // The chairs named by table: the primary table's first, then the joined tables by code. One table only = the plain label.
+    public static SeatingLabel Create(string? primaryTableCode, string? billLetter, IEnumerable<ChairRef> chairs)
+    {
+        var refs = chairs.Where(c => c.ChairNumber > 0 && !string.IsNullOrWhiteSpace(c.TableCode)).Distinct().ToList();
+        var primary = CleanTable(primaryTableCode);
+        var groups = refs
+            .GroupBy(c => c.TableCode.Trim(), StringComparer.OrdinalIgnoreCase)
+            .OrderBy(g => string.Equals(g.Key, primary, StringComparison.OrdinalIgnoreCase) ? 0 : 1)
+            .ThenBy(g => g.Key, StringComparer.OrdinalIgnoreCase)
+            .Select(g => new TableChairs(g.Key, g.Select(c => c.ChairNumber).Distinct().OrderBy(n => n).ToArray()))
+            .ToList();
+        if (groups.Count <= 1)
+        {
+            return Create(primaryTableCode, billLetter, refs.Select(c => c.ChairNumber));
+        }
+
+        var plain = Create(primary ?? groups[0].TableCode, billLetter, refs.Select(c => c.ChairNumber));
+        return plain.IsEmpty ? plain : plain with { Table = string.Join(" + ", groups.Select(g => g.TableCode)), ChairsByTable = groups };
+    }
+
+    public static SeatingLabel FromOrder(OrderType orderType, string? tableCode, string? billLetter, IEnumerable<ChairRef> chairs) =>
+        orderType != OrderType.DineIn ? Empty : Create(tableCode, billLetter, chairs);
+
+    // "T05:1,2,3,4;T06:1,2" for chairs on several tables (stored on a bill or a KOT); "1,2" for one table, as before.
+    public string StoredChairs => SpansTables
+        ? string.Join(";", ChairsByTable.Select(g => $"{g.TableCode}:{string.Join(",", g.Numbers)}"))
+        : ChairsCsv(Chairs);
+
+    // Reads either form back into chairs named by table; a plain list belongs to fallbackTable.
+    public static IReadOnlyList<ChairRef> ParseChairRefs(string? stored, string? fallbackTable)
+    {
+        if (string.IsNullOrWhiteSpace(stored))
+        {
+            return Array.Empty<ChairRef>();
+        }
+
+        var refs = new List<ChairRef>();
+        foreach (var group in stored.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var colon = group.IndexOf(':');
+            var table = colon > 0 ? group[..colon].Trim() : fallbackTable ?? string.Empty;
+            foreach (var n in ParseChairsCsv(colon > 0 ? group[(colon + 1)..] : group))
+            {
+                refs.Add(new ChairRef(table, n));
+            }
+        }
+
+        return refs;
+    }
+
     public static IReadOnlyList<int> ParseChairsCsv(string? csv)
     {
         if (string.IsNullOrWhiteSpace(csv))
@@ -52,9 +108,11 @@ public sealed record SeatingLabel(string? Table, string? BillLetter, IReadOnlyLi
         }
 
         var parsed = new List<int>();
-        foreach (var part in csv.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        foreach (var part in csv.Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
-            if (int.TryParse(part, out var n) && n > 0)
+            // A stored per-table list ("T05:1,2;T06:1") still reads as numbers for callers that only need them.
+            var value = part.Contains(':') ? part[(part.IndexOf(':') + 1)..] : part;
+            if (int.TryParse(value, out var n) && n > 0)
             {
                 parsed.Add(n);
             }
@@ -68,10 +126,33 @@ public sealed record SeatingLabel(string? Table, string? BillLetter, IReadOnlyLi
             ? string.Empty
             : string.Join(",", chairs.Where(n => n > 0).Distinct().OrderBy(n => n));
 
-    public string TablePart => Table is null ? string.Empty : $"Table {Table}";
+    public string TablePart => Table is null ? string.Empty : SpansTables ? $"Tables {Table}" : $"Table {Table}";
     public string BillPart => string.IsNullOrWhiteSpace(BillLetter) ? string.Empty : $"Bill {BillLetter}";
-    public string ChairsPart => Chairs.Count > 0 ? $"Chairs {string.Join(",", Chairs)}" : string.Empty;
-    public string ChairsCommaSpace => Chairs.Count > 0 ? string.Join(", ", Chairs) : string.Empty;
+    // Several tables: "Chairs T05: 1-4; T06: 1,2,5" (runs of three or more as a range, so a big joined party still fits a receipt line).
+    public string ChairsPart => SpansTables
+        ? $"Chairs {string.Join("; ", ChairsByTable.Select(g => $"{g.TableCode}: {Runs(g.Numbers)}"))}"
+        : Chairs.Count > 0 ? $"Chairs {string.Join(",", Chairs)}" : string.Empty;
+    public string ChairsCommaSpace => SpansTables
+        ? string.Join("; ", ChairsByTable.Select(g => $"{g.TableCode}: {Runs(g.Numbers)}"))
+        : Chairs.Count > 0 ? string.Join(", ", Chairs) : string.Empty;
+
+    private static string Runs(IReadOnlyList<int> numbers)
+    {
+        var parts = new List<string>();
+        for (var i = 0; i < numbers.Count;)
+        {
+            var j = i;
+            while (j + 1 < numbers.Count && numbers[j + 1] == numbers[j] + 1)
+            {
+                j++;
+            }
+
+            parts.Add(j - i >= 2 ? $"{numbers[i]}-{numbers[j]}" : string.Join(",", numbers.Skip(i).Take(j - i + 1)));
+            i = j + 1;
+        }
+
+        return string.Join(",", parts);
+    }
 
     /// <summary>Returns e.g. "Table 01 - Bill A - Chairs 1,2", or "" for tableless Takeaway/Delivery.</summary>
     public string FormatHeader()
@@ -103,7 +184,7 @@ public sealed record SeatingLabel(string? Table, string? BillLetter, IReadOnlyLi
             return Array.Empty<(string, string)>();
         }
 
-        var rows = new List<(string, string)>(3) { ("Table", Table!) };
+        var rows = new List<(string, string)>(3) { (SpansTables ? "Tables" : "Table", Table!) };
         if (!string.IsNullOrWhiteSpace(BillLetter))
         {
             rows.Add(("Bill", BillLetter!));
@@ -237,3 +318,6 @@ public sealed record SeatingLabel(string? Table, string? BillLetter, IReadOnlyLi
         return trimmed.Length == 0 ? null : trimmed;
     }
 }
+
+// The chairs of one table in a seating label that spans joined tables (T05: 1,2,3,4).
+public sealed record TableChairs(string TableCode, IReadOnlyList<int> Numbers);

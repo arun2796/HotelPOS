@@ -143,7 +143,7 @@ else
             <div class="order-context-row">
                 <div class="order-context-text" data-testid="order-context-text"><b>@ContextWhere</b>@foreach (var part in ContextParts) {<span class="order-context-sep" aria-hidden="true"> · </span><span>@part</span>}</div>
                 <button type="button" class="btn small outline order-context-btn" data-testid="order-context-chairs" aria-expanded="@(_chairPickerOpen ? "true" : "false")" @onclick="ToggleChairPicker">
-                    <Icon Name="@(_chairPickerOpen ? "check" : "users")" Size="16" /> @(_chairPickerOpen ? "Done" : EffectiveOrderId is null ? "Change" : "Chairs")
+                    <Icon Name="@(_chairPickerOpen ? "check" : "users")" Size="16" /> @(_chairPickerOpen ? "Done" : EffectiveOrderId is null ? "Change" : "Dish for chair")
                 </button>
             </div>
             @if (ActiveItemChairNumber is { } taggedChair && !_chairPickerOpen)
@@ -500,6 +500,37 @@ else
 
     private IReadOnlyList<int> ContextChairNumbers => EffectiveOrderId is not null ? ActiveOrderChairNumbers : SelectedChairNumbers;
 
+    // Client UAT 2026-12-09 (merged tables): the party's chairs named by their own table. On joined tables the bare numbers read
+    // "Chairs 1, 1, 2, 2, 3, 3" (T11-C1 and T12-C1 are two chairs); the header and the customer line use these instead.
+    private IReadOnlyList<ChairRef> ContextChairRefs
+    {
+        get
+        {
+            if (_table is null)
+            {
+                return Array.Empty<ChairRef>();
+            }
+
+            var table = _table;
+            string CodeOf(ChairDto c) => !string.IsNullOrEmpty(c.TableCode) ? c.TableCode
+                : c.TableId == table.Id ? table.Code : _companions.FirstOrDefault(t => t.Id == c.TableId)?.Code ?? table.Code;
+            if (EffectiveOrderId is { } oid)
+            {
+                if (_activeOrder is { } order && order.Chairs.Any(c => c.IsActive))
+                {
+                    return order.Chairs.Where(c => c.IsActive).Select(c => new ChairRef(string.IsNullOrEmpty(c.TableCode) ? table.Code : c.TableCode, c.ChairNumber)).ToList();
+                }
+
+                var mine = GroupChairs.Where(c => c.ActiveOrderId == oid).ToList();
+                return mine.Count > 0
+                    ? mine.Select(c => new ChairRef(CodeOf(c), c.Number)).ToList()
+                    : _activeOrderChairNumbers.Select(n => new ChairRef(table.Code, n)).ToList();
+            }
+
+            return GroupChairs.Where(c => _selectedChairIds.Contains(c.Id)).Select(c => new ChairRef(CodeOf(c), c.Number)).ToList();
+        }
+    }
+
     // Joined tables name the whole group: "T04+T12 · Group G1".
     private string ContextWhere =>
         _table is { TableGroupId: { } groupId, GroupTableCodes.Count: > 1 } joined
@@ -517,7 +548,12 @@ else
             }
 
             var chairs = ContextChairNumbers;
-            if (chairs.Count > 0)
+            var byTable = HotelPOS.Contracts.Floor.SeatingLabel.Create(_tableCode, null, ContextChairRefs);
+            if (byTable.SpansTables)
+            {
+                yield return "Chairs " + byTable.ChairsCommaSpace;
+            }
+            else if (chairs.Count > 0)
             {
                 yield return (chairs.Count == 1 ? "Chair " : "Chairs ") + string.Join(", ", chairs);
             }
@@ -858,7 +894,10 @@ else
             var activeLetter = EffectiveOrderId is not null ? _activeOrderBillLetter : _selectedBillLetter;
             if (chairs.Count > 0 || _activeOrderNumber is not null || !string.IsNullOrWhiteSpace(activeLetter))
             {
-                var seating = HotelPOS.Contracts.Floor.SeatingLabel.Create(_tableCode, activeLetter, chairs);
+                var refs = ContextChairRefs;
+                var seating = refs.Count > 0
+                    ? HotelPOS.Contracts.Floor.SeatingLabel.Create(_tableCode, activeLetter, refs)
+                    : HotelPOS.Contracts.Floor.SeatingLabel.Create(_tableCode, activeLetter, chairs);
                 var parts = new List<string>();
                 if (!seating.IsEmpty)
                 {
@@ -2097,6 +2136,8 @@ else
                     @(ActiveOrderChairNumbers.Count > 0
                         ? $"Order #{_activeOrderNumber} · Chairs {string.Join(",", ActiveOrderChairNumbers)}. Tap one of this order's chairs to tag a dish."
                         : _activeOrderNumber is { } ordNo ? $"Order #{ordNo}" : "Adding items to active order.")
+                    @* Client UAT 2026-12-09 (merged tables): tagging a dish never seats anybody; guests are added to the bill on the table screen. *@
+                    <span data-testid="add-guests-hint"> Tagging a dish does not seat anyone: to seat more guests on this bill, use Add guests on the table screen.</span>
                 </div>
             }
         </div>

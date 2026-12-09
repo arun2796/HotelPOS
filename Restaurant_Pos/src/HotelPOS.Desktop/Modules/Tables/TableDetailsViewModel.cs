@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -587,12 +588,221 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
         }
     }
 
-    public string NewOrderText => HasLocalDraft ? "Resume order" : IsSharingTable ? $"New order · {Plural.Count(FreeChairCount, "free chair")}" : "New order";
+    // Client UAT 2026-12-09 (merged tables): with Bill A seated and chairs free, "New order" read like "more for this table" and created Bill B. The two
+    // ways on are named apart now: Add guests (same order, same bill) and New customer · Bill B (an independent order on the free chairs).
+    public string NewOrderText => HasLocalDraft ? "Resume order"
+        : IsSharingTable ? $"New customer{(NextBillLetter is { } next ? $" · Bill {next}" : string.Empty)} · {Plural.Count(FreeChairCount, "free chair")}"
+        : "New order";
+
+    private string? NextBillLetter => Table?.BillLetters.FirstOrDefault(b => b.State == BillLetterState.Free)?.Letter;
+
+    // ---- Client UAT 2026-12-09 (merged tables): Add guests to the open bill (same order, more chairs, on this table or any table joined to it) ----
+
+    // The tables of the party: the primary (this table, or the one it is joined to) and every table joined to it, each with its own chairs.
+    private IReadOnlyList<TableTileViewModel> MemberTables
+    {
+        get
+        {
+            if (Table is not { } table)
+            {
+                return Array.Empty<TableTileViewModel>();
+            }
+
+            var all = (_mergeCandidates?.Invoke() ?? Array.Empty<TableTileViewModel>()).ToList();
+            var primaryId = table.MergedIntoTableId ?? table.Id;
+            var primary = table.Id == primaryId ? table : all.FirstOrDefault(t => t.Id == primaryId) ?? table;
+            return all.Where(t => t.MergedIntoTableId == primaryId && t.Id != table.Id)
+                .Concat(table.Id == primaryId ? Array.Empty<TableTileViewModel>() : new[] { table })
+                .Where(t => t.Id != primary.Id)
+                .OrderBy(t => t.Code, StringComparer.OrdinalIgnoreCase)
+                .Prepend(primary)
+                .ToList();
+        }
+    }
+
+    // "T01 + T02 · Bill A · #1012 · 8 of 10 chairs allocated · 2 free": the party's tables, bill, order and chairs at a glance.
+    public string GroupSummaryText
+    {
+        get
+        {
+            var members = MemberTables;
+            if (members.Count == 0 || (members.Count == 1 && Order is null))
+            {
+                return string.Empty;
+            }
+
+            var chairs = members.SelectMany(t => t.Chairs).ToList();
+            var held = chairs.Count(c => c.Status is ChairStatus.Occupied or ChairStatus.AwaitingBill or ChairStatus.PaidSeated);
+            var free = chairs.Count(c => c.Status == ChairStatus.Free);
+            var parts = new List<string> { string.Join(" + ", members.Select(t => t.Code)) };
+            if (Order is { } order)
+            {
+                if (!string.IsNullOrWhiteSpace(order.BillLetter))
+                {
+                    parts.Add($"Bill {order.BillLetter}");
+                }
+
+                parts.Add($"#{order.OrderNumber}");
+                parts.Add(Plural.Count(order.GuestCount, "guest"));
+            }
+
+            parts.Add($"{held} of {chairs.Count} chairs allocated");
+            parts.Add($"{free} free");
+            return string.Join(" · ", parts);
+        }
+    }
+
+    public bool HasGroupSummary => GroupSummaryText.Length > 0;
+
+    private IReadOnlyList<ChairDto> FreeChairsOfParty => MemberTables.SelectMany(t => t.Chairs).Where(c => c.Status == ChairStatus.Free).ToList();
+
+    // The open bill may take more guests while dishes can still be added to it (not at the bill), by the same people who may change its chairs.
+    public bool ShowAddGuests => _canTakeOrders && Order is { CanModify: true, TableId: not null } order
+        && order.Status is OrderStatus.Draft or OrderStatus.Submitted or OrderStatus.Accepted or OrderStatus.Preparing or OrderStatus.Ready or OrderStatus.Served
+        && (_caps is null || _caps.Has(OrderActions.AddItems) || _caps.Has(OrderActions.ReleaseChair))
+        && FreeChairsOfParty.Count > 0;
+
+    public string AddGuestsText => Order is { BillLetter: { Length: > 0 } letter } ? $"Add guests to Bill {letter}" : "Add guests";
+
+    [ObservableProperty]
+    private bool _isAddGuestsOpen;
+
+    // Every chair of the party's tables: this bill's chairs ticked and fixed, free chairs to tick, the rest greyed with their state.
+    public ObservableCollection<ChairPickViewModel> AddGuestChairs { get; } = new();
+
+    public string AddGuestsTitle => Order is { } order
+        ? $"{AddGuestsText} · order #{order.OrderNumber}"
+        : "Add guests";
+
+    public string AddGuestsSummary
+    {
+        get
+        {
+            var now = Order?.GuestCount ?? 0;
+            var adding = AddGuestChairs.Count(c => c.IsSelected && !c.IsOwn);
+            return adding == 0
+                ? $"{Plural.Count(now, "guest")} now. Tick the free chairs the new guests sit on."
+                : $"{Plural.Count(now, "guest")} + {adding} = {Plural.Count(now + adding, "guest")} on one bill. Their food goes on the same order as a new KOT.";
+        }
+    }
+
+    private bool CanConfirmAddGuests() => !IsBusy && IsAddGuestsOpen && AddGuestChairs.Any(c => c.IsSelected && !c.IsOwn);
+
+    private bool CanOpenAddGuests() => !IsBusy && ShowAddGuests;
+
+    [RelayCommand(CanExecute = nameof(CanOpenAddGuests))]
+    private void OpenAddGuests()
+    {
+        ErrorMessage = null;
+        RebuildAddGuestChairs();
+    }
+
+    // The chairs as they are now (after a refusal too, keeping the message that says which chair was taken).
+    private void RebuildAddGuestChairs()
+    {
+        if (Order is not { } order)
+        {
+            return;
+        }
+
+        foreach (var old in AddGuestChairs)
+        {
+            old.PropertyChanged -= OnAddGuestChairChanged;
+        }
+
+        AddGuestChairs.Clear();
+        var own = order.Chairs.Where(c => c.IsActive).Select(c => c.ChairId).ToHashSet();
+        var members = MemberTables;
+        foreach (var member in members)
+        {
+            foreach (var chair in member.Chairs.OrderBy(c => c.Number))
+            {
+                var dto = own.Contains(chair.Id) ? chair with { ActiveOrderId = order.Id } : chair;
+                var pick = new ChairPickViewModel(dto, member.Code, order.Id, qualify: members.Count > 1) { IsSelected = own.Contains(chair.Id) };
+                pick.PropertyChanged += OnAddGuestChairChanged;
+                AddGuestChairs.Add(pick);
+            }
+        }
+
+        IsAddGuestsOpen = true;
+        OnPropertyChanged(nameof(AddGuestsTitle));
+        OnPropertyChanged(nameof(AddGuestsSummary));
+        ConfirmAddGuestsCommand.NotifyCanExecuteChanged();
+    }
+
+    private void OnAddGuestChairChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(ChairPickViewModel.IsSelected))
+        {
+            OnPropertyChanged(nameof(AddGuestsSummary));
+            ConfirmAddGuestsCommand.NotifyCanExecuteChanged();
+        }
+    }
+
+    [RelayCommand]
+    private void CancelAddGuests() => IsAddGuestsOpen = false;
+
+    // One server step: the chairs and the guest count of this same order (never a new order or bill). A chair somebody took meanwhile is
+    // refused by name and nothing changes; the panel reloads what is really free.
+    [RelayCommand(CanExecute = nameof(CanConfirmAddGuests))]
+    private async Task ConfirmAddGuestsAsync()
+    {
+        if (Order is not { } order)
+        {
+            return;
+        }
+
+        var add = AddGuestChairs.Where(c => c.IsSelected && !c.IsOwn && c.IsFree).ToList();
+        if (add.Count == 0)
+        {
+            return;
+        }
+
+        var guests = order.GuestCount + add.Count;
+        var bill = string.IsNullOrWhiteSpace(order.BillLetter) ? $"order #{order.OrderNumber}" : $"Bill {order.BillLetter} (#{order.OrderNumber})";
+        var ok = false;
+        string? refusal = null;
+        await ExecuteAsync(async () =>
+        {
+            var request = new ChangeOrderChairsRequest
+            {
+                AddChairIds = add.Select(c => c.Id).ToList(),
+                Reason = ChairReleaseReason.Moved,
+                GuestCount = guests,
+                RowVersion = order.RowVersion,
+            };
+            var result = await _ordersApi.ChangeChairsAsync(order.Id, request);
+            if (result.Success && result.Data is { } changed)
+            {
+                ok = true;
+                _notifications.Success($"{Plural.Count(add.Count, "guest")} added to {bill} on {string.Join(", ", add.Select(c => c.Label))} · {Plural.Count(changed.GuestCount, "guest")} now.");
+                await _refreshMap();
+            }
+            else
+            {
+                refusal = ApiFailures.Describe(result);
+                await _refreshMap();
+            }
+        });
+
+        await ReloadOrderAsync();
+        if (ok)
+        {
+            IsAddGuestsOpen = false;
+        }
+        else
+        {
+            // Nothing changed on the server: say why (which chair was taken, the bill was asked for) and show what is free now.
+            ErrorMessage = refusal ?? ErrorMessage;
+            RebuildAddGuestChairs();
+        }
+    }
 
     public void Show(TableTileViewModel? table)
     {
         _selectedGroupOrderId = null;
         SelectedGroupLetter = null;
+        IsAddGuestsOpen = false;
         Table = table;
         GuestInput = string.Empty;
         ErrorMessage = null;
@@ -1389,9 +1599,15 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
     {
         if (int.TryParse(GuestInput, out guests) && guests is >= FloorLimits.MinGuests and <= FloorLimits.MaxGuests)
         {
-            if (Table is { IsAvailable: true } free && guests > free.Capacity)
+            // Client UAT 2026-12-09 (merged tables): joined tables seat their party together - T05 (4) + T06 (6) take ten guests. Only the
+            // table's own seats were counted, so ten guests on two empty joined tables were refused.
+            var members = MemberTables;
+            var capacity = members.Count > 1 ? members.Sum(t => t.Capacity) : Table?.Capacity ?? 0;
+            if (Table is { IsAvailable: true } free && guests > capacity)
             {
-                ErrorMessage = $"Table {free.Code} has {free.Capacity} seats. Seat {free.Capacity} guests, then merge another table for the rest.";
+                ErrorMessage = members.Count > 1
+                    ? $"Tables {string.Join(" + ", members.Select(t => t.Code))} seat {capacity}. Seat {capacity} guests, or join another table for the rest."
+                    : $"Table {free.Code} has {free.Capacity} seats. Seat {free.Capacity} guests, then merge another table for the rest.";
                 return false;
             }
 
@@ -1407,7 +1623,7 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
         SeatReservationCommand.NotifyCanExecuteChanged();
         ServeCommand.NotifyCanExecuteChanged();
         RequestBillCommand.NotifyCanExecuteChanged();
-        foreach (var name in new[] { nameof(ShowSeatReservation), nameof(ShowServe), nameof(ShowRequestBill), nameof(ShowOccupy), nameof(ShowRelease), nameof(ShowMerge), nameof(ShowUnmerge), nameof(ShowNewOrder), nameof(ShowOpenOrder), nameof(ShowAddItems), nameof(ShowWithdrawBill), nameof(ShowAddSupplemental), nameof(ShowCancelOrder), nameof(NewOrderText), nameof(ShowMarkDeparted), nameof(ShowReleaseChair), nameof(ShowCleanChairs), nameof(ChairChips), nameof(ShowCombine), nameof(ShowKeypad), nameof(GroupChoices), nameof(HasGroupChoices) })
+        foreach (var name in new[] { nameof(ShowSeatReservation), nameof(ShowServe), nameof(ShowRequestBill), nameof(ShowOccupy), nameof(ShowRelease), nameof(ShowMerge), nameof(ShowUnmerge), nameof(ShowNewOrder), nameof(ShowOpenOrder), nameof(ShowAddItems), nameof(ShowWithdrawBill), nameof(ShowAddSupplemental), nameof(ShowCancelOrder), nameof(NewOrderText), nameof(ShowMarkDeparted), nameof(ShowReleaseChair), nameof(ShowCleanChairs), nameof(ChairChips), nameof(ShowCombine), nameof(ShowKeypad), nameof(GroupChoices), nameof(HasGroupChoices), nameof(ShowAddGuests), nameof(AddGuestsText), nameof(GroupSummaryText), nameof(HasGroupSummary) })
         {
             OnPropertyChanged(name);
         }
@@ -1424,6 +1640,8 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
         CancelOrderCommand.NotifyCanExecuteChanged();
         MarkDepartedCommand.NotifyCanExecuteChanged();
         MarkChairsCleanCommand.NotifyCanExecuteChanged();
+        OpenAddGuestsCommand.NotifyCanExecuteChanged();
+        ConfirmAddGuestsCommand.NotifyCanExecuteChanged();
     }
 
     private static OrderLineViewModel ToLine(OrderItemDto item, bool canCancel) => new(

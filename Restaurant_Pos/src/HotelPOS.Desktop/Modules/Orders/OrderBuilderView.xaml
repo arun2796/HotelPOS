@@ -105,15 +105,16 @@
       <StackPanel Margin="0,0,0,10" Visibility="{Binding ShowChairPicker, Converter={StaticResource BoolToVisibility}}">
         <StackPanel Orientation="Horizontal">
           <TextBlock Text="Chairs" Style="{StaticResource Text.Label}" VerticalAlignment="Center" Margin="0,0,10,0" />
-          <ItemsControl ItemsSource="{Binding ChairPicks}" Focusable="False">
+          <!-- Joined tables list every table's chairs (T01-C1 … T02-C6): they wrap instead of running off the screen. -->
+          <ItemsControl ItemsSource="{Binding ChairPicks}" Focusable="False" MaxWidth="1100">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
-                <StackPanel Orientation="Horizontal" />
+                <WrapPanel Orientation="Horizontal" />
               </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
               <DataTemplate DataType="{x:Type orders:ChairPickViewModel}">
-                <ToggleButton Content="{Binding Text}" MinWidth="48" Margin="0,0,6,0" Style="{StaticResource Toggle.Chip}"
+                <ToggleButton Content="{Binding Text}" MinWidth="48" Margin="0,0,6,6" Style="{StaticResource Toggle.Chip}"
                               IsChecked="{Binding IsSelected, Mode=TwoWay}" IsEnabled="{Binding IsSelectable}"
                               ToolTip="{Binding ToolTipText}" AutomationProperties.Name="{Binding ToolTipText}" />
               </DataTemplate>
@@ -181,20 +182,22 @@
            Each seat gets its own bill when the cashier splits by seat. -->
       <StackPanel Grid.Row="1" Grid.ColumnSpan="3" Margin="0,10,0,0"
                   Visibility="{Binding HasSeats, Converter={StaticResource BoolToVisibility}}">
-      <StackPanel Orientation="Horizontal">
-        <TextBlock Text="Seats" Style="{StaticResource Text.Label}" VerticalAlignment="Center" Margin="0,0,10,0" />
+      <WrapPanel Orientation="Horizontal">
+        <!-- Client UAT 2026-12-09 (merged tables): these tag dishes for a seat. They are not bills: a bill (Bill A, Bill B) is chosen on the Tables screen. -->
+        <TextBlock Text="Dish for" Style="{StaticResource Text.Label}" VerticalAlignment="Center" Margin="0,0,10,0"
+                   ToolTip="Tags the next dishes for a seat. This is not a bill: add guests to an existing bill on the Tables screen." />
         <ToggleButton Content="Whole table" Style="{StaticResource Toggle.Chip}" Margin="0,0,6,0"
                       IsChecked="{Binding IsWholeTable, Mode=OneWay}" Command="{Binding ClearSeatPicksCommand}"
                       AutomationProperties.Name="Whole table" />
         <ItemsControl ItemsSource="{Binding SeatPicks}" Focusable="False">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate>
-              <StackPanel Orientation="Horizontal" />
+              <WrapPanel Orientation="Horizontal" />
             </ItemsPanelTemplate>
           </ItemsControl.ItemsPanel>
           <ItemsControl.ItemTemplate>
             <DataTemplate DataType="{x:Type orders:SeatPickViewModel}">
-              <ToggleButton Content="{Binding Label}" MinWidth="44" Margin="0,0,6,0"
+              <ToggleButton Content="{Binding Label}" MinWidth="44" Margin="0,0,6,6"
                             IsChecked="{Binding IsOn, Mode=TwoWay}" ToolTip="{Binding ToolTipText}"
                             AutomationProperties.Name="{Binding ToolTipText}">
                 <ToggleButton.Style>
@@ -210,9 +213,9 @@
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
-      </StackPanel>
+      </WrapPanel>
         <TextBlock Style="{StaticResource Text.Caption}" Margin="0,4,0,0" TextWrapping="Wrap"
-                   Text="Tap the seats that share an order.  ● = taken: tap it to add to that seat group." />
+                   Text="Tags dishes for a seat - not a bill. ● = taken: tap it to add to that seat group. To seat more guests on a bill, use Add guests on the Tables screen." />
       </StackPanel>
       <!-- Parcel: the next dishes are packed to take away and carry the item's packaging charge -->
       <ToggleButton Grid.Column="2" Content="Parcel" Style="{StaticResource Toggle.Chip}" Margin="8,0,0,0"

@@ -346,9 +346,16 @@ public sealed class Bill : BaseEntity, IHasRowVersion
         }
     }
 
-    public void StampSeatingLabel(OrderType orderType, string? tableCode, string? billLetter, IEnumerable<int>? chairs, bool updateTableCode = false)
+    public void StampSeatingLabel(OrderType orderType, string? tableCode, string? billLetter, IEnumerable<int>? chairs, bool updateTableCode = false) =>
+        Stamp(HotelPOS.Contracts.Floor.SeatingLabel.FromOrder(orderType, tableCode, billLetter, chairs), tableCode, updateTableCode);
+
+    // Client UAT 2026-12-09 (merged tables): chairs named by table, so a bill of joined tables reads "Tables T05 + T06 - Bill A - Chairs
+    // T05: 1,2,3,4; T06: 1,2,3,4,5,6" instead of six bare numbers that lose the second table.
+    public void StampSeatingLabel(OrderType orderType, string? tableCode, string? billLetter, IReadOnlyCollection<HotelPOS.Contracts.Floor.ChairRef> chairs, bool updateTableCode = false) =>
+        Stamp(HotelPOS.Contracts.Floor.SeatingLabel.FromOrder(orderType, tableCode, billLetter, chairs), tableCode, updateTableCode);
+
+    private void Stamp(HotelPOS.Contracts.Floor.SeatingLabel label, string? tableCode, bool updateTableCode)
     {
-        var label = HotelPOS.Contracts.Floor.SeatingLabel.FromOrder(orderType, tableCode, billLetter, chairs);
         if (updateTableCode && !string.IsNullOrWhiteSpace(tableCode))
         {
             TableCode = tableCode;
@@ -363,8 +370,18 @@ public sealed class Bill : BaseEntity, IHasRowVersion
         }
 
         BillLetter = label.BillLetter;
-        ChairNumbersCsv = label.Chairs.Count > 0 ? HotelPOS.Contracts.Floor.SeatingLabel.ChairsCsv(label.Chairs) : null;
-        SeatingLabelSnapshot = label.FormatHeader();
+        // The columns hold 64 and 100 characters: a very large joined party falls back to the plain numbers / a shortened header
+        // rather than failing the bill.
+        var stored = label.Chairs.Count > 0 ? label.StoredChairs : null;
+        if (stored is { Length: > 64 })
+        {
+            stored = HotelPOS.Contracts.Floor.SeatingLabel.ChairsCsv(label.Chairs);
+            stored = stored.Length <= 64 ? stored : stored[..stored.LastIndexOf(',', 63)];
+        }
+
+        ChairNumbersCsv = stored;
+        var header = label.FormatHeader();
+        SeatingLabelSnapshot = header.Length <= 100 ? header : header[..97] + "...";
     }
 
     // Decides the GSTR-1 table of this bill from its customer, place of supply and value. Called when the customer

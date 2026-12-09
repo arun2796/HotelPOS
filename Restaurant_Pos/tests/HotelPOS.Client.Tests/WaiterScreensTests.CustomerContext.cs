@@ -68,7 +68,7 @@ public sealed partial class WaiterScreensTests
         page.Find("[data-testid=order-context-text]").TextContent.Should().Be("T04 · Bill A · Chairs 1, 2 · 2 guests · Dine-in · #1013");
         page.FindAll("[data-testid=chair-picker]").Should().BeEmpty("the chairs are settled; the picker only opens on demand");
         page.FindAll("[data-testid=chair-picker-panel]").Should().BeEmpty();
-        page.Find("[data-testid=order-context-chairs]").TextContent.Trim().Should().Be("Chairs");
+        page.Find("[data-testid=order-context-chairs]").TextContent.Trim().Should().Be("Dish for chair", "on an existing order the chairs only tag dishes; Add guests seats people");
         page.Find("[data-testid=order-context-chairs]").GetAttribute("aria-expanded").Should().Be("false");
         page.Find("[data-testid=item-dine-in]").Should().NotBeNull("the Dine-in / Parcel switch of a continued order stays");
 
