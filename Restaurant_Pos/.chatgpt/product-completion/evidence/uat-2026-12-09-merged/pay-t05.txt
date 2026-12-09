@@ -1,0 +1,5 @@
+paid 462.00 on bill 1 -> Settled/Paid due=0
+order #1002 status=Paid bill=1/INV-202612-000001 status=Settled grand=462.00 paid=462.00
+bill seating: Tables T05 + T06 - Bill A - Chairs T05: 1-4; T06: 1-6
+T05 chairs: C1=PaidSeated C2=PaidSeated C3=PaidSeated C4=PaidSeated status=Occupied
+T06 chairs: C1=PaidSeated C2=PaidSeated C3=PaidSeated C4=PaidSeated C5=PaidSeated C6=PaidSeated status=Occupied
