@@ -14,6 +14,7 @@ using HotelPOS.Desktop.Services.Auth;
 using HotelPOS.Desktop.Services.Navigation;
 using HotelPOS.Desktop.Services.Orders;
 using HotelPOS.Desktop.Services.Realtime;
+using HotelPOS.Desktop.Services.Ui;
 
 namespace HotelPOS.Desktop.Modules.Orders;
 
@@ -56,11 +57,16 @@ public sealed partial class ActiveOrdersViewModel : ViewModelBase, INavigationAw
     private readonly IRealtimeClient _realtime;
     private readonly INavigationService _navigation;
     private readonly IBillingApi? _billingApi;
+    private readonly IKitchenApi? _kitchenApi;
+    private readonly INotificationService? _notifications;
     private readonly List<IDisposable> _subscriptions = new();
     private List<OrderSummaryDto> _all = new();
     private int _refreshing;
 
-    public ActiveOrdersViewModel(IOrdersApi ordersApi, IRealtimeClient realtime, INavigationService navigation, IAuthSession session, IBillingApi? billingApi = null, ILocalDraftStore? drafts = null)
+    public const int HistoryPageSize = 50;
+
+    public ActiveOrdersViewModel(IOrdersApi ordersApi, IRealtimeClient realtime, INavigationService navigation, IAuthSession session, IBillingApi? billingApi = null, ILocalDraftStore? drafts = null,
+        IKitchenApi? kitchenApi = null, INotificationService? notifications = null)
     {
         if (drafts is not null)
         {
@@ -71,14 +77,128 @@ public sealed partial class ActiveOrdersViewModel : ViewModelBase, INavigationAw
         _realtime = realtime;
         _navigation = navigation;
         _billingApi = billingApi;
+        _kitchenApi = kitchenApi;
+        _notifications = notifications;
         var roles = session.User?.Roles ?? Array.Empty<string>();
         CanTakePayment = roles.Any(r => r is Roles.Cashier or Roles.Manager or Roles.Admin);
         CanOpenTables = roles.Any(r => r is Roles.Waiter or Roles.Cashier or Roles.Manager or Roles.Admin);
+        // Admin never holds kitchen.handover (its kitchen view stays read-only); cashiers and managers do.
+        CanHandOver = session.User?.Permissions.Contains(Permissions.KitchenHandover) == true;
+        _selectedScope = OrderListActions.Scopes[0];
         Filters.Add(new OrderStatusFilter(null, "All", 0));
         _selectedFilter = Filters[0];
         ChannelFilters.Add(new OrderChannelFilter(null, "All", 0));
         _selectedChannelFilter = ChannelFilters[0];
     }
+
+    public bool CanHandOver { get; }
+
+    // ---- Client UAT 2026-12-09: Active / Completed (history, paged on the server) ----
+
+    public IReadOnlyList<OrderScopeOption> Scopes => OrderListActions.Scopes;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsHistory), nameof(IsActiveScope), nameof(EmptyTitle), nameof(EmptyMessage), nameof(HasPreviousPage), nameof(HasNextPage), nameof(PageText))]
+    private OrderScopeOption? _selectedScope;
+
+    public bool IsHistory => SelectedScope?.Scope == OrderListScope.History;
+
+    public bool IsActiveScope => !IsHistory;
+
+    public string EmptyTitle => IsHistory ? "No completed orders" : "No active orders";
+
+    public string EmptyMessage => IsHistory
+        ? "Completed and cancelled orders appear here. Try another channel or clear the search."
+        : "Orders appear here as soon as a waiter opens one. Try another status or clear the search.";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPreviousPage), nameof(PageText))]
+    private int _page = 1;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasNextPage), nameof(PageText))]
+    private int _historyTotal;
+
+    public bool HasPreviousPage => IsHistory && Page > 1;
+
+    public bool HasNextPage => IsHistory && Page * HistoryPageSize < HistoryTotal;
+
+    public string PageText => IsHistory && HistoryTotal > HistoryPageSize ? $"Page {Page} of {(HistoryTotal + HistoryPageSize - 1) / HistoryPageSize}" : string.Empty;
+
+    partial void OnSelectedScopeChanged(OrderScopeOption? value)
+    {
+        Page = 1;
+        SelectedRow = null;
+        _ = RefreshAsync();
+    }
+
+    [RelayCommand]
+    private Task NextPageAsync()
+    {
+        if (!HasNextPage)
+        {
+            return Task.CompletedTask;
+        }
+
+        Page++;
+        return RefreshAsync();
+    }
+
+    [RelayCommand]
+    private Task PreviousPageAsync()
+    {
+        if (!HasPreviousPage)
+        {
+            return Task.CompletedTask;
+        }
+
+        Page--;
+        return RefreshAsync();
+    }
+
+    // ---- the selected order's separate states, from the server's derivation (never from Status alone) ----
+
+    public StatusDisplay SelectedChannelDisplay => SelectedRow?.ChannelDisplay ?? default;
+
+    public StatusDisplay SelectedKitchenDisplay => SelectedRow?.KitchenDisplay ?? default;
+
+    public StatusDisplay SelectedPaymentDisplay => SelectedRow?.PaymentDisplay ?? default;
+
+    public StatusDisplay SelectedFulfillmentDisplay => SelectedRow?.FulfillmentDisplay ?? default;
+
+    public string SelectedBalanceText => SelectedRow?.Order is { BalanceDue: > 0 } o
+        ? $"Paid {Money.Format(o.PaidAmount)} · {Money.Format(o.BalanceDue)} still due"
+        : string.Empty;
+
+    public bool CanHandOverSelection => !IsHistory && CanHandOver && _kitchenApi is not null && SelectedRow?.Order is { } o && OrderListActions.MayHandOver(o);
+
+    public bool CanViewReceiptSelection => CanTakePayment && SelectedRow?.Order is { } o && OrderListActions.HasReceipt(o);
+
+    [RelayCommand]
+    private async Task HandOverSelectedAsync()
+    {
+        if (SelectedRow is not { } row || !CanHandOverSelection || _kitchenApi is null)
+        {
+            return;
+        }
+
+        var (ok, message) = await OrderListActions.HandOverAsync(row.Order, _ordersApi, _kitchenApi);
+        if (ok)
+        {
+            ErrorMessage = null;
+            _notifications?.Success(message);
+        }
+        else
+        {
+            ErrorMessage = message;
+        }
+
+        await RefreshAsync();
+    }
+
+    [RelayCommand]
+    private Task ReceiptSelectedAsync() =>
+        SelectedRow is { } row && CanViewReceiptSelection ? OrderListActions.OpenReceiptAsync(row.Order, _navigation) : Task.CompletedTask;
 
     /// <summary>The unsent orders on this terminal (Unsent / Waiting for confirmation / Failed), when a draft store is available.</summary>
     public DraftListViewModel? Drafts { get; }
@@ -116,11 +236,13 @@ public sealed partial class ActiveOrdersViewModel : ViewModelBase, INavigationAw
     private string _summaryText = string.Empty;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasSelection), nameof(OpenButtonText), nameof(CanOpenSelection), nameof(CanContinueSelection), nameof(CanBillSelection), nameof(BillButtonText))]
+    [NotifyPropertyChangedFor(nameof(HasSelection), nameof(OpenButtonText), nameof(CanOpenSelection), nameof(CanContinueSelection), nameof(CanBillSelection), nameof(BillButtonText),
+        nameof(SelectedChannelDisplay), nameof(SelectedKitchenDisplay), nameof(SelectedPaymentDisplay), nameof(SelectedFulfillmentDisplay), nameof(SelectedBalanceText),
+        nameof(CanHandOverSelection), nameof(CanViewReceiptSelection), nameof(DetailTitle), nameof(DetailSubtitle), nameof(DetailTotalText), nameof(DetailTotalLabel))]
     private OrderRow? _selectedRow;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasDetail), nameof(DetailTitle), nameof(DetailSubtitle), nameof(DetailTotalText), nameof(DetailNotes), nameof(HasDetailNotes),
+    [NotifyPropertyChangedFor(nameof(HasDetail), nameof(DetailTitle), nameof(DetailSubtitle), nameof(DetailTotalText), nameof(DetailTotalLabel), nameof(DetailNotes), nameof(HasDetailNotes),
         nameof(DetailCustomerText), nameof(HasDetailCustomer), nameof(DetailTickets), nameof(HasDetailTickets))]
     private OrderDetailDto? _detail;
 
@@ -134,14 +256,16 @@ public sealed partial class ActiveOrdersViewModel : ViewModelBase, INavigationAw
     public string OpenButtonText => SelectedRow?.IsDraft == true ? "Resume draft" : "Open table";
 
     // A takeaway or delivery has no table to open: its pane offers Continue order and Bill instead (UAT-05).
-    public bool CanOpenSelection => SelectedRow?.IsDraft == true || (CanOpenTables && SelectedRow?.Order is { TableId: not null } open && !OrderNavigation.IsPacked(open.OrderType));
+    public bool CanOpenSelection => SelectedRow?.IsDraft == true
+        || (!IsHistory && CanOpenTables && SelectedRow?.Order is { TableId: not null } open && !OrderNavigation.IsPacked(open.OrderType));
 
     // UAT-05: add items to the selected order (a new KOT batch on the same order; a supplemental order once paid). Held orders use Resume draft.
-    public bool CanContinueSelection => CanOpenTables && SelectedRow is { IsDraft: false } row && OrderNavigation.CanContinue(row.Order.Status);
+    public bool CanContinueSelection => !IsHistory && CanOpenTables && SelectedRow is { IsDraft: false } row && OrderNavigation.CanContinue(row.Order.Status);
 
-    // The counter takes the selected takeaway or delivery to its bill; only when asked to (looking at an order never requests a bill).
-    public bool CanBillSelection => CanTakePayment && _billingApi is not null && SelectedRow?.Order is { TableId: null } order
-        && order.Status is OrderStatus.Submitted or OrderStatus.Accepted or OrderStatus.Preparing or OrderStatus.Ready or OrderStatus.Served or OrderStatus.BillRequested or OrderStatus.Billed;
+    // The counter takes the selected takeaway or delivery to its bill; only when asked to (looking at an order never requests a bill), and
+    // only while money is owed: a paid order that is still cooking has nothing left to bill (client UAT 2026-12-09).
+    public bool CanBillSelection => !IsHistory && CanTakePayment && _billingApi is not null && SelectedRow?.Order is { TableId: null } order
+        && OrderListActions.MayBill(order);
 
     public string BillButtonText => SelectedRow?.Order.Status is OrderStatus.BillRequested or OrderStatus.Billed ? "Open bill" : "Bill now";
 
@@ -154,7 +278,11 @@ public sealed partial class ActiveOrdersViewModel : ViewModelBase, INavigationAw
 
     // Kitchen ticket history: one line per KOT batch with its station and state.
     public IReadOnlyList<string> DetailTickets => Detail?.Tickets.OrderBy(t => t.BatchNumber).ThenBy(t => t.Id)
-        .Select(t => $"{t.TicketNumber} · {StatusLabels.For(t.Status)}").ToList() ?? (IReadOnlyList<string>)Array.Empty<string>();
+        .Select(t => $"{t.TicketNumber} · {TicketLabel(t.Status)}").ToList() ?? (IReadOnlyList<string>)Array.Empty<string>();
+
+    // A finished ticket of a takeaway or delivery was handed over at the counter; "Picked" is the waiter's word for a dine-in.
+    private string TicketLabel(KitchenOrderStatus status) =>
+        status == KitchenOrderStatus.Completed && Detail is { OrderType: not OrderType.DineIn } ? "Handed over" : StatusLabels.For(status);
 
     public bool HasDetailTickets => DetailTickets.Count > 0;
 
@@ -171,7 +299,11 @@ public sealed partial class ActiveOrdersViewModel : ViewModelBase, INavigationAw
         ? $"{d.WaiterName} · {Plural.Count(d.GuestCount, "guest")} · {StatusLabels.For(d.Status)}"
         : SelectedRow?.Detail ?? string.Empty;
 
-    public string DetailTotalText => Detail is { } d ? Money.Format(d.ApproxSubtotal) : string.Empty;
+    // The bill total once the order has a bill (split bills: the summary's sum of every part), the items' estimate before.
+    public string DetailTotalText => SelectedRow?.Order is { BillTotal: { } billed } ? Money.Format(billed)
+        : Detail is { } d ? Money.Format(d.ApproxSubtotal) : string.Empty;
+
+    public string DetailTotalLabel => SelectedRow?.Order.BillTotal is not null ? "Bill total" : "Approx. subtotal";
 
     public string DetailNotes => Detail?.Notes ?? string.Empty;
 
@@ -179,7 +311,9 @@ public sealed partial class ActiveOrdersViewModel : ViewModelBase, INavigationAw
 
     public async Task OnNavigatedToAsync(object? parameter)
     {
-        foreach (var eventName in new[] { HubEvents.OrderCreated, HubEvents.OrderUpdated, HubEvents.OrderCancelled, HubEvents.TableStatusChanged, HubEvents.OrderReady, HubEvents.OrderServed, HubEvents.BillRequested })
+        // Client UAT 2026-12-09: kitchen ticket, payment and handover events too, so a paid order's kitchen badge and its move to History
+        // follow at once (one coalesced reload per burst).
+        foreach (var eventName in OrderListActions.RefreshEvents)
         {
             _subscriptions.Add(_realtime.Subscribe<object>(eventName, _ => ScheduleRefresh()));
         }
@@ -253,23 +387,50 @@ public sealed partial class ActiveOrdersViewModel : ViewModelBase, INavigationAw
     {
         if (Interlocked.Exchange(ref _refreshing, 1) == 1)
         {
+            // A scope, page or search change during a load runs once more afterwards instead of being lost.
+            _refreshAgain = true;
             return;
         }
 
         IsBusy = true;
         try
         {
-            var result = await _ordersApi.GetActiveAsync();
-            if (!result.Success || result.Data is null)
+            if (IsHistory)
             {
-                ErrorMessage = result.IsConnectionFailure
-                    ? "Connection unavailable. The list will refresh when the server is back."
-                    : result.Message;
-                return;
+                // History is paged and searched on the server (it grows every day); the channel chip narrows the query too.
+                var page = await _ordersApi.ListAsync(new OrderQuery
+                {
+                    Scope = OrderListScope.History,
+                    OrderType = SelectedChannelFilter?.Channel,
+                    Search = string.IsNullOrWhiteSpace(Search) ? null : Search,
+                    Page = Page,
+                    PageSize = HistoryPageSize,
+                });
+                if (!page.Success || page.Data is null)
+                {
+                    ErrorMessage = page.IsConnectionFailure ? "Connection unavailable. The list will refresh when the server is back." : page.Message;
+                    return;
+                }
+
+                ErrorMessage = null;
+                _all = page.Data.Items.ToList();
+                HistoryTotal = page.Data.TotalCount;
+            }
+            else
+            {
+                var result = await _ordersApi.GetActiveAsync();
+                if (!result.Success || result.Data is null)
+                {
+                    ErrorMessage = result.IsConnectionFailure
+                        ? "Connection unavailable. The list will refresh when the server is back."
+                        : result.Message;
+                    return;
+                }
+
+                ErrorMessage = null;
+                _all = result.Data;
             }
 
-            ErrorMessage = null;
-            _all = result.Data;
             RebuildFilters();
             ApplyFilters();
         }
@@ -278,7 +439,15 @@ public sealed partial class ActiveOrdersViewModel : ViewModelBase, INavigationAw
             IsBusy = false;
             Interlocked.Exchange(ref _refreshing, 0);
         }
+
+        if (_refreshAgain)
+        {
+            _refreshAgain = false;
+            await RefreshAsync();
+        }
     }
+
+    private bool _refreshAgain;
 
     // Rebuilding the rows re-selects the same order; that must not reload its detail or re-run the filters.
     private bool _rebuilding;
@@ -293,13 +462,34 @@ public sealed partial class ActiveOrdersViewModel : ViewModelBase, INavigationAw
 
     partial void OnSelectedChannelFilterChanged(OrderChannelFilter? value)
     {
-        if (!_rebuilding)
+        if (_rebuilding)
+        {
+            return;
+        }
+
+        if (IsHistory)
+        {
+            Page = 1;
+            _ = RefreshAsync();
+        }
+        else
         {
             ApplyFilters();
         }
     }
 
-    partial void OnSearchChanged(string value) => ApplyFilters();
+    partial void OnSearchChanged(string value)
+    {
+        if (IsHistory)
+        {
+            Page = 1;
+            ScheduleRefresh();
+        }
+        else
+        {
+            ApplyFilters();
+        }
+    }
 
     partial void OnSelectedSortChanged(SortOption value) => ApplyFilters();
 
@@ -316,23 +506,27 @@ public sealed partial class ActiveOrdersViewModel : ViewModelBase, INavigationAw
         var current = SelectedFilter?.Status;
         var currentChannel = SelectedChannelFilter?.Channel;
 
-        Filters.Clear();
-        Filters.Add(new OrderStatusFilter(null, "All", _all.Count));
-        foreach (var (status, count) in ActiveOrderQueries.CountByStatus(_all))
-        {
-            Filters.Add(new OrderStatusFilter(status, StatusLabels.For(status), count));
-        }
-
-        ChannelFilters.Clear();
-        ChannelFilters.Add(new OrderChannelFilter(null, "All", _all.Count));
-        ChannelFilters.Add(new OrderChannelFilter(OrderType.DineIn, "Dine-In", _all.Count(o => o.OrderType == OrderType.DineIn)));
-        ChannelFilters.Add(new OrderChannelFilter(OrderType.Takeaway, "Takeaway", _all.Count(o => o.OrderType == OrderType.Takeaway)));
-        ChannelFilters.Add(new OrderChannelFilter(OrderType.Delivery, "Delivery", _all.Count(o => o.OrderType == OrderType.Delivery)));
-
-        // Keep the chip the manager had chosen; a status that has no order left falls back to All.
+        // Clearing a chip list makes its ListBox push a null selection through the binding. That must not count as the user's choice:
+        // in History it would start another server reload, whose rebuild clears the chips again (an endless reload loop).
         _rebuilding = true;
         try
         {
+            Filters.Clear();
+            Filters.Add(new OrderStatusFilter(null, "All", _all.Count));
+            foreach (var (status, count) in ActiveOrderQueries.CountByStatus(_all))
+            {
+                Filters.Add(new OrderStatusFilter(status, StatusLabels.For(status), count));
+            }
+
+            // History is one server page: its chips carry no counts (they would count the page, not the history).
+            var counted = IsHistory ? new List<OrderSummaryDto>() : _all;
+            ChannelFilters.Clear();
+            ChannelFilters.Add(new OrderChannelFilter(null, "All", counted.Count));
+            ChannelFilters.Add(new OrderChannelFilter(OrderType.DineIn, "Dine-In", counted.Count(o => o.OrderType == OrderType.DineIn)));
+            ChannelFilters.Add(new OrderChannelFilter(OrderType.Takeaway, "Takeaway", counted.Count(o => o.OrderType == OrderType.Takeaway)));
+            ChannelFilters.Add(new OrderChannelFilter(OrderType.Delivery, "Delivery", counted.Count(o => o.OrderType == OrderType.Delivery)));
+
+            // Keep the chip the manager had chosen; a status that has no order left falls back to All.
             SelectedFilter = Filters.FirstOrDefault(f => f.Status == current) ?? Filters[0];
             SelectedChannelFilter = ChannelFilters.FirstOrDefault(f => f.Channel == currentChannel) ?? ChannelFilters[0];
         }
@@ -345,36 +539,45 @@ public sealed partial class ActiveOrdersViewModel : ViewModelBase, INavigationAw
     private void ApplyFilters()
     {
         var now = DateTime.UtcNow;
-        var visible = ActiveOrderQueries.Apply(_all, SelectedFilter?.Status, Search, SelectedSort.Sort, SelectedChannelFilter?.Channel);
+        // History arrives filtered, searched and ordered (newest closed first) by the server.
+        var visible = IsHistory
+            ? _all
+            : ActiveOrderQueries.Apply(_all, SelectedFilter?.Status, Search, SelectedSort.Sort, SelectedChannelFilter?.Channel);
         var selectedId = SelectedRow?.Order.Id;
-        Rows.Clear();
-        foreach (var order in visible)
+        // Clearing the rows makes the grid push SelectedRow = null through its binding; while rebuilding that must not wipe the pane.
+        _rebuilding = true;
+        try
         {
-            Rows.Add(new OrderRow(order, ActiveOrderQueries.Elapsed(ActiveOrderQueries.Since(order), now), Money.Format(order.ApproxTotal)));
+            Rows.Clear();
+            foreach (var order in visible)
+            {
+                Rows.Add(OrderRow.Create(order, now) with
+                {
+                    CanHandOver = !IsHistory && CanHandOver && _kitchenApi is not null && OrderListActions.MayHandOver(order),
+                    CanViewReceipt = CanTakePayment && OrderListActions.HasReceipt(order),
+                });
+            }
+
+            SelectedRow = selectedId is { } id ? Rows.FirstOrDefault(r => r.Order.Id == id) : null;
+        }
+        finally
+        {
+            _rebuilding = false;
         }
 
-        if (selectedId is { } id)
+        // Client UAT 2026-12-09: the selected order is read again after every live change, so its tickets, kitchen and payment states in the
+        // pane follow the kitchen and the counter (it used to go blank after a refresh). An order that left the list closes the pane.
+        if (selectedId is not null)
         {
-            _rebuilding = true;
-            try
-            {
-                SelectedRow = Rows.FirstOrDefault(r => r.Order.Id == id);
-            }
-            finally
-            {
-                _rebuilding = false;
-            }
-
-            if (SelectedRow is null)
-            {
-                _ = LoadDetailAsync(null);
-            }
+            _ = LoadDetailAsync(SelectedRow);
         }
 
         IsEmpty = Rows.Count == 0;
-        SummaryText = visible.Count == _all.Count
-            ? Plural.Count(_all.Count, "active order")
-            : $"{visible.Count} of {Plural.Count(_all.Count, "active order")}";
+        SummaryText = IsHistory
+            ? Plural.Count(HistoryTotal, "completed order")
+            : visible.Count == _all.Count
+                ? Plural.Count(_all.Count, "active order")
+                : $"{visible.Count} of {Plural.Count(_all.Count, "active order")}";
     }
 
     private async Task LoadDetailAsync(OrderRow? row)

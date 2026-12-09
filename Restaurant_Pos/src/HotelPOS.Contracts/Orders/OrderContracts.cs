@@ -144,6 +144,12 @@ public sealed record OrderQuery : PagedQuery
     public bool? Mine { get; init; }
     public DateTime? FromUtc { get; init; }
     public DateTime? ToUtc { get; init; }
+
+    // Client UAT 2026-12-09: Active or History (see OrderListScope); null lists every order.
+    public OrderListScope? Scope { get; init; }
+
+    // Order number, customer name or phone, or table code (contains, case-insensitive).
+    public string? Search { get; init; }
 }
 
 public sealed record OrderSummaryDto
@@ -168,6 +174,23 @@ public sealed record OrderSummaryDto
     public decimal ApproxTotal { get; init; }
     public DateTime CreatedAtUtc { get; init; }
     public DateTime? SubmittedAtUtc { get; init; }
+    public DateTime? ClosedAtUtc { get; init; }
+
+    // Client UAT 2026-12-09: derived on the server from the kitchen tickets and the bills (OrderProgress), never from Status alone.
+    public KitchenOrderStatus? KitchenStatus { get; init; }
+    public int TicketCount { get; init; }
+    public int OpenTicketCount { get; init; }
+    public int ReadyTicketCount { get; init; }
+    public OrderFulfillmentState FulfillmentState { get; init; }
+    public OrderPaymentState PaymentState { get; init; } = OrderPaymentState.Unpaid;
+
+    // The bills (not voided): their grand total once a bill exists (null before), what was paid, and what is still owed.
+    public decimal? BillTotal { get; init; }
+    public decimal PaidAmount { get; init; }
+    public decimal BalanceDue { get; init; }
+
+    // What the guest pays: the bill once there is one, the items' estimate before.
+    public decimal DisplayTotal => BillTotal ?? ApproxTotal;
 }
 
 public sealed record OrderDetailDto

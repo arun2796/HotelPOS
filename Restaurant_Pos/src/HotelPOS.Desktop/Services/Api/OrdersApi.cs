@@ -18,6 +18,9 @@ public interface IOrdersApi
 
     Task<ApiResult<List<OrderSummaryDto>>> GetActiveAsync(CancellationToken cancellationToken = default);
 
+    // Client UAT 2026-12-09: paged orders by scope (Active / History), channel, owner and search.
+    Task<ApiResult<HotelPOS.Contracts.Common.PagedResult<OrderSummaryDto>>> ListAsync(OrderQuery query, CancellationToken cancellationToken = default);
+
     Task<ApiResult<OrderDetailDto>> ReplaceItemsAsync(int id, ReplaceOrderItemsRequest request, CancellationToken cancellationToken = default);
 
     // With the key a retry after a lost answer is replayed by the server (ORD-009).
@@ -86,6 +89,9 @@ public sealed class OrdersApi : IOrdersApi
 
     public Task<ApiResult<List<OrderSummaryDto>>> GetActiveAsync(CancellationToken cancellationToken = default) =>
         _api.GetAsync<List<OrderSummaryDto>>("api/orders/active", cancellationToken);
+
+    public Task<ApiResult<HotelPOS.Contracts.Common.PagedResult<OrderSummaryDto>>> ListAsync(OrderQuery query, CancellationToken cancellationToken = default) =>
+        _api.GetAsync<HotelPOS.Contracts.Common.PagedResult<OrderSummaryDto>>(OrderQueryString.For(query), cancellationToken);
 
     public Task<ApiResult<OrderDetailDto>> ReplaceItemsAsync(int id, ReplaceOrderItemsRequest request, CancellationToken cancellationToken = default) =>
         _api.PutAsync<OrderDetailDto>($"api/orders/{id}/items", request, cancellationToken);

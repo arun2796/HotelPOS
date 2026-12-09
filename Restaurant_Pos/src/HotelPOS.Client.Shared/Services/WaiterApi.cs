@@ -1,5 +1,6 @@
 using HotelPOS.Contracts.Billing;
 using HotelPOS.Contracts.Common;
+using HotelPOS.Contracts.Enums;
 using HotelPOS.Contracts.Floor;
 using HotelPOS.Contracts.Kitchen;
 using HotelPOS.Contracts.Menu;
@@ -194,6 +195,10 @@ public sealed class WaiterApi
     /// <summary>The signed-in waiter's orders of one day (any status), newest first: the "Completed" tab. Single page, up to 200.</summary>
     public Task<ApiResult<PagedResult<OrderSummaryDto>>> GetOrdersAsync(int waiterId, DateTime fromUtc, CancellationToken ct = default) =>
         _api.GetAsync<PagedResult<OrderSummaryDto>>($"api/orders?waiterId={waiterId}&fromUtc={Uri.EscapeDataString(fromUtc.ToString("O"))}&pageSize={PagedQuery.MaxPageSize}", ct);
+
+    /// <summary>Client UAT 2026-12-09: the signed-in user's finished orders since <paramref name="fromUtc"/> (closed, cancelled, or paid with nothing left in the kitchen), newest closed first: the "Completed" tab. The same History scope as the desktop.</summary>
+    public Task<ApiResult<PagedResult<OrderSummaryDto>>> GetOrderHistoryAsync(DateTime fromUtc, CancellationToken ct = default) =>
+        _api.GetAsync<PagedResult<OrderSummaryDto>>(OrderQueryString.For(new OrderQuery { Scope = OrderListScope.History, Mine = true, FromUtc = fromUtc, PageSize = PagedQuery.MaxPageSize }), ct);
 
     /// <summary>The signed-in waiter's held/draft orders: the "Held" tab.</summary>
     public Task<ApiResult<PagedResult<OrderSummaryDto>>> GetHeldOrdersAsync(CancellationToken ct = default) =>

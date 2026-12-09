@@ -110,7 +110,27 @@ public sealed partial class ClosedBillsViewModel : ViewModelBase, INavigationAwa
           + (Detail.RefundedAmount > 0 ? $" · refunded {Money.Format(Detail.RefundedAmount)}" : string.Empty)
           + (Detail.VoidReason is { } reason ? $" · {reason}" : string.Empty);
 
-    public Task OnNavigatedToAsync(object? parameter) => RefreshAsync();
+    // Client UAT 2026-12-09: Receipt on a completed order (Orders / My Orders history) lands here searched for that order on its day.
+    public Task OnNavigatedToAsync(object? parameter)
+    {
+        if (parameter is HotelPOS.Desktop.Modules.Orders.ClosedBillFocus focus)
+        {
+            _focusing = true;
+            try
+            {
+                SearchText = focus.Search;
+                SelectedDate = focus.Day;
+            }
+            finally
+            {
+                _focusing = false;
+            }
+        }
+
+        return RefreshAsync();
+    }
+
+    private bool _focusing;
 
     public void OnNavigatedFrom()
     {
@@ -149,7 +169,13 @@ public sealed partial class ClosedBillsViewModel : ViewModelBase, INavigationAwa
         return RefreshAsync();
     }
 
-    partial void OnSelectedDateChanged(DateTime? value) => _ = RefreshAsync();
+    partial void OnSelectedDateChanged(DateTime? value)
+    {
+        if (!_focusing)
+        {
+            _ = RefreshAsync();
+        }
+    }
 
     partial void OnSelectedOrderTypeChanged(OrderTypeFilterOption value)
     {

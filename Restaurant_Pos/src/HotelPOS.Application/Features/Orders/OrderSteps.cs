@@ -186,10 +186,66 @@ internal sealed class OrderSteps
         return list.FirstOrDefault();
     }
 
+    public Task LockAsync(int orderId, CancellationToken cancellationToken) => _db.LockOrderAsync(orderId, cancellationToken);
+
     public async Task<List<OrderSummaryDto>> SummariesAsync(IQueryable<Order> orders, CancellationToken cancellationToken)
     {
         var list = await Summaries(orders).ToListAsync(cancellationToken);
-        return list.Select(StampSummarySeating).ToList();
+        return await StampProgressAsync(list.Select(StampSummarySeating).ToList(), cancellationToken);
+    }
+
+    // Client UAT 2026-12-09: kitchen, fulfilment and payment state of each listed order, from its tickets and bills. Two grouped
+    // queries for the whole page (never one per order).
+    private async Task<List<OrderSummaryDto>> StampProgressAsync(List<OrderSummaryDto> list, CancellationToken cancellationToken)
+    {
+        if (list.Count == 0)
+        {
+            return list;
+        }
+
+        var ids = list.Select(o => o.Id).ToList();
+        var tickets = (await _db.KitchenOrders.AsNoTracking()
+                .Where(k => ids.Contains(k.OrderId) && k.Status != KitchenOrderStatus.Cancelled)
+                .GroupBy(k => new { k.OrderId, k.Status })
+                .Select(g => new { g.Key.OrderId, g.Key.Status, Count = g.Count() })
+                .ToListAsync(cancellationToken))
+            .GroupBy(x => x.OrderId)
+            .ToDictionary(g => g.Key, g => new TicketTally(
+                g.Where(x => x.Status == KitchenOrderStatus.New).Sum(x => x.Count),
+                g.Where(x => x.Status is KitchenOrderStatus.Accepted or KitchenOrderStatus.Preparing).Sum(x => x.Count),
+                g.Where(x => x.Status == KitchenOrderStatus.Ready).Sum(x => x.Count),
+                g.Where(x => x.Status == KitchenOrderStatus.Completed).Sum(x => x.Count)));
+        var bills = await _db.Bills.AsNoTracking()
+            .Where(b => ids.Contains(b.OrderId) && b.Status != BillStatus.Voided)
+            .GroupBy(b => b.OrderId)
+            .Select(g => new
+            {
+                OrderId = g.Key,
+                Bills = g.Count(),
+                Unsettled = g.Count(b => b.Status != BillStatus.Settled),
+                GrandTotal = g.Sum(b => b.GrandTotal),
+                Paid = g.Sum(b => b.PaidAmount),
+                Refunded = g.Count(b => b.PaymentStatus == PaymentStatus.Refunded),
+            })
+            .ToDictionaryAsync(x => x.OrderId, x => new BillTally(x.Bills, x.Unsettled, x.GrandTotal, x.Paid, x.Refunded), cancellationToken);
+
+        return list.Select(o =>
+        {
+            var t = tickets.GetValueOrDefault(o.Id);
+            var b = bills.GetValueOrDefault(o.Id);
+            return o with
+            {
+                KitchenStatus = OrderProgress.Kitchen(t),
+                TicketCount = t.Total,
+                OpenTicketCount = t.Open,
+                ReadyTicketCount = t.Ready,
+                FulfillmentState = OrderProgress.Fulfillment(o.Status, t),
+                PaymentState = OrderProgress.Payment(o.Status, b),
+                BillTotal = b.Bills > 0 ? b.GrandTotal : null,
+                PaidAmount = b.PaidAmount,
+                BalanceDue = OrderProgress.BalanceDue(o.Status, b),
+            };
+        }).ToList();
     }
 
     private static OrderSummaryDto StampSummarySeating(OrderSummaryDto dto)
@@ -224,6 +280,7 @@ internal sealed class OrderSteps
                 .Sum(i => ((i.UnitPrice + i.Modifiers.Sum(m => m.PriceDelta)) * i.Quantity) + (i.PackagingPerLine ? i.PackagingCharge : 0m)),
             CreatedAtUtc = o.CreatedAt,
             SubmittedAtUtc = o.SubmittedAt,
+            ClosedAtUtc = o.ClosedAt ?? o.CancelledAt,
         });
 
     public Task<string> WaiterNameAsync(int waiterId, CancellationToken cancellationToken) =>

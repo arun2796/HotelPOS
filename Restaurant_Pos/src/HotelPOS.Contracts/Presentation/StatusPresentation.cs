@@ -65,6 +65,45 @@ public static class StatusPresentation
         _ => throw Unmapped(status),
     };
 
+    // Client UAT 2026-12-09: the payment badge of an order, beside its kitchen badge.
+    public static StatusDisplay For(OrderPaymentState state) => state switch
+    {
+        OrderPaymentState.Unpaid => new("Unpaid", StatusTone.Billing, "clock"),
+        OrderPaymentState.BillRequested => new("Bill requested", StatusTone.Billing, "receipt"),
+        OrderPaymentState.PartiallyPaid => new("Partially paid", StatusTone.Billing, "pie"),
+        OrderPaymentState.Paid => new("Paid", StatusTone.Success, "check", StatusFill.Solid),
+        OrderPaymentState.Refunded => new("Refunded", StatusTone.Info, "undo"),
+        _ => throw Unmapped(state),
+    };
+
+    // Where the food is. A dine-in is served at the table; a takeaway is collected at the counter; a delivery goes with the rider.
+    public static StatusDisplay For(OrderFulfillmentState state, OrderType type = OrderType.Takeaway) => state switch
+    {
+        OrderFulfillmentState.None => new("Not sent", StatusTone.Neutral, "pencil"),
+        OrderFulfillmentState.Pending => new("Pending", StatusTone.Warning, "clock"),
+        OrderFulfillmentState.AwaitingCollection => type switch
+        {
+            OrderType.DineIn => new("Ready to serve", StatusTone.Success, "check", StatusFill.Solid),
+            OrderType.Delivery => new("Awaiting rider", StatusTone.Success, "truck", StatusFill.Solid),
+            _ => new("Awaiting collection", StatusTone.Success, "shopping-bag", StatusFill.Solid),
+        },
+        OrderFulfillmentState.HandedOver => type == OrderType.DineIn
+            ? new("Served", StatusTone.Neutral, "utensils")
+            : new("Handed over", StatusTone.Neutral, "check"),
+        _ => throw Unmapped(state),
+    };
+
+    // The kitchen badge of a whole order (OrderSummaryDto.KitchenStatus): null = nothing needed the kitchen.
+    public static StatusDisplay ForOrderKitchen(KitchenOrderStatus? status, OrderType type) => status switch
+    {
+        null => new("No kitchen items", StatusTone.Neutral, "circle"),
+        KitchenOrderStatus.New => new("Sent to kitchen", StatusTone.Info, "send"),
+        KitchenOrderStatus.Completed => type == OrderType.DineIn
+            ? new("Served", StatusTone.Neutral, "utensils")
+            : new("Handed over", StatusTone.Neutral, "check"),
+        { } s => For(s),
+    };
+
     public static StatusDisplay For(OrderType type) => type switch
     {
         OrderType.Takeaway => new("Takeaway", StatusTone.Warning, "shopping-bag"),

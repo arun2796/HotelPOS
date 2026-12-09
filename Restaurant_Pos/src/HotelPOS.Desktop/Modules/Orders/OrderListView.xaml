@@ -6,32 +6,60 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:orders="clr-namespace:HotelPOS.Desktop.Modules.Orders"
              mc:Ignorable="d"
-             d:DataContext="{d:DesignInstance orders:ActiveOrdersViewModel}"
+             d:DataContext="{d:DesignInstance orders:MyOrdersViewModel}"
              d:DesignWidth="1100" d:DesignHeight="700">
 
+  <!-- Client UAT 2026-12-09: Active / Completed, channel chips and search; each card shows channel, kitchen and payment as separate badges. -->
   <Grid Margin="24">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
       <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
 
     <Grid Margin="0,0,0,12">
-      <TextBlock Text="{Binding SummaryText}" Style="{StaticResource Text.Caption}" FontSize="14" VerticalAlignment="Center" />
-      <Button Command="{Binding RefreshListCommand}" HorizontalAlignment="Right" ToolTip="Reload from the server">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="280" />
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <ListBox Style="{StaticResource ChipList}" ItemsSource="{Binding Scopes}" SelectedItem="{Binding SelectedScope}"
+               VerticalAlignment="Center" Margin="0,0,12,0" AutomationProperties.Name="Active or completed orders">
+        <ListBox.ItemTemplate>
+          <DataTemplate DataType="{x:Type orders:OrderScopeOption}">
+            <TextBlock Text="{Binding Label}" />
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+      <controls:SearchBox Grid.Column="1" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" Placeholder="Search order, customer or phone"
+                          AutomationProperties.Name="Search my orders" />
+      <TextBlock Grid.Column="2" Text="{Binding SummaryText}" Style="{StaticResource Text.Caption}" FontSize="14" VerticalAlignment="Center" Margin="16,0" />
+      <Button Grid.Column="3" Command="{Binding RefreshListCommand}" ToolTip="Reload from the server" AutomationProperties.Name="Reload">
         <TextBlock Text="&#xE72C;" Style="{StaticResource Text.Icon}" />
       </Button>
     </Grid>
 
-    <Border Grid.Row="1" Style="{StaticResource Banner.Error}" Margin="0,0,0,12"
+    <ListBox Grid.Row="1" Style="{StaticResource ChipList}" ItemsSource="{Binding ChannelFilters}" SelectedItem="{Binding SelectedChannelFilter}"
+             Margin="0,0,0,12" AutomationProperties.Name="Order channel">
+      <ListBox.ItemTemplate>
+        <DataTemplate DataType="{x:Type orders:OrderChannelFilter}">
+          <TextBlock Text="{Binding Text}" />
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+
+    <Border Grid.Row="2" Style="{StaticResource Banner.Error}" Margin="0,0,0,12"
             Visibility="{Binding ErrorMessage, Converter={StaticResource StringToVisibility}}">
-      <TextBlock Text="{Binding ErrorMessage}" Style="{StaticResource Text.Error}" />
+      <TextBlock Text="{Binding ErrorMessage}" Style="{StaticResource Text.Error}" TextWrapping="Wrap" />
     </Border>
 
-    <controls:EmptyState Grid.Row="2" Glyph="&#xE7C3;" Title="No active orders" Message="{Binding EmptyText}"
+    <controls:EmptyState Grid.Row="3" Glyph="&#xE7C3;" Title="{Binding EmptyTitle}" Message="{Binding CurrentEmptyText}"
                          Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}" />
 
-    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
+    <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
       <ItemsControl ItemsSource="{Binding Rows}" Focusable="False">
         <ItemsControl.ItemsPanel>
           <ItemsPanelTemplate>
@@ -50,18 +78,42 @@
                   <TextBlock Text="{Binding Title}" FontSize="18" FontWeight="Bold" />
                   <TextBlock Text="{Binding ElapsedText}" Style="{StaticResource Text.Caption}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                 </Grid>
-                <Border Background="{DynamicResource Brush.PrimarySoft}" CornerRadius="10" Padding="10,2" HorizontalAlignment="Left" Margin="0,6,0,6">
-                  <TextBlock Text="{Binding StatusText}" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Primary}" />
-                </Border>
+                <TextBlock Text="{Binding CustomerText}" Style="{StaticResource Text.Caption}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"
+                           Visibility="{Binding HasCustomer, Converter={StaticResource BoolToVisibility}}" />
+                <WrapPanel Margin="0,6,0,6">
+                  <controls:StatusChip Display="{Binding ChannelDisplay}" Margin="0,0,6,4" AutomationProperties.Name="Channel" />
+                  <controls:StatusChip Display="{Binding KitchenDisplay}" Margin="0,0,6,4" AutomationProperties.Name="Kitchen status" />
+                  <controls:StatusChip Display="{Binding PaymentDisplay}" Margin="0,0,6,4" AutomationProperties.Name="Payment status"
+                                       Visibility="{Binding ShowPayment, Converter={StaticResource BoolToVisibility}}" />
+                </WrapPanel>
+                <TextBlock Text="{Binding KitchenProgressText}" Style="{StaticResource Text.Caption}"
+                           Visibility="{Binding KitchenProgressText, Converter={StaticResource StringToVisibility}}" />
                 <TextBlock Text="{Binding Detail}" Style="{StaticResource Text.Caption}" TextTrimming="CharacterEllipsis" />
-                <TextBlock Text="{Binding TotalText, StringFormat=approx. {0}}" FontWeight="SemiBold" Margin="0,4,0,0" />
+                <Grid Margin="0,4,0,0">
+                  <TextBlock Text="{Binding TotalText}" FontWeight="SemiBold" />
+                  <TextBlock Text="{Binding BalanceText}" FontWeight="SemiBold" Foreground="{DynamicResource Brush.BillingText}" HorizontalAlignment="Right"
+                             Visibility="{Binding HasBalance, Converter={StaticResource BoolToVisibility}}" />
+                  <TextBlock Text="{Binding ClosedText, StringFormat=Closed {0}}" Style="{StaticResource Text.Caption}" HorizontalAlignment="Right"
+                             Visibility="{Binding ClosedText, Converter={StaticResource StringToVisibility}}" />
+                </Grid>
               </StackPanel>
             </Button>
             <!-- UAT-05: a takeaway or delivery goes to its bill only on this button; tapping the card opens the order to continue it. -->
-            <Button Content="Bill" Style="{StaticResource Button.Base}" MinHeight="36" Margin="0,6,0,0" HorizontalAlignment="Right" Padding="16,4"
-                    AutomationProperties.Name="Bill" CommandParameter="{Binding}"
-                    Command="{Binding DataContext.BillCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                    Visibility="{Binding CanBill, Converter={StaticResource BoolToVisibility}}" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,6,0,0">
+              <Button Content="Hand over" Style="{StaticResource Button.Primary}" MinHeight="36" Margin="6,0,0,0" Padding="16,4"
+                      AutomationProperties.Name="Hand over" CommandParameter="{Binding}"
+                      ToolTip="The Ready food was given to the customer or the rider"
+                      Command="{Binding DataContext.HandOverCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                      Visibility="{Binding CanHandOver, Converter={StaticResource BoolToVisibility}}" />
+              <Button Content="Bill" Style="{StaticResource Button.Base}" MinHeight="36" Margin="6,0,0,0" Padding="16,4"
+                      AutomationProperties.Name="Bill" CommandParameter="{Binding}"
+                      Command="{Binding DataContext.BillCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                      Visibility="{Binding CanBill, Converter={StaticResource BoolToVisibility}}" />
+              <Button Content="Receipt" Style="{StaticResource Button.Base}" MinHeight="36" Margin="6,0,0,0" Padding="16,4"
+                      AutomationProperties.Name="Receipt" CommandParameter="{Binding}"
+                      Command="{Binding DataContext.ReceiptCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                      Visibility="{Binding CanViewReceipt, Converter={StaticResource BoolToVisibility}}" />
+            </StackPanel>
             </StackPanel>
             <DataTemplate.Triggers>
               <DataTrigger Binding="{Binding IsReady}" Value="True">
@@ -73,5 +125,12 @@
         </ItemsControl.ItemTemplate>
       </ItemsControl>
     </ScrollViewer>
+
+    <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0"
+                Visibility="{Binding IsHistory, Converter={StaticResource BoolToVisibility}}">
+      <TextBlock Text="{Binding PageText}" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" Margin="0,0,12,0" />
+      <Button Content="Previous" Command="{Binding PreviousPageCommand}" IsEnabled="{Binding HasPreviousPage}" Margin="0,0,8,0" />
+      <Button Content="Next" Command="{Binding NextPageCommand}" IsEnabled="{Binding HasNextPage}" />
+    </StackPanel>
   </Grid>
 </UserControl>

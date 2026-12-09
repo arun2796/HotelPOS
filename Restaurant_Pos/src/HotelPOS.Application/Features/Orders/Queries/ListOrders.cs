@@ -1,9 +1,11 @@
+using System.Globalization;
 using FluentValidation;
 using HotelPOS.Application.Common;
 using HotelPOS.Application.Common.Cqrs;
 using HotelPOS.Application.Common.Interfaces;
 using HotelPOS.Application.Common.Results;
 using HotelPOS.Contracts.Common;
+using HotelPOS.Contracts.Enums;
 using HotelPOS.Contracts.Orders;
 using Microsoft.EntityFrameworkCore;
 
@@ -18,6 +20,8 @@ public sealed class OrderQueryValidator : AbstractValidator<OrderQuery>
     {
         RuleFor(x => x.Page).GreaterThanOrEqualTo(1);
         RuleFor(x => x.PageSize).InclusiveBetween(1, OrderQuery.MaxPageSize);
+        RuleFor(x => x.Search).MaximumLength(100);
+        RuleFor(x => x.Scope).IsInEnum().When(x => x.Scope is not null);
     }
 }
 
@@ -75,8 +79,30 @@ internal sealed class ListOrdersHandler : IQueryHandler<ListOrdersQuery, PagedRe
             orders = orders.Where(o => o.CreatedAt < to);
         }
 
+        // Client UAT 2026-12-09: Active / History share one definition with GET api/orders/active (OperationalOrders).
+        orders = query.Scope switch
+        {
+            OrderListScope.Active => OperationalOrders.Active(orders, _db.KitchenOrders.AsNoTracking()),
+            OrderListScope.History => OperationalOrders.History(orders, _db.KitchenOrders.AsNoTracking()),
+            _ => orders,
+        };
+
+        if (!string.IsNullOrWhiteSpace(query.Search))
+        {
+            var text = query.Search.Trim().TrimStart('#').ToLower();
+            var number = int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) ? n : (int?)null;
+            orders = orders.Where(o => (number != null && o.OrderNumber == number)
+                || (o.CustomerName != null && o.CustomerName.ToLower().Contains(text))
+                || (o.CustomerPhone != null && o.CustomerPhone.Contains(text))
+                || (o.Table != null && o.Table.Code.ToLower().Contains(text)));
+        }
+
         var total = await orders.CountAsync(cancellationToken);
-        var items = await _orders.SummariesAsync(orders.OrderByDescending(o => o.CreatedAt).Skip((page - 1) * pageSize).Take(pageSize), cancellationToken);
+        // History reads newest-closed first; everything else newest-created first.
+        var ordered = query.Scope == OrderListScope.History
+            ? orders.OrderByDescending(o => o.ClosedAt ?? o.CancelledAt ?? o.CreatedAt).ThenByDescending(o => o.Id)
+            : orders.OrderByDescending(o => o.CreatedAt);
+        var items = await _orders.SummariesAsync(ordered.Skip((page - 1) * pageSize).Take(pageSize), cancellationToken);
         return new PagedResult<OrderSummaryDto> { Items = items, Page = page, PageSize = pageSize, TotalCount = total };
     }
 }

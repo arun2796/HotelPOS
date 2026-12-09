@@ -43,6 +43,8 @@ internal sealed class ServeOrderHandler : ICommandHandler<ServeOrderCommand, Ord
     public async Task<Result<OrderDetailDto>> Handle(ServeOrderCommand command, CancellationToken cancellationToken)
     {
         var id = command.Id;
+        // Same order lock as the bill and kitchen ticket commands (UAT 2026-12-09 scenario I), taken before the order is read.
+        await _orders.LockAsync(id, cancellationToken);
         var order = await _orders.WithItems().FirstOrDefaultAsync(o => o.Id == id, cancellationToken);
         if (order is null)
         {

@@ -18,12 +18,25 @@
         }
     </div>
     <span class="order-status @StatusLabels.OrderChip(Order.Status)" data-testid="order-status"><StatusBadge Display="StatusPresentation.For(Order.Status)" /></span>
+    @if (HasStates)
+    {
+        @* Client UAT 2026-12-09: kitchen and payment are separate facts (a paid takeaway can still be cooking); same derivation as the desktop. *@
+        <div class="order-card-states small" data-testid="order-states">
+            <span class="muted">Kitchen</span> <span data-testid="order-kitchen"><StatusBadge Display="StatusPresentation.ForOrderKitchen(Order.KitchenStatus, Order.OrderType)" /></span>
+            <span class="muted">Payment</span> <span data-testid="order-payment"><StatusBadge Display="StatusPresentation.For(Order.PaymentState)" /></span>
+        </div>
+    }
+    @if (Order.OrderType != OrderType.DineIn && !string.IsNullOrWhiteSpace(Order.CustomerName))
+    {
+        <div class="muted small" data-testid="order-customer">@Order.CustomerName@(string.IsNullOrWhiteSpace(Order.CustomerPhone) ? null : $" · {Order.CustomerPhone}")</div>
+    }
     @if (ShowProgress && Order.Status != OrderStatus.Cancelled)
     {
-        <div class="kitchen-progress" data-testid="kitchen-progress"><OrderTimeline Status="Order.Status" /></div>
+        <div class="kitchen-progress" data-testid="kitchen-progress"><OrderTimeline Status="TimelineStatus" /></div>
     }
     <div class="order-card-foot muted small">@TextFormat.Count(Order.ItemCount, "item") · @TextFormat.Count(Order.GuestCount, "guest")@(ShowWaiter && !string.IsNullOrEmpty(Order.WaiterName) ? $" · {Order.WaiterName}" : null)</div>
-    <div class="order-card-total num-tab">approx. @Rupees.Format(Order.ApproxTotal)</div>
+    <div class="order-card-total num-tab">@(Order.BillTotal is null ? "approx. " : null)@Rupees.Format(Order.DisplayTotal)@if (Order.BalanceDue > 0)
+        {<span class="order-card-due" data-testid="order-due"> · @Rupees.Format(Order.BalanceDue) due</span>}</div>
 </button>
 
 @code {
@@ -40,4 +53,18 @@
     [Parameter] public bool Selected { get; set; }
 
     [Parameter] public EventCallback OnClick { get; set; }
+
+    // Client UAT 2026-12-09: the four kitchen steps follow the kitchen, not the bill. A paid order whose food is still cooking used to draw
+    // every step done (Paid sits after Served in the lifecycle). Without the server's kitchen state (an older server) Status is used.
+    private OrderStatus TimelineStatus => Order.TicketCount == 0 ? Order.Status : Order.KitchenStatus switch
+    {
+        KitchenOrderStatus.New => OrderStatus.Submitted,
+        KitchenOrderStatus.Accepted or KitchenOrderStatus.Preparing => OrderStatus.Preparing,
+        KitchenOrderStatus.Ready => OrderStatus.Ready,
+        KitchenOrderStatus.Completed => OrderStatus.Served,
+        _ => Order.Status,
+    };
+
+    // The server derived the kitchen and payment states (it sent tickets or a bill); a draft or cancelled order has neither.
+    private bool HasStates => (Order.TicketCount > 0 || Order.BillTotal is not null) && Order.Status is not (OrderStatus.Draft or OrderStatus.Cancelled);
 }
