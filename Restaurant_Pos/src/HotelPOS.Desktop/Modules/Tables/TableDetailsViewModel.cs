@@ -27,6 +27,14 @@ public sealed record CombineChoiceViewModel(int OrderId, string Text, bool IsPic
 
 public sealed record OrderBatchViewModel(string Title, IReadOnlyList<OrderLineViewModel> Lines);
 
+// One physical table of the Add guests panel (UAT 2026-12-10): "Table T01 · 4 chairs" with its chair chips under it.
+public sealed record AddGuestTableGroup(int TableId, string Code, IReadOnlyList<ChairPickViewModel> Chairs)
+{
+    public string Header => $"Table {Code} · {Plural.Count(Chairs.Count, "chair")}";
+
+    public string AutomationId => $"AddGuestsTable_{Code}";
+}
+
 // One customer group seated at the table: Bill A · chairs 1,2 · #1010 · waiter. OrderId is null for another waiter's group.
 public sealed record GroupChoiceViewModel(string Letter, int? OrderId, string Text)
 {
@@ -686,6 +694,43 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
         }
     }
 
+
+    // ---- Add guests panel readouts (UAT 2026-12-10): all computed from the chairs already listed, no extra calls ----
+
+    // The chairs grouped by physical table ("Table T01 · 4 chairs"), in the order of the party's tables.
+    public IReadOnlyList<AddGuestTableGroup> AddGuestTables { get; private set; } = Array.Empty<AddGuestTableGroup>();
+
+    // "Order #1012 · T01 + T02": which bill and which tables the new guests join.
+    public string AddGuestsIdentityText => Order is { } order
+        ? $"Order #{order.OrderNumber} · {string.Join(" + ", MemberTables.Select(t => t.Code))}"
+        : string.Empty;
+
+    // Guests on the bill now.
+    public int AddGuestsExisting => Order?.GuestCount ?? 0;
+
+    // Chairs of every table of the party (the bill's own, taken, and free ones).
+    public int AddGuestsCapacity => AddGuestChairs.Count;
+
+    // Free chairs ticked in this panel and not yet confirmed.
+    public int AddGuestsNewlySelected => AddGuestChairs.Count(c => c.IsSelected && !c.IsOwn);
+
+    // Guests on the bill if Confirm is pressed now.
+    public int AddGuestsUpdatedTotal => AddGuestsExisting + AddGuestsNewlySelected;
+
+    // Free chairs still left after this selection.
+    public int AddGuestsRemainingFree => Math.Max(0, AddGuestChairs.Count(c => c.IsFree) - AddGuestsNewlySelected);
+
+    // The Confirm button names what it will do: "Confirm guests" until a chair is ticked, then "Confirm 2 guests".
+    public string ConfirmAddGuestsText => AddGuestsNewlySelected == 0 ? "Confirm guests" : $"Confirm {Plural.Count(AddGuestsNewlySelected, "guest")}";
+
+    private void RaiseAddGuestsReadouts()
+    {
+        foreach (var name in new[] { nameof(AddGuestsSummary), nameof(AddGuestsIdentityText), nameof(AddGuestsExisting), nameof(AddGuestsCapacity), nameof(AddGuestsNewlySelected), nameof(AddGuestsUpdatedTotal), nameof(AddGuestsRemainingFree), nameof(ConfirmAddGuestsText) })
+        {
+            OnPropertyChanged(name);
+        }
+    }
+
     private bool CanConfirmAddGuests() => !IsBusy && IsAddGuestsOpen && AddGuestChairs.Any(c => c.IsSelected && !c.IsOwn);
 
     private bool CanOpenAddGuests() => !IsBusy && ShowAddGuests;
@@ -711,22 +756,29 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
         }
 
         AddGuestChairs.Clear();
+        var groups = new List<AddGuestTableGroup>();
         var own = order.Chairs.Where(c => c.IsActive).Select(c => c.ChairId).ToHashSet();
         var members = MemberTables;
         foreach (var member in members)
         {
+            var tablePicks = new List<ChairPickViewModel>();
             foreach (var chair in member.Chairs.OrderBy(c => c.Number))
             {
                 var dto = own.Contains(chair.Id) ? chair with { ActiveOrderId = order.Id } : chair;
                 var pick = new ChairPickViewModel(dto, member.Code, order.Id, qualify: members.Count > 1) { IsSelected = own.Contains(chair.Id) };
                 pick.PropertyChanged += OnAddGuestChairChanged;
                 AddGuestChairs.Add(pick);
+                tablePicks.Add(pick);
             }
+
+            groups.Add(new AddGuestTableGroup(member.Id, member.Code, tablePicks));
         }
 
+        AddGuestTables = groups;
+        OnPropertyChanged(nameof(AddGuestTables));
         IsAddGuestsOpen = true;
         OnPropertyChanged(nameof(AddGuestsTitle));
-        OnPropertyChanged(nameof(AddGuestsSummary));
+        RaiseAddGuestsReadouts();
         ConfirmAddGuestsCommand.NotifyCanExecuteChanged();
     }
 
@@ -734,7 +786,7 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
     {
         if (e.PropertyName == nameof(ChairPickViewModel.IsSelected))
         {
-            OnPropertyChanged(nameof(AddGuestsSummary));
+            RaiseAddGuestsReadouts();
             ConfirmAddGuestsCommand.NotifyCanExecuteChanged();
         }
     }
@@ -1627,6 +1679,8 @@ public sealed partial class TableDetailsViewModel : ViewModelBase
         {
             OnPropertyChanged(name);
         }
+
+        RaiseAddGuestsReadouts();
 
         OccupyCommand.NotifyCanExecuteChanged();
         ReleaseCommand.NotifyCanExecuteChanged();

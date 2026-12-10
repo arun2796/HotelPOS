@@ -59,6 +59,18 @@ public sealed partial class ChairPickViewModel : ObservableObject
         ? $"Chair {Label} · free"
         : $"Chair {Label} · {StatusText}{(string.IsNullOrEmpty(BillLetter) ? string.Empty : $" (bill {BillLetter})")}";
 
+    // Add guests panel (UAT 2026-12-10): each chip says its state in words and an icon, never by colour alone.
+    // "On bill" = already this order's chair; "Selected" = newly ticked; "Free" = can be ticked; otherwise the chair's own state (Occupied, Reserved, Cleaning ...).
+    public string PickStateText => IsOwn ? "On bill" : IsFree ? (IsSelected ? "Selected" : "Free") : StatusText;
+
+    // Segoe MDL2 glyph: check = newly selected, person = on this bill, empty box = free, lock = taken or unavailable.
+    public string PickIcon => IsOwn ? "" : IsFree ? (IsSelected ? "" : "") : "";
+
+    // "C3": the chair number alone, for a chip that sits under its table's own heading.
+    public string ShortLabel => $"C{Number}";
+
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PickStateText))]
+    [NotifyPropertyChangedFor(nameof(PickIcon))]
     private bool _isSelected;
 }

@@ -179,4 +179,74 @@ public sealed class AddGuestsTests
         await _orders.Received(1).ChangeChairsAsync(1, Arg.Is<ChangeOrderChairsRequest>(r =>
             r.AddChairIds.SequenceEqual(new[] { 201, 202, 203, 204, 205, 206 }) && r.GuestCount == 10), Arg.Any<CancellationToken>());
     }
+
+    // ---- Client UAT 2026-12-10: the Add guests panel's readouts (header, counts, per-table sections, chip states) ----
+
+    [Fact]
+    public async Task SingleTableExistingBill_PanelReadoutsFollowTheSelection()
+    {
+        _orders.GetAsync(1, Arg.Any<CancellationToken>()).Returns(ApiResult<OrderDetailDto>.Ok(BillA()));
+        // C4 is reserved for somebody else: it counts in the capacity but is not free.
+        var table = T02BillA() with { Chairs = new[] { Chair(2, "T02", 1, ChairStatus.Occupied, "A", 1), Chair(2, "T02", 2, ChairStatus.Occupied, "A", 1), Chair(2, "T02", 3), Chair(2, "T02", 4, ChairStatus.Reserved) } };
+        var details = Details(new TableTileViewModel(table, Now));
+        await details.ReloadOrderAsync();
+        details.OpenAddGuestsCommand.Execute(null);
+
+        details.AddGuestsText.Should().Be("Add guests to Bill A");
+        details.AddGuestsIdentityText.Should().Be("Order #1010 · T02");
+        details.AddGuestTables.Should().ContainSingle();
+        details.AddGuestTables[0].Header.Should().Be("Table T02 · 4 chairs");
+        details.AddGuestTables[0].AutomationId.Should().Be("AddGuestsTable_T02");
+        details.AddGuestTables[0].Chairs.Select(c => (c.ShortLabel, c.PickStateText)).Should().Equal(("C1", "On bill"), ("C2", "On bill"), ("C3", "Free"), ("C4", "Reserved"));
+        (details.AddGuestsExisting, details.AddGuestsCapacity, details.AddGuestsNewlySelected, details.AddGuestsUpdatedTotal, details.AddGuestsRemainingFree)
+            .Should().Be((2, 4, 0, 2, 1));
+        details.ConfirmAddGuestsText.Should().Be("Confirm guests");
+
+        var raised = new List<string?>();
+        details.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+        details.AddGuestChairs[2].IsSelected = true;
+
+        (details.AddGuestsNewlySelected, details.AddGuestsUpdatedTotal, details.AddGuestsRemainingFree).Should().Be((1, 3, 0));
+        details.ConfirmAddGuestsText.Should().Be("Confirm 1 guest");
+        details.AddGuestTables[0].Chairs[2].PickStateText.Should().Be("Selected");
+        details.AddGuestTables[0].Chairs[2].PickIcon.Should().NotBe(details.AddGuestTables[0].Chairs[0].PickIcon, "selected and on-bill chairs differ by icon too, not only colour");
+        raised.Should().Contain(new[] { nameof(TableDetailsViewModel.AddGuestsNewlySelected), nameof(TableDetailsViewModel.AddGuestsUpdatedTotal), nameof(TableDetailsViewModel.AddGuestsRemainingFree), nameof(TableDetailsViewModel.ConfirmAddGuestsText) });
+    }
+
+    [Fact]
+    public async Task MergedTables_ChairsAreGroupedPerTable_AndTheCountsSpanBoth()
+    {
+        var t01 = new TableDto
+        {
+            Id = 1, Code = "T01", SectionId = 1, Capacity = 4, Status = TableStatus.Preparing, IsActive = true, CurrentOrderId = 1, GuestCount = 4, RowVersion = "v1",
+            MergedTableCodes = new[] { "T02" }, MergedTableIds = new[] { 2 }, TableGroupId = 9,
+            Chairs = Enumerable.Range(1, 4).Select(n => Chair(1, "T01", n, ChairStatus.Occupied, "A", 1)).ToList(),
+        };
+        var t02 = new TableDto
+        {
+            Id = 2, Code = "T02", SectionId = 1, Capacity = 6, Status = TableStatus.Occupied, IsActive = true, MergedIntoTableId = 1, MergedIntoTableCode = "T01", TableGroupId = 9, RowVersion = "v1",
+            Chairs = Enumerable.Range(1, 6).Select(n => n == 6 ? Chair(2, "T02", n, ChairStatus.Cleaning) : Chair(2, "T02", n)).ToList(),
+        };
+        var order = BillA(4, 101, 102, 103, 104) with { TableId = 1, TableCode = "T01", OrderNumber = 1012 };
+        _orders.GetAsync(1, Arg.Any<CancellationToken>()).Returns(ApiResult<OrderDetailDto>.Ok(order));
+        var tile1 = new TableTileViewModel(t01, Now);
+        var details = Details(tile1, new[] { tile1, new TableTileViewModel(t02, Now) });
+        await details.ReloadOrderAsync();
+        details.OpenAddGuestsCommand.Execute(null);
+
+        details.AddGuestsIdentityText.Should().Be("Order #1012 · T01 + T02");
+        details.AddGuestTables.Select(g => g.Header).Should().Equal("Table T01 · 4 chairs", "Table T02 · 6 chairs");
+        details.AddGuestTables.Select(g => g.AutomationId).Should().Equal("AddGuestsTable_T01", "AddGuestsTable_T02");
+        details.AddGuestTables[0].Chairs.Should().OnlyContain(c => c.PickStateText == "On bill" && !c.IsFree);
+        details.AddGuestTables[1].Chairs.Select(c => c.PickStateText).Should().Equal("Free", "Free", "Free", "Free", "Free", "Cleaning");
+        (details.AddGuestsExisting, details.AddGuestsCapacity, details.AddGuestsNewlySelected, details.AddGuestsUpdatedTotal, details.AddGuestsRemainingFree)
+            .Should().Be((4, 10, 0, 4, 5), "ten chairs over both tables, four on the bill, five free, one being cleaned");
+
+        details.AddGuestTables[1].Chairs[0].IsSelected = true;
+        details.AddGuestTables[1].Chairs[1].IsSelected = true;
+
+        (details.AddGuestsNewlySelected, details.AddGuestsUpdatedTotal, details.AddGuestsRemainingFree).Should().Be((2, 6, 3));
+        details.ConfirmAddGuestsText.Should().Be("Confirm 2 guests");
+        details.AddGuestChairs.Should().HaveCount(10);
+    }
 }

@@ -174,31 +174,117 @@
             <TextBlock Text="{Binding GroupSummaryText}" FontWeight="SemiBold" Foreground="{DynamicResource Brush.TextPrimary}" TextWrapping="Wrap" />
           </Border>
 
-          <!-- Client UAT 2026-12-09 (merged tables): Add guests to this bill. The bill's chairs stay ticked; free chairs of this table and of every table
-               joined to it can be ticked; taken, reserved and cleaning chairs are greyed. Confirm = same order, same bill, more guests. -->
-          <Border Background="{DynamicResource Brush.SurfaceAlt}" CornerRadius="8" Padding="12" Margin="0,0,0,12"
+          <!-- Client UAT 2026-12-09 (merged tables) + 2026-12-10 (visibility): Add guests to this bill. Header names the bill, order and tables; a stats row
+               shows existing / capacity / newly selected / updated total / free left; chairs sit under their own table, each a large chip whose state is
+               icon + word + fill (On bill, Free, Selected, taken). Confirm and Cancel stay in the fixed action bar below. -->
+          <Border Background="{DynamicResource Brush.SurfaceAlt}" BorderBrush="{DynamicResource Brush.Primary}" BorderThickness="2" CornerRadius="10" Padding="12" Margin="0,0,0,12"
                   AutomationProperties.AutomationId="AddGuestsPanel" AutomationProperties.Name="Add guests"
+                  IsVisibleChanged="OnAddGuestsPanelVisibleChanged"
                   Visibility="{Binding IsAddGuestsOpen, Converter={StaticResource BoolToVisibility}}">
             <StackPanel>
-              <TextBlock Text="{Binding AddGuestsTitle}" FontWeight="SemiBold" FontSize="15" Foreground="{DynamicResource Brush.TextPrimary}" />
-              <TextBlock Text="{Binding AddGuestsSummary}" Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="0,2,0,8"
+              <TextBlock Text="{Binding AddGuestsText}" FontWeight="Bold" FontSize="17" Foreground="{DynamicResource Brush.TextPrimary}" TextWrapping="Wrap"
+                         AutomationProperties.AutomationId="AddGuestsTitle" AutomationProperties.Name="{Binding AddGuestsTitle}" />
+              <TextBlock Text="{Binding AddGuestsIdentityText}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource Brush.PrimaryOnSoft}" TextWrapping="Wrap" Margin="0,2,0,10"
+                         AutomationProperties.AutomationId="AddGuestsIdentity" AutomationProperties.Name="{Binding AddGuestsIdentityText}" />
+
+              <UniformGrid Columns="5" Margin="0,0,0,10" AutomationProperties.AutomationId="AddGuestsStats" AutomationProperties.Name="Add guests counts">
+                <UniformGrid.Resources>
+                  <Style TargetType="Border" x:Key="StatTile">
+                    <Setter Property="Background" Value="{DynamicResource Brush.Surface}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource Brush.BorderStrong}" />
+                    <Setter Property="BorderThickness" Value="1" />
+                    <Setter Property="CornerRadius" Value="8" />
+                    <Setter Property="Padding" Value="0,6" />
+                    <Setter Property="Margin" Value="0,0,4,0" />
+                  </Style>
+                  <Style TargetType="TextBlock" x:Key="StatValue">
+                    <Setter Property="FontSize" Value="20" />
+                    <Setter Property="FontWeight" Value="Bold" />
+                    <Setter Property="HorizontalAlignment" Value="Center" />
+                    <Setter Property="Foreground" Value="{DynamicResource Brush.TextPrimary}" />
+                  </Style>
+                  <Style TargetType="TextBlock" x:Key="StatLabel">
+                    <Setter Property="FontSize" Value="10" />
+                    <Setter Property="TextAlignment" Value="Center" />
+                    <Setter Property="HorizontalAlignment" Value="Center" />
+                    <Setter Property="Foreground" Value="{DynamicResource Brush.TextSecondary}" />
+                  </Style>
+                </UniformGrid.Resources>
+                <Border Style="{StaticResource StatTile}" ToolTip="Existing guests on this bill"
+                        AutomationProperties.AutomationId="AddGuestsStat_Existing" AutomationProperties.Name="Existing guests">
+                  <StackPanel>
+                    <TextBlock Text="{Binding AddGuestsExisting}" Style="{StaticResource StatValue}" />
+                    <TextBlock Text="Existing&#10;guests" Style="{StaticResource StatLabel}" />
+                  </StackPanel>
+                </Border>
+                <Border Style="{StaticResource StatTile}" ToolTip="Combined capacity: chairs on every joined table"
+                        AutomationProperties.AutomationId="AddGuestsStat_Capacity" AutomationProperties.Name="Combined capacity">
+                  <StackPanel>
+                    <TextBlock Text="{Binding AddGuestsCapacity}" Style="{StaticResource StatValue}" />
+                    <TextBlock Text="Combined&#10;capacity" Style="{StaticResource StatLabel}" />
+                  </StackPanel>
+                </Border>
+                <Border Style="{StaticResource StatTile}" ToolTip="Newly selected chairs"
+                        AutomationProperties.AutomationId="AddGuestsStat_Selected" AutomationProperties.Name="Newly selected chairs">
+                  <StackPanel>
+                    <TextBlock Text="{Binding AddGuestsNewlySelected}" Style="{StaticResource StatValue}" />
+                    <TextBlock Text="Newly&#10;selected" Style="{StaticResource StatLabel}" />
+                  </StackPanel>
+                </Border>
+                <Border Style="{StaticResource StatTile}" Background="{DynamicResource Brush.PrimarySoft}" BorderBrush="{DynamicResource Brush.Primary}" ToolTip="Updated total guests on this bill"
+                        AutomationProperties.AutomationId="AddGuestsStat_Total" AutomationProperties.Name="Updated total guests">
+                  <StackPanel>
+                    <TextBlock Text="{Binding AddGuestsUpdatedTotal}" Style="{StaticResource StatValue}" Foreground="{DynamicResource Brush.PrimaryOnSoft}" />
+                    <TextBlock Text="Updated&#10;total" Style="{StaticResource StatLabel}" Foreground="{DynamicResource Brush.PrimaryOnSoft}" FontWeight="SemiBold" />
+                  </StackPanel>
+                </Border>
+                <Border Style="{StaticResource StatTile}" Margin="0" ToolTip="Free chairs left after this selection"
+                        AutomationProperties.AutomationId="AddGuestsStat_Remaining" AutomationProperties.Name="Remaining free chairs">
+                  <StackPanel>
+                    <TextBlock Text="{Binding AddGuestsRemainingFree}" Style="{StaticResource StatValue}" />
+                    <TextBlock Text="Free&#10;left" Style="{StaticResource StatLabel}" />
+                  </StackPanel>
+                </Border>
+              </UniformGrid>
+
+              <TextBlock Text="{Binding AddGuestsSummary}" FontSize="13" Foreground="{DynamicResource Brush.TextPrimary}" TextWrapping="Wrap" Margin="0,0,0,8"
                          AutomationProperties.AutomationId="AddGuestsSummary" AutomationProperties.Name="{Binding AddGuestsSummary}" />
-              <ItemsControl ItemsSource="{Binding AddGuestChairs}" Focusable="False">
-                <ItemsControl.ItemsPanel>
-                  <ItemsPanelTemplate>
-                    <WrapPanel />
-                  </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
+
+              <!-- Legend: the same glyph + word as on the chips. -->
+              <TextBlock FontSize="11" Foreground="{DynamicResource Brush.TextSecondary}" TextWrapping="Wrap" Margin="0,0,0,10" AutomationProperties.AutomationId="AddGuestsLegend">
+                <Run FontFamily="Segoe MDL2 Assets" Text="&#xE77B;" /><Run Text=" On bill   " />
+                <Run FontFamily="Segoe MDL2 Assets" Text="&#xE739;" /><Run Text=" Free   " />
+                <Run FontFamily="Segoe MDL2 Assets" Text="&#xE73E;" /><Run Text=" Selected   " />
+                <Run FontFamily="Segoe MDL2 Assets" Text="&#xE72E;" /><Run Text=" Taken / reserved / cleaning" />
+              </TextBlock>
+
+              <ItemsControl ItemsSource="{Binding AddGuestTables}" Focusable="False">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate>
-                    <ToggleButton MinWidth="92" MinHeight="44" Margin="0,0,6,6" Style="{StaticResource Toggle.Chip}"
-                                  IsChecked="{Binding IsSelected, Mode=TwoWay}" IsEnabled="{Binding IsFree}"
-                                  ToolTip="{Binding ToolTipText}" AutomationProperties.Name="{Binding ToolTipText}">
-                      <StackPanel>
-                        <TextBlock Text="{Binding Label}" FontWeight="SemiBold" />
-                        <TextBlock Text="{Binding StatusText}" FontSize="11" />
-                      </StackPanel>
-                    </ToggleButton>
+                    <StackPanel Margin="0,0,0,8" AutomationProperties.AutomationId="{Binding AutomationId}" AutomationProperties.Name="{Binding Header}">
+                      <Grid Margin="0,0,0,6">
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="Auto" />
+                          <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{Binding Header}" FontWeight="SemiBold" FontSize="14" Foreground="{DynamicResource Brush.TextPrimary}" VerticalAlignment="Center" />
+                        <Border Grid.Column="1" Height="1" Background="{DynamicResource Brush.BorderStrong}" Margin="10,0,0,0" VerticalAlignment="Center" />
+                      </Grid>
+                      <ItemsControl ItemsSource="{Binding Chairs}" Focusable="False">
+                        <ItemsControl.ItemsPanel>
+                          <ItemsPanelTemplate>
+                            <UniformGrid Columns="4" />
+                          </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate>
+                            <ToggleButton Margin="0,0,6,6" Style="{StaticResource Toggle.GuestChair}"
+                                          IsChecked="{Binding IsSelected, Mode=TwoWay}" IsEnabled="{Binding IsFree}"
+                                          ToolTip="{Binding ToolTipText}" AutomationProperties.Name="{Binding ToolTipText}" />
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </StackPanel>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
@@ -406,7 +492,31 @@
         </StackPanel>
       </ScrollViewer>
 
-      <WrapPanel Grid.Row="1" Margin="0,12,0,0" Orientation="Horizontal">
+      <StackPanel Grid.Row="1" Margin="0,12,0,0">
+      <!-- Client UAT 2026-12-09/10: while Add guests is open its Confirm and Cancel own the fixed bar (the panel above scrolls, the bar never does), full width,
+           and the other actions step aside so a 1366x768 laptop keeps the chairs in view. Confirm names the count: "Confirm 2 guests". -->
+      <Grid Margin="0,0,0,8" Visibility="{Binding IsAddGuestsOpen, Converter={StaticResource BoolToVisibility}}">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="2*" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <Button Grid.Column="0" Content="{Binding ConfirmAddGuestsText}" Command="{Binding ConfirmAddGuestsCommand}" Style="{StaticResource Button.Primary}"
+                MinHeight="56" FontSize="16" Margin="0,0,8,0" Padding="14,4"
+                AutomationProperties.AutomationId="ConfirmAddGuests" AutomationProperties.Name="Confirm guests" />
+        <Button Grid.Column="1" Content="Cancel" Command="{Binding CancelAddGuestsCommand}" Style="{StaticResource Button.Secondary}"
+                MinHeight="56" FontSize="16" Padding="14,4"
+                AutomationProperties.AutomationId="CancelAddGuests" AutomationProperties.Name="Cancel adding guests" />
+      </Grid>
+      <WrapPanel Orientation="Horizontal">
+        <WrapPanel.Style>
+          <Style TargetType="WrapPanel">
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding IsAddGuestsOpen}" Value="True">
+                <Setter Property="Visibility" Value="Collapsed" />
+              </DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </WrapPanel.Style>
         <WrapPanel.Resources>
           <Style TargetType="Button" BasedOn="{StaticResource Button.Base}">
             <Setter Property="MinHeight" Value="52" />
@@ -415,13 +525,6 @@
             <Setter Property="FontSize" Value="15" />
           </Style>
         </WrapPanel.Resources>
-        <!-- Client UAT 2026-12-09 (merged tables): while Add guests is open its Confirm stays in this fixed bar, never scrolled away. -->
-        <Button Content="Confirm guests" Command="{Binding ConfirmAddGuestsCommand}" Width="Auto" MinWidth="148" Padding="14,4"
-                AutomationProperties.AutomationId="ConfirmAddGuests" AutomationProperties.Name="Confirm guests"
-                Background="{DynamicResource Brush.Primary}" BorderBrush="{DynamicResource Brush.Primary}" Foreground="{DynamicResource Brush.OnAccent}"
-                Visibility="{Binding IsAddGuestsOpen, Converter={StaticResource BoolToVisibility}}" />
-        <Button Content="Cancel adding guests" Command="{Binding CancelAddGuestsCommand}" Width="Auto" Padding="14,4"
-                Visibility="{Binding IsAddGuestsOpen, Converter={StaticResource BoolToVisibility}}" />
         <Button Content="Occupy" Command="{Binding OccupyCommand}"
                 Visibility="{Binding ShowOccupy, Converter={StaticResource BoolToVisibility}}" />
         <Button Content="Seat reservation" Command="{Binding SeatReservationCommand}"
@@ -466,6 +569,7 @@
         <Button Content="Cancel order" Command="{Binding CancelOrderCommand}" Foreground="{DynamicResource Brush.Danger}"
                 Visibility="{Binding ShowCancelOrder, Converter={StaticResource BoolToVisibility}}" />
       </WrapPanel>
+      </StackPanel>
     </Grid>
   </Border>
 </UserControl>
