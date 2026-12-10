@@ -1,3 +1,73 @@
+# Client UAT — serving chairs, merged-table status and invoices, Add guests visibility — 2026-12-10 (branch `fix/uat-2026-12-10-serving-chairs`, from `fix/merged-table-guests` a5d057ce, version 0.3.9)
+
+The client sent six recordings from real devices (2026-12-10). They were not on this PC, so each defect was reproduced from the written
+scenario and from the code path that produced it, fixed at the root with a regression test first, and walked live on an isolated database
+(`hotelpos_uat_1210b`, API on :5106) in the real Windows app and the Android app on the `hotelpos_e2e` emulator. The 0.3.8 work (Add guests,
+merged tables) was not yet on remote main, so this branch starts from `fix/merged-table-guests`; checkpoint tag
+`checkpoint/pre-uat-2026-12-10` marks the starting point. Nothing was reset, reverted or replaced.
+**Status: FIXED and VERIFIED LIVE on this PC (Windows app + emulator); owner re-walk on the physical phones/tablets and venue PCs PENDING.**
+
+| ID | Defect | Root cause | Fix | Regression protection |
+|---|---|---|---|---|
+| SC-01 (P0) | KOT printed both chairs of the party when the waiter picked one chair | `TicketFactory` froze **all** the order's chairs as the KOT header (`ChairsLabelAtCreate`); the dish's own chair (`OrderItem.ChairId`) was never printed anywhere. | Serving destination per dish: `OrderItem.ServingChairIds` + frozen `ServingChairsLabel` ("T01-C1, T02-C1"; migration `Phase51_ServingChairs`, two nullable columns). Each ticket's destination comes from its own dishes: "Serve T01-C1", "Serve: see each dish" (a label on every line) or "Whole party". The party's chairs stay on the ticket as context ("Party chairs 1,2"). Same on the KDS (Windows + Android), KOT PDF, thermal ESC/POS, reprints and additional batches; frozen headers of older tickets are not rewritten; lines that only had `ChairId` are named from that chair. | `Application.Tests/Floor/ServingChairsTests.cs` (6 tests) |
+| SC-02 (P0) | Android: one chair only; the picker closed on the first tap | The builder kept a single `_activeItemChairId` and folded the picker on tap; a joined table's chair was looked up on the primary table only. | Tapping the party's chairs toggles them as serving chairs (any joined table, named T01-C1 / T02-C1); the picker stays open; serving bar "Serve next dishes to: …" with **Whole party / Clear / Done · N chairs**. Several chairs share ONE line (quantity, price, packing and stock never multiplied); `OrderItemInput.ServingChairIds` (ChairId kept for older servers). Free chairs and other bills' chairs cannot be picked; seating never changes. | `Client.Tests/ServingChairsComposerTests.cs`, `WaiterScreensTests.CustomerContext.cs` (two tagging tests now expect the picker to stay open until Done and the chair named with its table, as the client asked) |
+| SC-03 (P0) | Joined table showed only "Occupied" while the primary showed the order's progress | A companion table carries no order; its stored status is "Occupied" for the party's whole stay. Map, table detail and the live status event showed that stored value. | `SharedPartyStatus`: every member shows the shared order's progress (Preparing, Ready, Billing) on the map, the table detail and the live `TableStatusChanged` event (the primary's change is now announced for its joined tables too). Chairs keep their own occupancy; the amount stays on the primary (counted once); either table opens the same order. | `ServingChairsTests` (joined-tables test: map, detail, chairs, total) |
+| SC-04 (P0) | Final invoice of merged tables showed the primary table only | The bill already stored "T01:1,2;T02:1", but the thermal renderer (receipt + invoice) and the PDF detail rows rebuilt the seating from `TableCode` (the primary) + the flat chair numbers ("Table T01 · Chairs 1,2"). An open bill's screen did the same. | Invoice / receipt / KOT documents carry `SeatingChairs` (chairs by table); `SeatingLabel.ForDocument` rebuilds "Tables T01 + T02 - Bill A - Chairs T01: 1,2; T02: 1" and the detail rows list each table's chairs. Finalized bills keep their snapshot (never re-read after departure, unmerge or reprint). | `ServingChairsTests` (pre-payment + final invoice), `Client.Tests/SeatingLabelJoinedTablesTests.cs` |
+| SC-05 (P1) | Add guests hard to see on Windows | Low-contrast chips, no per-table grouping, no counts, Confirm text gave no number. | Panel: "Add guests to Bill A · Order #1001 · T01 + T02", stats (existing guests, combined capacity, newly selected, updated total, free left), one section per physical table, chip states by icon + word + colour (On bill / Free / Selected / Taken-reserved-cleaning), legend, "Confirm 2 guests" + Cancel in the fixed bar, pane scrolls; light and dark checked. UI only; allocation unchanged. | `Desktop.Tests/Tables/AddGuestsTests.cs` (+2), `Desktop.Tests/Rendering/ScreenRenderingTests.AddGuests.cs` (light/dark, Confirm visible, no horizontal scroll) |
+| Build | Restore failed (NU1903) | Two high-severity advisories published since 0.3.8: `Microsoft.Bcl.Cryptography` 10.0.2 (GHSA-jhxf-6qff-p2jg, via IdentityModel.Tokens) and `Microsoft.Extensions.Validation` 10.0.8 (GHSA-rqwp-67g9-2w53, via Components.Forms). | Both lifted to the patched 10.0.16 in `Directory.Packages.props`; audit stays on. Moderate (warning only, not lifted): Identity.Core 10.0.13, AngleSharp 1.3.0 (test only). | build gate in `docs/ops/14-client-uat-regression-checklist.md` |
+
+## Live walk (2026-12-10, isolated DB `hotelpos_uat_1210b`)
+Waiter and admin steps in the real apps where the defect is on screen; kitchen and cashier steps through the API as kitchen1 / cashier1
+(the calls their screens make). Read-backs are the server's. Evidence: `evidence/uat-2026-12-10/`.
+
+| # | Scenario | Result | Evidence |
+|---|---|---|---|
+| 1 | T01 Bill A on C1+C2, dish for C1 | KOT 1001-2 "Table T01 - Bill A - **Serve T01-C1**", line {T01-C1}; KDS card "Serve T01-C1 · Party chairs 1,2" | kot-1001-2.pdf, desktop-01 |
+| 2 | Later dish for C2 | KOT 1001-3 "Serve T01-C2", only the new dish; KOT 1001-2 reprint still "T01-C1" | kot-1001-3.pdf |
+| 3 | Add guest C3, 2 dishes for C1 + C3 | one line **qty 2, ₹100** (2 × ₹50), "T01-C1, T01-C3", guests 3; KOT 1001-4 "Serve T01-C1, T01-C3" | kot-1001-4.pdf |
+| 4 | Whole party dish | KOT 1001-5 "Chairs 1,2,3" (destination = every chair), serve "Whole party" | kot-1001-5.pdf |
+| 5 | Invalid chair (T04-C1 for T01's order) | refused "An item is assigned to a chair that does not belong to this order."; nothing added | walk log |
+| 6 | Join T05+T06, Bill A on T05 C1-2, add T06-C1, dishes for T06-C1 and T05-C1+T06-C1 | KOT 1002-2 "Tables T05 + T06 - Bill A - Serve: see each dish", lines "Serve T06-C1" / "Serve T05-C1, T06-C1"; party "Chairs T05: 1,2; T06: 1" | kot-1002-2.pdf |
+| 7 | Joined status | T05 / T06 tiles both **Preparing** → both **Ready** with the kitchen, both #1002; T06 total blank (counted once); T06 chairs C1 Occupied, C2-C4 Free. Windows map: T07 + T08 both "Preparing", "G3 · #1004 · with T07/T08", seats per table | walk log, desktop-02 |
+| 8 | Pre-payment bill → pay → final invoice → departure → reprint | "Tables T05 + T06 - Bill A - Chairs T05: 1,2; T06: 1", stored "T05:1,2;T06:1", guests 3, ₹242.00; INV-202612-000001 the same; reprint after departure identical; tables Available afterwards | invoice-prepay/final/reprint-1002.pdf |
+| 9 | Android: Continue #1003 on T02, tap C1 and C2 | picker stays open after the first tap; bar "Serve next dishes to: T02-C1, T02-C2 · Done · 2 chairs"; review line "For T02-C1, T02-C2"; sent → KOT 1003-2 "Serve T02-C1, T02-C2" | android-01, android-03, kot-1003-2.pdf |
+| 10 | Android: next batch for C1 only | review "For T02-C1" → KOT 1003-3 "Serve T02-C1", one dish; guests still 2 | android-04, kot-1003-3.pdf |
+| 11 | Concurrent allocation: Bill A #1005 and Bill B #1006 on T11 add chair T11-C3 at the same moment | one succeeds (#1005 → C1, C3, 2 guests), the other is refused; #1006 keeps C2 only; no chair held twice | walk log |
+| 12 | Windows Add guests on T01 (Bill A C1-C3) | panel "Add guests to Bill A · Order #1001 · T01", 3 existing · 4 capacity · 0 new · 3 total · 1 free, C1-C3 "On bill", C4 "Free", Confirm/Cancel in the bar | desktop-03, addguests-light/dark (render) |
+
+## Tests (full regression on the final code)
+Run one project at a time with an absolute OutDir (the solution build trips over the Android workload). On the code of commits 0ae91c32..d065c7aa:
+Domain 821/0, Application 676/0, Api 341/0, Desktop 881/0 (+2 skipped, pre-existing), Client 589/1 → the one failure was a test I had
+edited (toast now reads "for A-C1"); fixed and the 200 builder/composer/seating tests re-run green. After the last wording change (7ea209f9,
+"Serve: see each dish") the KOT/print/seating subsets were re-run: Application 80/0, Api 40/0, Client 69/0. New tests: 6 Application, 3 +
+1 rewritten Client screen tests, 3 composer tests, 2 Desktop unit + 1 render test. No expected result was weakened; the two tagging tests
+were rewritten to the behaviour the client asked for (picker stays open, chairs named with their table), named in commit d065c7aa.
+Permanent regression checklist: `docs/ops/14-client-uat-regression-checklist.md` (run before every release).
+
+## Still open
+- Owner re-walk on the physical phones/tablets, venue PCs and the thermal printer (only this PC, the emulator and PDFs were used).
+- The six client recordings were not on this PC; please confirm the scenarios above match them.
+- Seen during the walk, not changed: joining two **empty** tables leaves the companion "Occupied" and the primary "Available" until an order
+  is placed (stored states since Phase 5). Bill split by chair on joined tables still uses bare chair numbers (from 0.3.8).
+- Moderate advisories (warnings): Microsoft.Extensions.Identity.Core 10.0.13, AngleSharp 1.3.0 (bUnit tests only).
+- Clean-machine install of 0.3.9; Authenticode signing.
+
+## Release 0.3.9
+`C:\a-personal\release-0.3.9` (+ `release-0.3.9.zip`; also `artifacts\installers`, `artifacts\android\0.3.9`), built from 7ea209f9 with
+`build\publish.ps1 -SkipTests` and `build\publish-android.ps1` (SDK 10.0.300) after the green regression:
+
+| File | SHA-256 |
+|---|---|
+| HotelPOS-Server-Setup-0.3.9.exe | 9827047b0fa7eebd5c11cda526b2bce33e632ff00f42bc69bd803c84e9f8ed9d |
+| HotelPOS-Client-Setup-0.3.9.exe | 04e3baba979b3cbb5c594a7f6bf9b135ad8f2e3a072039fa72ca938a90900e95 |
+| android\HotelPOS-Staff-0.3.9-release.apk | 09929f809b8ec0372f0366a4c24c820c4d7d162d1a4c4dc173c08b5922c5e815 |
+
+Verified: server and client assemblies are 0.3.9 and carry the new code ("Serve: see each dish", ServingChairIds, "Party chairs"); the APK
+is com.hotelpos.staff 0.3.9 / 309 signed with the same certificate as 0.3.8 (SHA-256 899bebf7…a4fd13), so phones update in place. Database
+migration `Phase51_ServingChairs` (two nullable columns) runs on server start. The walk ran on debug builds of the same code.
+Do not hand out the 0.3.8 or older installers/APK for this round.
+
+
 # Client UAT — merged tables, added guests and existing bill — 2026-12-09 (branch `fix/merged-table-guests`, from main 56f45fbe, version 0.3.8)
 
 The client reported three real-device defects on 0.3.7 (merged-table guest allocation on Windows, existing Bill A creating Bill B on
