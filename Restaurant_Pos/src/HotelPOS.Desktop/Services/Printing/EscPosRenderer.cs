@@ -239,10 +239,12 @@ public sealed class EscPosRenderer
             Add(kot.IsAddition ? $"{kot.TicketNumber}  +ADD" : kot.TicketNumber, LineStyle.Center | LineStyle.Large, Wide);
             Duplicate(kot.CopyLabel);
             ReprintReason(kot.ReprintReason);
-            var kotSeating = HotelPOS.Contracts.Floor.SeatingLabel.Create(kot.TableCode, kot.BillLetter, kot.ChairNumbers);
+            var kotSeating = HotelPOS.Contracts.Floor.SeatingLabel.ForDocument(kot.TableCode, kot.BillLetter, kot.ChairNumbers, kot.SeatingChairs);
+            // Client UAT 2026-12-10: dishes for specific chairs print those chairs as the destination; the party's chairs are context only.
+            var specificServing = HotelPOS.Contracts.Floor.SeatingLabel.IsSpecificServing(kot.ServingLabel);
             if (!kotSeating.IsEmpty && (!string.IsNullOrWhiteSpace(kot.BillLetter) || kot.ChairNumbers.Count > 0))
             {
-                foreach (var seatingLine in kotSeating.LinesForWidth(_columns))
+                foreach (var seatingLine in (specificServing ? kotSeating.WithoutChairs() : kotSeating).LinesForWidth(_columns))
                 {
                     Add(seatingLine, LineStyle.Center | LineStyle.Bold);
                 }
@@ -255,6 +257,20 @@ public sealed class EscPosRenderer
             else
             {
                 Add($"Order #{kot.OrderNumber}  {kot.TableCode}".Trim(), LineStyle.Center | LineStyle.Bold);
+            }
+
+            if (!string.IsNullOrWhiteSpace(kot.ServingLabel))
+            {
+                var perDish = string.Equals(kot.ServingLabel, HotelPOS.Contracts.Floor.SeatingLabel.PerDishLabel, StringComparison.OrdinalIgnoreCase);
+                foreach (var serveLine in Wrap(perDish ? "SERVE: SEE EACH DISH" : "SERVE " + kot.ServingLabel.ToUpperInvariant(), Wide))
+                {
+                    Add(serveLine, LineStyle.Center | LineStyle.Large | LineStyle.Bold, Wide);
+                }
+
+                if (specificServing && !string.IsNullOrEmpty(kotSeating.ChairsPart))
+                {
+                    Wrapped("Party ", kotSeating.ChairsPart, "      ");
+                }
             }
 
             // The seat group this ticket is for, and the tables merged into it, so the kitchen plates for the right guests.
@@ -299,6 +315,12 @@ public sealed class EscPosRenderer
                 if (item.IsParcel || !string.IsNullOrWhiteSpace(kot.BillLetter) || kot.ChairNumbers.Count > 0)
                 {
                     Add(item.IsParcel ? "    [Parcel]" : "    [Dine-in]");
+                }
+
+                // Client UAT 2026-12-10: on a ticket whose dishes go to different chairs, each dish names its own.
+                if (string.Equals(kot.ServingLabel, HotelPOS.Contracts.Floor.SeatingLabel.PerDishLabel, StringComparison.OrdinalIgnoreCase))
+                {
+                    Wrapped("    > Serve ", item.ServingLabel ?? HotelPOS.Contracts.Floor.SeatingLabel.WholePartyLabel, "      ", LineStyle.Bold);
                 }
 
                 if (item.Modifiers.Count > 0)
@@ -348,7 +370,7 @@ public sealed class EscPosRenderer
             Add(isPrePayment
                 ? $"Bill #{invoice.BillNumber} (Payment Pending)"
                 : $"Invoice {invoice.InvoiceNumber ?? "(not finalized)"}", LineStyle.Bold);
-            var invoiceSeating = HotelPOS.Contracts.Floor.SeatingLabel.Create(invoice.TableCode, invoice.BillLetter, invoice.ChairNumbers);
+            var invoiceSeating = HotelPOS.Contracts.Floor.SeatingLabel.ForDocument(invoice.TableCode, invoice.BillLetter, invoice.ChairNumbers, invoice.SeatingChairs);
             if (!invoiceSeating.IsEmpty)
             {
                 foreach (var seatingLine in invoiceSeating.LinesForWidth(_columns))
@@ -456,7 +478,7 @@ public sealed class EscPosRenderer
             Add(receipt.IsRefund ? "REFUND" : "PAYMENT RECEIPT", LineStyle.Center | LineStyle.Bold);
             Duplicate(receipt.CopyLabel);
             Rule();
-            var receiptSeating = HotelPOS.Contracts.Floor.SeatingLabel.Create(receipt.TableCode, receipt.BillLetter, receipt.ChairNumbers);
+            var receiptSeating = HotelPOS.Contracts.Floor.SeatingLabel.ForDocument(receipt.TableCode, receipt.BillLetter, receipt.ChairNumbers, receipt.SeatingChairs);
             if (!receiptSeating.IsEmpty)
             {
                 foreach (var seatingLine in receiptSeating.LinesForWidth(_columns))

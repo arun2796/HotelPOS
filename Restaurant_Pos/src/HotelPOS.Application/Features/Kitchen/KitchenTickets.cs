@@ -112,6 +112,8 @@ internal sealed class KitchenTickets
         var completers = completerIds.Count == 0
             ? new Dictionary<int, string>()
             : await _db.Users.AsNoTracking().Where(u => completerIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.DisplayName, cancellationToken);
+        // Client UAT 2026-12-10: lines ordered before serving chairs existed name their chair from ChairId.
+        var legacyServing = await HotelPOS.Application.Features.Floor.ServingChairs.LegacyLabelsAsync(_db, tickets.SelectMany(t => t.Items).Select(i => i.OrderItem), cancellationToken);
         var now = _clock.UtcNow;
         return tickets.Select(t => ToDto(
             t,
@@ -123,7 +125,8 @@ internal sealed class KitchenTickets
             delayMinutes,
             amendmentCounts.GetValueOrDefault(t.Id),
             amendmentsByTicket.GetValueOrDefault(t.Id) ?? Array.Empty<KitchenAmendmentDto>(),
-            t.CompletedBy is { } cb ? completers.GetValueOrDefault(cb) : null)).ToList();
+            t.CompletedBy is { } cb ? completers.GetValueOrDefault(cb) : null,
+            legacyServing)).ToList();
     }
 
     // One step of the ticket state machine; the order and table follow the tickets. guard runs first and may refuse (403);
@@ -268,7 +271,8 @@ internal sealed class KitchenTickets
         int delayMinutes,
         int amendmentCount,
         IReadOnlyList<KitchenAmendmentDto> amendments,
-        string? completedByName)
+        string? completedByName,
+        IReadOnlyDictionary<int, string> legacyServing)
     {
         var liveTableCode = ticket.Order is null
             ? string.Empty
@@ -284,6 +288,13 @@ internal sealed class KitchenTickets
             ? HotelPOS.Contracts.Floor.SeatingLabel.Create(tableCode, null, HotelPOS.Contracts.Floor.SeatingLabel.ParseChairRefs(ticket.ChairsLabelAtCreate, tableCode))
             : null;
         var isLiveCook = ticket.Status is KitchenOrderStatus.New or KitchenOrderStatus.Accepted or KitchenOrderStatus.Preparing;
+        // Client UAT 2026-12-10: the ticket's serving destination comes from its own dishes; the party's chairs are context only.
+        var dineIn = (ticket.Order?.OrderType ?? OrderType.DineIn) == OrderType.DineIn;
+        var servingLabel = dineIn
+            ? HotelPOS.Contracts.Floor.SeatingLabel.TicketServingLabel(
+                ticket.Items.Where(i => !i.IsCancelled).Select(i => HotelPOS.Application.Features.Floor.ServingChairs.LabelOf(i.OrderItem, legacyServing)),
+                chairNumbers.Count > 0)
+            : null;
         return new()
         {
             Id = ticket.Id,
@@ -302,7 +313,8 @@ internal sealed class KitchenTickets
             StationCode = stationCode,
             SeatCode = ticket.SeatCode,
             ChairNumbers = chairNumbers,
-            KotHeader = ticket.Order is null ? null : byTable is { SpansTables: true } ? byTable.FormatKotHeader(ticket.Order.OrderType, ticket.Order.OrderNumber, waiterName) : HotelPOS.Application.Features.Print.PrintDocuments.FormatKotHeader(tableCode, chairNumbers, ticket.Order.OrderNumber, waiterName),
+            KotHeader = ticket.Order is null ? null : byTable is { SpansTables: true } ? byTable.FormatKotHeader(ticket.Order.OrderType, ticket.Order.OrderNumber, waiterName, servingLabel: servingLabel) : HotelPOS.Application.Features.Print.PrintDocuments.FormatKotHeader(tableCode, chairNumbers, ticket.Order.OrderNumber, waiterName, servingLabel),
+            ServingLabel = servingLabel,
             NowAtTableCode = string.Equals(tableCode, liveTableCode, StringComparison.OrdinalIgnoreCase) || string.IsNullOrEmpty(liveTableCode) ? null : liveTableCode,
             BillLetter = ticket.Order?.BillLetter,
             ChairsLabel = byTable is { SpansTables: true } ? byTable.ChairsCommaSpace : chairNumbers.Count > 0 ? string.Join(",", chairNumbers) : null,
@@ -336,6 +348,7 @@ internal sealed class KitchenTickets
             IsParcel = i.OrderItem?.IsParcel ?? false,
             SeatCode = i.OrderItem?.SeatCode,
             ServingTableCode = i.OrderItem?.ServingTableCode,
+            ServingLabel = dineIn ? HotelPOS.Application.Features.Floor.ServingChairs.LabelOf(i.OrderItem, legacyServing) : null,
             ImageUrl = i.OrderItem is not null && images.TryGetValue(i.OrderItem.MenuItemId, out var url) ? url : null,
         }).ToList(),
         RowVersion = RowVersions.Encode(ticket.RowVersion),

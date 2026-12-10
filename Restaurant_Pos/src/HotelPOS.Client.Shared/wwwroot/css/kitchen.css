@@ -158,3 +158,5 @@
   .kds-bar .kds-toolbar .filter-chip { min-height: 40px; padding: 0 12px; }
   .kds-bar .kds-updated { flex-basis: auto; white-space: nowrap; padding-right: 4px; }
 }
+/* Client UAT 2026-12-10: the serving destination of a ticket (the chairs its dishes go to), above the lines and stronger than the meta line. */
+.ticket-serving { display: flex; align-items: center; gap: 6px; margin: 6px 0 2px; padding: 4px 10px; border-radius: 8px; border: 2px solid var(--primary); color: var(--text); font-size: var(--fs-16); font-weight: 600; }

@@ -130,10 +130,10 @@ public sealed record SeatingLabel(string? Table, string? BillLetter, IReadOnlyLi
     public string BillPart => string.IsNullOrWhiteSpace(BillLetter) ? string.Empty : $"Bill {BillLetter}";
     // Several tables: "Chairs T05: 1-4; T06: 1,2,5" (runs of three or more as a range, so a big joined party still fits a receipt line).
     public string ChairsPart => SpansTables
-        ? $"Chairs {string.Join("; ", ChairsByTable.Select(g => $"{g.TableCode}: {Runs(g.Numbers)}"))}"
+        ? ChairsByTable.Any(g => g.Numbers.Count > 0) ? $"Chairs {ChairsCommaSpace}" : string.Empty
         : Chairs.Count > 0 ? $"Chairs {string.Join(",", Chairs)}" : string.Empty;
     public string ChairsCommaSpace => SpansTables
-        ? string.Join("; ", ChairsByTable.Select(g => $"{g.TableCode}: {Runs(g.Numbers)}"))
+        ? string.Join("; ", ChairsByTable.Where(g => g.Numbers.Count > 0).Select(g => $"{g.TableCode}: {Runs(g.Numbers)}"))
         : Chairs.Count > 0 ? string.Join(", ", Chairs) : string.Empty;
 
     private static string Runs(IReadOnlyList<int> numbers)
@@ -190,7 +190,13 @@ public sealed record SeatingLabel(string? Table, string? BillLetter, IReadOnlyLi
             rows.Add(("Bill", BillLetter!));
         }
 
-        if (Chairs.Count > 0)
+        // Client UAT 2026-12-10: joined tables list each physical table's chairs on its own row ("T01 chairs 1, 2" / "T02 chairs 1"),
+        // never one folded "Chairs 1, 2" that reads as the primary table only.
+        if (SpansTables)
+        {
+            rows.AddRange(ChairsByTable.Where(g => g.Numbers.Count > 0).Select(g => ($"{g.TableCode} chairs", string.Join(", ", g.Numbers))));
+        }
+        else if (Chairs.Count > 0)
         {
             rows.Add(("Chairs", ChairsCommaSpace));
         }
@@ -198,11 +204,71 @@ public sealed record SeatingLabel(string? Table, string? BillLetter, IReadOnlyLi
         return rows;
     }
 
+    // Client UAT 2026-12-10: a printed document (invoice, receipt, KOT) carries the stored chairs by table next to the flat numbers. The
+    // renderers rebuild the label from this, so "Tables T01 + T02 - Bill A - Chairs T01: 1,2; T02: 1" survives onto paper and PDF.
+    public static SeatingLabel ForDocument(string? tableCode, string? billLetter, IEnumerable<int>? chairNumbers, string? storedChairs) =>
+        !string.IsNullOrWhiteSpace(storedChairs) && storedChairs.Contains(':')
+            ? Create(tableCode, billLetter, ParseChairRefs(storedChairs, CleanTable(tableCode)))
+            : Create(tableCode, billLetter, chairNumbers);
+
+    // "T01-C1": one physical chair, always named with its table (T01-C1 and T02-C1 are two chairs).
+    public static string ChairName(string? tableCode, int chairNumber) =>
+        string.IsNullOrWhiteSpace(CleanTable(tableCode)) ? $"C{chairNumber}" : $"{CleanTable(tableCode)}-C{chairNumber}";
+
+    // "T01-C1, T01-C3, T02-C1": the chairs a dish is served to, primary table first, then by table code and chair number.
+    public static string ServingChairsText(IEnumerable<ChairRef> chairs, string? primaryTableCode = null)
+    {
+        var primary = CleanTable(primaryTableCode);
+        return string.Join(", ", chairs
+            .Where(c => c.ChairNumber > 0)
+            .Distinct()
+            .OrderBy(c => string.Equals(CleanTable(c.TableCode), primary, StringComparison.OrdinalIgnoreCase) ? 0 : 1)
+            .ThenBy(c => CleanTable(c.TableCode), StringComparer.OrdinalIgnoreCase)
+            .ThenBy(c => c.ChairNumber)
+            .Select(c => ChairName(c.TableCode, c.ChairNumber)));
+    }
+
+    // The same tables and bill without the chairs ("Tables T01 + T02 - Bill A"): the header of a KOT whose dishes go to specific chairs.
+    public SeatingLabel WithoutChairs() =>
+        this with { Chairs = Array.Empty<int>(), ChairsByTable = ChairsByTable.Select(g => g with { Numbers = Array.Empty<int>() }).ToArray() };
+
+    public static bool IsSpecificServing(string? servingLabel) =>
+        !string.IsNullOrWhiteSpace(servingLabel) && !string.Equals(servingLabel.Trim(), WholePartyLabel, StringComparison.OrdinalIgnoreCase);
+
+    public const string WholePartyLabel = "Whole party";
+    public const string PerDishLabel = "Per dish";
+
+    // The serving destination of one kitchen ticket from its lines' serving labels (null = whole party): one destination when every line
+    // goes to the same chairs, "Per dish" when they differ (each line then names its own), "Whole party" when no line names chairs but
+    // the party sits on chairs, and null otherwise (takeaway, a table without chairs, an older ticket).
+    public static string? TicketServingLabel(IEnumerable<string?> lineLabels, bool partyHasChairs)
+    {
+        var labels = lineLabels.Select(l => string.IsNullOrWhiteSpace(l) ? null : l.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (labels.Count == 0)
+        {
+            return null;
+        }
+
+        if (labels.Count > 1)
+        {
+            return PerDishLabel;
+        }
+
+        return labels[0] ?? (partyHasChairs ? WholePartyLabel : null);
+    }
+
     /// <summary>Formats KOT header: "Table 01 - Bill A - Chairs 1,2 - Order #33 - Waiter" or "Takeaway #33 - Waiter".</summary>
-    public string FormatKotHeader(OrderType orderType, int orderNumber, string? waiterName, string? fallbackChannelLabel = null)
+    /// <remarks>Client UAT 2026-12-10: with a serving destination of specific chairs ("T01-C1") the header names those instead of the
+    /// party's chairs ("Table 01 - Bill A - Serve T01-C1 - Order #33 - Waiter"), so the kitchen never plates for chairs the dish is not for.
+    /// "Whole party" keeps the party's chairs (they are the destination); "Per dish" says so and each line names its chairs.</remarks>
+    public string FormatKotHeader(OrderType orderType, int orderNumber, string? waiterName, string? fallbackChannelLabel = null, string? servingLabel = null)
     {
         var parts = new List<string>();
-        var seating = FormatHeader();
+        var specific = !string.IsNullOrWhiteSpace(servingLabel) && !string.Equals(servingLabel, WholePartyLabel, StringComparison.OrdinalIgnoreCase);
+        var seating = specific
+            ? WithoutChairs().FormatHeader()
+                + (IsEmpty ? string.Empty : $" - Serve {servingLabel!.Trim()}")
+            : FormatHeader();
         if (!string.IsNullOrEmpty(seating))
         {
             parts.Add(seating);

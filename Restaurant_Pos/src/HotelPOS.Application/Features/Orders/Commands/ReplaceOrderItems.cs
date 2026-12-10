@@ -68,8 +68,8 @@ internal sealed class ReplaceOrderItemsHandler : ICommandHandler<ReplaceOrderIte
             return items.Error!;
         }
 
-        var wrongChair = HotelPOS.Application.Features.Floor.ChairLifecycle.ItemChairError(
-            items.Value.Select(i => i.ChairId), order.OrderChairs.Where(oc => oc.IsActive).Select(oc => oc.ChairId).ToList());
+        var wrongChair = await HotelPOS.Application.Features.Floor.ServingChairs.CheckAndLabelAsync(_db,
+            items.Value, order.OrderChairs.Where(oc => oc.IsActive).Select(oc => oc.ChairId).ToList(), cancellationToken);
         if (wrongChair is not null)
         {
             return wrongChair;

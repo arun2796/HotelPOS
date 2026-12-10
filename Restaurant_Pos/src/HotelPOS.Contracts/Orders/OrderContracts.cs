@@ -40,6 +40,10 @@ public sealed record OrderItemInput
     // HPOS-F007: optional specific ChairId for per-chair split/billing.
     public int? ChairId { get; init; }
 
+    // Client UAT 2026-12-10: the chairs the dish is served to, one or several (physical chair ids, so T01-C1 and T02-C1 differ). Empty = the
+    // whole party (or ChairId alone, from an older app). Quantity is NOT multiplied by the chair count: Dosa x2 for chairs 1 and 3 is two Dosas.
+    public IReadOnlyList<int> ServingChairIds { get; init; } = Array.Empty<int>();
+
     // Joined tables (MT5): the table of the group the dish is served at. Null = the whole party; one KOT either way.
     public int? ServingTableId { get; init; }
 
@@ -271,6 +275,10 @@ public sealed record OrderItemDto
     public string? SeatCode { get; init; }
     public int? ChairId { get; init; }
     public int? ChairNumber { get; init; }
+
+    // Client UAT 2026-12-10: the chairs the dish is served to and their label as frozen when ordered ("T01-C1, T01-C3"); empty = whole party.
+    public IReadOnlyList<int> ServingChairIds { get; init; } = Array.Empty<int>();
+    public string? ServingChairsLabel { get; init; }
     public int? ServingTableId { get; init; }
     public string? ServingTableCode { get; init; }
     public IReadOnlyList<OrderItemModifierDto> Modifiers { get; init; } = Array.Empty<OrderItemModifierDto>();

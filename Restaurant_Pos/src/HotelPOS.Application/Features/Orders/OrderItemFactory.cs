@@ -171,6 +171,21 @@ internal sealed class OrderItemFactory
                 line.SetPortion(portion.Id, portion.Name, portion.Quantity, portion.Unit);
             }
 
+            // Client UAT 2026-12-10: the chairs the dish is served to (several allowed; an older app sends ChairId alone). One line whatever
+            // the number of chairs: the quantity, price, stock and packing are the line's, never multiplied by the chairs.
+            var servingChairs = input.ServingChairIds.Where(id => id > 0).Distinct().ToList();
+            if (servingChairs.Count == 0 && input.ChairId is { } singleChair)
+            {
+                servingChairs.Add(singleChair);
+            }
+
+            if (servingChairs.Count > OrderItem.MaxServingChairs)
+            {
+                return AppErrors.Validation(field, $"A dish can be served to at most {OrderItem.MaxServingChairs} chairs. Choose fewer chairs, or Whole party.");
+            }
+
+            line.SetServingChairs(servingChairs);
+
             if (input.ServingTableId is { } servingId)
             {
                 if (!servingTables.TryGetValue(servingId, out var servingCode))

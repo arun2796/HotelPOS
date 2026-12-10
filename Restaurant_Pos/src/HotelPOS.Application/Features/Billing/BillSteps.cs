@@ -122,7 +122,13 @@ internal sealed class BillSteps
 
         var seating = useSnapshot && !string.IsNullOrWhiteSpace(bill.SeatingLabelSnapshot)
             ? null
-            : HotelPOS.Contracts.Floor.SeatingLabel.FromOrder(order.OrderType, bill.TableCode, billLetter, chairNumbers);
+            : useSnapshot
+                ? HotelPOS.Contracts.Floor.SeatingLabel.FromOrder(order.OrderType, bill.TableCode, billLetter, chairNumbers)
+                // Client UAT 2026-12-10: an open bill of joined tables names each table's chairs, as its invoice will.
+                : HotelPOS.Contracts.Floor.SeatingLabel.FromOrder(order.OrderType, bill.TableCode, billLetter,
+                    await HotelPOS.Application.Features.Floor.OrderChairRefs.ActiveAsync(_db, bill.OrderId, cancellationToken) is { Count: > 0 } refs
+                        ? refs
+                        : chairNumbers.Select(n => new HotelPOS.Contracts.Floor.ChairRef(bill.TableCode, n)).ToList());
         var seatingLabelText = useSnapshot && !string.IsNullOrWhiteSpace(bill.SeatingLabelSnapshot)
             ? bill.SeatingLabelSnapshot
             : seating is { IsEmpty: false } ? seating.FormatHeader() : null;

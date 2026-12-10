@@ -362,6 +362,8 @@ internal sealed class OrderSteps
                     PackagingPerLine = i.PackagingPerLine,
                     SeatCode = i.SeatCode,
                     ChairId = i.ChairId,
+                    ServingChairIds = i.ServingChairIds,
+                    ServingChairsLabel = i.ServingChairsLabel,
                     ServingTableId = i.ServingTableId,
                     ServingTableCode = i.ServingTableCode,
                     ChairNumber = i.ChairId is { } cid ? order.OrderChairs.FirstOrDefault(oc => oc.ChairId == cid)?.Chair?.Number : null,

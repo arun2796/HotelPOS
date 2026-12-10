@@ -81,6 +81,9 @@ internal sealed class OrderItemConfiguration : IEntityTypeConfiguration<OrderIte
         builder.Property(i => i.PortionQuantity).HasPrecision(18, 3);
         builder.Property(i => i.SeatCode).HasMaxLength(16);
         builder.Property(i => i.ChairId).IsRequired(false);
+        builder.Property(i => i.ServingChairIdsCsv).HasColumnName("ServingChairIds").HasMaxLength(HotelPOS.Domain.Orders.OrderItem.ServingChairIdsMaxLength);
+        builder.Property(i => i.ServingChairsLabel).HasMaxLength(HotelPOS.Domain.Orders.OrderItem.ServingChairsLabelMaxLength);
+        builder.Ignore(i => i.ServingChairIds);
         builder.Property(i => i.ServingTableCode).HasMaxLength(HotelPOS.Contracts.Floor.FloorLimits.CodeMaxLength);
         builder.Property(i => i.IsShareLine).HasDefaultValue(false);
         builder.HasOne<HotelPOS.Domain.Floor.Table>().WithMany().HasForeignKey(i => i.ServingTableId).IsRequired(false).OnDelete(DeleteBehavior.SetNull);

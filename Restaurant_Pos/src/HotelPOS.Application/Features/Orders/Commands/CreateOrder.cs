@@ -358,7 +358,7 @@ internal sealed class CreateOrderHandler : ICommandHandler<CreateOrderCommand, O
         }
 
         // A dish may be tagged to one of this group's own chairs, never to another group's or another table's (FLR-020).
-        var wrongChair = ChairLifecycle.ItemChairError(order.Items.Select(i => i.ChairId), itemChairScope);
+        var wrongChair = await ServingChairs.CheckAndLabelAsync(_db, order.Items.ToList(), itemChairScope, cancellationToken);
         if (wrongChair is not null)
         {
             return wrongChair;

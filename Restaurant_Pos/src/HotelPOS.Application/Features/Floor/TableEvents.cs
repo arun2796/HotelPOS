@@ -1,8 +1,11 @@
 using HotelPOS.Application.Common;
 using HotelPOS.Application.Common.Interfaces;
+using System.Data.Common;
+using HotelPOS.Contracts.Enums;
 using HotelPOS.Contracts.Realtime;
 using HotelPOS.Contracts.Security;
 using HotelPOS.Domain.Floor;
+using Microsoft.EntityFrameworkCore;
 
 namespace HotelPOS.Application.Features.Floor;
 
@@ -10,16 +13,56 @@ public sealed class TableEvents
 {
     private readonly IRealtimeNotifier _realtime;
     private readonly IClock _clock;
+    private readonly IAppDbContext _db;
 
-    public TableEvents(IRealtimeNotifier realtime, IClock clock)
+    public TableEvents(IRealtimeNotifier realtime, IClock clock, IAppDbContext db)
     {
         _realtime = realtime;
         _clock = clock;
+        _db = db;
     }
 
     // Call after the commit. Not tied to the request: a client that hung up must not stop others from being notified.
     // orderNumber is accepted for the callers that have it; it is deliberately not broadcast.
-    public Task PublishStatusAsync(Table table, int? orderNumber = null) =>
+    // Client UAT 2026-12-10 (merged tables): a joined table announces the shared order's progress (SharedPartyStatus), and a primary's
+    // change is announced for every table joined to it as well, so each tile of the party follows the order live.
+    public async Task PublishStatusAsync(Table table, int? orderNumber = null)
+    {
+        TableStatus? primaryStatus = null;
+        if (table.MergedIntoTableId is { } primaryId)
+        {
+            primaryStatus = table.MergedInto?.Status
+                ?? await TryReadAsync(() => _db.Tables.AsNoTracking().Where(t => t.Id == primaryId).Select(t => (TableStatus?)t.Status).FirstOrDefaultAsync());
+        }
+
+        await PublishOneAsync(table, SharedPartyStatus.Project(table.Status, primaryStatus));
+        if (table.MergedIntoTableId is not null)
+        {
+            return;
+        }
+
+        var members = await TryReadAsync(() => _db.Tables.AsNoTracking().Include(t => t.MergedInto).Include(t => t.MergedTables)
+            .Where(t => t.MergedIntoTableId == table.Id).ToListAsync()) ?? new List<Table>();
+        foreach (var member in members)
+        {
+            await PublishOneAsync(member, SharedPartyStatus.Project(member.Status, table.Status));
+        }
+    }
+
+    // A read for an event never fails the change that was already saved.
+    private static async Task<T?> TryReadAsync<T>(Func<Task<T>> read)
+    {
+        try
+        {
+            return await read();
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or ObjectDisposedException or DbException)
+        {
+            return default;
+        }
+    }
+
+    private Task PublishOneAsync(Table table, TableStatus status) =>
         _realtime.PublishAsync(HubEvents.TableStatusChanged, new TableStatusChangedEvent
         {
             OccurredAtUtc = _clock.UtcNow,
@@ -27,7 +70,7 @@ public sealed class TableEvents
             EntityVersion = RowVersions.Encode(table.RowVersion),
             TableId = table.Id,
             TableCode = table.Code,
-            Status = table.Status,
+            Status = status,
             GuestCount = table.GuestCount,
             OccupiedAtUtc = table.OccupiedAt,
             // This event goes to every terminal and every role: it says what the table looks like, never which order or bill sits there (FLR-025).

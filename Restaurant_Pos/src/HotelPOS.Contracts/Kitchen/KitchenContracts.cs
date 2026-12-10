@@ -32,6 +32,11 @@ public sealed record KitchenTicketDto
     public string? ChairsLabel { get; init; }
     public string? NowAtTableCode { get; init; }
 
+    // Client UAT 2026-12-10: where this ticket's dishes are served ("T01-C1", "T01-C1, T01-C3"), "Whole party", or "Per dish" when its lines
+    // go to different chairs (each line then names its own). Null when no dish carries serving chairs (older tickets). ChairsLabel stays the
+    // party's chairs: context, never the destination.
+    public string? ServingLabel { get; init; }
+
     // Started to Ready, in seconds; null until the ticket is Ready.
     public int? PrepSeconds { get; init; }
 
@@ -82,6 +87,9 @@ public sealed record KitchenTicketItemDto
 
     // Joined tables (MT5): the table the dish is served at ("T02"); null when the party is on one table or the dish is for everyone.
     public string? ServingTableCode { get; init; }
+
+    // Client UAT 2026-12-10: the chairs this dish is served to ("T01-C1, T01-C3"); null = the whole party.
+    public string? ServingLabel { get; init; }
 
     // The menu item's picture URL (same scheme as MenuItemDto.ImageUrl); null when the item has none.
     public string? ImageUrl { get; init; }

@@ -194,6 +194,16 @@ internal sealed class GetTableHandler : IQueryHandler<GetTableQuery, TableDetail
             tableDto = tableDto with { TableGroupId = groupView.GroupId, GroupTableCodes = groupView.Codes, IsGroupPrimary = groupView.PrimaryTableId == table.Id, GroupOrderNumber = groupOrderNumber };
         }
 
+        // Client UAT 2026-12-10: a joined table shows the shared order's progress (Preparing, Ready...), like its primary; its chairs keep their own state.
+        var primaryTableId = table.MergedIntoTableId ?? (groupView is not null && groupView.PrimaryTableId != table.Id ? groupView.PrimaryTableId : (int?)null);
+        if (primaryTableId is { } partyPrimaryId)
+        {
+            var primaryStatus = table.MergedInto?.Id == partyPrimaryId
+                ? table.MergedInto.Status
+                : await _db.Tables.AsNoTracking().Where(t => t.Id == partyPrimaryId).Select(t => (TableStatus?)t.Status).FirstOrDefaultAsync(cancellationToken);
+            tableDto = tableDto with { Status = SharedPartyStatus.Project(tableDto.Status, primaryStatus) };
+        }
+
         return new TableDetailDto
         {
             Table = tableDto,
