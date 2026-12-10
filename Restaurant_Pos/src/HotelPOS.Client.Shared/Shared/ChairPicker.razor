@@ -180,6 +180,9 @@
 
     [Parameter] public int? ActiveItemChairId { get; set; }
 
+    // Client UAT 2026-12-10: the chairs the next dishes are served to (one or several, on any joined table).
+    [Parameter] public IReadOnlyCollection<int> ActiveItemChairIds { get; set; } = Array.Empty<int>();
+
     [Parameter] public bool SelectionMode { get; set; } = true;
 
     [Parameter] public bool AllowSelectingReserved { get; set; }
@@ -269,7 +272,7 @@
         var c = chair;
         var isSelected = SelectedSet.Contains(c.Id);
         var isOwnOrderChair = ActiveOrderId.HasValue && c.ActiveOrderId == ActiveOrderId.Value;
-        var isItemChair = ActiveItemChairId.HasValue && ActiveItemChairId.Value == c.Id;
+        var isItemChair = (ActiveItemChairId.HasValue && ActiveItemChairId.Value == c.Id) || ActiveItemChairIds.Contains(c.Id);
         var isLockedOther = (c.Status == ChairStatus.Occupied || c.Status == ChairStatus.AwaitingBill || c.Status == ChairStatus.PaidSeated) && !isOwnOrderChair;
         var canClick = !Busy && (CanToggle(c, isOwnOrderChair) || ((c.ActiveOrderId.HasValue || isLockedOther) && OnChairClicked.HasDelegate));
         <button type="button"

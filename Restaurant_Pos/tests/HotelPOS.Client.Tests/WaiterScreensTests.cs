@@ -385,20 +385,22 @@ public sealed partial class WaiterScreensTests : TestContext
         nodes[4].TextContent.Should().Contain("Awaiting bill"); // Phase 13: the chair shows the StatusChip wording (sentence case)
         nodes[5].TextContent.Should().Contain("Reserved").And.Contain("Meera");
 
-        // Tapping own order chair 1 targets that chair for the next dish
+        // Tapping own order chair 1 targets that chair for the next dish. Client UAT 2026-12-10: the picker stays open (more chairs may be
+        // picked) until Done; the customer line then names the chair with its table.
         await page.InvokeAsync(() => nodes[0].Click());
-        page.FindAll("[data-testid=chair-picker]").Should().BeEmpty("picking the chair folds the picker back into the customer line");
-        page.Find("[data-testid=order-context-tag]").TextContent.Should().Contain("Next dishes for chair 1");
-        await page.InvokeAsync(() => page.Find("[data-testid=order-context-chairs]").Click());
         page.FindAll("[data-testid=chair-node]")[0].GetAttribute("data-item-target").Should().Be("true");
-        await page.InvokeAsync(() => page.Find("[data-testid=order-context-chairs]").Click());
+        page.Find("[data-testid=serving-bar-text]").TextContent.Should().Contain("A-C1");
+        await page.InvokeAsync(() => page.Find("[data-testid=serving-done]").Click());
+        page.FindAll("[data-testid=chair-picker]").Should().BeEmpty("Done folds the picker back into the customer line");
+        page.Find("[data-testid=order-context-tag]").TextContent.Should().Contain("Next dishes for A-C1");
         await page.InvokeAsync(() => page.FindAll("button.chip-btn").Single(c => c.TextContent == "Breads").Click());
         await page.InvokeAsync(() => page.FindAll("button.item-card")[0].Click());
         if (page.FindAll("[data-testid=options-confirm]").FirstOrDefault() is { } confirm)
         {
             await page.InvokeAsync(() => confirm.Click());
         }
-        Services.GetRequiredService<ToastService>().Items.Should().Contain(t => t.Text.Contains("for chair 1"));
+        // Client UAT 2026-12-10: the chair is named with its table (A-C1), never a bare number that a joined table could share.
+        Services.GetRequiredService<ToastService>().Items.Should().Contain(t => t.Text.Contains("for A-C1"));
         await StopRealtimeAsync();
     }
 

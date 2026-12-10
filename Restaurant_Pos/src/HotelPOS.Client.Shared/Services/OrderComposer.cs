@@ -50,6 +50,17 @@ public sealed class CartLine
 
     public int? ChairNumber { get; set; }
 
+    /// <summary>Client UAT 2026-12-10: the chairs the dish is served to (one or several physical chairs, T01-C1 and T02-C1 differ);
+    /// empty = the whole party. One line whatever the count: the quantity is never multiplied by the chairs.</summary>
+    public IReadOnlyList<int> ServingChairIds { get; set; } = Array.Empty<int>();
+
+    /// <summary>"T01-C1, T01-C3": the serving chairs named by table, for the cart and review lines.</summary>
+    public string? ServingLabel { get; set; }
+
+    /// <summary>The serving chairs to send: the chosen ones, else the single tagged chair of an older draft.</summary>
+    public IReadOnlyList<int> EffectiveServingChairIds =>
+        ServingChairIds.Count > 0 ? ServingChairIds : ChairId is { } one ? new[] { one } : Array.Empty<int>();
+
     /// <summary>The item's packaging charge, added ONCE to <see cref="LineTotal"/> (not per unit) while <see cref="IsParcel"/> is on, as the server bills it.</summary>
     public decimal PackagingCharge { get; set; }
 
@@ -58,7 +69,7 @@ public sealed class CartLine
     public string DetailText => string.Join(", ", ModifierNames.Concat(string.IsNullOrWhiteSpace(Notes) ? Array.Empty<string>() : new[] { $"“{Notes}”" }));
 
     /// <summary>Two lines merge when item, portion, options, note, parcel flag, seat and chair are the same — the desktop Order Builder does the same.</summary>
-    public string MergeKey => $"{MenuItemId}|{string.Join(",", ModifierOptionIds.OrderBy(i => i))}|{Notes}|{(IsParcel ? "P" : "-")}|{SeatCode}|{ChairId}|{PortionId}";
+    public string MergeKey => $"{MenuItemId}|{string.Join(",", ModifierOptionIds.OrderBy(i => i))}|{Notes}|{(IsParcel ? "P" : "-")}|{SeatCode}|{string.Join(",", EffectiveServingChairIds.OrderBy(i => i))}|{PortionId}";
 }
 
 /// <summary>
@@ -100,8 +111,25 @@ public sealed class OrderComposer
 
     // portion: the one chosen on the item card; none means the item's default portion (an item from a server that sends no portions
     // is priced from the item, as before).
-    public void Add(MenuEntryDto item, IReadOnlyList<MenuModifierOptionDto> options, int quantity, string? notes, bool isParcel = false, string? seatCode = null, MenuItemPortionDto? portion = null, int? chairId = null, int? chairNumber = null)
+    // servingChairIds / servingLabel (client UAT 2026-12-10): the chairs the dish goes to; several chairs share this one line.
+    public void Add(MenuEntryDto item, IReadOnlyList<MenuModifierOptionDto> options, int quantity, string? notes, bool isParcel = false, string? seatCode = null, MenuItemPortionDto? portion = null, int? chairId = null, int? chairNumber = null, IReadOnlyCollection<int>? servingChairIds = null, string? servingLabel = null)
     {
+        var serving = servingChairIds?.Where(id => id > 0).Distinct().OrderBy(id => id).ToList() ?? new List<int>();
+        if (serving.Count == 0 && chairId is { } single)
+        {
+            serving.Add(single);
+        }
+
+        if (serving.Count > 1)
+        {
+            chairId = null;
+            chairNumber = null;
+        }
+        else if (serving.Count == 1)
+        {
+            chairId = serving[0];
+        }
+
         var chosen = portion ?? DefaultPortion(item);
         var named = item.Portions.Count > 1 ? chosen : null;
         var line = new CartLine
@@ -122,6 +150,8 @@ public sealed class OrderComposer
             SeatCode = string.IsNullOrWhiteSpace(seatCode) ? null : seatCode.Trim(),
             ChairId = chairId,
             ChairNumber = chairNumber,
+            ServingChairIds = serving,
+            ServingLabel = serving.Count == 0 ? null : servingLabel,
             PackagingCharge = item.PackagingCharge,
         };
 
@@ -260,11 +290,13 @@ public sealed class OrderComposer
     {
         foreach (var line in _lines.ToList())
         {
-            if (line.SeatCode is not null || line.ChairId is not null || line.ChairNumber is not null)
+            if (line.SeatCode is not null || line.ChairId is not null || line.ChairNumber is not null || line.ServingChairIds.Count > 0)
             {
                 line.SeatCode = null;
                 line.ChairId = null;
                 line.ChairNumber = null;
+                line.ServingChairIds = Array.Empty<int>();
+                line.ServingLabel = null;
                 MergeInto(line);
             }
         }
@@ -300,6 +332,7 @@ public sealed class OrderComposer
             OrderType = l.IsParcel ? "parcel" : "dine_in",
             SeatCode = l.SeatCode,
             ChairId = l.ChairId,
+            ServingChairIds = l.EffectiveServingChairIds,
             PortionId = l.PortionId,
         }).ToList();
 
@@ -326,6 +359,8 @@ public sealed class OrderComposer
             SeatCode = l.SeatCode,
             ChairId = l.ChairId,
             ChairNumber = l.ChairNumber,
+            ServingChairIds = l.ServingChairIds,
+            ServingLabel = l.ServingLabel,
             PackagingCharge = l.PackagingCharge,
             PortionId = l.PortionId,
             PortionName = l.PortionName,
@@ -353,6 +388,8 @@ public sealed class OrderComposer
             SeatCode = l.SeatCode,
             ChairId = l.ChairId,
             ChairNumber = l.ChairNumber,
+            ServingChairIds = l.ServingChairIds,
+            ServingLabel = l.ServingLabel,
             PackagingCharge = l.PackagingCharge,
             PortionId = l.PortionId,
             PortionName = l.PortionName,
@@ -382,6 +419,8 @@ public sealed class OrderComposer
             SeatCode = string.IsNullOrWhiteSpace(i.SeatCode) ? null : i.SeatCode,
             ChairId = i.ChairId,
             ChairNumber = i.ChairNumber,
+            ServingChairIds = i.ServingChairIds,
+            ServingLabel = i.ServingChairsLabel,
             PackagingCharge = i.PackagingCharge,
             PortionId = i.PortionId,
             PortionName = i.PortionName,
