@@ -1,0 +1,6 @@
+ERR Post /api/orders/2/serve 
+bill 1 order #1002 guests=10 seating=Table T05 - Bill A - Chairs 1,2,3,4,5,6
+  line: 4 x Dosa @ 50.00 = 210.00
+  line: 6 x Idli @ 40.00 = 252.00
+  subtotal=440.00 discount=0.00 tax=22.00 service= grand=462.00
+  bills for order 2: 1

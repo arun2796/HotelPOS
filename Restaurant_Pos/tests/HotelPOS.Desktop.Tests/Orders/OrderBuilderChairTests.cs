@@ -73,7 +73,7 @@ public sealed partial class OrderBuilderViewModelTests
         await vm.SendCommand.ExecuteAsync(null);
 
         await _orders.Received(1).CreateAsync(
-            Arg.Is<CreateOrderRequest>(r => r.TableId == 5 && r.ChairNumbers.SequenceEqual(new[] { 3 })),
+            Arg.Is<CreateOrderRequest>(r => r.TableId == 5 && r.ChairIds.SequenceEqual(new[] { 53 }) && r.ChairNumbers.Count == 0),
             Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 

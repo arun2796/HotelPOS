@@ -439,3 +439,8 @@
 .chair-picker-done-row .btn { min-height: 44px; display: inline-flex; align-items: center; gap: 4px; }
 /* The Dine-in / Parcel switch of a continued order: one line each, never "Dine- / in". */
 .dish-prefs .seg button { white-space: nowrap; padding: 0 16px; }
+/* Client UAT 2026-12-10: where the next dishes go (one chair, several, or the whole party) under the open chair picker; 44px targets. */
+.serving-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; padding: 8px 10px; border: 2px solid var(--primary); border-radius: var(--radius-button); background: var(--surface); }
+.serving-bar-text { color: var(--text); font-size: var(--fs-16); }
+.serving-bar-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.serving-bar-actions .btn { min-height: 44px; display: inline-flex; align-items: center; gap: 4px; }

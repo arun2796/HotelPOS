@@ -147,7 +147,7 @@ public sealed class OrdersController : ApiControllerBase
     [Authorize(Policy = Permissions.OrdersCreate)]
     [ProducesResponseType<ApiResponse<OrderDetailDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> ChangeChairs(int id, HotelPOS.Contracts.Floor.ChangeOrderChairsRequest request, CancellationToken cancellationToken) =>
-        FromResult(await Sender.Send(new ChangeOrderChairsCommand(id, request.AddChairIds, request.RemoveChairIds, request.Reason, request.RowVersion), cancellationToken), message: "Chairs changed.");
+        FromResult(await Sender.Send(new ChangeOrderChairsCommand(id, request.AddChairIds, request.RemoveChairIds, request.Reason, request.RowVersion, request.GuestCount), cancellationToken), message: "Chairs changed.");
 
     [HttpPost("{id:int}/split")]
     [Authorize(Policy = Permissions.OrdersCreate)]

@@ -69,6 +69,12 @@
               <TextBlock Text="{Binding DeliveryAddress}" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" TextWrapping="Wrap" />
             </StackPanel>
           </Border>
+          <!-- Client UAT 2026-12-10: the chairs these dishes are served to, stronger than the party's chairs in the detail line. -->
+          <Border BorderBrush="{DynamicResource Brush.Primary}" BorderThickness="2" CornerRadius="6" Padding="8,2" Margin="0,4,0,2" HorizontalAlignment="Left"
+                  AutomationProperties.AutomationId="TicketServing" AutomationProperties.Name="{Binding ServingText, Mode=OneWay}"
+                  Visibility="{Binding HasServing, Converter={StaticResource BoolToVisibility}}">
+            <TextBlock Text="{Binding ServingText, Mode=OneWay}" FontWeight="Bold" FontSize="15" Foreground="{DynamicResource Brush.TextPrimary}" TextWrapping="Wrap" />
+          </Border>
           <TextBlock Style="{StaticResource Text.Caption}" Margin="0,2,0,0" Text="{Binding DetailText, Mode=OneWay}" TextWrapping="Wrap" />
           <TextBlock Style="{StaticResource Text.Caption}" Margin="0,0,0,8">
             <Run Text="{Binding Ticket.StationCode, Mode=OneWay}" />

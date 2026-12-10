@@ -80,6 +80,11 @@ else
                 }
             </div>
         }
+        @if (PartySummary is { Length: > 0 } partySummary)
+        {
+            @* Client UAT 2026-12-09 (merged tables): the party at a glance - "T01 + T02 · Bill A · order 1012 · 8 of 10 chairs allocated · 2 free". *@
+            <div class="chip info party-summary" data-testid="party-summary" style="margin-top:6px;white-space:normal">@partySummary</div>
+        }
         @if (table?.CurrentOrderTotal is { } runningTotal)
         {
             <div class="row between detail-guests" data-testid="table-running-total"><span class="muted">Running total</span><b class="num-tab">@Rupees.Format(runningTotal)</b></div>
@@ -398,6 +403,40 @@ else
                 var item = chair;
                 <button class="btn" data-testid="release-chair-option" @onclick="() => ReleaseChairAsync(item)" disabled="@_busy">Release @ChairDto.LabelFor(item.TableCode, item.ChairNumber)</button>
             }
+        </div>
+    </BottomSheet>
+}
+
+@* Client UAT 2026-12-09 (merged tables): more guests join this same bill. One block per physical table (this one and every table joined to it); the bill's
+   own chairs are shown ticked, free chairs can be ticked, the rest are greyed with their state. Confirm = same order, more chairs, the guest
+   count with them - never a new order or bill. Their dishes then go on this order as a new KOT (Continue order). *@
+@if (_addGuestsOpen && _order is { } guestOrder)
+{
+    <BottomSheet Open="true" Title="@AddGuestsLabel" OnClose="() => _addGuestsOpen = false">
+        <p class="muted small" data-testid="add-guests-summary">@AddGuestsSummary(guestOrder)</p>
+        @foreach (var block in PartyTables)
+        {
+            var blockTable = block;
+            <div class="picker-head" style="margin-top:8px">Table @blockTable.Code@(blockTable.Id == _detail!.Table.Id ? null : $" · joined with {_detail.Table.Code}")</div>
+            <div class="options" role="group" aria-label="@($"Chairs of table {blockTable.Code}")" data-testid="add-guests-table" data-table-code="@blockTable.Code">
+                @foreach (var chair in blockTable.Chairs.OrderBy(c => c.Number))
+                {
+                    var item = chair;
+                    var mine = guestOrder.Chairs.Any(c => c.IsActive && c.ChairId == item.Id);
+                    var free = !mine && item.Status == ChairStatus.Free;
+                    var on = mine || _guestAdd.Contains(item.Id);
+                    var label = ChairDto.LabelFor(blockTable.Code, item.Number);
+                    var state = mine ? (string.IsNullOrWhiteSpace(guestOrder.BillLetter) ? "this bill" : $"Bill {guestOrder.BillLetter}") : ChairDto.StatusLabel(item.Status);
+                    <button type="button" class="chip-btn @(on ? "on" : null)" aria-pressed="@(on ? "true" : "false")" disabled="@(!free || _busy)"
+                            data-testid="add-guests-chair" data-chair-id="@item.Id" data-chair-state="@(mine ? "mine" : item.Status.ToString())"
+                            aria-label="@($"Chair {label}, {state}")"
+                            @onclick="() => ToggleMove(_guestAdd, item.Id)">@label · @state</button>
+                }
+            </div>
+        }
+        <div class="actions">
+            <button class="btn" @onclick="() => _addGuestsOpen = false">Cancel</button>
+            <button class="btn primary" data-testid="confirm-add-guests" @onclick="AddGuestsAsync" disabled="@(_busy || _guestAdd.Count == 0)">Confirm @TextFormat.Count(_guestAdd.Count, "guest")</button>
         </div>
     </BottomSheet>
 }
@@ -838,6 +877,7 @@ else
             var list = new List<ActionItem>();
             if (ShowNewOrder) { list.Add(new ActionItem("new-order", _hasDraft ? "Resume order" : "New order", "plus", ActionStyle.Primary)); }
             if (ShowAddItems || ShowResumeDraft) { list.Add(new ActionItem("add-items", "Continue order", "plus", ActionStyle.Primary)); }
+            if (ShowAddGuests) { list.Add(new ActionItem("add-guests", AddGuestsLabel, "user")); }
             if (ShowAddSupplemental) { list.Add(new ActionItem("add-supplemental", "Add items (new bill)", "plus", ActionStyle.Primary)); }
             if (ShowWithdrawBill) { list.Add(new ActionItem("withdraw-bill", "Withdraw bill request", "undo")); }
             if (ShowServe) { list.Add(new ActionItem("serve", "Mark served", "utensils")); }
@@ -1069,6 +1109,10 @@ else
                 return RequestBillAsync();
             case "depart":
                 return MarkDepartedAsync();
+            case "add-guests":
+                _guestAdd.Clear();
+                _addGuestsOpen = true;
+                break;
             case "change-seats":
                 _moveRemove.Clear();
                 _moveAdd.Clear();
@@ -1268,6 +1312,76 @@ else
         {
             var result = await Api.ChangeOrderChairsAsync(order.Id, request);
             return (result.Success, result.Message, result.Success ? "Seats changed." : null, result.IsConflict);
+        });
+    }
+
+    // ---- Client UAT 2026-12-09 (merged tables): Add guests to this bill ----
+    private bool _addGuestsOpen;
+    private readonly HashSet<int> _guestAdd = new();
+
+    // This table and the tables joined to it, each with its own chairs (one physical chair = one id).
+    private IReadOnlyList<TableDto> PartyTables => _detail is null ? Array.Empty<TableDto>() : _companions.Prepend(_detail.Table).ToList();
+
+    // While dishes can still be added (not at the bill), by whoever may add to or change this order, and only with a free chair somewhere.
+    private bool ShowAddGuests => OrderId is null && CanTakeOrders && _order is { CanModify: true, TableId: not null } o
+        && o.Status is OrderStatus.Draft or OrderStatus.Submitted or OrderStatus.Accepted or OrderStatus.Preparing or OrderStatus.Ready or OrderStatus.Served
+        && (_caps is null || _caps.Has(OrderActions.AddItems) || _caps.Has(OrderActions.ReleaseChair))
+        && MoveTargets.Count > 0;
+
+    private string AddGuestsLabel => _order is { BillLetter: { Length: > 0 } letter } ? $"Add guests to Bill {letter}" : "Add guests";
+
+    private string AddGuestsSummary(OrderDetailDto order) => _guestAdd.Count == 0
+        ? $"{TextFormat.Count(order.GuestCount, "guest")} on order #{order.OrderNumber} now. Tap the free chairs the new guests sit on."
+        : $"{TextFormat.Count(order.GuestCount, "guest")} + {_guestAdd.Count} = {TextFormat.Count(order.GuestCount + _guestAdd.Count, "guest")} on one bill (order #{order.OrderNumber}).";
+
+    // "T01 + T02 · Bill A · order 1012 · 10 guests · 8 of 10 chairs allocated · 2 free" (joined tables, or a shared table with an open bill).
+    private string? PartySummary
+    {
+        get
+        {
+            if (_detail is null || OrderId is not null || _detail.Table.MergedIntoTableId is not null)
+            {
+                return null;
+            }
+
+            var tables = PartyTables;
+            if (tables.Count < 2 && _order is null)
+            {
+                return null;
+            }
+
+            var chairs = tables.SelectMany(t => t.Chairs).ToList();
+            var parts = new List<string> { string.Join(" + ", tables.Select(t => t.Code)) };
+            if (_order is { } order)
+            {
+                if (!string.IsNullOrWhiteSpace(order.BillLetter)) { parts.Add($"Bill {order.BillLetter}"); }
+                parts.Add($"#{order.OrderNumber}");
+                parts.Add(TextFormat.Count(order.GuestCount, "guest"));
+            }
+
+            parts.Add($"{chairs.Count(c => c.Status is ChairStatus.Occupied or ChairStatus.AwaitingBill or ChairStatus.PaidSeated)} of {chairs.Count} chairs allocated");
+            parts.Add($"{chairs.Count(c => c.Status == ChairStatus.Free)} free");
+            return chairs.Count == 0 ? null : string.Join(" · ", parts);
+        }
+    }
+
+    private async Task AddGuestsAsync()
+    {
+        var order = _order!;
+        var add = _guestAdd.ToList();
+        var request = new ChangeOrderChairsRequest
+        {
+            AddChairIds = add,
+            Reason = ChairReleaseReason.Moved,
+            GuestCount = order.GuestCount + add.Count,
+            RowVersion = order.RowVersion,
+        };
+        _addGuestsOpen = false;
+        var bill = string.IsNullOrWhiteSpace(order.BillLetter) ? $"order #{order.OrderNumber}" : $"Bill {order.BillLetter}";
+        await RunAsync(async () =>
+        {
+            var result = await Api.ChangeOrderChairsAsync(order.Id, request);
+            return (result.Success, result.Message, result.Success ? $"{TextFormat.Count(add.Count, "guest")} added to {bill} · {TextFormat.Count(result.Data?.GuestCount ?? request.GuestCount!.Value, "guest")} now." : null, result.IsConflict);
         });
     }
 

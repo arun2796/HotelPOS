@@ -1,7 +1,7 @@
 @* Phase 21 W4: one cart line: OrderLine (picture, name, options, note, line total) plus quantity, edit and delete controls. *@
 
 <div class="cart-line" data-testid="cart-line">
-    <OrderLine Name="@Line.DisplayName" Quantity="Line.Quantity" Modifiers="@string.Join(", ", Line.ModifierNames)" Note="@Line.Notes" Price="Line.LineTotal" ImageUrl="@ImageUrl" SeatCode="@Line.SeatCode" ChairNumber="@Line.ChairNumber" IsParcel="Line.IsParcel" ShowChannelBadge="ShowChannelBadge" />
+    <OrderLine Name="@Line.DisplayName" Quantity="Line.Quantity" Modifiers="@string.Join(", ", Line.ModifierNames)" Note="@Line.Notes" Price="Line.LineTotal" ImageUrl="@ImageUrl" SeatCode="@Line.SeatCode" ChairNumber="@Line.ChairNumber" ServingLabel="@Line.ServingLabel" IsParcel="Line.IsParcel" ShowChannelBadge="ShowChannelBadge" />
     @if (Line.NeedsPortionChoice)
     {
         <div class="portion-missing" data-testid="portion-missing" role="alert">This portion is no longer on the menu. Tap the pencil and choose a portion again.</div>

@@ -68,7 +68,7 @@ public sealed partial class WaiterScreensTests
         page.Find("[data-testid=order-context-text]").TextContent.Should().Be("T04 · Bill A · Chairs 1, 2 · 2 guests · Dine-in · #1013");
         page.FindAll("[data-testid=chair-picker]").Should().BeEmpty("the chairs are settled; the picker only opens on demand");
         page.FindAll("[data-testid=chair-picker-panel]").Should().BeEmpty();
-        page.Find("[data-testid=order-context-chairs]").TextContent.Trim().Should().Be("Chairs");
+        page.Find("[data-testid=order-context-chairs]").TextContent.Trim().Should().Be("Dish for chair", "on an existing order the chairs only tag dishes; Add guests seats people");
         page.Find("[data-testid=order-context-chairs]").GetAttribute("aria-expanded").Should().Be("false");
         page.Find("[data-testid=item-dine-in]").Should().NotBeNull("the Dine-in / Parcel switch of a continued order stays");
 
@@ -119,20 +119,54 @@ public sealed partial class WaiterScreensTests
     }
 
     [Fact]
-    public async Task Context_TaggingAChair_FoldsThePicker_AndTheLineNamesTheChair_UntilCleared()
+    // Client UAT 2026-12-10: the picker no longer folds on the first tap (several chairs may be picked); Done folds it.
+    public async Task Context_TaggingAChair_ThenDone_FoldsThePicker_AndTheLineNamesTheChair_UntilCleared()
     {
         var page = await RenderBuilderAsync(OrderOnChairsHandler(), orderId: 13);
         await page.InvokeAsync(() => page.Find("[data-testid=order-context-chairs]").Click());
 
         await page.InvokeAsync(() => page.FindAll("[data-testid=chair-node]").Single(n => n.GetAttribute("data-chair-number") == "2").Click());
 
+        page.FindAll("[data-testid=chair-picker]").Should().ContainSingle("the picker stays open after the first tap");
+        await page.InvokeAsync(() => page.Find("[data-testid=serving-done]").Click());
         page.FindAll("[data-testid=chair-picker]").Should().BeEmpty();
-        page.Find("[data-testid=order-context-tag]").TextContent.Should().Contain("Next dishes for chair 2");
+        page.Find("[data-testid=order-context-tag]").TextContent.Should().Contain("Next dishes for T04-C2");
         await AddButterNaanAsync(page);
-        Services.GetRequiredService<ToastService>().Items.Should().Contain(t => t.Text.Contains("for chair 2"));
+        Services.GetRequiredService<ToastService>().Items.Should().Contain(t => t.Text.Contains("for T04-C2"));
 
         await page.InvokeAsync(() => page.Find("[data-testid=order-context-tag-clear]").Click());
         page.FindAll("[data-testid=order-context-tag]").Should().BeEmpty();
+        await StopRealtimeAsync();
+    }
+
+    [Fact]
+    public async Task Context_ServingTwoChairs_StaysOpen_NamesBoth_AndTheDishIsOneLine_WholePartyClears()
+    {
+        var page = await RenderBuilderAsync(OrderOnChairsHandler(), orderId: 13);
+        await page.InvokeAsync(() => page.Find("[data-testid=order-context-chairs]").Click());
+        page.Find("[data-testid=serving-bar-text]").TextContent.Should().Contain("Whole party");
+
+        await page.InvokeAsync(() => page.FindAll("[data-testid=chair-node]").Single(n => n.GetAttribute("data-chair-number") == "1").Click());
+        await page.InvokeAsync(() => page.FindAll("[data-testid=chair-node]").Single(n => n.GetAttribute("data-chair-number") == "2").Click());
+
+        page.FindAll("[data-testid=chair-node][data-item-target=true]").Select(n => n.GetAttribute("data-chair-number")).Should().BeEquivalentTo("1", "2");
+        page.Find("[data-testid=serving-bar-text]").TextContent.Should().Contain("T04-C1, T04-C2");
+        page.Find("[data-testid=serving-done]").TextContent.Should().Contain("2 chairs");
+        // A free chair is not the party's: tapping it never makes it a serving chair, and seating never changes here.
+        await page.InvokeAsync(() => page.FindAll("[data-testid=chair-node]").Single(n => n.GetAttribute("data-chair-number") == "3").Click());
+        page.FindAll("[data-testid=chair-node][data-item-target=true]").Should().HaveCount(2);
+
+        await page.InvokeAsync(() => page.Find("[data-testid=serving-done]").Click());
+        await AddButterNaanAsync(page);
+        await page.InvokeAsync(() => page.Find("[data-testid=cart-review]").Click());
+        var line = page.Find("[data-testid=cart-line]");
+        line.QuerySelector("[data-testid=line-serving]")!.TextContent.Should().Be("For T04-C1, T04-C2");
+        page.FindAll("[data-testid=cart-line]").Should().ContainSingle("two chairs share one line; nothing is doubled");
+
+        await page.InvokeAsync(() => page.Find("[data-testid=order-context-chairs]").Click());
+        await page.InvokeAsync(() => page.Find("[data-testid=serving-whole-party]").Click());
+        page.Find("[data-testid=serving-bar-text]").TextContent.Should().Contain("Whole party");
+        page.FindAll("[data-testid=chair-node][data-item-target=true]").Should().BeEmpty();
         await StopRealtimeAsync();
     }
 

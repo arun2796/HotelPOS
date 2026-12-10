@@ -3602,6 +3602,15 @@ namespace HotelPOS.Infrastructure.Persistence.Migrations
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)");
 
+                    b.Property<string>("ServingChairIdsCsv")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("ServingChairIds");
+
+                    b.Property<string>("ServingChairsLabel")
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
                     b.Property<string>("ServingTableCode")
                         .HasMaxLength(10)
                         .HasColumnType("character varying(10)");

@@ -85,7 +85,7 @@ public sealed class QuestPdfRenderer : IPdfRenderer
                 column.Spacing(roll ? 4 : 6);
                 column.Item().Element(c => Letterhead(c, roll, layout, document.LogoPng, document.RestaurantName, null, null, null));
                 column.Item().Element(c => Title(c, document.IsRefund ? "REFUND" : "PAYMENT RECEIPT", document.CopyLabel, roll));
-                var receiptSeating = HotelPOS.Contracts.Floor.SeatingLabel.Create(document.TableCode, document.BillLetter, document.ChairNumbers);
+                var receiptSeating = HotelPOS.Contracts.Floor.SeatingLabel.ForDocument(document.TableCode, document.BillLetter, document.ChairNumbers, document.SeatingChairs);
                 var receiptFacts = new List<(string Label, string Value)>
                 {
                     ("Invoice", document.InvoiceNumber ?? "-"),
@@ -177,12 +177,28 @@ public sealed class QuestPdfRenderer : IPdfRenderer
                         .Text(document.CopyLabel).Bold().FontColor(Danger).FontSize(roll ? 9 : 11);
                 }
 
-                var kotSeating = HotelPOS.Contracts.Floor.SeatingLabel.Create(document.TableCode, document.BillLetter, document.ChairNumbers);
+                var kotSeating = HotelPOS.Contracts.Floor.SeatingLabel.ForDocument(document.TableCode, document.BillLetter, document.ChairNumbers, document.SeatingChairs);
+                // Client UAT 2026-12-10: where the dishes go comes first and large ("SERVE T01-C1"); the party's seating below is context only.
+                var servingKot = document.ServingLabel;
+                var specificServing = !string.IsNullOrWhiteSpace(servingKot)
+                    && !string.Equals(servingKot, HotelPOS.Contracts.Floor.SeatingLabel.WholePartyLabel, StringComparison.OrdinalIgnoreCase);
+                if (!string.IsNullOrWhiteSpace(servingKot))
+                {
+                    column.Item().AlignCenter().Border(1).BorderColor(Colors.Black).PaddingHorizontal(8).PaddingVertical(2)
+                        .Text(string.Equals(servingKot, HotelPOS.Contracts.Floor.SeatingLabel.PerDishLabel, StringComparison.OrdinalIgnoreCase)
+                            ? "SERVE: SEE EACH DISH"
+                            : "SERVE " + servingKot.ToUpperInvariant())
+                        .Bold().FontSize(roll ? 13 : 16);
+                }
+
                 var facts = new List<(string Label, string Value)>();
                 if (!kotSeating.IsEmpty)
                 {
-                    facts.Add(("Seating", kotSeating.FormatHeader()));
-                    facts.AddRange(kotSeating.FormatDetailRows());
+                    facts.Add((specificServing ? "Party" : "Seating", kotSeating.FormatHeader()));
+                    if (!specificServing)
+                    {
+                        facts.AddRange(kotSeating.FormatDetailRows());
+                    }
                 }
                 facts.Add(("Order", "#" + document.OrderNumber.ToString(CultureInfo.InvariantCulture)));
                 if (!string.IsNullOrWhiteSpace(document.SeatGroup))
@@ -238,6 +254,12 @@ public sealed class QuestPdfRenderer : IPdfRenderer
                                 row.AutoItem().Text(IndianNumbers.Money(unit, document.CurrencySymbol));
                             }
                         });
+                        // Client UAT 2026-12-10: dishes for different chairs on one ticket each name their own chairs.
+                        if (string.Equals(document.ServingLabel, HotelPOS.Contracts.Floor.SeatingLabel.PerDishLabel, StringComparison.OrdinalIgnoreCase))
+                        {
+                            line.Item().PaddingLeft(indent).Text("Serve " + (item.ServingLabel ?? HotelPOS.Contracts.Floor.SeatingLabel.WholePartyLabel)).Bold();
+                        }
+
                         if (item.Modifiers.Count > 0)
                         {
                             line.Item().PaddingLeft(indent).Text("- " + string.Join(", ", item.Modifiers));
@@ -467,7 +489,7 @@ public sealed class QuestPdfRenderer : IPdfRenderer
 
     private static void InvoiceFacts(IContainer container, InvoiceDocument invoice, TemplateLayout layout, bool roll)
     {
-        var seating = HotelPOS.Contracts.Floor.SeatingLabel.Create(invoice.TableCode, invoice.BillLetter, invoice.ChairNumbers);
+        var seating = HotelPOS.Contracts.Floor.SeatingLabel.ForDocument(invoice.TableCode, invoice.BillLetter, invoice.ChairNumbers, invoice.SeatingChairs);
         var facts = new List<(string, string)>
         {
             ("Invoice", invoice.InvoiceNumber ?? "(not finalized)"),

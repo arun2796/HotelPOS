@@ -1,0 +1,5 @@
+paid 147.00 on bill 2 -> Settled/Paid due=0
+order #1010 status=Completed guests=4 bill=INV-202612-000002 Settled grand=147.00 seating=Table T13 - Bill A - Chairs 1,2,3,4
+  2 x Dosa = 105.00
+  1 x Idli = 42.00
+T13 chairs: C1=PaidSeated C2=PaidSeated C3=PaidSeated C4=PaidSeated C5=Free C6=Free

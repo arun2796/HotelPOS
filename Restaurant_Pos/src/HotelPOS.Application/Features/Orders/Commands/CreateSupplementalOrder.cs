@@ -129,7 +129,7 @@ internal sealed class CreateSupplementalOrderHandler : ICommandHandler<CreateSup
             return items.Error!;
         }
 
-        var wrongChair = ChairLifecycle.ItemChairError(items.Value.Select(i => i.ChairId), partPaid ? Array.Empty<int>() : heldChairs.Select(oc => oc.ChairId).ToList());
+        var wrongChair = await ServingChairs.CheckAndLabelAsync(_db, items.Value, partPaid ? Array.Empty<int>() : heldChairs.Select(oc => oc.ChairId).ToList(), cancellationToken);
         if (wrongChair is not null)
         {
             return wrongChair;

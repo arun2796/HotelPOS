@@ -122,6 +122,13 @@ public sealed partial class TicketCardViewModel : ObservableObject
 
     public string SeatText => HasSeatGroup ? "Seat " + Ticket.SeatCode : string.Empty;
 
+    // Client UAT 2026-12-10: where this ticket's dishes go ("Serve T01-C1"), never the party's other chairs. "Per dish": each line names its chairs.
+    public bool HasServing => HotelPOS.Contracts.Floor.SeatingLabel.IsSpecificServing(Ticket.ServingLabel);
+
+    public bool IsPerDishServing => string.Equals(Ticket.ServingLabel, HotelPOS.Contracts.Floor.SeatingLabel.PerDishLabel, StringComparison.OrdinalIgnoreCase);
+
+    public string ServingText => !HasServing ? string.Empty : IsPerDishServing ? "Serve per dish (see each line)" : "Serve " + Ticket.ServingLabel;
+
     public bool IsDelivery => Ticket.OrderType == OrderType.Delivery;
 
     public bool HasDeliveryInfo => IsDelivery && (!string.IsNullOrWhiteSpace(Ticket.CustomerName) || !string.IsNullOrWhiteSpace(Ticket.DeliveryAddress));
@@ -175,7 +182,7 @@ public sealed partial class TicketCardViewModel : ObservableObject
 
             if (!string.IsNullOrWhiteSpace(Ticket.ChairsLabel))
             {
-                parts.Add("Chairs " + Ticket.ChairsLabel);
+                parts.Add((HasServing ? "Party chairs " : "Chairs ") + Ticket.ChairsLabel);
             }
 
             if (Ticket.PrepSeconds is { } seconds)
@@ -244,7 +251,8 @@ public sealed partial class TicketCardViewModel : ObservableObject
     private void RebuildLines()
     {
         _lines = Ticket.Items
-            .Select(i => new TicketLine((string.IsNullOrWhiteSpace(i.ServingTableCode) ? string.Empty : $"{i.ServingTableCode} · ") + $"{i.Quantity} × {i.Name}", i.Notes, string.Join(", ", i.Modifiers), i.IsCancelled, i.ImageUrl))
+            .Select(i => new TicketLine((string.IsNullOrWhiteSpace(i.ServingTableCode) ? string.Empty : $"{i.ServingTableCode} · ") + $"{i.Quantity} × {i.Name}"
+                    + (IsPerDishServing ? $"  → {i.ServingLabel ?? HotelPOS.Contracts.Floor.SeatingLabel.WholePartyLabel}" : string.Empty), i.Notes, string.Join(", ", i.Modifiers), i.IsCancelled, i.ImageUrl))
             .ToList();
         foreach (var line in _lines)
         {

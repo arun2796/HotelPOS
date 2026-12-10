@@ -73,6 +73,9 @@ public sealed record KotLine
     // Joined tables (MT5): the table the dish is served at; the printout groups the lines under it when there are two or more.
     public string? ServingTableCode { get; init; }
 
+    // Client UAT 2026-12-10: the chairs this dish is served to ("T01-C1, T01-C3"); null = the whole party.
+    public string? ServingLabel { get; init; }
+
     // Name already reads "Chicken Biryani (Half)"; the portion on its own, for a renderer that styles it separately. Null for one price.
     public string? PortionName { get; init; }
     public decimal? PortionQuantity { get; init; }
@@ -116,6 +119,11 @@ public sealed record KitchenTicketDocument
     public string? BillLetter { get; init; }
     public string? SeatingLabel { get; init; }
     public string? KotHeader { get; init; }
+
+    // Client UAT 2026-12-10: the serving destination of this ticket ("T01-C1", "Whole party", "Per dish"); SeatingLabel is the party's
+    // context. SeatingChairs: the party's chairs by table as stored ("T01:1,2;T02:1"), so a renderer never folds T01-C1 and T02-C1 together.
+    public string? ServingLabel { get; init; }
+    public string? SeatingChairs { get; init; }
 
     // Phase 8 (KIT-010): where the order is now when that differs from the table the ticket was created for ("now at T07").
     public string? NowAtTableCode { get; init; }
@@ -227,6 +235,9 @@ public sealed record InvoiceDocument
     public string? BillLetter { get; init; }
     public IReadOnlyList<int> ChairNumbers { get; init; } = Array.Empty<int>();
     public string? SeatingLabel { get; init; }
+
+    // Client UAT 2026-12-10: the chairs by table as stored on the bill ("T01:1,2;T02:1,2"); ChairNumbers alone folds T01-C1 and T02-C1 together.
+    public string? SeatingChairs { get; init; }
     public bool ShowChairColumn { get; init; }
     public int OrderNumber { get; init; }
     public string WaiterName { get; init; } = string.Empty;
@@ -269,6 +280,9 @@ public sealed record ReceiptDocument
     public string? BillLetter { get; init; }
     public IReadOnlyList<int> ChairNumbers { get; init; } = Array.Empty<int>();
     public string? SeatingLabel { get; init; }
+
+    // Client UAT 2026-12-10: the chairs by table as stored on the bill ("T01:1,2;T02:1,2"); ChairNumbers alone folds T01-C1 and T02-C1 together.
+    public string? SeatingChairs { get; init; }
     public bool ShowChairColumn { get; init; }
     public int OrderNumber { get; init; }
     public string Method { get; init; } = string.Empty;

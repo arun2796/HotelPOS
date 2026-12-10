@@ -90,6 +90,47 @@ public sealed class OrderItem : BaseEntity
 
     public void SetChair(int? chairId) => ChairId = chairId;
 
+    // Client UAT 2026-12-10 (serving chairs): the chairs the dish is served to — one chair, several chairs, or none for the whole party.
+    // Ids are physical chairs (T01-C1 and T02-C1 are two different chairs). The quantity is never multiplied by the chair count: two Dosas
+    // for chairs 1 and 3 is one line of quantity two. A single chair is also kept in ChairId (per-chair split and older readers); a dish
+    // shared by several chairs leaves ChairId empty. The label ("T01-C1, T01-C3") is frozen when the dish is ordered, so a KOT reprint
+    // still names the chairs the kitchen was first told.
+    public string? ServingChairIdsCsv { get; private set; }
+    public string? ServingChairsLabel { get; private set; }
+
+    public const int MaxServingChairs = 24;
+    public const int ServingChairIdsMaxLength = 200;
+    public const int ServingChairsLabelMaxLength = 160;
+
+    public IReadOnlyList<int> ServingChairIds =>
+        !string.IsNullOrWhiteSpace(ServingChairIdsCsv)
+            ? ServingChairIdsCsv.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(s => int.TryParse(s, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var n) ? n : 0)
+                .Where(n => n > 0).Distinct().ToArray()
+            : ChairId is { } one ? new[] { one } : Array.Empty<int>();
+
+    public void SetServingChairs(IEnumerable<int> chairIds)
+    {
+        var ids = chairIds.Where(id => id > 0).Distinct().OrderBy(id => id).ToList();
+        if (ids.Count > MaxServingChairs)
+        {
+            throw new DomainException($"A dish can be served to at most {MaxServingChairs} chairs.");
+        }
+
+        ServingChairIdsCsv = ids.Count == 0 ? null : string.Join(",", ids.Select(id => id.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+        ChairId = ids.Count == 1 ? ids[0] : null;
+        if (ids.Count == 0)
+        {
+            ServingChairsLabel = null;
+        }
+    }
+
+    public void SetServingChairsLabel(string? label)
+    {
+        var text = string.IsNullOrWhiteSpace(label) ? null : label.Trim();
+        ServingChairsLabel = text is { Length: > ServingChairsLabelMaxLength } ? text[..(ServingChairsLabelMaxLength - 3)] + "..." : text;
+    }
+
     internal void MoveToOrder(int targetOrderId) => OrderId = targetOrderId;
 
     // The portion the guest ordered ("Half"), frozen with the line. Null for an item that has a single price (the line is

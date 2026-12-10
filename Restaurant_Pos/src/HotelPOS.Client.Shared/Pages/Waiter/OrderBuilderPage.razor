@@ -143,14 +143,14 @@ else
             <div class="order-context-row">
                 <div class="order-context-text" data-testid="order-context-text"><b>@ContextWhere</b>@foreach (var part in ContextParts) {<span class="order-context-sep" aria-hidden="true"> · </span><span>@part</span>}</div>
                 <button type="button" class="btn small outline order-context-btn" data-testid="order-context-chairs" aria-expanded="@(_chairPickerOpen ? "true" : "false")" @onclick="ToggleChairPicker">
-                    <Icon Name="@(_chairPickerOpen ? "check" : "users")" Size="16" /> @(_chairPickerOpen ? "Done" : EffectiveOrderId is null ? "Change" : "Chairs")
+                    <Icon Name="@(_chairPickerOpen ? "check" : "users")" Size="16" /> @(_chairPickerOpen ? "Done" : EffectiveOrderId is null ? "Change" : "Dish for chair")
                 </button>
             </div>
-            @if (ActiveItemChairNumber is { } taggedChair && !_chairPickerOpen)
+            @if (ServingLabel is { } servingText && !_chairPickerOpen)
             {
                 <div class="order-context-tag" data-testid="order-context-tag">
-                    <span>Next dishes for chair @taggedChair</span>
-                    <button type="button" class="btn small ghost" data-testid="order-context-tag-clear" @onclick="() => _activeItemChairId = null">Clear</button>
+                    <span>Next dishes for @servingText</span>
+                    <button type="button" class="btn small ghost" data-testid="order-context-tag-clear" @onclick="ClearServing">Clear</button>
                 </div>
             }
             @if (_chairPickerOpen)
@@ -386,7 +386,7 @@ else
         if (type != OrderType.DineIn)
         {
             _selectedChairIds.Clear();
-            _activeItemChairId = null;
+            _servingChairIds.Clear();
             _parcel = true;
             Change(() =>
             {
@@ -409,7 +409,6 @@ else
     private readonly HashSet<int> _selectedChairIds = new();
     private string? _selectedBillLetter;
     private string? _activeOrderBillLetter;
-    private int? _activeItemChairId;
     private int? _activeOrderNumber;
     private IReadOnlyList<int> _activeOrderChairNumbers = Array.Empty<int>();
     private bool _parcel;
@@ -473,16 +472,60 @@ else
 
     private void OnChairClicked(ChairDto chair)
     {
+        // Client UAT 2026-12-10: a tap adds or removes one of the party's chairs from where the next dishes go. The picker stays open so
+        // several chairs can be picked (chairs 1 and 3, or T01-C1 and T02-C1); Done folds it. Seating never changes here.
         if (EffectiveOrderId is { } oid && chair.ActiveOrderId == oid)
         {
-            _activeItemChairId = _activeItemChairId == chair.Id ? null : chair.Id;
-
-            // The chair to tag is picked: the picker folds back into the customer line, which names the chair.
-            if (HasChairContext && _chairPickerOpen)
+            if (!_servingChairIds.Remove(chair.Id))
             {
-                CloseChairPicker();
+                _servingChairIds.Add(chair.Id);
             }
         }
+    }
+
+    // The chairs the next dishes are served to; empty = the whole party.
+    private readonly HashSet<int> _servingChairIds = new();
+
+    private void ClearServing() => _servingChairIds.Clear();
+
+    // The party's own chairs, on this table and the tables joined to it, that dishes can be served to.
+    private IReadOnlyList<ChairDto> PartyChairs =>
+        EffectiveOrderId is { } partyOrderId
+            ? GroupChairs.Where(c => c.ActiveOrderId == partyOrderId).ToList()
+            : GroupChairs.Where(c => _selectedChairIds.Contains(c.Id)).ToList();
+
+    private void ServeWholeParty() => _servingChairIds.Clear();
+
+    private string TableCodeOf(ChairDto c) =>
+        !string.IsNullOrEmpty(c.TableCode) ? c.TableCode
+        : _table is not null && c.TableId == _table.Id ? _table.Code
+        : _companions.FirstOrDefault(t => t.Id == c.TableId)?.Code ?? _table?.Code ?? string.Empty;
+
+    // "T01-C1, T01-C3": the chosen chairs named by table (T01-C1 and T02-C1 are two chairs); null for the whole party.
+    private string? ServingLabel
+    {
+        get
+        {
+            if (_servingChairIds.Count == 0)
+            {
+                return null;
+            }
+
+            var chairs = GroupChairs.Where(c => _servingChairIds.Contains(c.Id)).Select(c => new ChairRef(TableCodeOf(c), c.Number)).ToList();
+            return chairs.Count == 0 ? null : HotelPOS.Contracts.Floor.SeatingLabel.ServingChairsText(chairs, _tableCode);
+        }
+    }
+
+    // Drops serving chairs that are no longer the party's (a chair released, the order changed).
+    private void PruneServingChairs()
+    {
+        if (_servingChairIds.Count == 0)
+        {
+            return;
+        }
+
+        var mine = PartyChairs.Select(c => c.Id).ToHashSet();
+        _servingChairIds.RemoveWhere(id => !mine.Contains(id));
     }
 
     // ---- Customer context (Android fa) -------------------------------------------------------------------------------------------
@@ -499,6 +542,37 @@ else
         && (EffectiveOrderId is not null ? ActiveOrderChairNumbers.Count > 0 : _chairsSettled && _selectedChairIds.Count > 0);
 
     private IReadOnlyList<int> ContextChairNumbers => EffectiveOrderId is not null ? ActiveOrderChairNumbers : SelectedChairNumbers;
+
+    // Client UAT 2026-12-09 (merged tables): the party's chairs named by their own table. On joined tables the bare numbers read
+    // "Chairs 1, 1, 2, 2, 3, 3" (T11-C1 and T12-C1 are two chairs); the header and the customer line use these instead.
+    private IReadOnlyList<ChairRef> ContextChairRefs
+    {
+        get
+        {
+            if (_table is null)
+            {
+                return Array.Empty<ChairRef>();
+            }
+
+            var table = _table;
+            string CodeOf(ChairDto c) => !string.IsNullOrEmpty(c.TableCode) ? c.TableCode
+                : c.TableId == table.Id ? table.Code : _companions.FirstOrDefault(t => t.Id == c.TableId)?.Code ?? table.Code;
+            if (EffectiveOrderId is { } oid)
+            {
+                if (_activeOrder is { } order && order.Chairs.Any(c => c.IsActive))
+                {
+                    return order.Chairs.Where(c => c.IsActive).Select(c => new ChairRef(string.IsNullOrEmpty(c.TableCode) ? table.Code : c.TableCode, c.ChairNumber)).ToList();
+                }
+
+                var mine = GroupChairs.Where(c => c.ActiveOrderId == oid).ToList();
+                return mine.Count > 0
+                    ? mine.Select(c => new ChairRef(CodeOf(c), c.Number)).ToList()
+                    : _activeOrderChairNumbers.Select(n => new ChairRef(table.Code, n)).ToList();
+            }
+
+            return GroupChairs.Where(c => _selectedChairIds.Contains(c.Id)).Select(c => new ChairRef(CodeOf(c), c.Number)).ToList();
+        }
+    }
 
     // Joined tables name the whole group: "T04+T12 · Group G1".
     private string ContextWhere =>
@@ -517,7 +591,12 @@ else
             }
 
             var chairs = ContextChairNumbers;
-            if (chairs.Count > 0)
+            var byTable = HotelPOS.Contracts.Floor.SeatingLabel.Create(_tableCode, null, ContextChairRefs);
+            if (byTable.SpansTables)
+            {
+                yield return "Chairs " + byTable.ChairsCommaSpace;
+            }
+            else if (chairs.Count > 0)
             {
                 yield return (chairs.Count == 1 ? "Chair " : "Chairs ") + string.Join(", ", chairs);
             }
@@ -562,14 +641,17 @@ else
         _chairPickerBack?.Sync(false);
     }
 
+    // A single serving chair's number (the cart's ChairNumber for older readers); looked up on every joined table, not the primary only.
     private int? ActiveItemChairNumber =>
-        _activeItemChairId is { } cid ? _table?.Chairs.FirstOrDefault(c => c.Id == cid)?.Number : null;
+        _servingChairIds.Count == 1 ? GroupChairs.FirstOrDefault(c => c.Id == _servingChairIds.First())?.Number : null;
+
+    private int? ActiveItemChairId => _servingChairIds.Count == 1 ? _servingChairIds.First() : null;
 
     private void ToggleParcel(CartLine line) =>
         Change(() => _cart.SetParcel(line, !line.IsParcel, _menu?.Items.FirstOrDefault(i => i.Id == line.MenuItemId)?.PackagingCharge));
 
     private string AddedText(MenuEntryDto item, MenuItemPortionDto? portion = null) =>
-        $"{(portion is not null && item.Portions.Count > 1 ? ItemDisplayName.Compose(item.Name, portion.Name) : item.Name)} added{(_parcel ? " (parcel)" : null)}{(ActiveItemChairNumber is { } ch ? $" for chair {ch}" : null)}.";
+        $"{(portion is not null && item.Portions.Count > 1 ? ItemDisplayName.Compose(item.Name, portion.Name) : item.Name)} added{(_parcel ? " (parcel)" : null)}{(ServingLabel is { } serving ? $" for {serving}" : null)}.";
 
     private readonly OrderComposer _cart = new();
     private MenuDto? _menu;
@@ -858,7 +940,10 @@ else
             var activeLetter = EffectiveOrderId is not null ? _activeOrderBillLetter : _selectedBillLetter;
             if (chairs.Count > 0 || _activeOrderNumber is not null || !string.IsNullOrWhiteSpace(activeLetter))
             {
-                var seating = HotelPOS.Contracts.Floor.SeatingLabel.Create(_tableCode, activeLetter, chairs);
+                var refs = ContextChairRefs;
+                var seating = refs.Count > 0
+                    ? HotelPOS.Contracts.Floor.SeatingLabel.Create(_tableCode, activeLetter, refs)
+                    : HotelPOS.Contracts.Floor.SeatingLabel.Create(_tableCode, activeLetter, chairs);
                 var parts = new List<string>();
                 if (!seating.IsEmpty)
                 {
@@ -1298,7 +1383,8 @@ else
             // review line sets notes on the first.
             // Same composer call, parcel switch and chair as the sheet's Add to order; the server still checks stock on Send.
             var onlyPortion = portion ?? item.Portions.FirstOrDefault();
-            Change(() => _cart.Add(item, Array.Empty<MenuModifierOptionDto>(), 1, null, _parcel, null, onlyPortion, _activeItemChairId, ActiveItemChairNumber));
+            PruneServingChairs();
+            Change(() => _cart.Add(item, Array.Empty<MenuModifierOptionDto>(), 1, null, _parcel, null, onlyPortion, ActiveItemChairId, ActiveItemChairNumber, _servingChairIds.ToList(), ServingLabel));
             Toasts.Success(AddedText(item, onlyPortion));
             return;
         }
@@ -1348,7 +1434,8 @@ else
             }
 
             var portion = result.Portion ?? request.Portion;
-            Change(() => _cart.Add(request.Item, result.Options, result.Quantity, result.Notes, _parcel, null, portion, _activeItemChairId, ActiveItemChairNumber));
+            PruneServingChairs();
+            Change(() => _cart.Add(request.Item, result.Options, result.Quantity, result.Notes, _parcel, null, portion, ActiveItemChairId, ActiveItemChairNumber, _servingChairIds.ToList(), ServingLabel));
             Toasts.Success(AddedText(request.Item, portion));
             return;
         }
@@ -2071,7 +2158,7 @@ else
                          SelectedChairIdsChanged="OnSelectedChairsChanged"
                          @bind-SelectedBillLetter="_selectedBillLetter"
                          ActiveOrderId="EffectiveOrderId"
-                         ActiveItemChairId="_activeItemChairId"
+                         ActiveItemChairIds="_servingChairIds"
                          SelectionMode="@(EffectiveOrderId is null)"
                          OnChairClicked="OnChairClicked"
                          Busy="_sending" />
@@ -2097,7 +2184,27 @@ else
                     @(ActiveOrderChairNumbers.Count > 0
                         ? $"Order #{_activeOrderNumber} · Chairs {string.Join(",", ActiveOrderChairNumbers)}. Tap one of this order's chairs to tag a dish."
                         : _activeOrderNumber is { } ordNo ? $"Order #{ordNo}" : "Adding items to active order.")
+                    @* Client UAT 2026-12-09 (merged tables): tagging a dish never seats anybody; guests are added to the bill on the table screen. *@
+                    <span data-testid="add-guests-hint"> Tagging a dish does not seat anyone: to seat more guests on this bill, use Add guests on the table screen.</span>
                 </div>
+                @* Client UAT 2026-12-10: where the next dishes go - one chair, several chairs (any joined table), or the whole party. The picker
+                   stays open while chairs are tapped; Done confirms. The quantity is never multiplied by the chairs. *@
+                @if (PartyChairs.Count > 0)
+                {
+                    <div class="serving-bar" data-testid="serving-bar" role="group" aria-label="Serve the next dishes to">
+                        <div class="serving-bar-text" data-testid="serving-bar-text">
+                            Serve next dishes to: <b>@(ServingLabel ?? "Whole party")</b>
+                        </div>
+                        <div class="serving-bar-actions">
+                            <button type="button" class="btn small @(_servingChairIds.Count == 0 ? "primary" : "outline")" data-testid="serving-whole-party"
+                                    aria-pressed="@(_servingChairIds.Count == 0 ? "true" : "false")" @onclick="ServeWholeParty">Whole party</button>
+                            <button type="button" class="btn small outline" data-testid="serving-clear" disabled="@(_servingChairIds.Count == 0)" @onclick="ClearServing">Clear</button>
+                            <button type="button" class="btn small primary" data-testid="serving-done" @onclick="CloseChairPicker">
+                                <Icon Name="check" Size="16" /> Done@(_servingChairIds.Count > 0 ? $" · {_servingChairIds.Count} chair{(_servingChairIds.Count == 1 ? "" : "s")}" : null)
+                            </button>
+                        </div>
+                    </div>
+                }
             }
         </div>
     };

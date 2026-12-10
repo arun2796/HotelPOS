@@ -32,6 +32,11 @@ public sealed record WebDraftLine
 
     public int? ChairNumber { get; init; }
 
+    // Client UAT 2026-12-10: the chairs the dish is served to (optional: older drafts have none, or ChairId alone).
+    public IReadOnlyList<int> ServingChairIds { get; init; } = Array.Empty<int>();
+
+    public string? ServingLabel { get; init; }
+
     public decimal PackagingCharge { get; init; }
 
     /// <summary>Optional, so drafts saved before portions existed still load (they then need a portion chosen on a multi-portion item).</summary>

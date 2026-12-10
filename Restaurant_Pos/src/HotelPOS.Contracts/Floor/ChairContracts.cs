@@ -221,6 +221,11 @@ public sealed record ChangeOrderChairsRequest
     public IReadOnlyList<int> RemoveChairIds { get; init; } = Array.Empty<int>();
     public ChairReleaseReason Reason { get; init; } = ChairReleaseReason.Moved;
     public string RowVersion { get; init; } = string.Empty;
+
+    // Client UAT 2026-12-09 (merged tables) (Add guests): the party size after the change. More guests joined the same bill, so the chairs and the
+    // guest count move together in one step. Null keeps the old rule (seats changed: same party; a guest left: one fewer), but a
+    // group never has fewer guests than the chairs it holds.
+    public int? GuestCount { get; init; }
 }
 
 public enum ChairTapKind

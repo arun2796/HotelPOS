@@ -5,6 +5,7 @@ using HotelPOS.Application.Common.Interfaces;
 using HotelPOS.Application.Common.Results;
 using HotelPOS.Application.Features.Floor;
 using HotelPOS.Contracts.Enums;
+using HotelPOS.Contracts.Floor;
 using HotelPOS.Contracts.Orders;
 using HotelPOS.Contracts.Security;
 using HotelPOS.Domain.Orders;
@@ -19,7 +20,8 @@ public sealed record ChangeOrderChairsCommand(
     IReadOnlyList<int> AddChairIds,
     IReadOnlyList<int> RemoveChairIds,
     ChairReleaseReason Reason,
-    string RowVersion)
+    string RowVersion,
+    int? GuestCount = null)
     : ICommand<OrderDetailDto>, IRequirePermission, IAuditedCommand
 {
     public string Permission => Permissions.OrdersCreate;
@@ -34,6 +36,7 @@ public sealed class ChangeOrderChairsCommandValidator : AbstractValidator<Change
             .WithMessage("The reason is Moved (the party changed seats) or Left (a guest left early).");
         RuleFor(x => x).Must(x => x.AddChairIds.Count > 0 || x.RemoveChairIds.Count > 0)
             .WithMessage("Choose the chairs to add or to release.");
+        RuleFor(x => x.GuestCount).InclusiveBetween(FloorLimits.MinGuests, FloorLimits.MaxGuests).When(x => x.GuestCount is not null);
     }
 }
 
@@ -89,6 +92,14 @@ internal sealed class ChangeOrderChairsHandler : ICommandHandler<ChangeOrderChai
             return AppErrors.InvalidState("Only an active dine-in order can change its chairs.");
         }
 
+        // Client UAT 2026-12-09 (merged tables): guests join a bill only while it is still open for food. Once the bill is asked for (or printed) its
+        // guest count and chairs are on it; withdraw the bill request first, as for added dishes (ORD-010). Seats may still be swapped.
+        var adding = command.AddChairIds.Except(command.RemoveChairIds).Any();
+        if (adding && order.Status is OrderStatus.BillRequested or OrderStatus.Billed)
+        {
+            return AppErrors.InvalidState($"Order #{order.OrderNumber} is at the bill. Withdraw the bill request before adding guests.");
+        }
+
         var table = await _db.Tables.Include(t => t.Chairs).FirstOrDefaultAsync(t => t.Id == order.TableId, cancellationToken);
         if (table is null)
         {
@@ -96,13 +107,27 @@ internal sealed class ChangeOrderChairsHandler : ICommandHandler<ChangeOrderChai
         }
 
         var waiterName = await _orders.WaiterNameAsync(order.WaiterId, cancellationToken);
+        var guestsBefore = order.GuestCount;
         var change = await _chairs.ChangeChairsAsync(order, table, command.AddChairIds, command.RemoveChairIds, command.Reason, waiterName, _merges, cancellationToken);
         if (change.IsFailure)
         {
             return change.Error!;
         }
 
-        if (change.Value.Taken.Count == 0 && change.Value.Released.Count == 0)
+        // The party size follows the chairs in the same transaction: the guests asked for, else at least one per chair held.
+        var held = order.OrderChairs.Count(oc => oc.IsActive);
+        if (command.GuestCount is { } wanted && wanted < held)
+        {
+            return AppErrors.Validation("guestCount", $"The group holds {held} chairs, so it has at least {held} guests.");
+        }
+
+        var guests = command.GuestCount ?? Math.Max(order.GuestCount, held);
+        if (guests != order.GuestCount)
+        {
+            order.UpdateDetails(guests, order.Notes);
+        }
+
+        if (change.Value.Taken.Count == 0 && change.Value.Released.Count == 0 && guests == guestsBefore)
         {
             return await _orders.GetAsync(order.Id, cancellationToken);
         }
@@ -115,9 +140,23 @@ internal sealed class ChangeOrderChairsHandler : ICommandHandler<ChangeOrderChai
             Table = table.Code,
             Added = change.Value.Taken.Select(c => c.Number).OrderBy(n => n).ToList(),
             Released = change.Value.Released.Select(c => c.Number).OrderBy(n => n).ToList(),
+            AddedChairIds = change.Value.Taken.Select(c => c.Id).OrderBy(n => n).ToList(),
+            GuestsBefore = guestsBefore,
+            GuestsAfter = guests,
             command.Reason,
         });
         _afterCommit.Enqueue(() => _tableEvents.PublishStatusAsync(table, order.OrderNumber));
+
+        // Every joined table a chair was taken on or given back on shows the change too (its status and occupancy count).
+        var otherTableIds = change.Value.Taken.Concat(change.Value.Released).Select(c => c.TableId).Where(id => id != table.Id).Distinct().ToList();
+        if (otherTableIds.Count > 0)
+        {
+            var others = await _db.Tables.Include(t => t.Chairs).Where(t => otherTableIds.Contains(t.Id)).ToListAsync(cancellationToken);
+            foreach (var other in others)
+            {
+                _afterCommit.Enqueue(() => _tableEvents.PublishStatusAsync(other, order.OrderNumber));
+            }
+        }
 
         try
         {

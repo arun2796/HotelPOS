@@ -11,6 +11,7 @@ using HotelPOS.Contracts.Orders;
 using HotelPOS.Contracts.Print;
 using HotelPOS.Contracts.Security;
 using HotelPOS.Domain.Billing;
+using HotelPOS.Domain.Kitchen;
 using HotelPOS.Domain.Printing;
 using Microsoft.EntityFrameworkCore;
 
@@ -69,11 +70,30 @@ internal sealed class PrintDocuments
 
     public Task<Result<KitchenTicketDocument>> KotAsync(int ticketId, TemplateLayout? layout, CancellationToken cancellationToken) => KotCoreAsync(ticketId, layout, cancellationToken);
 
-    internal static string FormatKotHeader(string tableCode, IReadOnlyList<int> chairNumbers, int orderNumber, string waiterName)
+    // Client UAT 2026-12-10: the chairs of a bill by table as stored ("T01:1,2;T02:1"): the bill's own once it has a seating snapshot (never
+    // re-read after departure, unmerge or a move), else the chairs its order holds now. Null when they sit on one table (the flat list says it all).
+    private async Task<string?> SeatingChairsAsync(bool useSnapshot, string? storedChairs, int orderId, string? tableCode, CancellationToken cancellationToken)
+    {
+        if (useSnapshot)
+        {
+            return storedChairs?.Contains(':') == true ? storedChairs : null;
+        }
+
+        var refs = await HotelPOS.Application.Features.Floor.OrderChairRefs.ActiveAsync(_db, orderId, cancellationToken);
+        var label = HotelPOS.Contracts.Floor.SeatingLabel.Create(tableCode, null, refs);
+        return label.SpansTables ? label.StoredChairs : null;
+    }
+
+    internal static string FormatKotHeader(string tableCode, IReadOnlyList<int> chairNumbers, int orderNumber, string waiterName, string? servingLabel = null)
     {
         var tablePart = tableCode.StartsWith("Table ", StringComparison.OrdinalIgnoreCase) ? tableCode : $"Table {tableCode}";
         var parts = new List<string> { tablePart };
-        if (chairNumbers.Count > 0)
+        // Client UAT 2026-12-10: dishes for specific chairs name those chairs ("Serve T01-C1"), never the party's other chairs.
+        if (!string.IsNullOrWhiteSpace(servingLabel) && !string.Equals(servingLabel, HotelPOS.Contracts.Floor.SeatingLabel.WholePartyLabel, StringComparison.OrdinalIgnoreCase))
+        {
+            parts.Add(HotelPOS.Contracts.Floor.SeatingLabel.ServeText(servingLabel));
+        }
+        else if (chairNumbers.Count > 0)
         {
             parts.Add($"Chairs {string.Join(",", chairNumbers)}");
         }
@@ -134,7 +154,21 @@ internal sealed class PrintDocuments
             chairNumbers = HotelPOS.Contracts.Floor.SeatingLabel.ParseChairsCsv(ticket.ChairsLabelAtCreate).ToList();
         }
 
-        var seating = HotelPOS.Contracts.Floor.SeatingLabel.FromOrder(order.OrderType, tableCode, order.BillLetter, chairNumbers);
+        // Client UAT 2026-12-09 (merged tables): a ticket of joined tables stored its chairs by table ("T05:1-4;T06:1,2").
+
+        var seating = ticket.ChairsLabelAtCreate?.Contains(':') == true
+
+            ? HotelPOS.Contracts.Floor.SeatingLabel.FromOrder(order.OrderType, tableCode, order.BillLetter, HotelPOS.Contracts.Floor.SeatingLabel.ParseChairRefs(ticket.ChairsLabelAtCreate, tableCode))
+
+            : HotelPOS.Contracts.Floor.SeatingLabel.FromOrder(order.OrderType, tableCode, order.BillLetter, chairNumbers);
+
+        // Client UAT 2026-12-10: the chairs each dish is served to, and the ticket's destination from them; the party's seating is context.
+        var legacyServing = await HotelPOS.Application.Features.Floor.ServingChairs.LegacyLabelsAsync(_db, ticket.Items.Select(i => i.OrderItem), cancellationToken);
+        var dineIn = order.OrderType == OrderType.DineIn;
+        string? LineServing(KitchenOrderItem i) => dineIn ? HotelPOS.Application.Features.Floor.ServingChairs.LabelOf(i.OrderItem, legacyServing) : null;
+        var servingLabel = dineIn
+            ? HotelPOS.Contracts.Floor.SeatingLabel.TicketServingLabel(ticket.Items.Where(i => !i.IsCancelled).Select(LineServing), seating.Chairs.Count > 0)
+            : null;
 
         return new KitchenTicketDocument
         {
@@ -151,7 +185,9 @@ internal sealed class PrintDocuments
             BillLetter = seating.BillLetter,
             ChairNumbers = seating.Chairs,
             SeatingLabel = seating.IsEmpty ? null : seating.FormatHeader(),
-            KotHeader = seating.FormatKotHeader(order.OrderType, order.OrderNumber, waiterName, tableCode),
+            KotHeader = seating.FormatKotHeader(order.OrderType, order.OrderNumber, waiterName, tableCode, servingLabel),
+            ServingLabel = servingLabel,
+            SeatingChairs = seating.Chairs.Count > 0 ? seating.StoredChairs : null,
             MergedWith = order.Table is { MergedTables.Count: > 0 } merged
                 ? string.Join(", ", merged.MergedTables.Select(t => t.Code).OrderBy(c => c, StringComparer.OrdinalIgnoreCase))
                 : null,
@@ -174,6 +210,7 @@ internal sealed class PrintDocuments
                 IsParcel = i.OrderItem?.IsParcel ?? false,
                 SeatCode = i.OrderItem?.SeatCode,
                 ServingTableCode = i.OrderItem?.ServingTableCode,
+                ServingLabel = LineServing(i),
                 UnitPrice = showPrices ? i.OrderItem?.UnitPrice : null,
                 PortionName = i.OrderItem?.PortionName,
                 PortionQuantity = i.OrderItem?.PortionQuantity,
@@ -265,7 +302,12 @@ internal sealed class PrintDocuments
                     .ToListAsync(cancellationToken);
             }
         }
-        var invoiceSeating = HotelPOS.Contracts.Floor.SeatingLabel.FromOrder(order.OrderType, bill.TableCode, billLetter, chairNumbers);
+        // Client UAT 2026-12-10: joined tables keep each table's chairs on the invoice (Tables T01 + T02, T01 chairs / T02 chairs), from the
+        // bill's stored seating once it has one, else from the chairs the order holds now (the pre-payment bill).
+        var seatingChairs = await SeatingChairsAsync(useSnapshot, bill.ChairNumbersCsv, bill.OrderId, bill.TableCode, cancellationToken);
+        var invoiceSeating = order.OrderType != OrderType.DineIn
+            ? HotelPOS.Contracts.Floor.SeatingLabel.Empty
+            : HotelPOS.Contracts.Floor.SeatingLabel.ForDocument(bill.TableCode, billLetter, chairNumbers, seatingChairs);
         var invoiceSeatingText = useSnapshot && !string.IsNullOrWhiteSpace(bill.SeatingLabelSnapshot)
             ? bill.SeatingLabelSnapshot
             : invoiceSeating.IsEmpty ? null : invoiceSeating.FormatHeader();
@@ -303,6 +345,7 @@ internal sealed class PrintDocuments
             BillLetter = billLetter,
             ChairNumbers = chairNumbers,
             SeatingLabel = invoiceSeatingText,
+            SeatingChairs = invoiceSeating.SpansTables ? invoiceSeating.StoredChairs : null,
             ShowChairColumn = showChairColumn,
             OrderNumber = order.OrderNumber,
             WaiterName = await _sources.UserNameAsync(bill.WaiterId, cancellationToken),
@@ -376,7 +419,10 @@ internal sealed class PrintDocuments
                 .Distinct()
                 .ToListAsync(cancellationToken);
         var billLetter = bill.BillLetter ?? order.BillLetter;
-        var seating = HotelPOS.Contracts.Floor.SeatingLabel.FromOrder(order.OrderType, bill.TableCode, billLetter, chairNumbers);
+        var receiptSeatingChairs = await SeatingChairsAsync(useSnapshot, bill.ChairNumbersCsv, bill.OrderId, bill.TableCode, cancellationToken);
+        var seating = order.OrderType != OrderType.DineIn
+            ? HotelPOS.Contracts.Floor.SeatingLabel.Empty
+            : HotelPOS.Contracts.Floor.SeatingLabel.ForDocument(bill.TableCode, billLetter, chairNumbers, receiptSeatingChairs);
         var seatingText = useSnapshot && !string.IsNullOrWhiteSpace(bill.SeatingLabelSnapshot)
             ? bill.SeatingLabelSnapshot
             : seating.IsEmpty ? null : seating.FormatHeader();
@@ -398,6 +444,7 @@ internal sealed class PrintDocuments
             BillLetter = billLetter,
             ChairNumbers = chairNumbers,
             SeatingLabel = seatingText,
+            SeatingChairs = seating.SpansTables ? seating.StoredChairs : null,
             OrderNumber = order.OrderNumber,
             Method = method?.Name ?? string.Empty,
             IsCash = method?.Code == HotelPOS.Contracts.Billing.PaymentMethodCodes.Cash,

@@ -191,6 +191,8 @@ internal sealed class GetTableMapHandler : IQueryHandler<GetTableMapQuery, Table
                             ActiveTableOrderInfo? party = null;
                             var visible = partyOrderId is { } pid && orderInfoById.TryGetValue(pid, out party) && (isPrivileged || party!.WaiterId == viewerId);
                             dto = dto with { CurrentOrderId = visible ? party!.Id : null, CurrentOrderNumber = visible ? party!.OrderNumber : null, RunningBillTotal = null };
+                            // Client UAT 2026-12-10: the joined table shows the shared order's progress, not a bare "Occupied".
+                            dto = dto with { Status = SharedPartyStatus.Project(dto.Status, tables.FirstOrDefault(p => p.Id == primaryId)?.Status) };
                         }
 
                         if (groupViews.TryGetValue(t.Id, out var groupView))
@@ -208,7 +210,11 @@ internal sealed class GetTableMapHandler : IQueryHandler<GetTableMapQuery, Table
                                 IsGroupPrimary = groupView.PrimaryTableId == t.Id,
                                 GroupOrderNumber = groupOrderNumber,
                                 // The tile counts the guests sitting at its own chairs; the whole party is on the primary details.
-                                GuestCount = dto.OccupiedChairCount > 0 ? dto.OccupiedChairCount : dto.GuestCount,
+                                // Client UAT 2026-12-09 (merged tables): a joined table with nobody on its chairs yet shows no guests ("4 seats"), never the party size.
+                                GuestCount = dto.OccupiedChairCount > 0 ? dto.OccupiedChairCount : dto.Chairs.Count > 0 ? null : dto.GuestCount,
+                                Status = groupView.PrimaryTableId == t.Id
+                                    ? dto.Status
+                                    : SharedPartyStatus.Project(dto.Status, tables.FirstOrDefault(p => p.Id == groupView.PrimaryTableId)?.Status),
                             };
                         }
 

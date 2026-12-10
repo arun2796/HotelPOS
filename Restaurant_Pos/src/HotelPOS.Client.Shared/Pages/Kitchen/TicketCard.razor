@@ -40,9 +40,14 @@
     </div>
     <div class="ticket-meta muted">
         KOT @Ticket.TicketNumber@(KitchenRules.BatchLabel(Ticket) is { } batch ? " · " + batch : null) · #@Ticket.OrderNumber@(string.IsNullOrWhiteSpace(Ticket.BillLetter) ? null : " · Bill " + Ticket.BillLetter) · @Ticket.WaiterName · @ItemCount @(ItemCount == 1 ? "item" : "items")
-        @if (!string.IsNullOrWhiteSpace(Ticket.ChairsLabel)) { <span data-testid="ticket-chairs"> · Chairs @Ticket.ChairsLabel</span> }
+        @if (!string.IsNullOrWhiteSpace(Ticket.ChairsLabel)) { <span data-testid="ticket-chairs"> · @(HotelPOS.Contracts.Floor.SeatingLabel.IsSpecificServing(Ticket.ServingLabel) ? "Party chairs" : "Chairs") @Ticket.ChairsLabel</span> }
         @if (KitchenRules.PrepText(Ticket) is { } prep) { <span data-testid="ticket-prep"> · @prep</span> }
     </div>
+    @* Client UAT 2026-12-10: where these dishes are served - the chairs picked for them, never the rest of the party's chairs. *@
+    @if (HotelPOS.Contracts.Floor.SeatingLabel.IsSpecificServing(Ticket.ServingLabel))
+    {
+        <div class="ticket-serving" data-testid="ticket-serving"><Icon Name="users" Size="16" /> Serve <b>@(Ticket.ServingLabel == HotelPOS.Contracts.Floor.SeatingLabel.PerDishLabel ? "per dish (see each line)" : Ticket.ServingLabel)</b></div>
+    }
     @if (!string.IsNullOrWhiteSpace(Ticket.OrderNotes))
     {
         @* FPG-KITCHEN: the order-level cooking note ("no_ice") is on the card itself, so the cook never has to open the detail to read it. *@
@@ -67,6 +72,10 @@
                     @if (!string.IsNullOrWhiteSpace(line.ServingTableCode))
                     {
                         <span class="chip info" data-testid="ticket-serving-table">@line.ServingTableCode</span>
+                    }
+                    @if (Ticket.ServingLabel == HotelPOS.Contracts.Floor.SeatingLabel.PerDishLabel)
+                    {
+                        <span class="chip info" data-testid="ticket-line-serving">@(line.ServingLabel ?? HotelPOS.Contracts.Floor.SeatingLabel.WholePartyLabel)</span>
                     }
                 </div>
                 @if (line.Modifiers.Count > 0)

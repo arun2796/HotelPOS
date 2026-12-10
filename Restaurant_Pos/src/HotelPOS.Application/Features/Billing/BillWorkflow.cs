@@ -207,11 +207,7 @@ internal sealed class BillWorkflow
         var now = _clock.UtcNow;
         if (string.IsNullOrWhiteSpace(bill.SeatingLabelSnapshot))
         {
-            var chairs = await _db.OrderChairs.AsNoTracking()
-                .Where(oc => oc.OrderId == order.Id && oc.IsActive)
-                .OrderBy(oc => oc.Chair!.Number)
-                .Select(oc => oc.Chair!.Number)
-                .ToListAsync(cancellationToken);
+            var chairs = await HotelPOS.Application.Features.Floor.OrderChairRefs.ActiveAsync(_db, order.Id, cancellationToken);
             bill.StampSeatingLabel(order.OrderType, scope.Table?.Code ?? bill.TableCode, order.BillLetter, chairs);
         }
         bill.FinalizeWithoutNumber(_bills.UserId, now);
@@ -245,11 +241,7 @@ internal sealed class BillWorkflow
         var now = _clock.UtcNow;
 
         // Freeze the seating label on the bill right before payment releases the order's chairs.
-        var activeChairs = await _db.OrderChairs.AsNoTracking()
-            .Where(oc => oc.OrderId == order.Id && oc.IsActive)
-            .OrderBy(oc => oc.Chair!.Number)
-            .Select(oc => oc.Chair!.Number)
-            .ToListAsync(cancellationToken);
+        var activeChairs = await HotelPOS.Application.Features.Floor.OrderChairRefs.ActiveAsync(_db, order.Id, cancellationToken);
         bill.StampSeatingLabel(order.OrderType, table?.Code ?? bill.TableCode, order.BillLetter, activeChairs);
 
         // A split bill: this part is paid, but the table stays seated and the order stays billed until every other

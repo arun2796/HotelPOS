@@ -1,0 +1,5 @@
+Bill A #1006 and Bill B #1007; both terminals add chair id 27 (T07-C3) at once
+order 6 OK guests=2
+order 7 REFUSED: 
+after: #1006 Bill A guests=2 chairs=T07-C1,T07-C3
+after: #1007 Bill B guests=1 chairs=T07-C2

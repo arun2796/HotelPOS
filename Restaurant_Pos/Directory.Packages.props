@@ -13,6 +13,8 @@
     <PackageVersion Include="Microsoft.Extensions.Identity.Core" Version="10.0.13" />
     <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" Version="10.0.13" />
     <PackageVersion Include="System.IdentityModel.Tokens.Jwt" Version="8.23.0" />
+    <!-- NU1903 (2026-12-10): Microsoft.IdentityModel.Tokens 8.23.0 pulls Microsoft.Bcl.Cryptography 10.0.2 (GHSA-jhxf-6qff-p2jg); lifted to the patched 10.0.16. -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <PackageVersion Include="SkiaSharp" Version="3.119.4" />
     <PackageVersion Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="3.119.4" />
     <PackageVersion Include="FluentValidation" Version="11.12.0" />
@@ -43,6 +45,8 @@
     <PackageVersion Include="Microsoft.AspNetCore.SignalR.Client" Version="10.0.13" />
     <PackageVersion Include="Microsoft.AspNetCore.Components.Authorization" Version="10.0.8" />
     <PackageVersion Include="Microsoft.AspNetCore.Components.Web" Version="10.0.8" />
+    <!-- NU1903 (2026-12-10): Components.Forms 10.0.8 pulls Microsoft.Extensions.Validation 10.0.8 (GHSA-rqwp-67g9-2w53); lifted to a patched build. -->
+    <PackageVersion Include="Microsoft.Extensions.Validation" Version="10.0.16" />
     <!-- Phase 19 Android app: MauiVersion comes from the installed maui-android workload. -->
     <PackageVersion Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
     <PackageVersion Include="Microsoft.AspNetCore.Components.WebView.Maui" Version="$(MauiVersion)" />
