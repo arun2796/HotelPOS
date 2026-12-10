@@ -235,6 +235,10 @@ public sealed record SeatingLabel(string? Table, string? BillLetter, IReadOnlyLi
     public static bool IsSpecificServing(string? servingLabel) =>
         !string.IsNullOrWhiteSpace(servingLabel) && !string.Equals(servingLabel.Trim(), WholePartyLabel, StringComparison.OrdinalIgnoreCase);
 
+    // The serving destination as the KOT header says it: "Serve T01-C1", or "Serve: see each dish" when the lines go to different chairs.
+    public static string ServeText(string servingLabel) =>
+        string.Equals(servingLabel.Trim(), PerDishLabel, StringComparison.OrdinalIgnoreCase) ? "Serve: see each dish" : $"Serve {servingLabel.Trim()}";
+
     public const string WholePartyLabel = "Whole party";
     public const string PerDishLabel = "Per dish";
 
@@ -267,7 +271,7 @@ public sealed record SeatingLabel(string? Table, string? BillLetter, IReadOnlyLi
         var specific = !string.IsNullOrWhiteSpace(servingLabel) && !string.Equals(servingLabel, WholePartyLabel, StringComparison.OrdinalIgnoreCase);
         var seating = specific
             ? WithoutChairs().FormatHeader()
-                + (IsEmpty ? string.Empty : $" - Serve {servingLabel!.Trim()}")
+                + (IsEmpty ? string.Empty : " - " + ServeText(servingLabel!))
             : FormatHeader();
         if (!string.IsNullOrEmpty(seating))
         {

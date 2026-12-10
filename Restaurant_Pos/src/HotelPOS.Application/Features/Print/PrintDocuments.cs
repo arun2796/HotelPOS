@@ -91,7 +91,7 @@ internal sealed class PrintDocuments
         // Client UAT 2026-12-10: dishes for specific chairs name those chairs ("Serve T01-C1"), never the party's other chairs.
         if (!string.IsNullOrWhiteSpace(servingLabel) && !string.Equals(servingLabel, HotelPOS.Contracts.Floor.SeatingLabel.WholePartyLabel, StringComparison.OrdinalIgnoreCase))
         {
-            parts.Add($"Serve {servingLabel.Trim()}");
+            parts.Add(HotelPOS.Contracts.Floor.SeatingLabel.ServeText(servingLabel));
         }
         else if (chairNumbers.Count > 0)
         {
