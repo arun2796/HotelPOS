@@ -731,6 +731,8 @@ public partial class ScreenRenderingTests
             // ---- a new order for table T05
             var builder = env.Create<OrderBuilderViewModel>(floor, orders);
             await shell.ShowPageAsync(builder, new OrderBuilderContext(5, "T05", OrderBuilderMode.NewOrder, 4));
+            // Client UAT 2026-12-11: the seat chips live in the Change chairs panel (folded under the summary line).
+            builder.IsChairPanelOpen = true;
             var screen = await InspectAsync(env, shell, "60-order-builder-seats-1", root => SeatChips(root));
             screen.Should().HaveCount(4, "four guests at a four-seat table: four seats");
             // Client UAT 2026-12-09 (merged tables): seat chips are seat numbers, never the letters bills use ("A" read like Bill A).
@@ -763,6 +765,7 @@ public partial class ScreenRenderingTests
             // ---- the order is opened again later to add dishes: the group is still owned
             var reopened = env.Create<OrderBuilderViewModel>(floor, orders);
             await shell.ShowPageAsync(reopened, new OrderBuilderContext(5, "T05", OrderBuilderMode.AppendItems, 4, 77, 1077));
+            reopened.IsChairPanelOpen = true;
             var again = await InspectAsync(env, shell, "62-order-builder-seats-reopened", root => SeatChips(root));
             again.Select(c => c.Content).Should().Equal("Seat 1 ●", "Seat 2 ●", "Seat 3", "Seat 4");
             await InspectAsync(env, shell, null, root => { Toggle(root, "T05B"); return SeatChips(root); });

@@ -708,21 +708,14 @@ else
         _busy = true;
         try
         {
-            var req = new CreateTableOrderRequest
-            {
-                BillLetter = args.BillLetter,
-                ChairIds = args.Chairs.Select(c => c.Id).Where(id => id > 0).ToList(),
-                // Bare numbers mean this table; once a chair of a joined table is chosen the ids name every chair.
-                ChairNumbers = args.Chairs.Any(c => c.TableId != table.Id) ? Array.Empty<int>() : args.Chairs.Select(c => c.Number).OrderBy(n => n).ToList(),
-                GuestCount = args.Chairs.Count,
-                Submit = false,
-            };
+            // The same request the order builder sends (Quick Action entry): one chair-locking workflow.
+            var req = ChairLocking.BuildRequest(table, args.BillLetter, args.Chairs);
             var res = await Sender.SendAsync(IdempotentSender.NewKey(), (key, ct) => Api.CreateTableOrderAsync(table.Id, req, key, ct));
             if (res.Success && res.Data is { } created)
             {
                 _selectedChairIds.Clear();
                 _selectedBillLetter = null;
-                Toasts.Success($"Locked chairs {string.Join(", ", args.Chairs.Select(c => args.Chairs.Any(x => x.TableId != table.Id) ? c.Label : c.Number.ToString()))} - Bill {args.BillLetter} - Table {table.Code}.");
+                Toasts.Success(ChairLocking.LockedText(table, args.BillLetter, args.Chairs));
                 Navigation.NavigateTo($"tables/{table.Id}/order/{created.Id}/add");
                 return;
             }

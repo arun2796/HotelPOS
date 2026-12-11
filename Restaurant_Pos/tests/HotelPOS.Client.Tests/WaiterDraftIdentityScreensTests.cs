@@ -176,12 +176,12 @@ public sealed partial class WaiterScreensTests
         var billB = await RenderBuilderAsyncOnTable5(chairs: "3,4");
 
         billB.FindAll(".banner.info").Should().BeEmpty("chairs 3-4 are another party; bill A's cart is not theirs");
+        billB.Find("[data-testid=lock-chairs-btn]").TextContent.Should().Contain("Bill B", "the second party gets the next free bill letter");
+        // Client UAT 2026-12-11: a dish waits for the chairs to be locked on the server, so nothing can land in bill A's cart either.
         await AddButterNaanAsync(billB);
         var store = Services.GetRequiredService<DraftStore>();
         (await store.LoadAsync(DraftKey.DineInNew(Me, 5, "A")))!.Lines.Single().Name.Should().Be("Chicken Biryani");
-        var second = (await store.ListAsync(Me)).Single(d => d.Key.BillLetter == "B");
-        second.ItemCount.Should().Be(1);
-        (await store.LoadAsync(second.Key))!.ChairIds.Should().BeEquivalentTo(new[] { 53, 54 });
+        (await store.ListAsync(Me)).Should().ContainSingle("bill B has nothing until its chairs are locked");
         await StopRealtimeAsync();
 
         // Opening the same chairs again resumes that party's draft instead of starting a third.

@@ -533,13 +533,12 @@ else
     // menu below the fold on a phone, so it folds into one line: "T04 · Bill A · Chairs 1, 2 · 2 guests · Dine-in · order 1013".
     private bool _chairPickerOpen;
 
-    // A new order's chairs are settled when they came with the screen (the table screen, a restored draft) or the waiter pressed Done.
-    private bool _chairsSettled;
     private BackLayer? _chairPickerBack;
 
+    // Client UAT 2026-12-11: the chairs are settled only once the server holds them for an order. Chairs picked on the phone are not
+    // locked, so they never fold into the customer line; the picker stays with its Lock chairs button.
     private bool HasChairContext =>
-        ShowChairPicker && _table is not null
-        && (EffectiveOrderId is not null ? ActiveOrderChairNumbers.Count > 0 : _chairsSettled && _selectedChairIds.Count > 0);
+        ShowChairPicker && _table is not null && EffectiveOrderId is not null && ActiveOrderChairNumbers.Count > 0;
 
     private IReadOnlyList<int> ContextChairNumbers => EffectiveOrderId is not null ? ActiveOrderChairNumbers : SelectedChairNumbers;
 
@@ -633,11 +632,6 @@ else
     private void CloseChairPicker()
     {
         _chairPickerOpen = false;
-        if (EffectiveOrderId is null && _selectedChairIds.Count > 0)
-        {
-            _chairsSettled = true;
-        }
-
         _chairPickerBack?.Sync(false);
     }
 
@@ -1105,8 +1099,6 @@ else
             _cart.LoadOrder(_heldOrder);
         }
 
-        // Chairs that came with the screen (table screen, restored draft) are the party's: show the customer line, not the picker.
-        _chairsSettled = _selectedChairIds.Count > 0;
         SetTitle();
         if (await frequentTask is { Success: true, Data: { } frequent })
         {
@@ -1392,9 +1384,11 @@ else
         _options = new OptionsRequest(item, groups, null, portion);
     }
 
+    // Client UAT 2026-12-11: on a table with chairs a dish is added only once the party's chairs are locked on the server (the held order
+    // exists), the same rule as the table screen. Before, Quick Action kept the chairs on the phone and they were taken only at Send.
     private bool EnsureChairsSelectedBeforeAdding()
     {
-        if (!ShowChairPicker || EffectiveOrderId is not null || _selectedChairIds.Count > 0)
+        if (!ShowChairPicker || EffectiveOrderId is not null)
         {
             return true;
         }
@@ -1403,12 +1397,152 @@ else
         {
             Toasts.Error("All chairs on this table already have open orders until billed.");
         }
+        else if (_selectedChairIds.Count == 0)
+        {
+            Toasts.Info("Select free chair(s) first, then lock them.");
+        }
         else
         {
-            Toasts.Info("Select free chair(s) first.");
+            Toasts.Info(LockFirstText);
         }
 
         return false;
+    }
+
+    private const string LockFirstText = "Lock the chairs first: tap Lock chairs, then add dishes.";
+
+    // ---- Client UAT 2026-12-11: one chair-locking workflow -------------------------------------------------------------------------
+    // Home → Quick Action → New order → table used to keep the chosen chairs on the phone ("Done") until Send. Now the builder locks them
+    // exactly as the table screen does (ChairLocking: POST api/tables/{id}/orders, Submit = false) and becomes that held order's builder,
+    // so serving chairs can be chosen before the first KOT and another device sees the chairs taken at once.
+    private bool _locking;
+    private Guid? _lockKey;
+    private string? _lockSignature;
+
+    private bool CanOpenAnyBill =>
+        Auth.IsInRole(HotelPOS.Contracts.Security.Roles.Cashier) || Auth.IsInRole(HotelPOS.Contracts.Security.Roles.Manager)
+        || Auth.IsInRole(HotelPOS.Contracts.Security.Roles.Admin) || Auth.Has(HotelPOS.Contracts.Security.Permissions.OrdersEditAny);
+
+    private async Task LockChairsAsync((string BillLetter, IReadOnlyList<ChairDto> Chairs) args)
+    {
+        if (_table is not { } table || args.Chairs.Count == 0 || _locking || _sending || EffectiveOrderId is not null)
+        {
+            return;
+        }
+
+        if (_pendingKey is not null)
+        {
+            Toasts.Info("Your last send is not confirmed yet. Finish it before locking chairs.");
+            return;
+        }
+
+        _locking = true;
+        try
+        {
+            var request = ChairLocking.BuildRequest(table, args.BillLetter, args.Chairs);
+            var signature = ChairLocking.Signature(table.Id, request);
+            if (_lockKey is null || _lockSignature != signature)
+            {
+                // A retry of the same chairs and bill keeps its key, so a lost answer never makes a second held order.
+                _lockKey = IdempotentSender.NewKey();
+                _lockSignature = signature;
+            }
+
+            var key = _lockKey.Value;
+            var res = await Sender.SendAsync(key, (k, ct) => Api.CreateTableOrderAsync(table.Id, request, k, ct));
+            if (res.Success && res.Data is { } created)
+            {
+                _lockKey = null;
+                _lockSignature = null;
+                Toasts.Success(ChairLocking.LockedText(table, args.BillLetter, args.Chairs));
+                await SwitchToOrderAsync(created, carryCart: true);
+                return;
+            }
+
+            if (res.IsTransient)
+            {
+                // Nothing is shown as locked; the selection stays so the identical request (same key) can be sent again.
+                Toasts.Error("Not confirmed by the server. Tap Lock chairs again when the connection is back; it never makes a second bill.");
+                return;
+            }
+
+            _lockKey = null;
+            _lockSignature = null;
+            _selectedChairIds.Clear();
+            Toasts.Error(res.Message ?? "Could not lock the selected chairs.");
+            await RefreshTableContextAsync();
+        }
+        finally
+        {
+            _locking = false;
+        }
+    }
+
+    // An existing bill on this table (this waiter's, or any for a cashier / manager): continue that party, as on the table screen.
+    private async Task OpenBillLetterAsync(BillLetterDto letter)
+    {
+        if (letter.OrderId is not { } orderId || _locking || _sending || EffectiveOrderId is not null)
+        {
+            return;
+        }
+
+        if (_pendingKey is not null)
+        {
+            Toasts.Info("Your last send is not confirmed yet. Finish it before opening another bill.");
+            return;
+        }
+
+        var order = await Api.GetOrderAsync(orderId);
+        if (order.Success && order.Data is { } existing)
+        {
+            await SwitchToOrderAsync(existing, carryCart: false);
+        }
+        else
+        {
+            Toasts.Error(order.Message ?? "Could not open that bill.");
+        }
+    }
+
+    // This screen becomes the builder of the order (Blazor keeps the page when only its route values change, so it is switched in place).
+    private async Task SwitchToOrderAsync(OrderDetailDto order, bool carryCart)
+    {
+        _resolvedOrderId = order.Id;
+        _selectedChairIds.Clear();
+        _servingChairIds.Clear();
+        _selectedBillLetter = null;
+        _chairPickerOpen = false;
+        _chairPickerBack?.Sync(false);
+        _heldOrder = null;
+        _orderRowVersion = null;
+        _editsHeldOrder = false;
+        _itemsReplaced = false;
+        ApplyOrderMetadata(order);
+        if (carryCart)
+        {
+            // Dishes kept on this phone before the lock (a restored draft) now belong to the held order: the new-order slot moves to it.
+            await PersistAsync();
+        }
+        else
+        {
+            // Another party's bill: this screen's unsent dishes stay in their own slot (Resume order brings them back), never on that bill.
+            _storedKey = null;
+            _cart.Clear();
+            _restoredDraft = false;
+            var kept = await Drafts.LoadAsync(CurrentDraftKey);
+            if (kept is not null && kept.EditsHeldOrder == _editsHeldOrder)
+            {
+                ApplyDraft(kept);
+            }
+            else if (_editsHeldOrder && _heldOrder is not null)
+            {
+                _cart.LoadOrder(_heldOrder);
+            }
+        }
+
+        Navigation.NavigateTo(TableId is { } tableId ? $"tables/{tableId}/order/{order.Id}/add" : $"orders/{order.Id}/add", replace: true);
+        // The chairs now carry this order, so one chair, several chairs or the whole party can be chosen before the first KOT.
+        await RefreshTableContextAsync();
+        SetTitle();
     }
 
     private List<MenuModifierGroupDto> GroupsFor(MenuEntryDto item) =>
@@ -1857,6 +1991,15 @@ else
             return;
         }
 
+        // Client UAT 2026-12-11: a new party on a table with chairs is sent from its held order (chairs locked first). A send already on its
+        // way (pending key) is still finished with its identical request.
+        if (ShowChairPicker && EffectiveOrderId is null && _pendingKey is null)
+        {
+            Toasts.Info(LockFirstText);
+            _review = false;
+            return;
+        }
+
         _sending = true;
         try
         {
@@ -2160,23 +2303,19 @@ else
                          ActiveOrderId="EffectiveOrderId"
                          ActiveItemChairIds="_servingChairIds"
                          SelectionMode="@(EffectiveOrderId is null)"
+                         AllowOpenLockedBills="@CanOpenAnyBill"
+                         ShowStartOrder="@(EffectiveOrderId is null && _freeChairs.Count > 0)"
                          OnChairClicked="OnChairClicked"
-                         Busy="_sending" />
+                         OnBillLetterOpened="OpenBillLetterAsync"
+                         OnLockChairs="LockChairsAsync"
+                         Busy="@(_sending || _locking)" />
             @if (EffectiveOrderId is null && _freeChairs.Count == 0 && _table.Chairs.Count > 0)
             {
                 <div class="muted small seat-hint" data-testid="no-free-chairs">All chairs on this table already have open orders until billed.</div>
             }
             else if (EffectiveOrderId is null && _table.Chairs.Count > 0 && _selectedChairIds.Count == 0)
             {
-                <div class="muted small seat-hint" data-testid="chair-select-hint">Select free chair(s) for this party before adding dishes.</div>
-            }
-            else if (EffectiveOrderId is null && !HasChairContext)
-            {
-                <div class="seat-hint chair-picker-done-row">
-                    <button type="button" class="btn small primary" data-testid="chair-picker-done" @onclick="CloseChairPicker">
-                        <Icon Name="check" Size="16" /> Done · @((SelectedChairNumbers.Count == 1 ? "Chair " : "Chairs ") + string.Join(", ", SelectedChairNumbers))
-                    </button>
-                </div>
+                <div class="muted small seat-hint" data-testid="chair-select-hint">Select free chair(s) for this party and lock them before adding dishes.</div>
             }
             else if (EffectiveOrderId is not null)
             {

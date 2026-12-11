@@ -369,6 +369,64 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
         var on = SeatPicks.Where(p => p.IsOn).Select(p => p.Code).ToList();
         SelectedSeat = on.Count == 0 ? WholeTable : SeatSelection.Join(on);
         OnPropertyChanged(nameof(IsWholeTable));
+        RaiseChairSummary();
+    }
+
+    // ---- Client UAT 2026-12-11: compact customer summary ---------------------------------------------------------------------------
+    // With 8-16 guests (or joined tables) the seating chips and the serving chips wrapped into many rows above the menu and left the
+    // dishes almost no room. The screen now keeps one compact summary ("T01 + T02 | Bill A | 8 guests" / "Serve to: T01 Seat 1, …") and
+    // the chips live in a height-capped panel opened with Change chairs. Presentation only: seating and serving work exactly as before.
+    private IReadOnlyList<string> _groupTableCodes = Array.Empty<string>();
+
+    [ObservableProperty]
+    private bool _isChairPanelOpen;
+
+    // Shown for a dine-in table that has chairs to seat or seats to serve to.
+    public bool ShowChairSummary => IsDineIn && (ShowChairPicker || HasSeats);
+
+    public string SeatingSummaryText
+    {
+        get
+        {
+            var tables = _groupTableCodes.Count > 1 ? string.Join(" + ", _groupTableCodes) : _context.TableCode;
+            var parts = new List<string> { _groupTableCodes.Count > 1 ? $"Tables {tables}" : $"Table {tables}" };
+            if (ExistingOrder?.BillLetter is { Length: > 0 } letter)
+            {
+                parts.Add($"Bill {letter}");
+            }
+
+            parts.Add(GuestText);
+            if (ShowChairPicker)
+            {
+                var picked = ChairPicks.Where(c => c.IsSelected).Select(c => c.Label).ToList();
+                parts.Add(picked.Count == 0 ? "No chairs picked" : $"Chairs {string.Join(", ", picked)}");
+            }
+
+            return string.Join(" | ", parts);
+        }
+    }
+
+    public string ServingSummaryText
+    {
+        get
+        {
+            var on = SeatPicks.Where(p => p.IsOn).Select(p => p.SeatName).ToList();
+            return on.Count == 0 ? "Serve to: Whole party" : $"Serve to: {string.Join(", ", on)}";
+        }
+    }
+
+    public string ChairPanelToggleText => IsChairPanelOpen ? "Done" : "Change chairs";
+
+    partial void OnIsChairPanelOpenChanged(bool value) => OnPropertyChanged(nameof(ChairPanelToggleText));
+
+    [RelayCommand]
+    private void ToggleChairPanel() => IsChairPanelOpen = !IsChairPanelOpen;
+
+    private void RaiseChairSummary()
+    {
+        OnPropertyChanged(nameof(SeatingSummaryText));
+        OnPropertyChanged(nameof(ServingSummaryText));
+        OnPropertyChanged(nameof(ShowChairSummary));
     }
 
     // Marks every seat with the group it already belongs to, from the cart and from the dishes already on the order.
@@ -580,7 +638,7 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
     // The order the items are added to, as the server last showed it (AO2).
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsSupplemental), nameof(SendText), nameof(SupplementalSendText), nameof(ExistingBatches), nameof(HasExistingItems), nameof(OrderHeader),
-        nameof(ExistingSubtotal), nameof(ExistingSubtotalText), nameof(CombinedEstimate), nameof(CombinedEstimateText), nameof(ShowCombinedEstimate))]
+        nameof(SeatingSummaryText), nameof(ExistingSubtotal), nameof(ExistingSubtotalText), nameof(CombinedEstimate), nameof(CombinedEstimateText), nameof(ShowCombinedEstimate))]
     private OrderDetailDto? _existingOrder;
 
     public bool HasAppendRefusal => AppendRefusal is not null;
@@ -791,6 +849,7 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
                 ? new List<TableDto>()
                 : tables.Where(t => t.MergedIntoTableId == primary.Id).OrderBy(t => t.Code, StringComparer.OrdinalIgnoreCase).ToList();
             _seatTableCount = 1 + companions.Count;
+            _groupTableCodes = primary is null ? Array.Empty<string>() : companions.Prepend(primary).Select(t => t.Code).ToList();
             LoadChairs(primary, companions);
             if (primary is not null && OrderType == OrderType.DineIn)
             {
@@ -814,6 +873,9 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
         OnPropertyChanged(nameof(HasSeats));
         OnPropertyChanged(nameof(IsWholeTable));
         OnPropertyChanged(nameof(HasForTableChoices));
+        // The panel starts open only while this party still has no chairs; once seated the summary line is enough.
+        IsChairPanelOpen = ShowChairPicker && !ChairPicks.Any(c => c.IsSelected);
+        RaiseChairSummary();
     }
 
     // The chairs of the table and of every table joined to it, each a physical chair with its own id. A new order may take the free ones;
@@ -852,6 +914,11 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
 
     private void OnChairPickChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(ChairPickViewModel.IsSelected))
+        {
+            OnPropertyChanged(nameof(SeatingSummaryText));
+        }
+
         if (e.PropertyName == nameof(ChairPickViewModel.IsSelected) && !_settingChairs)
         {
             _chairsCustomized = true;
@@ -998,6 +1065,7 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
         RebuildSeatPicks();
         AutoSelectChairs();
         SaveLocalDraft();
+        RaiseChairSummary();
     }
 
     partial void OnIsSendingChanged(bool value)
