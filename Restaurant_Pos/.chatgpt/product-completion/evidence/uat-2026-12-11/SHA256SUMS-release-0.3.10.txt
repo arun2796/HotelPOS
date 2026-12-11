@@ -1,0 +1,4 @@
+821c28ff2fda00dd9daf45629a1b7b00466d1d6372b44d1ef1094555fb7177e8 *HotelPOS-Client-Setup-0.3.10.exe
+9bac112eff6973a1dfcde0a83fe520c9a2a8ffbb7f55741eb7cb3016d761aaaa *HotelPOS-Server-Setup-0.3.10.exe
+1e86ded48ae2d8fb114cb3518fd071be28a12d5b2ca317ab9c3035d7571d5f6c *android/HotelPOS-Staff-0.3.10.apk
+7b6f62dbb8ca73aa5027380b99dee5813e338e821e9deaf4dd15099279ceea20 *Reset-HotelPOS-Machine.ps1

@@ -49,6 +49,21 @@
                 }
             </div>
         </div>
+        @if (_partly.Count > 0)
+        {
+            <div class="picker-group" data-testid="picker-free-chairs">
+                <div class="picker-head">Free chairs (another party)</div>
+                <div class="picker-grid">
+                    @foreach (var table in _partly)
+                    {
+                        var t = table;
+                        <button type="button" class="picker-table st-@StatusLabels.TableClass(t.Status)" data-table-code="@t.Code" @onclick="() => Pick(t)">
+                            <b>@t.Code</b><span class="small num-tab">@t.Chairs.Count(c => c.Status == ChairStatus.Free) of @t.TotalChairCount chairs free</span><span class="small">@t.SectionName</span>
+                        </button>
+                    }
+                </div>
+            </div>
+        }
         @if (_mine.Count > 0)
         {
             <div class="picker-group" data-testid="picker-mine">
@@ -70,6 +85,7 @@
 @code {
     private List<TableDto> _available = new();
     private List<TableDto> _mine = new();
+    private List<TableDto> _partly = new();
     private bool _loading;
     private string? _error;
     private bool _wasOpen;
@@ -109,19 +125,28 @@
             ? list.Where(o => o.WaiterId == Auth.User?.Id && o.TableId.HasValue).Select(o => o.TableId!.Value).ToHashSet()
             : new HashSet<int>();
         _mine = tables.Where(t => t.Status != TableStatus.Available && myTableIds.Contains(t.Id)).ToList();
+        _partly = tables.Where(t => HasFreeChairsForAnotherParty(t) && !myTableIds.Contains(t.Id)).ToList();
         _loading = false;
     }
 
     private async Task Pick(TableDto table)
     {
         await OnClose.InvokeAsync();
-        // Several groups on the table: go to the table (chair picker) and let the waiter choose; never straight into one group.
-        Navigation.NavigateTo(table.HasSeveralGroups
-            ? $"tables/{table.Id}"
-            : table.CurrentOrderId is { } orderId
-            ? $"tables/{table.Id}/order/{orderId}/add"
-            : $"tables/{table.Id}/order");
+        Navigation.NavigateTo(RouteFor(table));
     }
+
+    // Client UAT 2026-12-11: a table with free chairs opens the order builder's chair picker, where the waiter chooses the party (an
+    // existing bill, or a new bill letter) and locks the chairs on the server before any dish - the table screen's workflow. A table
+    // whose chairs are all taken continues its one group; several groups go to the table to choose.
+    public static string RouteFor(TableDto table) =>
+        table.Chairs.Any(c => c.Status == ChairStatus.Free) ? $"tables/{table.Id}/order"
+        : table.HasSeveralGroups ? $"tables/{table.Id}"
+        : table.CurrentOrderId is { } orderId ? $"tables/{table.Id}/order/{orderId}/add"
+        : $"tables/{table.Id}/order";
+
+    // A partly seated table still takes another party on its free chairs (Bill B), whoever's the first party is.
+    public static bool HasFreeChairsForAnotherParty(TableDto table) =>
+        table.Status != TableStatus.Available && table.MergedIntoTableId is null && table.Chairs.Any(c => c.Status == ChairStatus.Free);
 
     private async Task PickTakeaway()
     {

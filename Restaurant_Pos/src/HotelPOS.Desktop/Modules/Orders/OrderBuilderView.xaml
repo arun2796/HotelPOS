@@ -7,11 +7,20 @@
              xmlns:orders="clr-namespace:HotelPOS.Desktop.Modules.Orders"
              xmlns:controls="clr-namespace:HotelPOS.Desktop.Controls"
              xmlns:contracts="clr-namespace:HotelPOS.Contracts.Menu;assembly=HotelPOS.Contracts"
+             xmlns:sys="clr-namespace:System;assembly=mscorlib"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance orders:OrderBuilderViewModel}"
              d:DesignWidth="1100" d:DesignHeight="700">
 
   <UserControl.Resources>
+    <!-- Client UAT 2026-12-11: sizes the view switches (OrderBuilderView.xaml.cs) so the menu stays the main workspace on a small laptop.
+         Text sizes and touch targets never change; the picture area, card height and side columns do. -->
+    <sys:Double x:Key="OrderBuilder.MenuItemHeight">232</sys:Double>
+    <sys:Double x:Key="OrderBuilder.MenuItemMinWidth">210</sys:Double>
+    <GridLength x:Key="OrderBuilder.MenuImageHeight">140</GridLength>
+    <GridLength x:Key="OrderBuilder.CategoryWidth">188</GridLength>
+    <GridLength x:Key="OrderBuilder.CartWidth">360</GridLength>
+    <sys:Double x:Key="OrderBuilder.ChairPanelMaxHeight">220</sys:Double>
     <Style x:Key="SquareKey" TargetType="Button" BasedOn="{StaticResource Button.Base}">
       <Setter Property="Width" Value="44" />
       <Setter Property="Height" Value="44" />
@@ -37,9 +46,9 @@
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
     <Grid.ColumnDefinitions>
-      <ColumnDefinition Width="188" />
+      <ColumnDefinition Width="{DynamicResource OrderBuilder.CategoryWidth}" />
       <ColumnDefinition Width="*" />
-      <ColumnDefinition Width="360" />
+      <ColumnDefinition Width="{DynamicResource OrderBuilder.CartWidth}" />
     </Grid.ColumnDefinitions>
 
     <Grid Grid.ColumnSpan="3" Margin="0,0,0,12">
@@ -101,28 +110,111 @@
     </Grid>
 
     <StackPanel Grid.Row="1" Grid.ColumnSpan="3">
-      <!-- Chairs of this table (Phase 4): this party's chairs are chosen here; chairs other guests sit on are shown disabled. -->
-      <StackPanel Margin="0,0,0,10" Visibility="{Binding ShowChairPicker, Converter={StaticResource BoolToVisibility}}">
-        <StackPanel Orientation="Horizontal">
-          <TextBlock Text="Chairs" Style="{StaticResource Text.Label}" VerticalAlignment="Center" Margin="0,0,10,0" />
-          <!-- Joined tables list every table's chairs (T01-C1 … T02-C6): they wrap instead of running off the screen. -->
-          <ItemsControl ItemsSource="{Binding ChairPicks}" Focusable="False" MaxWidth="1100">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate>
-                <WrapPanel Orientation="Horizontal" />
-              </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-              <DataTemplate DataType="{x:Type orders:ChairPickViewModel}">
-                <ToggleButton Content="{Binding Text}" MinWidth="48" Margin="0,0,6,6" Style="{StaticResource Toggle.Chip}"
-                              IsChecked="{Binding IsSelected, Mode=TwoWay}" IsEnabled="{Binding IsSelectable}"
-                              ToolTip="{Binding ToolTipText}" AutomationProperties.Name="{Binding ToolTipText}" />
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </StackPanel>
-        <TextBlock Style="{StaticResource Text.Caption}" Margin="0,4,0,0" TextWrapping="Wrap" Text="{Binding ChairPickerHint}" />
-      </StackPanel>
+      <!-- Client UAT 2026-12-11: one compact customer summary keeps the menu the main workspace. With 8-16 guests or joined tables the chair
+           and serving chips used to wrap into many rows here; they now sit in a height-capped panel that Change chairs opens and Done folds. -->
+      <Border x:Name="ChairSummary" Background="{DynamicResource Brush.SurfaceAlt}" CornerRadius="8" Padding="12,6" Margin="0,0,0,8"
+              AutomationProperties.AutomationId="OrderBuilder.ChairSummary"
+              Visibility="{Binding ShowChairSummary, Converter={StaticResource BoolToVisibility}}">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock Text="{Binding SeatingSummaryText}" FontWeight="SemiBold" Foreground="{DynamicResource Brush.TextPrimary}"
+                       TextTrimming="CharacterEllipsis" ToolTip="{Binding SeatingSummaryText}"
+                       AutomationProperties.AutomationId="OrderBuilder.SeatingSummary" />
+            <TextBlock Text="{Binding ServingSummaryText}" Foreground="{DynamicResource Brush.Primary}" FontWeight="SemiBold" Margin="0,2,0,0"
+                       TextTrimming="CharacterEllipsis" ToolTip="{Binding ServingSummaryText}"
+                       AutomationProperties.AutomationId="OrderBuilder.ServingSummary"
+                       Visibility="{Binding HasSeats, Converter={StaticResource BoolToVisibility}}" />
+          </StackPanel>
+          <ToggleButton Grid.Column="1" Style="{StaticResource Toggle.Chip}" MinHeight="40" Padding="14,0" Margin="12,0,0,0" VerticalAlignment="Center"
+                        IsChecked="{Binding IsChairPanelOpen, Mode=TwoWay}"
+                        Content="{Binding ChairPanelToggleText}" AutomationProperties.AutomationId="OrderBuilder.ChangeChairs"
+                        AutomationProperties.Name="{Binding ChairPanelToggleText}"
+                        ToolTip="Change this party's chairs or the chairs the next dishes are served to" />
+        </Grid>
+      </Border>
+
+      <Border x:Name="ChairPanel" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1" CornerRadius="8" Margin="0,0,0,10"
+              MaxHeight="{DynamicResource OrderBuilder.ChairPanelMaxHeight}" AutomationProperties.AutomationId="OrderBuilder.ChairPanel">
+        <Border.Style>
+          <Style TargetType="Border">
+            <Setter Property="Visibility" Value="Collapsed" />
+            <Style.Triggers>
+              <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                  <Condition Binding="{Binding IsChairPanelOpen}" Value="True" />
+                  <Condition Binding="{Binding ShowChairSummary}" Value="True" />
+                </MultiDataTrigger.Conditions>
+                <Setter Property="Visibility" Value="Visible" />
+              </MultiDataTrigger>
+            </Style.Triggers>
+          </Style>
+        </Border.Style>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly" Padding="12,10">
+          <StackPanel>
+            <!-- Seating (Phase 4): this party's chairs; chairs other guests sit on are shown disabled. Joined tables list every table's
+                 chairs (T01-C1 … T02-C6). -->
+            <StackPanel Margin="0,0,0,8" Visibility="{Binding ShowChairPicker, Converter={StaticResource BoolToVisibility}}">
+              <TextBlock Text="Seating - this party's chairs" Style="{StaticResource Text.Label}" Margin="0,0,0,6" />
+              <ItemsControl ItemsSource="{Binding ChairPicks}" Focusable="False">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <WrapPanel Orientation="Horizontal" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="{x:Type orders:ChairPickViewModel}">
+                    <ToggleButton Content="{Binding Text}" MinWidth="48" Margin="0,0,6,6" Style="{StaticResource Toggle.Chip}"
+                                  IsChecked="{Binding IsSelected, Mode=TwoWay}" IsEnabled="{Binding IsSelectable}"
+                                  ToolTip="{Binding ToolTipText}" AutomationProperties.Name="{Binding ToolTipText}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Text="{Binding ChairPickerHint}" />
+            </StackPanel>
+            <!-- Serving: the seats the next dishes are for; none = the whole party. Each seat gets its own bill when the cashier splits by seat. -->
+            <StackPanel Visibility="{Binding HasSeats, Converter={StaticResource BoolToVisibility}}">
+              <!-- Client UAT 2026-12-09 (merged tables): these tag dishes for a seat. They are not bills: a bill (Bill A, Bill B) is chosen on the Tables screen. -->
+              <TextBlock Text="Serve the next dishes to" Style="{StaticResource Text.Label}" Margin="0,0,0,6"
+                         ToolTip="Tags the next dishes for a seat. This is not a bill: add guests to an existing bill on the Tables screen." />
+              <WrapPanel Orientation="Horizontal">
+                <ToggleButton Content="Whole party" Style="{StaticResource Toggle.Chip}" Margin="0,0,6,6"
+                              IsChecked="{Binding IsWholeTable, Mode=OneWay}" Command="{Binding ClearSeatPicksCommand}"
+                              AutomationProperties.Name="Whole party" />
+                <ItemsControl ItemsSource="{Binding SeatPicks}" Focusable="False">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <WrapPanel Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type orders:SeatPickViewModel}">
+                      <ToggleButton Content="{Binding Label}" MinWidth="44" Margin="0,0,6,6"
+                                    IsChecked="{Binding IsOn, Mode=TwoWay}" ToolTip="{Binding ToolTipText}"
+                                    AutomationProperties.Name="{Binding ToolTipText}">
+                        <ToggleButton.Style>
+                          <Style TargetType="ToggleButton" BasedOn="{StaticResource Toggle.Chip}">
+                            <Style.Triggers>
+                              <DataTrigger Binding="{Binding IsTaken}" Value="True">
+                                <Setter Property="Foreground" Value="{DynamicResource Brush.Warning}" />
+                              </DataTrigger>
+                            </Style.Triggers>
+                          </Style>
+                        </ToggleButton.Style>
+                      </ToggleButton>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </WrapPanel>
+              <TextBlock Style="{StaticResource Text.Caption}" TextWrapping="Wrap"
+                         Text="Tags dishes for a seat - not a bill. ● = taken: tap it to add to that seat group. To seat more guests on a bill, use Add guests on the Tables screen." />
+            </StackPanel>
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
       <Border Background="{DynamicResource Brush.WarningSoft}" CornerRadius="8" Padding="14,10" Margin="0,0,0,10"
               Visibility="{Binding DraftNeedsReview, Converter={StaticResource BoolToVisibility}}">
         <TextBlock Text="Recovered draft - check before sending" Foreground="{DynamicResource Brush.TextPrimary}" FontWeight="SemiBold" TextWrapping="Wrap" />
@@ -178,45 +270,7 @@
       </Grid.RowDefinitions>
       <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" MinHeight="48" VerticalContentAlignment="Center"
                md:HintAssist.Hint="Search name or code" AutomationProperties.Name="Search items" />
-      <!-- Seats the next dishes are for: tap one seat; none = the whole table.
-           Each seat gets its own bill when the cashier splits by seat. -->
-      <StackPanel Grid.Row="1" Grid.ColumnSpan="3" Margin="0,10,0,0"
-                  Visibility="{Binding HasSeats, Converter={StaticResource BoolToVisibility}}">
-      <WrapPanel Orientation="Horizontal">
-        <!-- Client UAT 2026-12-09 (merged tables): these tag dishes for a seat. They are not bills: a bill (Bill A, Bill B) is chosen on the Tables screen. -->
-        <TextBlock Text="Dish for" Style="{StaticResource Text.Label}" VerticalAlignment="Center" Margin="0,0,10,0"
-                   ToolTip="Tags the next dishes for a seat. This is not a bill: add guests to an existing bill on the Tables screen." />
-        <ToggleButton Content="Whole table" Style="{StaticResource Toggle.Chip}" Margin="0,0,6,0"
-                      IsChecked="{Binding IsWholeTable, Mode=OneWay}" Command="{Binding ClearSeatPicksCommand}"
-                      AutomationProperties.Name="Whole table" />
-        <ItemsControl ItemsSource="{Binding SeatPicks}" Focusable="False">
-          <ItemsControl.ItemsPanel>
-            <ItemsPanelTemplate>
-              <WrapPanel Orientation="Horizontal" />
-            </ItemsPanelTemplate>
-          </ItemsControl.ItemsPanel>
-          <ItemsControl.ItemTemplate>
-            <DataTemplate DataType="{x:Type orders:SeatPickViewModel}">
-              <ToggleButton Content="{Binding Label}" MinWidth="44" Margin="0,0,6,6"
-                            IsChecked="{Binding IsOn, Mode=TwoWay}" ToolTip="{Binding ToolTipText}"
-                            AutomationProperties.Name="{Binding ToolTipText}">
-                <ToggleButton.Style>
-                  <Style TargetType="ToggleButton" BasedOn="{StaticResource Toggle.Chip}">
-                    <Style.Triggers>
-                      <DataTrigger Binding="{Binding IsTaken}" Value="True">
-                        <Setter Property="Foreground" Value="{DynamicResource Brush.Warning}" />
-                      </DataTrigger>
-                    </Style.Triggers>
-                  </Style>
-                </ToggleButton.Style>
-              </ToggleButton>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
-      </WrapPanel>
-        <TextBlock Style="{StaticResource Text.Caption}" Margin="0,4,0,0" TextWrapping="Wrap"
-                   Text="Tags dishes for a seat - not a bill. ● = taken: tap it to add to that seat group. To seat more guests on a bill, use Add guests on the Tables screen." />
-      </StackPanel>
+      <!-- Client UAT 2026-12-11: the serving seats moved into the Change chairs panel above; the summary line names them. -->
       <!-- Parcel: the next dishes are packed to take away and carry the item's packaging charge -->
       <ToggleButton Grid.Column="2" Content="Parcel" Style="{StaticResource Toggle.Chip}" Margin="8,0,0,0"
                     IsChecked="{Binding IsParcelMode, Mode=TwoWay}"
@@ -242,7 +296,7 @@
       </ItemsControl.Template>
         <ItemsControl.ItemsPanel>
           <ItemsPanelTemplate>
-            <controls:VirtualizingAdaptivePanel MinItemWidth="210" ItemHeight="232" />
+            <controls:VirtualizingAdaptivePanel MinItemWidth="{DynamicResource OrderBuilder.MenuItemMinWidth}" ItemHeight="{DynamicResource OrderBuilder.MenuItemHeight}" />
           </ItemsPanelTemplate>
         </ItemsControl.ItemsPanel>
         <ItemsControl.ItemTemplate>
@@ -256,7 +310,7 @@
                     CommandParameter="{Binding}" AutomationProperties.Name="{Binding Name}">
               <Grid>
                 <Grid.RowDefinitions>
-                  <RowDefinition Height="140" />
+                  <RowDefinition Height="{DynamicResource OrderBuilder.MenuImageHeight}" />
                   <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
                 <Border x:Name="ImageHost" CornerRadius="8,8,0,0" Background="{DynamicResource Brush.SurfaceSubtle}">

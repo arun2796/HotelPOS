@@ -1,3 +1,62 @@
+# Client UAT — Quick Action chair locking and desktop menu workspace — 2026-12-11 (branch `fix/uat-2026-12-11-quick-action-chairs`, from main d7285da5, version 0.3.10)
+
+The client confirmed the 2026-12-10 issues resolved and reported two more (two recordings, 2026-12-11; not on this PC, so both were
+reproduced live from the written scenario on the 0.3.9 builds first). Checkpoint tag `checkpoint/pre-uat-2026-12-11` = d7285da5. The
+0.3.9 serving-chair, joined-table, invoice and Add guests code was not changed.
+**Status: FIXED and VERIFIED LIVE on this PC (Windows app + Android emulator, isolated DB `hotelpos_uat_1211`, API :5107); owner re-walk on
+the physical phones and venue PCs PENDING.**
+
+| ID | Defect | Root cause | Fix | Regression protection |
+|---|---|---|---|---|
+| QA-01 (P0) | Android: Home → Quick Action → New order → Dine-in → table → chairs → food → Send; chairs were taken only at Send | Quick Action opens the order builder on `tables/{id}/order`. Its chair picker only recorded the chairs on the phone: **Done** folded the picker and showed "T01 · Chairs 1, 2" as if settled, and the chairs reached the server with the first `POST api/orders` (Submit = true). The Tables entry instead called `CreateTableOrderAsync` (Submit = false) and opened the held order. Live 0.3.9: chairs C1-C4 stayed **Free** on the server while the phone showed them, and waiter2 could take C1. | One workflow (`ChairLocking`): the builder's picker shows **Lock chairs N - Bill X - Table T** (no phone-only Done), sends the same held-order request as the table screen, and becomes that order's builder in place (route updated). Dishes and Send wait for the lock; serving chairs are offered on the held order before any KOT; the first KOT is sent with ReplaceItems + Submit. A lost answer keeps the selection and re-sends with the **same idempotency key**; a refusal reloads the chairs. Quick Action routes a table with free chairs through the picker (existing Bill A opens that party; a free letter starts Bill B) and lists other parties' tables with free chairs. A dish kept on the phone by an older version is carried onto the held order. | `Client.Tests/WaiterScreensTests.QuickActionLock.cs` (6), `Application.Tests/Floor/QuickActionChairLockTests.cs` (2); 2 client tests rewritten to the new rule (below) |
+| QA-02 (P1) | Desktop: multiple guests / joined tables, the seating and serving chips made the food menu nearly unusable | Two Auto-height wrap panels above the menu: the seating chips (row spanning all columns) and the "Dish for" seat chips (above the cards). At 1024x768 with T11+T12 (12 chairs, 8 seats) no dish card was visible at all (0.3.9 live picture). | Layout only: one compact summary ("Tables T11 + T12 \| Bill A \| 8 guests \| Chairs …" / "Serve to: T11 Seat 1, T12 Seat 2") and **Change chairs** opening a panel capped at 220 / 150 / 104 px with its own scroll; seating and serving stay separate sections. Menu cards, picture area and side columns shrink on small or scaled windows (text sizes and touch targets unchanged). Live-walk follow-ups fixed: the toggle now works through its UI Automation / keyboard Toggle pattern; a held order's summary names its bill. | `Desktop.Tests/Rendering/ScreenRenderingTests.MenuWorkspace.cs` (5 sizes x 2/4/8/10/16 guests, single + joined, folded + open, held + continued order, resize and theme keep cart / quantities / seats); the existing seat-chip render test opens the panel first |
+| Build | Restore failed (NU1903) | GHSA-fq9x-gv3c-8fxr: `Microsoft.Extensions.Identity.Core` 10.0.13. The patched 10.0.16 pulls the 10.0.16 servicing line, so lifting it alone fails with NU1605. | Every Microsoft 10.0.13 pin moved to 10.0.16 together (`Directory.Packages.props`). | Restore with audit on |
+
+Tests rewritten to the client's new rule (checklist rule 3): `Context_ANewPartysChairs_FoldIntoTheLineOnDone…` (removed: there is no phone-only
+Done), `Context_ChairsFromTheTableScreen_AreSettled…` → `…ArePreselected_ButNotShownAsLockedBeforeTheServerSaysSo`,
+`TwoPartiesAtOneTable…` (a dish now waits for the lock, so Bill B has no phone cart; Bill A's draft still untouched).
+
+## Live walk (2026-12-11, isolated DB `hotelpos_uat_1211`)
+Android on the `hotelpos_e2e` emulator (0.3.9 debug build for "before", 0.3.10 debug build for "after"), Windows app 0.3.9 / 0.3.10 Release
+builds, kitchen through the API as kitchen1, cashier steps in the Windows app. Read-backs are the server's. Evidence: `evidence/uat-2026-12-11/`.
+
+| # | Scenario | Result | Evidence |
+|---|---|---|---|
+| 1 | **Before (0.3.9)** Quick Action → T01 → C1, C2 → Done | Phone shows "T01 · Chairs 1, 2"; server: C1-C4 **Free**; waiter2 locked C1 from another device (held #1001, cancelled after) | before-android-01/02 |
+| 2 | Quick Action → T02 → C1, C2 | "Lock chairs 1, 2 - Bill A - Table T02"; no Done; no customer line; server C1-C4 still Free | after-android-01 |
+| 3 | Tap a dish before locking | "Lock the chairs first: tap Lock chairs, then add dishes."; cart 0 items | after-android-02 |
+| 4 | Lock chairs (double tap) | One held order #1002, "T02 · Bill A · Chairs 1, 2 · 2 guests · Dine-in · #1002"; server C1, C2 Occupied; waiter2's lock of C1 **refused** | after-android-03 |
+| 5 | Serving chair C1 before any KOT, Chicken 65, Send | KOT 1 "Table T02 - Bill A - **Serve T02-C1**", line [T02-C1] | after-android-04/05, kot-1002-1.pdf |
+| 6 | Quick Action → T02 again (partly seated) | Bill A **Mine**, B/C/D free; tap A → same order #1002; dish for C2 → KOT 2 "T02-C2" | after-android-06, kot-1002-2.pdf |
+| 7 | Dish for C1 + C2 | KOT 3 "T02-C1, T02-C2", one line of 1 | after-android-07, kot-1002-3.pdf |
+| 8 | Tables entry (unchanged): T03 → C1-C3 → Lock chairs | held #1003, "T03 · Bill A · Chairs 1, 2, 3" | walk log |
+| 9 | Quick Action → T04 → lock C1, leave empty; Quick Action → T04 → Bill A; Cancel order | Resume opened the **same** held order (/order/4); after Cancel T04 C1-C4 Free | after-android-08 |
+| 10 | **Before (0.3.9)** desktop, held 8-guest order on joined T11+T12 | 1024x768: chips fill the screen, no dish visible | before-desktop-8g-* |
+| 11 | 0.3.10 desktop, same order | Summary "Tables T11 + T12 \| Bill A \| 8 guests \| Chairs T11-C1 … T12-C4"; Change chairs opens the capped panel; serving T11 Seat 1 + T12 Seat 2; dishes added; resized 1366 → 1024 → 1920 and switched to dark: summary, cart and serving unchanged; first KOT sent (#1005) | after-desktop-01…06 |
+| 12 | Cross-platform: desktop opens T02 | "T02 · Bill A · #1002 · 2 of 4 chairs allocated", C1/C2 Bill A, the Android dishes; Continue order adds 1 Gulab Jamun → KOT 5 "Whole party" | cross-desktop-01/02, kot-1002-5.pdf |
+| 13 | Stock (Gulab Jamun exact 20): 2 from Android (for C1, KOT 4) + 1 from desktop | 17 left | kot-1002-4.pdf |
+| 14 | Kitchen completes 5 KOTs; Request bill; desktop Billing (opened a cash shift when asked) | One order, one bill: food ₹900.00 + CGST 22.50 + SGST 22.50 = **₹945.00**, paid Cash, INV-202612-000001; T02 C1, C2 PaidSeated, C3, C4 Free | cross-desktop-05/08 |
+
+Rendered checks (test run, light + dark): `render-menu-workspace-*` - at 1024x768 the menu keeps 393 px folded / 233 px open (16 guests,
+joined), 1366x768 410 / 250, 1366x768 at 125% (1093x614) 310 / 196, 1920x1080 722 / 492.
+
+## Tests (2026-12-11, five projects one by one, absolute OutDir)
+| Project | Total | Passed | Failed | Skipped |
+|---|---|---|---|---|
+| Domain | 821 | 821 | 0 | 0 |
+| Application (incl. 2 new) | 678 | 678 | 0 | 0 |
+| Api | 341 | 341 | 0 | 0 |
+| Client (incl. 6 new, 2 rewritten, 1 removed) | 595 | 595 | 0 | 0 |
+| Desktop (incl. new 5-size render theory) | 888 | 886 | 0 | 2 (`LiveFlowScreenshots`, `ConnectionResilienceTests`: need a live API, skipped as before) |
+
+Client and Desktop were run again on the final commit (the first full run caught an unfinished client test in the working copy).
+Checklist (`docs/ops/14`): every row's automated guards are in the projects above and passed. Walked live today: K1, K2, K8, K9,
+K10, R1 (Bill B offered on T02's free chairs), R7 (PaidSeated after paying), B3 (double-tap Lock chairs → one held order), B4 (open shift,
+cash payment). Not walked live today (unchanged code, automated only): R2-R6, K3-K7, B1, B2, B5.
+
+Release 0.3.10 (`C:\a-personal\release-0.3.10`): server + client installers (`build/publish.ps1 -SkipTests`, tests run as above) and the
+release-signed APK (`build/publish-android.ps1`, version code 310). Not done: owner walk on physical phones / venue PCs, thermal print.
+
 # Client UAT — serving chairs, merged-table status and invoices, Add guests visibility — 2026-12-10 (branch `fix/uat-2026-12-10-serving-chairs`, from `fix/merged-table-guests` a5d057ce, version 0.3.9)
 
 The client sent six recordings from real devices (2026-12-10). They were not on this PC, so each defect was reproduced from the written

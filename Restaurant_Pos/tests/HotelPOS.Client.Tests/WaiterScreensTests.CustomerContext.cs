@@ -170,33 +170,18 @@ public sealed partial class WaiterScreensTests
         await StopRealtimeAsync();
     }
 
+    // Client UAT 2026-12-11: chairs handed to the builder are only picked, not locked. They stay in the picker (never folded into the
+    // customer line as if they were the party's) until Lock chairs gets the server's answer. The full flow: WaiterScreensTests.QuickActionLock.
     [Fact]
-    public async Task Context_ANewPartysChairs_FoldIntoTheLineOnDone_AndChangeReopensThePicker()
-    {
-        var page = await RenderBuilderAsync(FreeChairsHandler());
-        page.FindAll("[data-testid=chair-picker-done]").Should().BeEmpty("nothing picked yet");
-
-        await page.InvokeAsync(() => page.FindAll("[data-testid=chair-node]")[0].Click());
-        await page.InvokeAsync(() => page.FindAll("[data-testid=chair-node]")[1].Click());
-        await page.InvokeAsync(() => page.Find("[data-testid=chair-picker-done]").Click());
-
-        page.FindAll("[data-testid=chair-picker]").Should().BeEmpty();
-        page.Find("[data-testid=order-context-text]").TextContent.Should().Be("T04 · Chairs 1, 2 · 2 guests · Dine-in");
-        page.Find("[data-testid=order-context-chairs]").TextContent.Trim().Should().Be("Change");
-
-        await page.InvokeAsync(() => page.Find("[data-testid=order-context-chairs]").Click());
-        page.FindAll("[data-testid=chair-node]").Where(n => n.GetAttribute("aria-pressed") == "true").Should().HaveCount(2, "the picked chairs stay picked");
-        await StopRealtimeAsync();
-    }
-
-    [Fact]
-    public async Task Context_ChairsFromTheTableScreen_AreSettled_SoTheLineShowsAtOnce()
+    public async Task Context_ChairsFromTheTableScreen_ArePreselected_ButNotShownAsLockedBeforeTheServerSaysSo()
     {
         AddPageServices(await WaiterAsync(), FreeChairsHandler());
         var page = await RenderBuilderAsyncOnTable5(chairs: "3,4");
 
-        page.FindAll("[data-testid=chair-picker]").Should().BeEmpty();
-        page.Find("[data-testid=order-context-text]").TextContent.Should().Contain("T04").And.Contain("Chairs 3, 4").And.Contain("2 guests");
+        page.FindAll("[data-testid=order-context]").Should().BeEmpty("nothing is locked yet");
+        page.FindAll("[data-testid=chair-node][aria-pressed=true]").Select(n => n.GetAttribute("data-chair-number")).Should().Equal("3", "4");
+        page.Find("[data-testid=lock-chairs-btn]").TextContent.Should().Contain("Lock chairs 3, 4 - Bill A - Table T04");
+        page.FindAll("[data-testid=chair-picker-done]").Should().BeEmpty("there is no phone-only Done for a new party any more");
         await StopRealtimeAsync();
     }
 
