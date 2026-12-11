@@ -87,11 +87,16 @@ public partial class ScreenRenderingTests
                         }
                     });
 
-                    // Change chairs open (16 chairs and 16 seats at most): still at least one full row of dishes, the panel capped.
-                    builder.ToggleChairPanelCommand.Execute(null);
+                    // Change chairs opened through the button's automation Toggle (16 chairs and 16 seats at most): still at least one full
+                    // row of dishes, the panel capped.
                     await MeasureWorkspaceAsync(env, shell, builder, width, height, guests >= 8 ? $"menu-workspace-{name}-open" : null, (menu, send, panel) =>
                     {
                         measured.Add($"{name} open: menu {menu:0}px, panel {panel:0}px");
+                        if (!builder.IsChairPanelOpen || panel <= 0)
+                        {
+                            problems.Add($"{name}: Change chairs did not open the panel through its Toggle pattern");
+                        }
+
                         if (menu < 180)
                         {
                             problems.Add($"{name}: with the chair panel open the menu has only {menu:0}px");
@@ -106,7 +111,7 @@ public partial class ScreenRenderingTests
                         {
                             problems.Add($"{name}: Send to kitchen ends at {send:0}px with the panel open");
                         }
-                    });
+                    }, toggleWithAutomation: true);
                     builder.ToggleChairPanelCommand.Execute(null);
                     builder.OnNavigatedFrom();
                 }
@@ -141,6 +146,25 @@ public partial class ScreenRenderingTests
                     }
 
                     env.Theme.Apply(ThemeService.Light);
+                    builder.OnNavigatedFrom();
+                }
+
+                // A held (draft) order on joined tables, opened to edit (live walk 2026-12-11: its bill was missing from the summary).
+                {
+                    var orders = Substitute.For<IOrdersApi>();
+                    orders.GetAsync(78, Arg.Any<CancellationToken>()).Returns(ApiResult<OrderDetailDto>.Ok(new OrderDetailDto
+                    {
+                        Id = 78, OrderNumber = 1078, TableId = 1, TableCode = "T01", BillLetter = "A", Status = OrderStatus.Draft, GuestCount = 8, CanModify = true, RowVersion = "RV",
+                        Chairs = new[] { 101, 102, 103, 104, 201, 202, 203, 204 }
+                            .Select(id => new OrderChairDto { ChairId = id, ChairNumber = id % 100, TableId = id / 100, TableCode = $"T0{id / 100}", IsActive = true }).ToList(),
+                    }));
+                    var builder = env.Create<OrderBuilderViewModel>(WorkspaceFloor(joined: true), orders);
+                    await shell.ShowPageAsync(builder, new OrderBuilderContext(1, "T01", OrderBuilderMode.EditDraft, 8, 78, 1078));
+                    if (!builder.SeatingSummaryText.StartsWith("Tables T01 + T02 | Bill A | 8 guests | ", StringComparison.Ordinal))
+                    {
+                        problems.Add($"held order: summary reads '{builder.SeatingSummaryText}'");
+                    }
+
                     builder.OnNavigatedFrom();
                 }
 
@@ -222,7 +246,7 @@ public partial class ScreenRenderingTests
 
     // Renders the shell at the given size and hands over the menu's height, the bottom of Send to kitchen and the chair panel's height.
     private static async Task MeasureWorkspaceAsync(Environment env, object screen, OrderBuilderViewModel builder, int width, int height, string? picture,
-        Action<double, double, double> check)
+        Action<double, double, double> check, bool toggleWithAutomation = false)
     {
         env.Main.CurrentScreen = screen;
         var window = new MainWindow { DataContext = env.Main };
@@ -241,6 +265,17 @@ public partial class ScreenRenderingTests
         host.UpdateLayout();
 
         var view = AllDescendants(host).OfType<OrderBuilderView>().Single();
+        if (toggleWithAutomation)
+        {
+            // Live walk 2026-12-11: Change chairs must work through its own Toggle pattern too (keyboard, screen readers, UI Automation),
+            // not only through a mouse click that runs a command.
+            var toggle = AllDescendants(view).OfType<System.Windows.Controls.Primitives.ToggleButton>()
+                .Single(b => AutomationProperties.GetAutomationId(b) == "OrderBuilder.ChangeChairs");
+            ((System.Windows.Automation.Provider.IToggleProvider)new System.Windows.Automation.Peers.ToggleButtonAutomationPeer(toggle)).Toggle();
+            await Dispatcher.Yield(DispatcherPriority.ContextIdle);
+            host.UpdateLayout();
+        }
+
         var menu = AllDescendants(view).OfType<ItemsControl>().Single(i => ReferenceEquals(i.ItemsSource, builder.Items));
         var send = AllDescendants(view).OfType<Button>().Single(b => AutomationProperties.GetAutomationId(b) == "SendToKitchen");
         var panel = AllDescendants(view).OfType<FrameworkElement>().Single(e => AutomationProperties.GetAutomationId(e) == "OrderBuilder.ChairPanel");

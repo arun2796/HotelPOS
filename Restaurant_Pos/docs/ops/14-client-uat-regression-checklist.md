@@ -37,6 +37,8 @@ Add a row for every new client defect in the commit that fixes it.
 | K6 | Desktop takeaway / delivery continuation; delivery customer details restored | `Desktop.Tests/Orders/ContinueDeliveryBuilderTests.cs`, `Client.Tests/DeliveryContinuationScreensTests.cs` | Continue a delivery: name, phone, address still filled |
 | K7 | Parcel charge once per line | `Domain.Tests/Billing/ParcelChargePerLineTests.cs`, `Client.Tests/ServingChairsComposerTests.cs` | Idli x4 parcel = 4 x price + one packing charge |
 | K8 | Live stock integrity | `Api.Tests/LiveFindingsApiTests.cs`, `Api.Tests/ReconciliationApiTests.cs` | Quota item: ordering 2 for two chairs takes 2 from stock |
+| K9 | Home → Quick Action → New order took the chairs only at Send; the Tables entry locked them first (2026-12-11). Both entries now lock on the server before any dish | `Client.Tests/WaiterScreensTests.QuickActionLock.cs`, `Application.Tests/Floor/QuickActionChairLockTests.cs` | Android: Quick Action → table → C1, C2: a dish is refused until Lock chairs; the server shows C1, C2 taken at once and a second device cannot take them; dish for C1 → first KOT "Serve T01-C1"; Quick Action on the same table offers Bill A (continue) or a new bill on the free chairs; an empty held order cancelled frees its chairs; the Tables entry still works |
+| K10 | Desktop: with many guests or joined tables the chair and seat chips left the menu almost no room (2026-12-11) | `Desktop.Tests/Rendering/ScreenRenderingTests.MenuWorkspace.cs` (2-16 guests, single and joined, 1024x768 / 1366x768 / 1920x1080 / 125% / 150%, light + dark, resize keeps the cart) | 8-guest held order on T01+T02: one summary line ("Tables T01 + T02 | Bill A | 8 guests | Chairs …", "Serve to: …"); Change chairs opens a capped panel; dishes stay visible at 1024x768; resize and theme switch keep cart, quantities and seats |
 
 ## Billing and cash
 
@@ -53,3 +55,5 @@ Add a row for every new client defect in the commit that fixes it.
 - NuGet audit is on and fails on high-severity advisories. On 2026-12-10 two new advisories (GHSA-jhxf-6qff-p2jg,
   GHSA-rqwp-67g9-2w53) broke restore; the transitive packages were lifted in `Directory.Packages.props`. A failing restore is fixed
   by lifting the package, never by turning the audit off.
+- 2026-12-11: GHSA-fq9x-gv3c-8fxr flagged Microsoft.Extensions.Identity.Core 10.0.13. Its patched 10.0.16 needs the same servicing line
+  underneath, so every Microsoft 10.0.13 pin moved to 10.0.16 together (lifting one alone fails restore with NU1605).

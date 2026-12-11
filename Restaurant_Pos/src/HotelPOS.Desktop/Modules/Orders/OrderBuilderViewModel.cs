@@ -377,6 +377,7 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
     // dishes almost no room. The screen now keeps one compact summary ("T01 + T02 | Bill A | 8 guests" / "Serve to: T01 Seat 1, …") and
     // the chips live in a height-capped panel opened with Change chairs. Presentation only: seating and serving work exactly as before.
     private IReadOnlyList<string> _groupTableCodes = Array.Empty<string>();
+    private string? _summaryBillLetter;
 
     [ObservableProperty]
     private bool _isChairPanelOpen;
@@ -390,7 +391,7 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
         {
             var tables = _groupTableCodes.Count > 1 ? string.Join(" + ", _groupTableCodes) : _context.TableCode;
             var parts = new List<string> { _groupTableCodes.Count > 1 ? $"Tables {tables}" : $"Table {tables}" };
-            if (ExistingOrder?.BillLetter is { Length: > 0 } letter)
+            if ((ExistingOrder?.BillLetter ?? _summaryBillLetter) is { Length: > 0 } letter)
             {
                 parts.Add($"Bill {letter}");
             }
@@ -833,6 +834,7 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
         ForTable = NoTable;
         _serverSeatGroups = Array.Empty<string>();
         _serverChairIds = Array.Empty<int>();
+        _summaryBillLetter = null;
         var map = _floorApi is null ? null : await _floorApi.GetMapAsync();
         await LoadServerSeatGroupsAsync();
         _seatTableCount = 1;
@@ -971,6 +973,8 @@ public sealed partial class OrderBuilderViewModel : ViewModelBase, INavigationAw
         var existing = await _ordersApi.GetAsync(existingOrderId);
         if (existing.Success && existing.Data is not null)
         {
+            // The summary line names the order's bill (a held order being edited too, not only one being added to).
+            _summaryBillLetter = existing.Data.BillLetter;
             if (IsAppendMode)
             {
                 // Also what the "Already ordered" side shows and what a withdraw or a supplemental order needs (AO2, AO3).

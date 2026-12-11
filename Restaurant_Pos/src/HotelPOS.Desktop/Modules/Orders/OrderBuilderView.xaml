@@ -130,7 +130,7 @@
                        Visibility="{Binding HasSeats, Converter={StaticResource BoolToVisibility}}" />
           </StackPanel>
           <ToggleButton Grid.Column="1" Style="{StaticResource Toggle.Chip}" MinHeight="40" Padding="14,0" Margin="12,0,0,0" VerticalAlignment="Center"
-                        IsChecked="{Binding IsChairPanelOpen, Mode=OneWay}" Command="{Binding ToggleChairPanelCommand}"
+                        IsChecked="{Binding IsChairPanelOpen, Mode=TwoWay}"
                         Content="{Binding ChairPanelToggleText}" AutomationProperties.AutomationId="OrderBuilder.ChangeChairs"
                         AutomationProperties.Name="{Binding ChairPanelToggleText}"
                         ToolTip="Change this party's chairs or the chairs the next dishes are served to" />

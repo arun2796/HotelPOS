@@ -144,6 +144,41 @@ public sealed partial class WaiterScreensTests
         await StopRealtimeAsync();
     }
 
+    // An unsent dish kept on the phone by an older version (chairs picked, never locked) is restored with its chairs picked; Lock chairs
+    // moves it onto the held order's builder, and the old new-order draft slot goes (one cart, one bill).
+    [Fact]
+    public async Task QuickAction_RestoredDraftFromBeforeTheLock_IsCarriedOntoTheHeldOrder()
+    {
+        var handler = QuickActionHandler();
+        AddPageServices(await WaiterAsync(), handler);
+        var store = Services.GetRequiredService<DraftStore>();
+        await store.SaveAsync(new WebDraft
+        {
+            Key = Contracts.Drafts.DraftKey.DineInNew(Me, 5, "A"), TableId = 5, BillLetter = "A", ChairIds = new[] { 41, 42 },
+            Lines = new[] { new WebDraftLine { MenuItemId = 20, Name = "Butter Naan", UnitPrice = 50m, Quantity = 1 } },
+        });
+        Services.GetRequiredService<NavigationManager>().NavigateTo("tables/5/order");
+        var page = RenderComponent<OrderBuilderPage>(p => p.Add(x => x.TableId, 5));
+        page.WaitForAssertion(() => page.Find(".banner.info").TextContent.Should().Contain("restored"));
+        await Task.Delay(500);
+
+        page.FindAll("[data-testid=chair-node][aria-pressed=true]").Select(n => n.GetAttribute("data-chair-number")).Should().Equal("1", "2");
+        page.FindAll("[data-testid=order-context]").Should().BeEmpty("restored chairs are picked, not locked");
+        await page.InvokeAsync(() => page.Find("[data-testid=lock-chairs-btn]").Click());
+
+        page.WaitForAssertion(() => Services.GetRequiredService<NavigationManager>().Uri.Should().EndWith("tables/5/order/21/add"));
+        page.Find("[data-testid=cart-bar]").TextContent.Should().Contain("1 item");
+        page.WaitForAssertion(async () =>
+        {
+            var held = await store.LoadAsync(Contracts.Drafts.DraftKey.DineInAppend(Me, 5, 21));
+            held.Should().NotBeNull();
+            held!.Lines.Single().Name.Should().Be("Butter Naan");
+            held.EditsHeldOrder.Should().BeTrue("it is sent with the held order (items saved, then Submit)");
+        });
+        (await store.LoadAsync(Contracts.Drafts.DraftKey.DineInNew(Me, 5, "A"))).Should().BeNull("the phone-only slot moved to the held order");
+        await StopRealtimeAsync();
+    }
+
     [Fact]
     public async Task QuickAction_PartlySeatedTable_ContinuesExistingBillA_WithoutANewLock()
     {
