@@ -146,6 +146,22 @@ else
                     <Icon Name="@(_chairPickerOpen ? "check" : "users")" Size="16" /> @(_chairPickerOpen ? "Done" : EffectiveOrderId is null ? "Change" : "Dish for chair")
                 </button>
             </div>
+            @* Client UAT 2026-12-16: the open dine-in order's table operations, one tap away (before or after the first KOT). They open this exact
+               order (its own id, so its bill letter) on the order screen, which decides with the same rules as from Tables or My orders. *@
+            @if (TableOpsOrderId is { } opsOrderId)
+            {
+                <div class="order-context-ops" data-testid="order-context-ops">
+                    @if (CanOperateTables)
+                    {
+                        <button type="button" class="btn small ghost" data-testid="order-context-merge" @onclick="@(() => OpenTableOperation(opsOrderId, "merge"))">
+                            <Icon Name="swap" Size="16" /> Merge table
+                        </button>
+                    }
+                    <button type="button" class="btn small ghost" data-testid="order-context-add-guests" @onclick="@(() => OpenTableOperation(opsOrderId, "add-guests"))">
+                        <Icon Name="user" Size="16" /> Add guests
+                    </button>
+                </div>
+            }
             @if (ServingLabel is { } servingText && !_chairPickerOpen)
             {
                 <div class="order-context-tag" data-testid="order-context-tag">
@@ -1419,6 +1435,17 @@ else
     private Guid? _lockKey;
     private string? _lockSignature;
 
+    private bool CanOperateTables => Auth.Has(HotelPOS.Contracts.Security.Permissions.TablesOperate);
+
+    // Client UAT 2026-12-16: a dine-in order that exists on the server (locked chairs or sent) and is not a supplemental paid-bill append.
+    private int? TableOpsOrderId =>
+        EffectiveOrderId is { } id && TableId is not null && _table is not null && _orderType == OrderType.DineIn
+        && Auth.Has(HotelPOS.Contracts.Security.Permissions.OrdersCreate)
+            ? id
+            : null;
+
+    private void OpenTableOperation(int orderId, string action) => Navigation.NavigateTo($"orders/{orderId}?do={action}");
+
     private bool CanOpenAnyBill =>
         Auth.IsInRole(HotelPOS.Contracts.Security.Roles.Cashier) || Auth.IsInRole(HotelPOS.Contracts.Security.Roles.Manager)
         || Auth.IsInRole(HotelPOS.Contracts.Security.Roles.Admin) || Auth.Has(HotelPOS.Contracts.Security.Permissions.OrdersEditAny);
@@ -2324,7 +2351,7 @@ else
                         ? $"Order #{_activeOrderNumber} · Chairs {string.Join(",", ActiveOrderChairNumbers)}. Tap one of this order's chairs to tag a dish."
                         : _activeOrderNumber is { } ordNo ? $"Order #{ordNo}" : "Adding items to active order.")
                     @* Client UAT 2026-12-09 (merged tables): tagging a dish never seats anybody; guests are added to the bill on the table screen. *@
-                    <span data-testid="add-guests-hint"> Tagging a dish does not seat anyone: to seat more guests on this bill, use Add guests on the table screen.</span>
+                    <span data-testid="add-guests-hint"> Tagging a dish does not seat anyone: to seat more guests on this bill, use Add guests (above, or on the table screen).</span>
                 </div>
                 @* Client UAT 2026-12-10: where the next dishes go - one chair, several chairs (any joined table), or the whole party. The picker
                    stays open while chairs are tapped; Done confirms. The quantity is never multiplied by the chairs. *@

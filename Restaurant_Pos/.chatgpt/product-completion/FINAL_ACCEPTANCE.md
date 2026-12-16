@@ -1,3 +1,51 @@
+# Client UAT — Android table operations parity (Merge / Add guests from Quick Action and My orders) — 2026-12-16 (branch `fix/uat-2026-12-16-table-ops-parity`, from main 898faa8e, version 0.3.11)
+
+The client reported (video, not on this PC; reproduced live from the written scenario on the 0.3.10 build first) that **Merge table** was
+missing when a dine-in order was created through Quick Action or opened from My orders, but present when the same order was opened from
+Tables. Checkpoint tag `checkpoint/pre-uat-2026-12-16` = 898faa8e.
+**Status: FIXED and VERIFIED LIVE on this PC (Android emulator `hotelpos_e2e`, isolated DB `hotelpos_uat_1216`, API :5108); owner re-walk on
+the physical phones PENDING.**
+
+| ID | Defect | Root cause | Fix | Regression protection |
+|---|---|---|---|---|
+| TO-01 (P1) | Merge table (and Change seats, Add guests, party summary) missing for an order opened by `orders/{id}` — Quick Action, My orders, Home | `TableDetailsPage` gated ShowMerge / ShowUnmerge / ShowAddGuests / ShowChangeSeats / ShowOpenPrimary / PartySummary on `OrderId is null` (the route), and Merge / Unmerge / Occupy / Release sent the route `Id`, which is **0** on `orders/{id}`. My orders opens every order with a bill letter by `orders/{id}`, and every Quick Action lock carries Bill A | Capabilities come from the loaded table + order + permissions + server capabilities (`OrderTakesTableOps`); operations use `ShownTableId` (the order's own table) and merges `PrimaryTableId` (companion → primary). The builder's customer line gets **Merge table** / **Add guests**, opening that exact order (`orders/{id}?do=merge|add-guests`, same rules). The primary (or its order) can **Unmerge T11**. Table-entry actions (New order, Occupy, Release table, Seat waitlist) stay with the table entry | `Client.Tests/WaiterScreensTests.TableOpsParity.cs` (12 tests; 8 fail on 0.3.10) |
+| TO-02 (P2) | A joined party's My orders / Home card read "Table T03 - Bill A - Chairs 1,2,3,4,5,6" | `OrderSummaryDto` label built from bare chair numbers (the detail already used per-table chair refs) | Summary carries `ChairRefs` (additive) and uses them when the party spans tables | `Application.Tests/Floor/AddGuestsToBillTests.HeldDraft_MergeBeforeFood_…` (fails on 0.3.10 with "Chairs 1,2,3,4,5,6") |
+
+## Live walk (2026-12-16, isolated DB `hotelpos_uat_1216`)
+Android on the `hotelpos_e2e` emulator, 0.3.10 debug build for "before", 0.3.11 debug build for "after", driven over raw CDP as waiter1;
+kitchen and cashier steps through the API (kitchen1, cashier1). Read-backs are the server's. Evidence: `evidence/uat-2026-12-16/`.
+
+| # | Scenario | Result | Evidence |
+|---|---|---|---|
+| 1 | **Before (0.3.10)** Quick Action → T02 → lock C1-C4 | Held #1002 Bill A; builder has no table operations | before-android-01 |
+| 2 | **Before** same order from My orders (`orders/2`) vs Tables (`tables/2`) | My orders: Continue, Release a chair, Cancel — **no Merge, no Change seats, no summary**. Tables: + Change seats, **Merge table**, summary | before-android-02/03 |
+| 3 | **After (0.3.11)** #1002 from My orders and Tables | Identical: Continue · Release a chair · Change seats · Merge table · Cancel; same summary "T02 · Bill A · #1002 · 4 guests · 4 of 4 chairs allocated" | after-android-02/03 |
+| 4 | Quick Action → T03 → lock C1-C4 (held #1003, no food) | Builder customer line: "T03 · Bill A · Chairs 1, 2, 3, 4 · 4 guests · #1003" + **Merge table** + **Add guests** | after-android-01 |
+| 5 | Builder → Merge table → T11 (6 chairs) | Opens `orders/3?do=merge`, the merge sheet lists only free tables; server: `POST api/tables/3/merge` (the order's table), T11 MergedInto T03; "T03 + T11 · Bill A · #1003 · 4 guests · 4 of 10 chairs" | after-android-04 |
+| 6 | Add guests to Bill A → six T11 chairs | "4 guests + 6 = 10 guests on one bill"; server: one order #1003, Bill A, Draft, 10 guests, 10 distinct chairs T03-C1..C4, T11-C1..C6; no new order | after-android-05/06 |
+| 7 | Continue order; KOTs | KOT 1003-1 whole party (Gulab Jamun); 1003-2 Masala Chai serving [T03-C1, T11-C1]; 1003-3 Butter Naan serving [T11-C4] | after-android-07/08 |
+| 8 | #1003 from My orders, Tables T03, companion T11 | Same actions (Continue, Release a chair, Change seats, Merge table, **Unmerge T11**, Cancel) and summary from both; T11 offers Go to T03 + Unmerge; card "Tables T03 + T11 - Bill A - Chairs T03: 1-4; T11: 1-6" | after-android-09/10 |
+| 9 | Kitchen ready → Mark served → Request bill | Merge / Add guests gone at the bill; Withdraw bill request offered | after-android-11 |
+| 10 | Cashier (shift, claim, cash) | One bill "Tables T03 + T11 - Bill A - Chairs T03: 1-4; T11: 1-6", 3 lines, ₹168.00 incl. GST, Settled, INV-202612-000001; 10 chairs PaidSeated | API read-back |
+| 11 | Mark departed | Order Completed; T03 and T11 Available, all chairs Free, T11 unjoined | after-android-12 |
+| 12 | Independent groups | #1001 (T01) and #1002 (T02) unchanged throughout (4 guests, 4 chairs, Draft) | API read-back |
+| 13 | Conflicts (API, live) | Merge of occupied T02 refused; two simultaneous merges of T12 → one winner; adding a chair held by another bill refused, order unchanged | API read-back |
+
+## Regression (2026-12-16, after both fixes)
+Domain 821 · Application 679 · Api 341 · Client 607 · Desktop 886 (+2 skipped) — **all passed**, run project by project.
+Checklist rows K11 / K12 added to `docs/ops/14-client-uat-regression-checklist.md`.
+
+## Release 0.3.11 (`C:\a-personal\release-0.3.11`, checksums in `evidence/uat-2026-12-16/SHA256SUMS-release-0.3.11.txt`)
+`HotelPOS-Server-Setup-0.3.11.exe`, `HotelPOS-Client-Setup-0.3.11.exe`, `android/HotelPOS-Staff-0.3.11.apk` (release-signed, same
+certificate as 0.3.10, SHA-256 899bebf7…fd13, so it updates 0.3.10 in place), `Reset-HotelPOS-Machine.ps1`. No database migration.
+
+## Not changed / open
+- Desktop table screen: not part of the report (it opens orders by table); unchanged.
+- Release a chair / Change seats stay offered at Bill requested because the server's capability list allows them (same as before on the Tables route).
+- Owner re-walk on physical phones; the release APK was signed but installed only as the debug build on the emulator.
+
+---
+
 # Client UAT — Quick Action chair locking and desktop menu workspace — 2026-12-11 (branch `fix/uat-2026-12-11-quick-action-chairs`, from main d7285da5, version 0.3.10)
 
 The client confirmed the 2026-12-10 issues resolved and reported two more (two recordings, 2026-12-11; not on this PC, so both were

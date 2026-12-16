@@ -167,6 +167,10 @@ public sealed record OrderSummaryDto
     public string TableCode { get; init; } = string.Empty;
     public string? BillLetter { get; init; }
     public IReadOnlyList<int> ChairNumbers { get; init; } = Array.Empty<int>();
+
+    // Client UAT 2026-12-16: the same chairs named by their own table, so a joined party's card reads "Tables T03 + T11 - Bill A - ..."
+    // and never folds T03-C1 and T11-C1 into one "Chairs 1".
+    public IReadOnlyList<Floor.ChairRef> ChairRefs { get; init; } = Array.Empty<Floor.ChairRef>();
     public string? SeatingLabel { get; init; }
     public string? CustomerName { get; init; }
     public string? CustomerPhone { get; init; }

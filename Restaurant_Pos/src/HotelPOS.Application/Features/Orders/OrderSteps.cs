@@ -250,7 +250,10 @@ internal sealed class OrderSteps
 
     private static OrderSummaryDto StampSummarySeating(OrderSummaryDto dto)
     {
-        var seating = HotelPOS.Contracts.Floor.SeatingLabel.FromOrder(dto.OrderType, dto.TableCode, dto.BillLetter, dto.ChairNumbers);
+        // Client UAT 2026-12-16: a party on joined tables is labelled by its chairs per table (as the order detail is); one table keeps the plain numbers.
+        var seating = dto.ChairRefs.Select(c => c.TableCode).Distinct(StringComparer.OrdinalIgnoreCase).Skip(1).Any()
+            ? HotelPOS.Contracts.Floor.SeatingLabel.FromOrder(dto.OrderType, dto.TableCode, dto.BillLetter, dto.ChairRefs)
+            : HotelPOS.Contracts.Floor.SeatingLabel.FromOrder(dto.OrderType, dto.TableCode, dto.BillLetter, dto.ChairNumbers);
         return seating.IsEmpty ? dto : dto with { SeatingLabel = Supplemental(seating, dto.ParentOrderId).FormatHeader() };
     }
 
@@ -269,6 +272,8 @@ internal sealed class OrderSteps
             TableCode = o.Table != null ? o.Table.Code : (o.OrderType == OrderType.Takeaway ? "TA-" + o.OrderNumber : (o.OrderType == OrderType.Delivery ? "DL-" + o.OrderNumber : string.Empty)),
             BillLetter = o.BillLetter,
             ChairNumbers = o.OrderChairs.Where(oc => oc.IsActive && oc.Chair != null).OrderBy(oc => oc.Chair!.Number).Select(oc => oc.Chair!.Number).ToList(),
+            ChairRefs = o.OrderChairs.Where(oc => oc.IsActive && oc.Chair != null)
+                .Select(oc => new HotelPOS.Contracts.Floor.ChairRef(oc.Chair!.Table != null ? oc.Chair.Table.Code : (o.Table != null ? o.Table.Code : string.Empty), oc.Chair.Number)).ToList(),
             CustomerName = o.CustomerName,
             CustomerPhone = o.CustomerPhone,
             WaiterId = o.WaiterId,
