@@ -67,6 +67,35 @@ public class AddGuestsToBillTests : FloorGroupTestBase
         more.Value.Items.Sum(i => i.Quantity).Should().Be(3);
     }
 
+    // Client UAT 2026-12-16: Quick Action holds T01's four chairs (a Draft, no food yet); Merge table (the command the phone sends for the
+    // order's own table) joins the six-seat T02 before the first KOT; Add guests then puts six more on Bill A. The My orders card names both tables.
+    [Fact]
+    public async Task HeldDraft_MergeBeforeFood_AddSixGuests_OneOrderOfTen_AndTheOrdersListNamesBothTables()
+    {
+        var v = await VenueAsync(3);
+        await SixSeaterAsync(v, v.Tables[1]);
+        var held = await GroupAsync(v, v.Tables[0], new[] { 1, 2, 3, 4 }, guests: 4, submit: false);
+        held.Status.Should().Be(OrderStatus.Draft);
+
+        CurrentUser.SignIn(v.Waiter, "waiter1", Roles.Waiter);
+        var merged = await SendAsync(new MergeTablesCommand(v.Tables[0], new MergeTablesRequest { CompanionTableId = v.Tables[1] }));
+        merged.IsSuccess.Should().BeTrue(merged.Error?.Message);
+
+        var again = await SendAsync(new MergeTablesCommand(v.Tables[2], new MergeTablesRequest { CompanionTableId = v.Tables[1] }));
+        again.IsSuccess.Should().BeFalse("a second device merging the same table loses cleanly");
+
+        var t2Chairs = (await TableAsync(v.Tables[1])).Chairs.OrderBy(c => c.Number).Select(c => c.Id).ToList();
+        var added = await AddGuestsAsync(held.Id, t2Chairs, guests: 10);
+        added.IsSuccess.Should().BeTrue(added.Error?.Message);
+        (added.Value.Id, added.Value.BillLetter, added.Value.GuestCount, added.Value.Status).Should().Be((held.Id, held.BillLetter, 10, OrderStatus.Draft));
+        added.Value.SeatingLabel.Should().Be("Tables T01 + T02 - Bill A - Chairs T01: 1-4; T02: 1-6");
+
+        var card = (await SendAsync(new ListActiveOrdersQuery())).Value.Single(o => o.Id == held.Id);
+        card.SeatingLabel.Should().Be("Tables T01 + T02 - Bill A - Chairs T01: 1-4; T02: 1-6", "the My orders card never folds T01-C1 and T02-C1 into one chair");
+        card.ChairRefs.Should().HaveCount(10).And.OnlyHaveUniqueItems();
+        (await QueryAsync(db => db.Orders.CountAsync(o => o.TableId == v.Tables[1]))).Should().Be(0, "the merged table has no order of its own");
+    }
+
     [Fact]
     public async Task JoinedTables_FourGuestOrderOnT01_TakesSixChairsOfT02_TenGuests_OneOrder_OneCombinedBill()
     {
