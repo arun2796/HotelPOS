@@ -427,6 +427,8 @@
    ("T04 · Bill A · Chairs 1, 2 · 2 guests · Dine-in · #1013") so the first dishes stay above the fold; "Chairs" opens the picker in place. ---- */
 .order-context { margin: 0 0 8px; padding: 6px 6px 6px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); }
 .order-context-row { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.order-context-ops { display: flex; flex-wrap: wrap; gap: 4px 8px; margin-top: 2px; }
+.order-context-ops .btn { min-height: 40px; }
 .order-context-text { flex: 1 1 auto; min-width: 0; font-size: var(--fs-14); line-height: 1.35; color: var(--text-2); }
 .order-context-text b { color: var(--text); font-weight: 700; }
 .order-context-sep { color: var(--text-2); }
